@@ -85,6 +85,14 @@ export type MathVisualSpec =
       coins: UsCoinKind[];
       priceLabel?: string;
       mode: 'count' | 'change';
+    }
+  | {
+      kind: 'volume-prism';
+      length: number;
+      width: number;
+      height: number;
+      unit?: string;
+      showVolume?: boolean;
     };
 
 export type UsBillDenomination = 1 | 5 | 10;

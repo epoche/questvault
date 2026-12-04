@@ -365,9 +365,11 @@ export function matchClockMeasureUnitFromSkillKey(skillKey: string): ClockMeasur
   if (s.startsWith('clock:')) return 'clock-basic';
   if (s.startsWith('elapsed:')) return 'clock-elapsed';
   if (s.startsWith('am/pm:')) return 'clock-schedule';
+  if (s.startsWith('24h time:')) return 'clock-24h-duration';
   if (s.startsWith('ruler (')) return 'measure-ruler';
   if (s.startsWith('unit sense:')) return 'measure-unit-sense';
   if (s.startsWith('beaker (') || s.startsWith('scale (')) return 'measure-beaker-scale';
+  if (s.startsWith('g5 convert:')) return 'measure-multi-step';
   if (s.startsWith('convert:')) return 'measure-conversions';
   return null;
 }
@@ -395,8 +397,8 @@ function buildClockMeasureMixedItem(
     sourceLabelZh,
     prompt: q.prompt,
     subHint:
-      unitId === 'measure-conversions'
-        ? '大單位轉小單位用「乘法」（先回想換算倍率再相乘）！'
+      unitId === 'measure-conversions' || unitId === 'measure-multi-step'
+        ? '大單位轉小單位用「乘法」（先回想換算倍率再相乘／相加）！'
         : q.zhHint,
     speakText: q.prompt,
     speakLang: 'en-US',
@@ -541,7 +543,7 @@ export function buildDailyMixedWarmup(
       sourceLabelEn: 'Math · SRS Review',
       sourceLabelZh: '數學 · SRS 複習',
       prompt: dynamic.sprintPrompt,
-      subHint: `${hit.setTitle} · Tier ${dynamic.tier}`,
+      subHint: `${hit.setTitle} · Grade ${dynamic.tier + 1}`,
       mathVisual: dynamic.sprintVisual,
       revealMathVisualOnFeedback: dynamic.revealVisualOnFeedback,
       choices: allChoices.map((label, idx) => ({ id: `${itemId}-opt-${idx}`, label })),
@@ -576,7 +578,7 @@ export function buildDailyMixedWarmup(
       sourceLabelEn: 'Math · Warm-Up',
       sourceLabelZh: '數學 · 暖身題',
       prompt: dynamic.sprintPrompt,
-      subHint: `${entry.setTitle} · Tier ${dynamic.tier}`,
+      subHint: `${entry.setTitle} · Grade ${dynamic.tier + 1}`,
       mathVisual: dynamic.sprintVisual,
       revealMathVisualOnFeedback: dynamic.revealVisualOnFeedback,
       choices: allChoices.map((label, idx) => ({ id: `${itemId}-opt-${idx}`, label })),
@@ -753,7 +755,7 @@ export function buildMistakeClinicSession(
           sourceLabelEn: `Clinic · Missed ${rec.missed}×`,
           sourceLabelZh: `數學急救 · 曾錯 ${rec.missed} 次`,
           prompt: dynamic.sprintPrompt,
-          subHint: `${hit.setTitle} · Tier ${dynamic.tier}`,
+          subHint: `${hit.setTitle} · Grade ${dynamic.tier + 1}`,
           mathVisual: dynamic.sprintVisual,
           revealMathVisualOnFeedback: dynamic.revealVisualOnFeedback,
           choices: allChoices.map((label, idx) => ({ id: `opt-${idx}`, label })),

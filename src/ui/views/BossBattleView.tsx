@@ -301,7 +301,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             <span>Back</span>
           </button>
           <span className="rounded-full bg-[#FEF2F2] border border-[#FCA5A5] px-3 py-1 text-xs font-extrabold text-[#B91C1C]">
-            ⚔️ {subjectLabel} · Tier {activeTier}
+            ⚔️ {subjectLabel} · Grade {activeTier + 1}
           </span>
         </div>
 

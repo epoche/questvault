@@ -28,6 +28,13 @@ export default defineConfig({
                   return 'vendor-misc';
                 }
                 if (
+                  id.includes('/src/subjects/english/wordSetsPhase11') ||
+                  id.includes('/src/subjects/english/readingQuestsPhase11') ||
+                  id.includes('/src/subjects/english/grammarSetsPhase11')
+                ) {
+                  return 'subject-english-phase11';
+                }
+                if (
                   id.includes('/src/subjects/english/figurativeSets') ||
                   id.includes('/src/subjects/english/figurativeTypes')
                 ) {
@@ -49,6 +56,12 @@ export default defineConfig({
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
                 if (
+                  id.includes('/src/subjects/chinese/wordSetsPhase11') ||
+                  id.includes('/src/subjects/chinese/readingQuestsPhase11')
+                ) {
+                  return 'subject-chinese-phase11';
+                }
+                if (
                   id.includes('/src/subjects/chinese/lookAlike')
                 ) {
                   return 'subject-chinese-phase8';
@@ -68,6 +81,12 @@ export default defineConfig({
                   return 'subject-chinese-phase4';
                 }
                 if (id.includes('/src/subjects/chinese/')) return 'subject-chinese';
+                if (
+                  id.includes('/src/subjects/math/questSetsPhase11') ||
+                  id.includes('/src/subjects/math/mathGeneratorPhase11')
+                ) {
+                  return 'subject-math-phase11';
+                }
                 if (id.includes('/src/subjects/math/')) return 'subject-math';
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
                 if (

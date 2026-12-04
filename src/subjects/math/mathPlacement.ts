@@ -114,24 +114,24 @@ function computeRecommendation(
   if (finalTier === 4 && tier4Correct >= 2 && totalCorrect >= 7) {
     return {
       tier: 4,
-      reason: `Awesome ${totalCorrect}/${history.length} math warm-up — ready for G4+ Challenge (Tier 4)!`,
+      reason: `Awesome ${totalCorrect}/${history.length} math warm-up — ready for Grade 5 Mastery!`,
     };
   }
   if (totalCorrect >= 6 && tier3Correct >= 2) {
     return {
       tier: 3,
-      reason: `Strong ${totalCorrect}/${history.length} score — starting right at Grade 4 Core (Tier 3)!`,
+      reason: `Strong ${totalCorrect}/${history.length} score — starting right at Grade 4 Core!`,
     };
   }
   if (totalCorrect <= 3) {
     return {
       tier: 1,
-      reason: `Let’s lock in visual arrays & fraction bars in Tier 1 first — you can jump up anytime!`,
+      reason: `Let’s build rock-solid Grade 2 Foundations first — you can jump up a grade anytime!`,
     };
   }
   return {
     tier: 2,
-    reason: `Nice ${totalCorrect}/${history.length} warm-up — Tier 2 (G3–4 Core) is a great launch pad!`,
+    reason: `Nice ${totalCorrect}/${history.length} warm-up — Grade 3 Core is a great launch pad!`,
   };
 }
 

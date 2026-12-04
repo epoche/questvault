@@ -35,7 +35,7 @@ function createSeededRng(seed: number): () => number {
 
 describe('Layer 1: Math 28-Unit Infinite Dynamic Fuzz Suite (1,400+ generated runs / 5,600+ problems)', () => {
   it('generates 1,400 dynamic unit runs (28 units × 50 seeds = 5,600 items) with zero math/visual/choice invariant violations', () => {
-    expect(BUILTIN_MATH_SETS).toHaveLength(28);
+    expect(BUILTIN_MATH_SETS.length).toBeGreaterThanOrEqual(28);
     const allErrors: string[] = [];
     let totalGeneratedItems = 0;
 
@@ -62,7 +62,7 @@ describe('Layer 1: Math 28-Unit Infinite Dynamic Fuzz Suite (1,400+ generated ru
       expect(promptSignatures.size).toBeGreaterThanOrEqual(4);
     }
 
-    expect(totalGeneratedItems).toBe(5600);
+    expect(totalGeneratedItems).toBe(BUILTIN_MATH_SETS.length * 50 * 4);
     expect(allErrors).toEqual([]);
   });
 

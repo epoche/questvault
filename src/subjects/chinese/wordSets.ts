@@ -8,10 +8,10 @@ export const CHINESE_TIER_META: Record<
   DifficultyTier,
   { id: DifficultyTier; label: string; shortLabel: string; colorHex: string; bgHex: string }
 > = {
-  1: { id: 1, label: 'Tier 1 · 生活高頻', shortLabel: 'Tier 1', colorHex: '#059669', bgHex: '#ECFDF5' },
-  2: { id: 2, label: 'Tier 2 · 故事核心', shortLabel: 'Tier 2', colorHex: '#2563EB', bgHex: '#EFF6FF' },
-  3: { id: 3, label: 'Tier 3 · 四年級閱讀', shortLabel: 'Tier 3', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
-  4: { id: 4, label: 'Tier 4 · 進階寫作', shortLabel: 'Tier 4', colorHex: '#D97706', bgHex: '#FFFBEB' },
+  1: { id: 1, label: '小二 G2 · 生活啟蒙', shortLabel: '小二 (G2)', colorHex: '#059669', bgHex: '#ECFDF5' },
+  2: { id: 2, label: '小三 G3 · 故事核心', shortLabel: '小三 (G3)', colorHex: '#2563EB', bgHex: '#EFF6FF' },
+  3: { id: 3, label: '小四 G4 · 閱讀表達', shortLabel: '小四 (G4)', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
+  4: { id: 4, label: '小五 G5 · 進階思辨', shortLabel: '小五 (G5)', colorHex: '#D97706', bgHex: '#FFFBEB' },
 };
 
 export const BUILTIN_CHINESE_SETS: ChineseWordSet[] = [

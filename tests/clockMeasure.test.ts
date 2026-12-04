@@ -39,11 +39,11 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
     expect(addMinutes12h(1, 10, 'PM', -25)).toEqual({ hour: 12, minute: 45, meridiem: 'PM' });
   });
 
-  it('ships 8 unique Clock & Measure units with valid emblems and 36 distinct unit-sense items', () => {
-    expect(CLOCK_MEASURE_UNITS).toHaveLength(8);
-    expect(new Set(CLOCK_MEASURE_UNITS.map((u) => u.id)).size).toBe(8);
-    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'clock')).toHaveLength(4);
-    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'measure')).toHaveLength(4);
+  it('ships 10 unique Clock & Measure units with valid emblems and 36 distinct unit-sense items', () => {
+    expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
+    expect(new Set(CLOCK_MEASURE_UNITS.map((u) => u.id)).size).toBe(10);
+    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'clock')).toHaveLength(5);
+    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'measure')).toHaveLength(5);
 
     for (const unit of CLOCK_MEASURE_UNITS) {
       expect(getCollectibleById(unit.emblemCollectibleId), `Invalid emblem ${unit.emblemCollectibleId}`).toBeTruthy();
@@ -119,7 +119,7 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
       }
     }
 
-    expect(totalChecked).toBe(8 * 200 * CLOCK_MEASURE_RUN_SIZE);
+    expect(totalChecked).toBe(CLOCK_MEASURE_UNITS.length * 200 * CLOCK_MEASURE_RUN_SIZE);
   });
 
   it('integrates with completeQuestRun, stamps Daily Math + Adventure Map, and round-trips v1 JSON safely', () => {

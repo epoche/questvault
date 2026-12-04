@@ -142,24 +142,24 @@ function computeRecommendation(
   if (finalTier === 4 && tier4Correct >= 2 && totalCorrect >= 7) {
     return {
       tier: 4,
-      reason: `答對 ${totalCorrect}/${history.length} 題（含進階詞彙）——直接挑戰 Tier 4 進階寫作！`,
+      reason: `答對 ${totalCorrect}/${history.length} 題（含進階詞彙）——直接挑戰小五（G5）進階思辨！`,
     };
   }
   if (totalCorrect >= 6 && tier3Correct >= 2) {
     return {
       tier: 3,
-      reason: `答對 ${totalCorrect}/${history.length} 題——非常適合從 Tier 3 四年級閱讀開始！`,
+      reason: `答對 ${totalCorrect}/${history.length} 題——非常適合從小四（G4）閱讀表達開始！`,
     };
   }
   if (totalCorrect <= 3) {
     return {
       tier: 1,
-      reason: `先從 Tier 1 生活高頻字詞建立信心，隨時都能往上升級！`,
+      reason: `先從小二（G2）生活啟蒙字詞建立信心，隨時都能往上升年級！`,
     };
   }
   return {
     tier: 2,
-    reason: `答對 ${totalCorrect}/${history.length} 題——推薦從 Tier 2 故事核心出發！`,
+    reason: `答對 ${totalCorrect}/${history.length} 題——推薦從小三（G3）故事核心出發！`,
   };
 }
 

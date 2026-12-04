@@ -248,7 +248,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
               color: series.accentHex,
             }}
           >
-            📖 {series.genreTag} · Tier {series.tier}
+            📖 {series.genreTag} · Grade {series.tier + 1}
           </span>
         </div>
 

@@ -5,6 +5,8 @@ import { ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
 import { ALL_LOGIC_MODULES } from '../src/subjects/logic/logicTypes';
+import { BUILTIN_MATH_SETS } from '../src/subjects/math/questSets';
+import { CLOCK_MEASURE_UNITS } from '../src/subjects/math/clockMeasureEngine';
 
 /**
  * Single Source of Truth for global catalog totals & cross-catalog structural invariants.
@@ -21,6 +23,8 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(BUILTIN_CHAPTER_SERIES).toHaveLength(8);
     expect(BUILTIN_ENGLISH_CHAPTER_SERIES).toHaveLength(4);
     expect(ALL_LOGIC_MODULES).toHaveLength(8);
+    expect(BUILTIN_MATH_SETS).toHaveLength(40);
+    expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
   });
 
   it('guarantees globally unique pack IDs, collectible IDs, collectible names, and achievement IDs', () => {

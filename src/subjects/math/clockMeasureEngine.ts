@@ -5,10 +5,12 @@ export type ClockMeasureUnitId =
   | 'clock-exact'
   | 'clock-elapsed'
   | 'clock-schedule'
+  | 'clock-24h-duration'
   | 'measure-ruler'
   | 'measure-unit-sense'
   | 'measure-beaker-scale'
-  | 'measure-conversions';
+  | 'measure-conversions'
+  | 'measure-multi-step';
 
 export type ClockMeasureCategory = 'clock' | 'measure';
 
@@ -229,6 +231,34 @@ export const CLOCK_MEASURE_UNITS: readonly ClockMeasureUnitMeta[] = [
     emblemCollectibleId: 'space-astro-corgi',
     description: 'Master ft↔in, yd↔ft, lb↔oz, gal↔qt↔cup, m↔cm, kg↔g & L↔mL!',
     zhDescription: '視覺化換算階梯，含複合單位（如 2 ft 5 in）與記憶口訣！',
+  },
+  {
+    id: 'clock-24h-duration',
+    category: 'clock',
+    tier: 4,
+    title: '24-Hour & Multi-Hour Time',
+    zhTitle: '24 小時制與長時段推算',
+    shortTag: '24-Hour Clock',
+    emoji: '🛫',
+    accentHex: '#4F46E5',
+    bgHex: '#EEF2FF',
+    emblemCollectibleId: 'space-comet-whale',
+    description: 'Convert 12-hour AM/PM ↔ 24-hour clock (14:30) and solve multi-hour schedules!',
+    zhDescription: '精通 24 小時制時刻表換算，以及跨時段長程時間推算！',
+  },
+  {
+    id: 'measure-multi-step',
+    category: 'measure',
+    tier: 4,
+    title: 'G5 Multi-Step Conversions',
+    zhTitle: '小五複合與小數單位換算',
+    shortTag: 'G5 Convert',
+    emoji: '🧪',
+    accentHex: '#B45309',
+    bgHex: '#FEF3C7',
+    emblemCollectibleId: 'space-nebula-axolotl',
+    description: 'Convert decimal metric (2.5 km → 2,500 m) and mixed US/metric compound units!',
+    zhDescription: '挑戰小數公制（如 2.5 km）與複合加總單位換算（如 1 L 450 mL）！',
   },
 ] as const;
 
@@ -1192,6 +1222,230 @@ function genMeasureConversions(idx: number, rng: () => number, usedRuleIds: Set<
   };
 }
 
+// ─── Unit 9 (Grade 5): 24-Hour Clock & Multi-Hour Schedules ─────────────────
+function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuestion {
+  const mode = rng() < 0.5 ? 'to-24h' : 'multi-hour';
+
+  if (mode === 'to-24h') {
+    const isPm = rng() < 0.72; // PM hours (13:00–23:55) are the key Grade 5 conversion skill
+    const hour12 = pickInt(1, 11, rng);
+    const minute = pickInt(0, 11, rng) * 5;
+    const h24 = isPm ? hour12 + 12 : hour12;
+    const meridiem: 'AM' | 'PM' = isPm ? 'PM' : 'AM';
+    const time12 = `${formatClockTime(hour12, minute)} ${meridiem}`;
+    const time24 = `${String(h24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+
+    const wrongHours = [
+      isPm ? hour12 : hour12 + 12,
+      (h24 + 1) % 24,
+      (h24 + 23) % 24,
+      isPm ? Math.max(13, h24 - 2) : (h24 + 10) % 24,
+    ];
+    const candidates = wrongHours.map(
+      (wh) => `${String(wh).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+    );
+
+    return {
+      id: `cm-24h-${idx}-${h24}-${minute}`,
+      unitId: 'clock-24h-duration',
+      skillKey: `24h Time: ${time12} -> ${time24}`,
+      inputKind: 'mcq',
+      prompt: `Look at the clock (${meridiem}). How is this time written on a 24-hour airport/train clock?`,
+      zhHint: isPm
+        ? '下午 PM（1:00–11:59）轉 24 小時制要「小時＋12」喔！'
+        : '上午 AM（1:00–11:59）轉 24 小時制直接補兩位數（例如 08:15）！',
+      visual: {
+        kind: 'analog-clock',
+        hour: hour12,
+        minute,
+        meridiem,
+        showMinuteGuide: false,
+      },
+      choices: buildUniqueChoices(time24, candidates, rng),
+      correctChoice: time24,
+      explanation: `${time12} on a 24-hour clock is ${time24}${isPm ? ` (${hour12} + 12 = ${h24})` : ''}!`,
+      zhExplanation: `${time12} 換算成 24 小時制是 ${time24}！`,
+      conversionTip: isPm ? 'PM (1:00–11:59) → Add 12 to the hour!' : 'AM (1:00–11:59) → Keep the hour as 01–11!',
+    };
+  }
+
+  // Multi-hour flight / trip schedule across noon or afternoon (2 hr 15 min .. 4 hr 45 min)
+  const startH = pickInt(8, 11, rng);
+  const startM = pick([0, 15, 20, 30, 40, 45], rng);
+  const startMeridiem: 'AM' | 'PM' = rng() < 0.65 ? 'AM' : 'PM';
+  const durHours = pickInt(2, 4, rng);
+  const durMins = pick([15, 25, 30, 35, 45], rng);
+  const totalDur = durHours * 60 + durMins;
+  const end = addMinutes12h(startH, startM, startMeridiem, totalDur);
+  const correct = `${formatClockTime(end.hour, end.minute)} ${end.meridiem}`;
+  const startFull = `${formatClockTime(startH, startM)} ${startMeridiem}`;
+
+  const alt1 = addMinutes12h(startH, startM, startMeridiem, totalDur + 60);
+  const alt2 = addMinutes12h(startH, startM, startMeridiem, totalDur - 60);
+  const alt3 = addMinutes12h(startH, startM, startMeridiem, totalDur + 15);
+  const flippedMeridiem: 'AM' | 'PM' = end.meridiem === 'AM' ? 'PM' : 'AM';
+  const candidates = [
+    `${formatClockTime(end.hour, end.minute)} ${flippedMeridiem}`,
+    `${formatClockTime(alt1.hour, alt1.minute)} ${alt1.meridiem}`,
+    `${formatClockTime(alt2.hour, alt2.minute)} ${alt2.meridiem}`,
+    `${formatClockTime(alt3.hour, alt3.minute)} ${alt3.meridiem}`,
+  ];
+
+  return {
+    id: `cm-24h-trip-${idx}-${startH}-${startM}-${totalDur}`,
+    unitId: 'clock-24h-duration',
+    skillKey: `24h Time: ${startFull} + ${totalDur}m`,
+    inputKind: 'mcq',
+    prompt: `A train departs at the time shown (${startMeridiem}) and rides for ${formatDuration(totalDur)}. When does it arrive?`,
+    zhHint: `列車在鐘面時間（${startMeridiem}）出發，行駛 ${formatDuration(totalDur)}；先加小時、再加分鐘，注意跨越 12:00 會切換 AM/PM！`,
+    visual: {
+      kind: 'analog-clock',
+      hour: startH,
+      minute: startM,
+      meridiem: startMeridiem,
+      showMinuteGuide: false,
+    },
+    choices: buildUniqueChoices(correct, candidates, rng),
+    correctChoice: correct,
+    explanation: `${startFull} + ${formatDuration(totalDur)} = ${correct}!`,
+    zhExplanation: `從 ${startFull} 加上 ${formatDuration(totalDur)}，抵達時間是 ${correct}！`,
+  };
+}
+
+// ─── Unit 10 (Grade 5): Multi-Step & Decimal Conversions ───────────────────
+function genMeasureMultiStep(idx: number, rng: () => number, usedIds: Set<string>): ClockMeasureQuestion {
+  interface G5ConvSpec {
+    id: string;
+    system: 'US Customary' | 'Metric';
+    fromLabel: string;
+    toUnit: string;
+    ruleFormula: string;
+    zhRule: string;
+    answerVal: number;
+    equationReveal: string;
+    distractors: number[];
+  }
+
+  const decKm = pick([15, 25, 35, 45, 12, 24, 36], rng); // tenths: 1.5 .. 4.5 km
+  const decKg = pick([15, 25, 35, 18, 22, 34], rng); // tenths kg
+  const decL = pick([15, 25, 35, 14, 26, 38], rng); // tenths L
+  const extraMl = pick([150, 250, 350, 450], rng);
+  const lbs = pickInt(2, 5, rng);
+  const extraOz = pick([4, 6, 8, 12], rng);
+  const yds = pickInt(2, 6, rng);
+  const extraFt = pick([1, 2], rng);
+  const gals = pickInt(2, 5, rng);
+  const extraQt = pick([1, 2, 3], rng);
+
+  const pool: G5ConvSpec[] = [
+    {
+      id: `km-m-${decKm}`,
+      system: 'Metric',
+      fromLabel: `${(decKm / 10).toFixed(1)} km`,
+      toUnit: 'm',
+      ruleFormula: '1 km = 1,000 m',
+      zhRule: '1 公里 = 1,000 公尺',
+      answerVal: decKm * 100,
+      equationReveal: `${(decKm / 10).toFixed(1)} × 1,000 = ${(decKm * 100).toLocaleString('en-US')} m`,
+      distractors: [decKm * 10, decKm * 1000, decKm * 100 + 500],
+    },
+    {
+      id: `kg-g-${decKg}`,
+      system: 'Metric',
+      fromLabel: `${(decKg / 10).toFixed(1)} kg`,
+      toUnit: 'g',
+      ruleFormula: '1 kg = 1,000 g',
+      zhRule: '1 公斤 = 1,000 公克',
+      answerVal: decKg * 100,
+      equationReveal: `${(decKg / 10).toFixed(1)} × 1,000 = ${(decKg * 100).toLocaleString('en-US')} g`,
+      distractors: [decKg * 10, decKg * 1000, decKg * 100 + 200],
+    },
+    {
+      id: `l-ml-plus-${decL}-${extraMl}`,
+      system: 'Metric',
+      fromLabel: `${(decL / 10).toFixed(1)} L + ${extraMl} mL`,
+      toUnit: 'mL',
+      ruleFormula: '1 L = 1,000 mL',
+      zhRule: '1 公升 = 1,000 毫升',
+      answerVal: decL * 100 + extraMl,
+      equationReveal: `${(decL * 100).toLocaleString('en-US')} + ${extraMl} = ${(decL * 100 + extraMl).toLocaleString('en-US')} mL`,
+      distractors: [decL * 10 + extraMl, decL * 100 + extraMl + 100, Math.max(100, decL * 100 - extraMl)],
+    },
+    {
+      id: `lb-oz-${lbs}-${extraOz}`,
+      system: 'US Customary',
+      fromLabel: `${lbs} lb ${extraOz} oz`,
+      toUnit: 'oz',
+      ruleFormula: '1 lb = 16 oz',
+      zhRule: '1 磅 = 16 盎司',
+      answerVal: lbs * 16 + extraOz,
+      equationReveal: `${lbs} × 16 + ${extraOz} = ${lbs * 16 + extraOz} oz`,
+      distractors: [
+        lbs * 12 + extraOz,
+        lbs * 16,
+        lbs * 16 + extraOz + 8,
+        lbs * 16 + extraOz + 16,
+        Math.max(4, lbs * 16 + extraOz - 8),
+      ],
+    },
+    {
+      id: `yd-ft-${yds}-${extraFt}`,
+      system: 'US Customary',
+      fromLabel: `${yds} yd ${extraFt} ft`,
+      toUnit: 'ft',
+      ruleFormula: '1 yd = 3 ft',
+      zhRule: '1 碼 = 3 英尺',
+      answerVal: yds * 3 + extraFt,
+      equationReveal: `${yds} × 3 + ${extraFt} = ${yds * 3 + extraFt} ft`,
+      distractors: [yds * 3, yds * 12 + extraFt, yds * 3 + extraFt + 3, yds * 3 + extraFt + 6],
+    },
+    {
+      id: `gal-qt-${gals}-${extraQt}`,
+      system: 'US Customary',
+      fromLabel: `${gals} gal ${extraQt} qt`,
+      toUnit: 'qt',
+      ruleFormula: '1 gal = 4 qt',
+      zhRule: '1 加侖 = 4 夸脫',
+      answerVal: gals * 4 + extraQt,
+      equationReveal: `${gals} × 4 + ${extraQt} = ${gals * 4 + extraQt} qt`,
+      distractors: [gals * 4, gals * 2 + extraQt, gals * 4 + extraQt + 4, gals * 4 + extraQt + 8],
+    },
+  ];
+
+  const unused = pool.filter((p) => !usedIds.has(p.id));
+  const spec = pick(unused.length > 0 ? unused : pool, rng);
+  usedIds.add(spec.id);
+
+  const fmtVal = (v: number) => `${v.toLocaleString('en-US')} ${spec.toUnit}`;
+  const correct = fmtVal(spec.answerVal);
+  const candidates = spec.distractors.map(fmtVal);
+  for (let k = 1; k <= 6; k += 1) {
+    candidates.push(fmtVal(spec.answerVal + k * (spec.answerVal >= 500 ? 50 : 2)));
+  }
+
+  return {
+    id: `cm-g5conv-${idx}-${spec.id}`,
+    unitId: 'measure-multi-step',
+    skillKey: `G5 Convert: ${spec.ruleFormula}`,
+    inputKind: 'mcq',
+    prompt: `Convert ${spec.fromLabel} into ${spec.toUnit}:`,
+    zhHint: `先將大單位乘上換算倍率，若有額外小單位再相加！提示：${spec.zhRule}`,
+    visual: {
+      kind: 'conversion-ladder',
+      system: spec.system,
+      fromLabel: spec.fromLabel,
+      toUnit: spec.toUnit,
+      ruleFormula: spec.ruleFormula,
+      equationReveal: spec.equationReveal,
+    },
+    choices: buildUniqueChoices(correct, candidates, rng),
+    correctChoice: correct,
+    explanation: `${spec.equationReveal}!`,
+    zhExplanation: `換算結果為 ${correct}（${spec.equationReveal}）！`,
+    conversionTip: spec.ruleFormula,
+  };
+}
+
 export function generateClockMeasureQuestion(
   unitId: ClockMeasureUnitId,
   idx: number,
@@ -1209,6 +1463,8 @@ export function generateClockMeasureQuestion(
       return genClockElapsed(idx, rng);
     case 'clock-schedule':
       return genClockSchedule(idx, rng);
+    case 'clock-24h-duration':
+      return genClock24hDuration(idx, rng);
     case 'measure-ruler':
       return genMeasureRuler(idx, rng);
     case 'measure-unit-sense':
@@ -1217,6 +1473,8 @@ export function generateClockMeasureQuestion(
       return genMeasureBeakerScale(idx, rng);
     case 'measure-conversions':
       return genMeasureConversions(idx, rng, usedIds);
+    case 'measure-multi-step':
+      return genMeasureMultiStep(idx, rng, usedIds);
   }
 }
 

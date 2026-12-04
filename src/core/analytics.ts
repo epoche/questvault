@@ -18,6 +18,7 @@ import {
   SPATIAL_MODULES,
   type LogicModuleMeta,
 } from '../subjects/logic/logicTypes';
+import { CLOCK_MEASURE_UNITS } from '../subjects/math/clockMeasureEngine';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import { countTotalCompletedQuests } from './achievements';
 import { getAdventureMapSnapshot } from './adventureMap';
@@ -521,9 +522,15 @@ export function formatWeeklyReportText(
   const adventure = getAdventureMapSnapshot(player, dateLabel);
   const clearedWeeks = player.adventureWeeksCleared ?? 0;
 
+  const enGrade = (player.subjectTiers?.english ?? player.activeTier ?? 2) + 1;
+  const mathGrade = (player.subjectTiers?.math ?? 2) + 1;
+  const zhGrade = (player.subjectTiers?.chinese ?? 2) + 1;
+  const zhGradeChar = ['二', '三', '四', '五'][Math.max(0, Math.min(3, zhGrade - 2))];
+
   const lines: string[] = [
     `QuestVault 每週學習報告（${player.displayName}｜截至 ${dateLabel}）`,
     `========================================`,
+    `目前各科年級：英文 Grade ${enGrade}｜數學 Grade ${mathGrade}｜中文 小${zhGradeChar} (G${zhGrade})`,
     `近 7 天完成關卡：${snap.totalRuns} 次（英文 ${snap.runsBySubject.english}｜數學 ${snap.runsBySubject.math}｜中文 ${snap.runsBySubject.chinese}）`,
     `平均正確率：${snap.totalRuns > 0 ? `${snap.avgAccuracyPct}%` : '尚無本週紀錄'}`,
     `近 7 天活躍天數：${snap.activeDays} 天｜連續學習：${snap.streakDays} 天`,
@@ -836,8 +843,8 @@ export function compute14DayTrend(
     completedMathCore +
     countUniqueIds(player.completedBarModelIds) +
     countUniqueIds(player.completedClockMeasureIds);
-  // 28 Core Math Units + 8 Bar Model Labs + 8 Clock & Measure Units = 44
-  const mathTotal = Math.max(1, VALID_MATH_CORE_IDS.size + 8 + 8);
+  // Core Math Units + 8 Bar Model Labs + dynamic Clock & Measure Units
+  const mathTotal = Math.max(1, VALID_MATH_CORE_IDS.size + 8 + CLOCK_MEASURE_UNITS.length);
 
   const completedZhCore = countUniqueIds(player.completedQuestSetIds, VALID_ZH_CORE_IDS);
   const zhDone =

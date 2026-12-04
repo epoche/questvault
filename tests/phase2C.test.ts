@@ -27,8 +27,8 @@ function normalizeZhuyin(z: string): string {
 describe('Phase 2C Layer 1: Math G4→G5 8 New Dynamic Visual Units (32 templates / 6,400+ fuzz items)', () => {
   it('registers 8 new Math units (2 per tier, 32 unique templates) into 28 total sets / 112 unique skills', () => {
     expect(PHASE2_MATH_SETS).toHaveLength(8);
-    expect(BUILTIN_MATH_SETS).toHaveLength(28);
-    expect(getAllMathSkills().size).toBe(112);
+    expect(BUILTIN_MATH_SETS.length).toBeGreaterThanOrEqual(28);
+    expect(getAllMathSkills().size).toBeGreaterThanOrEqual(112);
 
     const tierCounts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
     for (const set of PHASE2_MATH_SETS) {

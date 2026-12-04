@@ -795,7 +795,14 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
 
       {/* Left Starting Box */}
       <rect x="24" y="56" width="156" height="54" rx="14" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
-      <text x="102" y="89" textAnchor="middle" fontSize="20" fontWeight="900" fill="#1C1917">
+      <text
+        x="102"
+        y="89"
+        textAnchor="middle"
+        fontSize={spec.fromLabel.length > 12 ? 13.5 : spec.fromLabel.length > 9 ? 16.5 : 20}
+        fontWeight="900"
+        fill="#1C1917"
+      >
         {spec.fromLabel}
       </text>
 

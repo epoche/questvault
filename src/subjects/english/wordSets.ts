@@ -8,10 +8,10 @@ export const TIER_META: Record<
   DifficultyTier,
   { id: DifficultyTier; label: string; shortLabel: string; colorHex: string; bgHex: string }
 > = {
-  1: { id: 1, label: 'Tier 1 · G2–3 Bridge', shortLabel: 'Tier 1', colorHex: '#059669', bgHex: '#ECFDF5' },
-  2: { id: 2, label: 'Tier 2 · Grade 3 Core', shortLabel: 'Tier 2', colorHex: '#2563EB', bgHex: '#EFF6FF' },
-  3: { id: 3, label: 'Tier 3 · Grade 4 Core', shortLabel: 'Tier 3', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
-  4: { id: 4, label: 'Tier 4 · G4+ Challenge', shortLabel: 'Tier 4', colorHex: '#D97706', bgHex: '#FFFBEB' },
+  1: { id: 1, label: 'Grade 2 · Early Reader', shortLabel: 'Grade 2', colorHex: '#059669', bgHex: '#ECFDF5' },
+  2: { id: 2, label: 'Grade 3 · Core', shortLabel: 'Grade 3', colorHex: '#2563EB', bgHex: '#EFF6FF' },
+  3: { id: 3, label: 'Grade 4 · Core', shortLabel: 'Grade 4', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
+  4: { id: 4, label: 'Grade 5 · Challenge', shortLabel: 'Grade 5', colorHex: '#D97706', bgHex: '#FFFBEB' },
 };
 
 export const BUILTIN_WORD_SETS: WordSet[] = [

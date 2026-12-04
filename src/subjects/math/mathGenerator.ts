@@ -1,4 +1,5 @@
 import { generatePhase2MathItem } from './mathGeneratorPhase2';
+import { generatePhase11MathItem } from './mathGeneratorPhase11';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 function randInt(rng: () => number, min: number, max: number): number {
@@ -1911,7 +1912,7 @@ export function generateDynamicMathItem(
     }
 
     default:
-      return generatePhase2MathItem(base, rng) ?? base;
+      return generatePhase2MathItem(base, rng) ?? generatePhase11MathItem(base, rng) ?? base;
   }
 }
 
@@ -2007,6 +2008,14 @@ export function validateMathItemInvariants(item: MathSkillItem): string[] {
       }
       if (label === 'sprintVisual' && v.showCoords === true) {
         errors.push(`${item.id} (${label}): coord-grid sprintVisual must not leak showCoords: true`);
+      }
+    }
+    if (v.kind === 'volume-prism') {
+      if (v.length < 1 || v.length > 8 || v.width < 1 || v.width > 6 || v.height < 1 || v.height > 6) {
+        errors.push(`${item.id} (${label}): volume-prism out of bounds ${v.length}x${v.width}x${v.height}`);
+      }
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showVolume === true) {
+        errors.push(`${item.id} (${label}): volume-prism must not leak showVolume: true`);
       }
     }
   };

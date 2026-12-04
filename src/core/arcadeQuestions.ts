@@ -102,7 +102,7 @@ export function buildMathArcadeQuestion(
   return {
     id: `math-arcade-${seq}-${dynamic.id}`,
     prompt: dynamic.sprintPrompt,
-    subHint: `${chosenSet.title} · Tier ${dynamic.tier}`,
+    subHint: `${chosenSet.title} · Grade ${dynamic.tier + 1}`,
     visual: dynamic.sprintVisual,
     revealVisualOnFeedback: dynamic.revealVisualOnFeedback,
     correctAnswer: dynamic.correctAnswer,

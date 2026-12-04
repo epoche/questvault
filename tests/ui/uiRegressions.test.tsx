@@ -941,7 +941,30 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(await screen.findByText(/中文關卡完成！/, {}, { timeout: 3000 })).toBeTruthy();
     unmountZh();
   }, 15_000);
+
+  it('renders concurrent 3D volume-prism SVGs with isolated useId gradients and zero spoiler when showVolume is false', () => {
+    const { container } = render(
+      <>
+        <MathVisual
+          spec={{ kind: 'volume-prism', length: 5, width: 3, height: 2, unit: 'cm', showVolume: false }}
+        />
+        <MathVisual
+          spec={{ kind: 'volume-prism', length: 4, width: 2, height: 3, unit: 'cm', showVolume: true }}
+        />
+      </>,
+    );
+
+    const gradIds = Array.from(container.querySelectorAll('linearGradient')).map((g) => g.id);
+    expect(gradIds.length).toBe(6);
+    expect(new Set(gradIds).size).toBe(6);
+    expect(container.textContent).toContain('L = 5');
+    expect(container.textContent).toContain('W = 3');
+    expect(container.textContent).toContain('H = 2');
+    expect(container.textContent).not.toContain('30 cubic cm'); // anti-spoiler on first prism
+    expect(container.textContent).toContain('V = 4 × 2 × 3 = 24 cubic cm'); // concept reveal on second prism
+  });
 });
+
 
 
 

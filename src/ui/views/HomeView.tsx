@@ -1154,7 +1154,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   emblemSize={68}
                   bgHex={series.bgHex}
                   accentHex={series.accentHex}
-                  tag={`Tier ${series.tier} · ${series.genreTag}`}
+                  tag={`${CHINESE_TIER_META[series.tier].shortLabel} · ${series.genreTag}`}
                   statusBadge={badge}
                   title={`《${series.title}》`}
                   titleSize="xl"
@@ -1615,7 +1615,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   emblemSize={66}
                   bgHex={series.bgHex}
                   accentHex={series.accentHex}
-                  tag={`${series.genreTag} · Tier ${series.tier}`}
+                  tag={`${series.genreTag} · Grade ${series.tier + 1}`}
                   statusBadge={badge}
                   title={series.title}
                   titleSize="xl"
@@ -1708,7 +1708,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   emblemSize={64}
                   bgHex={unit.bgHex}
                   accentHex={unit.accentHex}
-                  tag={`Tier ${unit.tier} · ${unit.ccssTag}`}
+                  tag={`Grade ${unit.tier + 1} · ${unit.ccssTag}`}
                   done={done}
                   policy={policy}
                   doneDefaultLabel="Solved"
@@ -1726,18 +1726,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
-        {/* Math Clock & Measure Lab Grid (4 Time & Clocks + 4 Measurement & Units) */}
+        {/* Math Clock & Measure Lab Grid (Dynamic Time & Clocks + Measurement & Units) */}
         {activeSubjectId === 'math' && effectiveQuestMode === 'clockMeasure' && (
           <div className="space-y-5">
             {([
               {
                 category: 'clock' as const,
-                heading: '⏰ Time & Analog Clocks 時鐘專訓（4 單元 · 含互動撥指針）',
+                heading: `⏰ Time & Analog Clocks 時鐘專訓（${CLOCK_MEASURE_UNITS.filter((u) => u.category === 'clock').length} 單元 · 含互動撥指針與 24 小時制）`,
                 badgeColor: '#2563EB',
               },
               {
                 category: 'measure' as const,
-                heading: '📏 Measurement & Units 度量衡專訓（4 單元 · 美制＋公制雙修）',
+                heading: `📏 Measurement & Units 度量衡專訓（${CLOCK_MEASURE_UNITS.filter((u) => u.category === 'measure').length} 單元 · 美制＋公制雙修）`,
                 badgeColor: '#059669',
               },
             ]).map((group) => (
@@ -1765,7 +1765,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         emblemSize={64}
                         bgHex={unit.bgHex}
                         accentHex={unit.accentHex}
-                        tag={`Tier ${unit.tier} · ${unit.shortTag}`}
+                        tag={`Grade ${unit.tier + 1} · ${unit.shortTag}`}
                         done={done}
                         policy={policy}
                         doneDefaultLabel="Mastered"

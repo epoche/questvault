@@ -140,17 +140,23 @@ def main() -> int:
                     page.get_by_role("button", name="Quests").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
-                    # Math early exit + Clock & Measure Lab smoke check
+                    # Math early exit + Clock & Measure Lab (10 units) + Grade 2/5 smoke check
                     page.get_by_role("button", name="Math").first.click()
                     page.wait_for_selector("text=Math Quests", timeout=10000)
-                    page.get_by_role("button", name="Clock & Measure (8)").click()
+                    page.get_by_role("button", name="Clock & Measure (10)").click()
                     page.wait_for_selector("text=Read the Clock", timeout=10000)
+                    page.wait_for_selector("text=24-Hour & Multi-Hour Time", timeout=10000)
                     page.locator("main button", has_text="Read the Clock").first.click()
                     page.wait_for_selector("svg[aria-label*='Analog clock']", timeout=10000)
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
+                    # Verify Grade 5 (3D Volume Prisms) & Grade 2 (Hundreds & Tens Place) tabs
                     page.get_by_role("button", name="Math Quests").first.click()
+                    page.locator("main button", has_text="Grade 5").first.click()
+                    page.wait_for_selector("text=3D Volume & Unit Cubes", timeout=10000)
+                    page.locator("main button", has_text="Grade 2").first.click()
+                    page.wait_for_selector("text=Hundreds & Tens Place", timeout=10000)
                     page.locator("main button", has_text="Play ").first.click()
                     page.get_by_role("button", name="Exit").first.wait_for(timeout=10000)
                     page.get_by_role("button", name="Exit").first.click()

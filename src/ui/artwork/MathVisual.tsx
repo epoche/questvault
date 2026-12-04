@@ -1471,5 +1471,158 @@ export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) 
         </svg>
       );
     }
+
+    case 'volume-prism': {
+      const L = Math.max(1, Math.min(8, Math.round(spec.length)));
+      const W = Math.max(1, Math.min(6, Math.round(spec.width)));
+      const H = Math.max(1, Math.min(6, Math.round(spec.height)));
+      const unitLabel = spec.unit ?? 'units';
+      const svgW = 320;
+      const svgH = spec.showVolume ? 204 : 186;
+      const topOffset = spec.showVolume ? 26 : 12;
+      const availH = svgH - topOffset - 30;
+      const baseUx = 18;
+      const baseUy = 9.5;
+      const baseUz = 18;
+      const scale = Math.min(
+        1,
+        210 / ((L + W) * baseUx),
+        availH / (H * baseUz + (L + W) * baseUy),
+      );
+      const ux = baseUx * scale;
+      const uy = baseUy * scale;
+      const uz = baseUz * scale;
+
+      // Bounding box of prism [0..L] x [0..W] x [0..H] around origin (0, 0)
+      const rawMinX = -W * ux;
+      const rawMaxX = L * ux;
+      const rawMinY = -H * uz;
+      const rawMaxY = (L + W) * uy;
+      const ox = svgW / 2 - (rawMinX + rawMaxX) / 2 - 8;
+      const oy = topOffset + (availH - (rawMaxY - rawMinY)) / 2 - rawMinY;
+
+      const proj = (x: number, y: number, z: number): [number, number] => [
+        ox + (x - y) * ux,
+        oy + (x + y) * uy - z * uz,
+      ];
+      const pts = (coords: [number, number][]) =>
+        coords.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(' ');
+
+      const cubes: React.ReactNode[] = [];
+      for (let iz = 0; iz < H; iz += 1) {
+        for (let ix = 0; ix < L; ix += 1) {
+          for (let iy = 0; iy < W; iy += 1) {
+            const topFace = pts([
+              proj(ix, iy, iz + 1),
+              proj(ix + 1, iy, iz + 1),
+              proj(ix + 1, iy + 1, iz + 1),
+              proj(ix, iy + 1, iz + 1),
+            ]);
+            const leftFace = pts([
+              proj(ix, iy + 1, iz + 1),
+              proj(ix + 1, iy + 1, iz + 1),
+              proj(ix + 1, iy + 1, iz),
+              proj(ix, iy + 1, iz),
+            ]);
+            const rightFace = pts([
+              proj(ix + 1, iy, iz + 1),
+              proj(ix + 1, iy + 1, iz + 1),
+              proj(ix + 1, iy + 1, iz),
+              proj(ix + 1, iy, iz),
+            ]);
+            cubes.push(
+              <g key={`c-${ix}-${iy}-${iz}`}>
+                <polygon points={leftFace} fill={`url(#${uid}-vp-left)`} stroke="#1E3A8A" strokeWidth="1" strokeLinejoin="round" />
+                <polygon points={rightFace} fill={`url(#${uid}-vp-right)`} stroke="#1E3A8A" strokeWidth="1" strokeLinejoin="round" />
+                <polygon points={topFace} fill={`url(#${uid}-vp-top)`} stroke="#1E3A8A" strokeWidth="1" strokeLinejoin="round" />
+              </g>,
+            );
+          }
+        }
+      }
+
+      // Edge label midpoints positioned cleanly outside the 3D silhouette
+      const [lx1, ly1] = proj(0, W, 0);
+      const [lx2, ly2] = proj(L, W, 0);
+      const [wx1, wy1] = proj(L, 0, 0);
+      const [wx2, wy2] = proj(L, W, 0);
+      const [hx1, hy1] = proj(L, 0, 0);
+      const [hx2, hy2] = proj(L, 0, H);
+
+      return (
+        <svg
+          viewBox={`0 0 ${svgW} ${svgH}`}
+          className={`mx-auto max-w-xs w-full ${className}`}
+          role="img"
+          aria-label={
+            spec.showVolume
+              ? `3D rectangular prism ${L} by ${W} by ${H} ${unitLabel}, volume ${L * W * H} cubic ${unitLabel}`
+              : `3D rectangular prism with length ${L}, width ${W}, and height ${H} ${unitLabel}`
+          }
+        >
+          <defs>
+            <linearGradient id={`${uid}-vp-top`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#BAE6FD" />
+              <stop offset="100%" stopColor="#7DD3FC" />
+            </linearGradient>
+            <linearGradient id={`${uid}-vp-left`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#60A5FA" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+            <linearGradient id={`${uid}-vp-right`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3B82F6" />
+              <stop offset="100%" stopColor="#1D4ED8" />
+            </linearGradient>
+          </defs>
+
+          {spec.showVolume && (
+            <g>
+              <rect x="44" y="4" width="232" height="20" rx="10" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.2" />
+              <text x="160" y="18" textAnchor="middle" fontSize="11" fontWeight="800" fill="#1E3A8A">
+                V = {L} × {W} × {H} = {L * W * H} cubic {unitLabel}
+              </text>
+            </g>
+          )}
+
+          {cubes}
+
+          {/* Length label (front-left bottom edge) */}
+          <text
+            x={(lx1 + lx2) / 2 - 14}
+            y={(ly1 + ly2) / 2 + 16}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="900"
+            fill="#0F766E"
+          >
+            L = {L}
+          </text>
+
+          {/* Width label (front-right bottom edge) */}
+          <text
+            x={(wx1 + wx2) / 2 + 18}
+            y={(wy1 + wy2) / 2 + 16}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="900"
+            fill="#B45309"
+          >
+            W = {W}
+          </text>
+
+          {/* Height label (far-right vertical edge) */}
+          <text
+            x={(hx1 + hx2) / 2 + 14}
+            y={(hy1 + hy2) / 2 + 4}
+            textAnchor="start"
+            fontSize="11"
+            fontWeight="900"
+            fill="#6D28D9"
+          >
+            H = {H}
+          </text>
+        </svg>
+      );
+    }
   }
 };

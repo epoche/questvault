@@ -167,24 +167,24 @@ function computeRecommendation(
   if (finalTier === 4 && tier4Correct >= 2 && totalCorrect >= 7) {
     return {
       tier: 4,
-      reason: `You nailed ${totalCorrect}/${history.length} including Challenge words — starting at Tier 4!`,
+      reason: `You nailed ${totalCorrect}/${history.length} including Challenge words — starting at Grade 5!`,
     };
   }
   if (totalCorrect >= 6 && tier3Correct >= 2) {
     return {
       tier: 3,
-      reason: `Strong ${totalCorrect}/${history.length} warm-up — you’re ready for Grade 4 Core (Tier 3)!`,
+      reason: `Strong ${totalCorrect}/${history.length} warm-up — you’re ready for Grade 4 Core!`,
     };
   }
   if (totalCorrect <= 3) {
     return {
       tier: 1,
-      reason: `Let’s build fast wins with fun Tier 1 Bridge words first — you can switch up anytime!`,
+      reason: `Let’s build fast wins with fun Grade 2 Early Reader words first — you can switch grades anytime!`,
     };
   }
   return {
     tier: 2,
-    reason: `Nice ${totalCorrect}/${history.length} warm-up — Tier 2 Grade 3 Core is a great launching pad!`,
+    reason: `Nice ${totalCorrect}/${history.length} warm-up — Grade 3 Core is a great launching pad!`,
   };
 }
 
