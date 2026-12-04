@@ -32,7 +32,7 @@ type RunStage = 'spotlight' | 'sprint' | 'upgrade' | 'forge' | 'complete';
 
 export interface RunCompletionPayload {
   summary: RunSummary;
-  writingEntry: WritingEntry;
+  writingEntry?: WritingEntry;
   wordOutcomes: WordOutcomeInput[];
   rawTokensEarned?: number;
 }
@@ -426,6 +426,39 @@ export const RunView: React.FC<RunViewProps> = ({
     setStage('complete');
   };
 
+  const handleForgeSkipComplete = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    partialSavedRef.current = true;
+
+    const rawTotalRunTokens = tokensEarned;
+    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult);
+    const accuracyPct =
+      attemptCount > 0 ? Math.round((cleanCount / attemptCount) * 100) : 100;
+    const nowIso = new Date().toISOString();
+
+    setChestTokens(0);
+    setFinalSentence('');
+    audioService.playCorrect(Math.max(1, maxCombo));
+
+    onCompleteRun({
+      summary: {
+        id: `run-${Date.now().toString(36)}`,
+        subjectId: 'english',
+        questSetId: wordSet.id,
+        questSetTitle: wordSet.title,
+        tokensEarned: awardedRunTokens,
+        maxCombo,
+        accuracyPct,
+        completedAt: nowIso,
+      },
+      wordOutcomes: [...outcomes],
+      rawTokensEarned: rawTotalRunTokens,
+    });
+
+    setStage('complete');
+  };
+
   const insertWordIntoSentence = (word: string) => {
     setSentence((prev) => {
       if (!prev.trim()) return `${word} `;
@@ -457,7 +490,7 @@ export const RunView: React.FC<RunViewProps> = ({
             { num: 0, label: 'Learn' },
             { num: 1, label: 'Sprint' },
             { num: 2, label: 'Upgrade' },
-            { num: 3, label: 'Write' },
+            { num: 3, label: 'Bonus' },
           ].map((s) => (
             <span
               key={s.num}
@@ -817,8 +850,11 @@ export const RunView: React.FC<RunViewProps> = ({
                     className="border-2 border-[#1C1917] shrink-0"
                   />
                   <div>
+                    <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] mb-0.5">
+                      ⭐ OPTIONAL BONUS
+                    </span>
                     <h1 className="font-display text-lg sm:text-2xl font-extrabold leading-tight">
-                      Write 1 Original Sentence!
+                      Bonus: Write 1 Sentence!
                     </h1>
                     <p className="text-xs sm:text-sm font-bold text-[#1E3A8A]">
                       {plan.forgePrompt.scenario}
@@ -826,7 +862,7 @@ export const RunView: React.FC<RunViewProps> = ({
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#FEF3C7] border border-[#1C1917] px-3 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
-                  +{Math.round(25 * multiplier)} Chest
+                  +{Math.round(25 * multiplier)} Bonus
                 </span>
               </div>
 
@@ -900,7 +936,7 @@ export const RunView: React.FC<RunViewProps> = ({
                     onFocus={(e) => handleForgeFocus(e.currentTarget)}
                     onBlur={handleForgeBlur}
                     onChange={(e) => setSentence(e.target.value)}
-                    placeholder="Type a complete sentence using 1 Target Word above..."
+                    placeholder="Optional Bonus: Write a sentence for +25 extra Tokens, or tap Finish Quest below!"
                     style={{ scrollMarginTop: '88px', scrollMarginBottom: '260px' }}
                     className="w-full rounded-2xl border-2 border-[#D8D0C1] bg-white p-3.5 pr-12 text-base font-medium focus:border-[#2563EB] focus:outline-none"
                   />
@@ -951,28 +987,44 @@ export const RunView: React.FC<RunViewProps> = ({
                   ))}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleForgeSubmit}
-                  disabled={!writingEval.canUnlockChest}
-                  className={`qv-arcade-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 font-display text-lg font-extrabold tabular-nums ${
-                    writingEval.allPassed
-                      ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
-                      : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
-                  }`}
-                  style={
-                    writingEval.allPassed
-                      ? { borderBottomColor: '#B45309' }
-                      : undefined
-                  }
-                >
-                  <Sparkles className="h-5 w-5" />
-                  <span>
-                    {writingEval.allPassed
-                      ? `Open Chest! +${Math.round(25 * multiplier)} Tokens`
-                      : `Finish All 4 Checks (${writingEval.passedCount}/4)`}
-                  </span>
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleForgeSubmit}
+                    disabled={!writingEval.canUnlockChest}
+                    className={`qv-arcade-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 font-display text-lg font-extrabold tabular-nums ${
+                      writingEval.allPassed
+                        ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
+                        : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
+                    }`}
+                    style={
+                      writingEval.allPassed
+                        ? { borderBottomColor: '#B45309' }
+                        : undefined
+                    }
+                  >
+                    <Sparkles className="h-5 w-5" />
+                    <span>
+                      {writingEval.allPassed
+                        ? `Claim +${Math.round(25 * multiplier)} Bonus & Finish!`
+                        : `Finish 4 Checks for +${Math.round(25 * multiplier)} Bonus (${writingEval.passedCount}/4)`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="forge-skip-complete"
+                    onClick={handleForgeSkipComplete}
+                    className="qv-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#047857] hover:bg-[#D1FAE5] tabular-nums"
+                  >
+                    <span>
+                      {policyMult === 0
+                        ? 'Skip Bonus & Finish Practice'
+                        : `Skip Bonus & Finish Quest (+${displayedTokens} Tokens)`}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
 
                 {/* Optional Quick-Start Inspiration Chips (swaps starter cleanly; does not count as student's own words) */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0EAE0]">
@@ -1038,7 +1090,9 @@ export const RunView: React.FC<RunViewProps> = ({
               <p className="mt-1 text-base font-bold text-[#D97706] tabular-nums">
                 {policyMult === 0
                   ? 'Practice Mode Complete! Try a new quest for 100% Tokens!'
-                  : `+${chestTokens} Chest Bonus · +${displayedTokens} Total Tokens!`}
+                  : chestTokens > 0
+                    ? `+${chestTokens} Writing Bonus · +${displayedTokens} Total Tokens!`
+                    : `Quest Complete! +${displayedTokens} Tokens earned!`}
               </p>
             </div>
 

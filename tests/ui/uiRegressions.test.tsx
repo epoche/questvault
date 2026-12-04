@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MotionConfig } from 'motion/react';
 import { exportPlayerStateJson } from '../../src/core/repository';
 import { createInitialPlayerState, getQuestRewardPolicy } from '../../src/core/economy';
 import { COLLECTIBLES, MYSTERY_PACKS } from '../../src/core/packs';
@@ -32,6 +33,10 @@ import { DeviceVoiceSyncPanel } from '../../src/ui/components/DeviceVoiceSyncPan
 import { TopBar } from '../../src/ui/components/TopBar';
 import { WeeklyAdventureBar } from '../../src/ui/components/WeeklyAdventureBar';
 import { useKeyboardSafeArea } from '../../src/ui/hooks/useKeyboardSafeArea';
+import { BUILTIN_WORD_SETS } from '../../src/subjects/english/wordSets';
+import { BUILTIN_CHINESE_SETS } from '../../src/subjects/chinese/wordSets';
+import { RunView } from '../../src/ui/views/RunView';
+import { ChineseRunView } from '../../src/ui/views/ChineseRunView';
 
 afterEach(() => {
   cleanup();
@@ -836,7 +841,109 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
     expect(wrap.style.paddingBottom).toBe('0px');
   });
+
+  it('allows skipping optional Stage 3 writing bonus to complete both English RunView and ChineseRunView with re-entry lock', async () => {
+    // 1. English RunView (1-word subset for fast Stage 0 -> 1 -> 2 -> 3 -> 4 progression)
+    const miniEnSet = {
+      ...BUILTIN_WORD_SETS[0],
+      id: 'en-mini-skip-test',
+      words: [BUILTIN_WORD_SETS[0].words[0]],
+    };
+    const enTarget = miniEnSet.words[0].word;
+    const onEnComplete = vi.fn();
+
+    const { unmount: unmountEn } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <RunView
+          wordSet={miniEnSet}
+          equippedCollectibleId="critter-sprout-bunny"
+          currentTotalTokens={0}
+          rewardPolicy={FULL_POLICY}
+          onExit={vi.fn()}
+          onCompleteRun={onEnComplete}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    // Stage 0: Spotlight -> Sprint
+    fireEvent.click(screen.getByRole('button', { name: /Start Sprint/i }));
+    // Stage 1: Sprint -> Upgrade (choice buttons include shortcut badge e.g. "whisper 2")
+    fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^${enTarget}\\b`, 'i') }, { timeout: 3000 }),
+    );
+    // Stage 2: Upgrade -> Optional Bonus Forge (wait for Stage 2 heading, not HUD pill)
+    await screen.findByRole('heading', { name: /Upgrade the Sentence/i }, { timeout: 3000 });
+    fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^${enTarget}\\b`, 'i') }, { timeout: 3000 }),
+    );
+
+    // Stage 3: Optional Bonus Forge — Skip button works immediately even with empty textarea
+    const enSkipBtn = await screen.findByTestId('forge-skip-complete', {}, { timeout: 3000 });
+    fireEvent.click(enSkipBtn);
+    fireEvent.click(enSkipBtn); // rapid double-click blocked by completedRef lock
+
+    expect(onEnComplete).toHaveBeenCalledTimes(1);
+    const enPayload = onEnComplete.mock.calls[0][0];
+    expect(enPayload.writingEntry).toBeUndefined();
+    expect(enPayload.summary.tokensEarned).toBeGreaterThan(0);
+    expect(enPayload.summary.tokensEarned).toBeLessThan(25); // Stage 0+1+2 only, no +25 writing bonus
+    expect(await screen.findByText(/Run Complete!/i, {}, { timeout: 3000 })).toBeTruthy();
+    unmountEn();
+
+    // 2. ChineseRunView (1-word subset)
+    const miniZhSet = {
+      ...BUILTIN_CHINESE_SETS[0],
+      id: 'zh-mini-skip-test',
+      words: [BUILTIN_CHINESE_SETS[0].words[0]],
+    };
+    const zhTarget = miniZhSet.words[0].word;
+    const onZhComplete = vi.fn();
+
+    const { unmount: unmountZh } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <ChineseRunView
+          wordSet={miniZhSet}
+          equippedCollectibleId="critter-sprout-bunny"
+          currentTotalTokens={0}
+          showZhuyin={false}
+          rewardPolicy={FULL_POLICY}
+          onToggleZhuyin={vi.fn()}
+          onExit={vi.fn()}
+          onCompleteRun={onZhComplete}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    // Stage 0: Spotlight -> Sprint
+    fireEvent.click(screen.getByRole('button', { name: /開始快選/ }));
+    // Stage 1: Sprint -> Upgrade
+    fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^${zhTarget}`) }, { timeout: 3000 }),
+    );
+    // Stage 2: Upgrade -> Optional Bonus Forge (wait for Stage 2 heading, not HUD pill)
+    await screen.findByRole('heading', { name: /升級|錯字抓抓樂/ }, { timeout: 3000 });
+    fireEvent.click(
+      await screen.findByRole('button', { name: new RegExp(`^${zhTarget}`) }, { timeout: 3000 }),
+    );
+
+    // Stage 3: Optional Bonus Forge — Skip button works immediately + double-click locked
+    const zhSkipBtn = await screen.findByTestId('zh-forge-skip-complete', {}, { timeout: 3000 });
+    fireEvent.click(zhSkipBtn);
+    fireEvent.click(zhSkipBtn);
+
+    expect(onZhComplete).toHaveBeenCalledTimes(1);
+    const zhPayload = onZhComplete.mock.calls[0][0];
+    expect(zhPayload.writingEntry).toBeUndefined();
+    expect(zhPayload.summary.tokensEarned).toBeGreaterThan(0);
+    expect(zhPayload.summary.tokensEarned).toBeLessThan(25);
+    expect(await screen.findByText(/中文關卡完成！/, {}, { timeout: 3000 })).toBeTruthy();
+    unmountZh();
+  }, 15_000);
 });
+
+
 
 
 

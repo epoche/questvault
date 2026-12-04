@@ -239,14 +239,14 @@ export function evaluateChineseWriting(
   const allPassed = passedCount === checks.length;
   const canUnlockChest = allPassed;
 
-  let encouragement = '太棒的繁體中文好句子！點 🔊 聽聽看順不順，就能開寶箱囉！';
+  let encouragement = '太棒的繁體中文好句子！點 🔊 聽聽看順不順，就能領 +25 加分囉！';
   if (!allPassed) {
     if (isSpam || isPromptCopy || stackedStarters || !enoughOwnCjk) {
       encouragement = authHint;
     } else if (!usedTargetWord && passedCount >= 2) {
-      encouragement = '寫得不錯！再放進一個上方目標詞就能開寶箱。';
+      encouragement = '寫得不錯！再放進一個上方目標詞就能領 +25 加分。';
     } else {
-      encouragement = '完成全部 4 個小勾勾就能開啟 +25 代幣寶箱！';
+      encouragement = '選填加分挑戰：完成 4 個小勾勾可多拿 +25 代幣，也可以直接點下方跳過並完成關卡！';
     }
   }
 

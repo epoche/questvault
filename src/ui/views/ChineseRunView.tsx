@@ -37,7 +37,7 @@ type ChineseStage = 'spotlight' | 'sprint' | 'upgrade' | 'forge' | 'complete';
 
 export interface ChineseCompletionPayload {
   summary: RunSummary;
-  writingEntry: WritingEntry;
+  writingEntry?: WritingEntry;
   wordOutcomes: WordOutcomeInput[];
   rawTokensEarned?: number;
 }
@@ -453,6 +453,39 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
     setStage('complete');
   };
 
+  const handleForgeSkipComplete = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    partialSavedRef.current = true;
+
+    const rawTotalRunTokens = tokensEarned;
+    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult);
+    const accuracyPct =
+      attemptCount > 0 ? Math.round((cleanCount / attemptCount) * 100) : 100;
+    const nowIso = new Date().toISOString();
+
+    setChestTokens(0);
+    setFinalSentence('');
+    audioService.playCorrect(Math.max(1, maxCombo));
+
+    onCompleteRun({
+      summary: {
+        id: `zhrun-${Date.now().toString(36)}`,
+        subjectId: 'chinese',
+        questSetId: wordSet.id,
+        questSetTitle: wordSet.title,
+        tokensEarned: awardedRunTokens,
+        maxCombo,
+        accuracyPct,
+        completedAt: nowIso,
+      },
+      wordOutcomes: [...outcomes],
+      rawTokensEarned: rawTotalRunTokens,
+    });
+
+    setStage('complete');
+  };
+
   const insertWordIntoSentence = (word: string) => {
     setSentence((prev) => `${prev}${word}`);
   };
@@ -494,7 +527,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
             { num: 0, label: '認詞' },
             { num: 1, label: '快選' },
             { num: 2, label: '升級' },
-            { num: 3, label: '造句' },
+            { num: 3, label: '加分' },
           ].map((s) => (
             <span
               key={s.num}
@@ -909,8 +942,11 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                     className="border-2 border-[#1C1917] shrink-0"
                   />
                   <div>
+                    <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] mb-0.5">
+                      ⭐ 選填加分挑戰
+                    </span>
                     <h1 className="font-display text-lg sm:text-2xl font-extrabold leading-tight">
-                      寫一句精彩中文！
+                      加分挑戰：寫一句精彩中文！
                     </h1>
                     <p className="text-xs sm:text-sm font-bold text-[#1E3A8A]">
                       {plan.forgePrompt.scenario}
@@ -918,7 +954,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                   </div>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#FEF3C7] border border-[#1C1917] px-3 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
-                  +{Math.round(25 * multiplier)} 寶箱
+                  +{Math.round(25 * multiplier)} 加分
                 </span>
               </div>
 
@@ -992,7 +1028,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                     onFocus={(e) => handleForgeFocus(e.currentTarget)}
                     onBlur={handleForgeBlur}
                     onChange={(e) => setSentence(e.target.value)}
-                    placeholder="直接寫一句完整的繁體中文句子（記得加上句號 。）"
+                    placeholder="選填加分：寫一句完整的繁體中文句子可多拿 +25 代幣，也可以直接點下方完成關卡！"
                     style={{ scrollMarginTop: '88px', scrollMarginBottom: '260px' }}
                     className="w-full rounded-2xl border-2 border-[#D8D0C1] bg-white p-3.5 pr-12 text-base font-medium focus:border-[#2563EB] focus:outline-none"
                   />
@@ -1042,28 +1078,44 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                   ))}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleForgeSubmit}
-                  disabled={!writingEval.canUnlockChest}
-                  className={`qv-arcade-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 font-display text-lg font-extrabold tabular-nums ${
-                    writingEval.allPassed
-                      ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
-                      : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
-                  }`}
-                  style={
-                    writingEval.allPassed
-                      ? { borderBottomColor: '#B45309' }
-                      : undefined
-                  }
-                >
-                  <Sparkles className="h-5 w-5" />
-                  <span>
-                    {writingEval.allPassed
-                      ? `開啟寶箱！+${Math.round(25 * multiplier)} 代幣`
-                      : `完成全部 4 項檢查就能開寶箱（${writingEval.passedCount}/4）`}
-                  </span>
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleForgeSubmit}
+                    disabled={!writingEval.canUnlockChest}
+                    className={`qv-arcade-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 font-display text-lg font-extrabold tabular-nums ${
+                      writingEval.allPassed
+                        ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
+                        : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
+                    }`}
+                    style={
+                      writingEval.allPassed
+                        ? { borderBottomColor: '#B45309' }
+                        : undefined
+                    }
+                  >
+                    <Sparkles className="h-5 w-5" />
+                    <span>
+                      {writingEval.allPassed
+                        ? `領取 +${Math.round(25 * multiplier)} 加分並完成關卡！`
+                        : `完成 4 項檢查即可多拿 +${Math.round(25 * multiplier)} 加分（${writingEval.passedCount}/4）`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="zh-forge-skip-complete"
+                    onClick={handleForgeSkipComplete}
+                    className="qv-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#047857] hover:bg-[#D1FAE5] tabular-nums"
+                  >
+                    <span>
+                      {policyMult === 0
+                        ? '先跳過加分，直接完成練習'
+                        : `先跳過加分，直接完成關卡（保留 +${displayedTokens} 代幣）`}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
 
                 {/* Quick-Start Inspiration Chips (swaps cleanly; starter chars don't count as own chars) */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0EAE0]">
@@ -1128,7 +1180,9 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
               <p className="mt-1 text-base font-bold text-[#D97706] tabular-nums">
                 {policyMult === 0
                   ? '純練習模式完成！去挑戰還沒破的新關卡拿 100% 代幣吧！'
-                  : `+${chestTokens} 寶箱獎勵 · 共獲得 +${displayedTokens} 代幣！`}
+                  : chestTokens > 0
+                    ? `+${chestTokens} 造句加分 · 共獲得 +${displayedTokens} 代幣！`
+                    : `本關完成！共獲得 +${displayedTokens} 代幣！`}
               </p>
             </div>
 

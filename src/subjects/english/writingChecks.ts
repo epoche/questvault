@@ -543,7 +543,7 @@ export function evaluateWritingSubmission(
   // so clicking starter + target word + "." can NEVER bypass the chest check!
   const canUnlockChest = allPassed;
 
-  let encouragement = 'Awesome Grade 4 sentence! Tap 🔊 to hear it, then open your Token Chest!';
+  let encouragement = 'Awesome Grade 4 sentence! Tap 🔊 to hear it, then claim your +25 Bonus!';
   if (!allPassed) {
     if (hasGibberish || hasAdjRepeat || copiedPrompt || stackedStarters) {
       encouragement = detailHint;
@@ -552,11 +552,11 @@ export function evaluateWritingSubmission(
     } else if (wordCount >= MIN_WORD_COUNT && !hasClauseVerb) {
       encouragement = detailHint;
     } else if (!usedTargetWord && passedCount >= 2) {
-      encouragement = 'Nice writing! Add one Target Word from the pills above to unlock your chest.';
+      encouragement = 'Nice writing! Add one Target Word from the pills above for +25 Bonus Tokens.';
     } else if (passedCount >= 1) {
-      encouragement = 'Keep going! Check off all 4 bubbles to unlock your 25-Token Chest.';
+      encouragement = 'Keep going! Check off all 4 bubbles for +25 Bonus Tokens — or skip anytime below.';
     } else {
-      encouragement = 'Pick one Target Word above and build a vivid sentence around it.';
+      encouragement = 'Optional +25 Bonus! Write 1 vivid sentence with a Target Word above, or tap Skip Bonus below.';
     }
   }
 
