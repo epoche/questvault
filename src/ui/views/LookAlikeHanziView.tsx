@@ -189,7 +189,16 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
               style={{ backgroundColor: questSet.bgHex, color: questSet.accentHex }}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>形近字雙胞胎辨析館 · Tier {questSet.tier}</span>
+              <span>
+                形近字雙胞胎辨析館 ·{' '}
+                {questSet.tier === 1
+                  ? '小二 (G2)'
+                  : questSet.tier === 2
+                    ? '小三 (G3)'
+                    : questSet.tier === 3
+                      ? '小四 (G4)'
+                      : '小五 (G5)'}
+              </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               {questSet.title}

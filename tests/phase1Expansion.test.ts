@@ -133,8 +133,8 @@ describe('Layer 1: 800-Word Full-Catalog Quality Gate (400 English + 400 Traditi
     ).toBe(true);
   });
 
-  it('validates all 80 Traditional Chinese sets (400 unique words): legal MOE Zhuyin, char alignment, zero leakage, and auto-fill importer', () => {
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(80);
+  it('validates all Traditional Chinese sets: legal MOE Zhuyin, char alignment, zero leakage, and auto-fill importer', () => {
+    expect(BUILTIN_CHINESE_SETS.length).toBeGreaterThanOrEqual(80);
     const seenWords = new Set<string>();
     const seenSetIds = new Set<string>();
     // Legal Taiwan MOE Zhuyin syllable: optional neutral dot, 1-3 Bopomofo symbols, optional tone mark
@@ -175,7 +175,7 @@ describe('Layer 1: 800-Word Full-Catalog Quality Gate (400 English + 400 Traditi
       }
     }
 
-    expect(seenWords.size).toBe(400);
+    expect(seenWords.size).toBe(BUILTIN_CHINESE_SETS.length * 5);
 
     // Parent Chinese Importer auto-fills from the expanded 400-word dictionary!
     const imported = parseCustomChineseList('本週成語', '畫龍點睛、蝴蝶、分辨');

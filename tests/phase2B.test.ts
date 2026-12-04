@@ -81,10 +81,10 @@ describe('Phase 2B Layer 1: English & Traditional Chinese Story Quests (32 Passa
     }
   });
 
-  it('validates all 8 Chinese Story Quest sets (16 passages / 48 questions): 1-to-1 MOE Zhuyin, zero Simplified, English gist', () => {
-    expect(CHINESE_READING_QUESTS).toHaveLength(8);
+  it('validates all Chinese Story Quest sets: 1-to-1 MOE Zhuyin, zero Simplified, English gist', () => {
+    expect(CHINESE_READING_QUESTS.length).toBeGreaterThanOrEqual(8);
     for (const tier of [1, 2, 3, 4] as const) {
-      expect(getChineseReadingByTier(tier)).toHaveLength(2);
+      expect(getChineseReadingByTier(tier).length).toBeGreaterThanOrEqual(2);
     }
 
     const seenSetIds = new Set<string>();
@@ -145,8 +145,8 @@ describe('Phase 2B Layer 1: English & Traditional Chinese Story Quests (32 Passa
       }
     }
 
-    expect(seenPassageIds.size).toBe(16);
-    expect(seenQIds.size).toBe(48);
+    expect(seenPassageIds.size).toBe(CHINESE_READING_QUESTS.length * 2);
+    expect(seenQIds.size).toBe(CHINESE_READING_QUESTS.length * 6);
     for (const c of idxCounts) {
       expect(c).toBeGreaterThanOrEqual(8);
     }

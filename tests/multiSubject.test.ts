@@ -122,10 +122,10 @@ describe('Math Subject (28 Quest Sets, Visuals, Placement, Boss Rematch)', () =>
 });
 
 describe('Traditional Chinese Subject (80 Sets, Zhuyin, Anti-Cheese Writing, Importer)', () => {
-  it('ships 80 Chinese Word Sets (400 words) with exact per-char Zhuyin and distinct transfer sprintSentences', () => {
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(80);
+  it('ships 100 Chinese Word Sets (500 words) with exact per-char Zhuyin and distinct transfer sprintSentences', () => {
+    expect(BUILTIN_CHINESE_SETS).toHaveLength(100);
     const tierCounts = getChineseTierWordCounts();
-    expect(tierCounts).toEqual({ 1: 95, 2: 105, 3: 105, 4: 95 });
+    expect(tierCounts).toEqual({ 1: 145, 2: 105, 3: 105, 4: 145 });
 
     for (const set of BUILTIN_CHINESE_SETS) {
       expect(set.starterChips.length).toBeGreaterThanOrEqual(3);

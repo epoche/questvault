@@ -68,7 +68,7 @@ def main() -> int:
                 page.on("pageerror", lambda e: page_errs.append(str(e)))
                 page.on("console", lambda m: page_errs.append(m.text) if m.type == "error" else None)
 
-                page.goto(base_url, wait_until="networkidle")
+                page.goto(base_url, wait_until="load")
                 page.wait_for_selector("text=QuestVault", timeout=10000)
 
                 h1_count = page.evaluate("document.querySelectorAll('h1').length")
@@ -169,8 +169,12 @@ def main() -> int:
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
-                    # Phase 10C Chinese Story Tap-to-Read Highlight + Chinese Listening
+                    # Phase 11C Chinese 小二 (G2) & 小五 (G5) word sets + Phase 10C Story Tap-to-Read Highlight + Chinese Listening
                     page.get_by_role("button", name="中文").first.click()
+                    page.locator("main button", has_text="小五").first.click()
+                    page.wait_for_selector("text=自然科學探究", timeout=10000)
+                    page.locator("main button", has_text="小二").first.click()
+                    page.wait_for_selector("text=溫暖的家", timeout=10000)
                     page.get_by_role("button", name="短篇閱讀").first.click()
                     page.locator("main button", has_text="+50–65").first.click()
                     page.wait_for_selector("[data-testid='zh-sentence-btn-0']", timeout=10000)

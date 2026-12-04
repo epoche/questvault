@@ -3,6 +3,8 @@ import { ACHIEVEMENTS } from '../src/core/achievements';
 import { COLLECTIBLES, getCollectiblesByPack, MYSTERY_PACKS, PACK_CATEGORIES } from '../src/core/packs';
 import { ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
+import { CHINESE_READING_QUESTS } from '../src/subjects/chinese/readingQuests';
+import { BUILTIN_CHINESE_SETS } from '../src/subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
 import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
@@ -31,6 +33,8 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(BUILTIN_WORD_SETS).toHaveLength(100);
     expect(ENGLISH_READING_QUESTS).toHaveLength(12);
     expect(ENGLISH_GRAMMAR_SETS).toHaveLength(16);
+    expect(BUILTIN_CHINESE_SETS).toHaveLength(100);
+    expect(CHINESE_READING_QUESTS).toHaveLength(12);
   });
 
   it('guarantees globally unique pack IDs, collectible IDs, collectible names, and achievement IDs', () => {

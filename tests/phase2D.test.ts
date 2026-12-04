@@ -247,7 +247,7 @@ describe('Phase 2D Layer 1: 800-Word Catalog (400 English + 400 Traditional Chin
 
   it('validates all 20 new Traditional Chinese sets (100 words -> 400 total), 易錯辨析 safety, and 400-word importer auto-fill', () => {
     expect(PHASE2D_CHINESE_SETS).toHaveLength(20);
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(80);
+    expect(BUILTIN_CHINESE_SETS.length).toBeGreaterThanOrEqual(80);
 
     const confusable = PHASE2D_CHINESE_SETS.filter((s) => s.shortTag === '易錯辨析');
     expect(confusable.length).toBeGreaterThanOrEqual(4);

@@ -133,7 +133,7 @@ describe('Phase 2A Layer 1: Expansion Rules (English + Traditional Chinese)', ()
 
   it('validates all 30 Phase 2A Traditional Chinese sets (150 words), 易錯辨析 proofreading safety, and importer auto-fill', () => {
     expect(PHASE2_CHINESE_SETS).toHaveLength(30);
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(80);
+    expect(BUILTIN_CHINESE_SETS.length).toBeGreaterThanOrEqual(80);
 
     const confusableSets = PHASE2_CHINESE_SETS.filter((s) => s.shortTag === '易錯辨析');
     expect(confusableSets.length).toBeGreaterThanOrEqual(5);
