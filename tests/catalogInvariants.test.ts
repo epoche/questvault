@@ -4,6 +4,9 @@ import { COLLECTIBLES, getCollectiblesByPack, MYSTERY_PACKS, PACK_CATEGORIES } f
 import { ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
+import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
+import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
+import { BUILTIN_WORD_SETS } from '../src/subjects/english/wordSets';
 import { ALL_LOGIC_MODULES } from '../src/subjects/logic/logicTypes';
 import { BUILTIN_MATH_SETS } from '../src/subjects/math/questSets';
 import { CLOCK_MEASURE_UNITS } from '../src/subjects/math/clockMeasureEngine';
@@ -25,6 +28,9 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(ALL_LOGIC_MODULES).toHaveLength(8);
     expect(BUILTIN_MATH_SETS).toHaveLength(40);
     expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
+    expect(BUILTIN_WORD_SETS).toHaveLength(100);
+    expect(ENGLISH_READING_QUESTS).toHaveLength(12);
+    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(16);
   });
 
   it('guarantees globally unique pack IDs, collectible IDs, collectible names, and achievement IDs', () => {

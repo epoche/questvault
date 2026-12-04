@@ -835,8 +835,8 @@ export function compute14DayTrend(
     countUniqueIds(player.completedSpellingIds) +
     countUniqueIds(player.completedFigurativeIds) +
     countUniqueIds(player.completedEnglishChapterIds);
-  // 80 Word Sets + 8 Reading Quests + 16 Roots + 12 Grammar + 16 Spelling + 12 Figurative + 20 Chapter Episodes = 164
-  const enTotal = Math.max(1, VALID_EN_CORE_IDS.size + 16 + 12 + 16 + 12 + 20);
+  // 100 Word Sets + 12 Reading Quests + 16 Roots + 16 Grammar + 16 Spelling + 12 Figurative + 20 Chapter Episodes = 192
+  const enTotal = Math.max(1, VALID_EN_CORE_IDS.size + 16 + 16 + 16 + 12 + 20);
 
   const completedMathCore = countUniqueIds(player.completedQuestSetIds, VALID_MATH_CORE_IDS);
   const mathDone =

@@ -35,6 +35,9 @@ const MIN_OWN_WORDS_NO_STARTER = 4;
 const IRREGULAR_FAMILIES: string[][] = [
   ['rebuild', 'rebuilds', 'rebuilt', 'rebuilding'],
   ['build', 'builds', 'built', 'building'],
+  ['nap', 'naps', 'napped', 'napping'],
+  ['skip', 'skips', 'skipped', 'skipping'],
+  ['phenomenon', 'phenomena', 'phenomenons'],
 ];
 
 /**
@@ -85,10 +88,11 @@ const IRREGULAR_AND_CORE_VERBS: readonly string[] = [
   'carry', 'carries', 'carried', 'study', 'studies', 'studied', 'tidy', 'tidies', 'tidied',
   'verify', 'verifies', 'verified', 'classify', 'classifies', 'classified',
   'justify', 'justifies', 'justified', 'reply', 'replies', 'replied',
+  'nap', 'naps', 'napped', 'napping', 'skip', 'skips', 'skipped', 'skipping',
 ];
 
 /**
- * Regular Grade 1–5 verbs + EVERY verb stem across all 80 built-in English QuestVault sets
+ * Regular Grade 1–5 verbs + EVERY verb stem across all 100 built-in English QuestVault sets
  * and verb idioms. Expanded at module load with base, -s/-es, -ed/-d, and -ing forms.
  */
 const REGULAR_VERB_STEMS: readonly string[] = [
@@ -96,12 +100,12 @@ const REGULAR_VERB_STEMS: readonly string[] = [
   'accept', 'add', 'agree', 'allow', 'answer', 'appear', 'arrive', 'ask', 'avoid',
   'bake', 'bark', 'believe', 'belong', 'bloom', 'borrow', 'call', 'cause', 'change',
   'chase', 'check', 'chirp', 'clean', 'climb', 'close', 'collect', 'cook', 'count',
-  'crawl', 'create', 'cross', 'dance', 'decide', 'decorate', 'describe', 'dive',
+  'crawl', 'create', 'cross', 'dance', 'decide', 'decorate', 'describe', 'design', 'dive',
   'drop', 'earn', 'enjoy', 'enter', 'escape', 'expect', 'explain', 'finish', 'fix',
   'float', 'fold', 'follow', 'giggle', 'glow', 'grab', 'greet', 'guard', 'guess',
-  'happen', 'help', 'hope', 'hug', 'imagine', 'improve', 'invent', 'invite', 'join',
+  'happen', 'help', 'hope', 'hug', 'imagine', 'improve', 'invent', 'invest', 'invite', 'join',
   'jump', 'kick', 'knock', 'laugh', 'learn', 'lift', 'like', 'live', 'look', 'love',
-  'matter', 'measure', 'melt', 'miss', 'mix', 'move', 'need', 'notice', 'offer',
+  'matter', 'measure', 'melt', 'miss', 'mix', 'monitor', 'move', 'need', 'notice', 'offer',
   'open', 'pack', 'paint', 'pass', 'pet', 'pick', 'plan', 'plant', 'play', 'pour',
   'practice', 'prefer', 'pretend', 'prevent', 'promise', 'pull', 'push', 'rain',
   'reach', 'realize', 'recognize', 'refuse', 'remember', 'repair', 'return', 'roam',
@@ -111,22 +115,24 @@ const REGULAR_VERB_STEMS: readonly string[] = [
   'taste', 'tend', 'thank', 'touch', 'travel', 'trip', 'turn', 'visit', 'wait',
   'walk', 'want', 'warn', 'wash', 'watch', 'wave', 'weather', 'wish', 'wonder',
   'work', 'wrap', 'yell',
-  // All 119 built-in English word-set verbs (base stems)
-  'acknowledge', 'analyze', 'anticipate', 'apologize', 'applaud', 'arrange', 'attract',
-  'bounce', 'celebrate', 'chatter', 'cheer', 'clamber', 'collaborate', 'comfort',
-  'compare', 'conclude', 'construct', 'contradict', 'convince', 'cooperate', 'dart',
-  'dash', 'defend', 'deliver', 'demonstrate', 'dictate', 'disagree', 'disappear',
-  'discover', 'dissolve', 'distinguish', 'distract', 'dodge', 'elaborate', 'emphasize',
-  'encourage', 'evaluate', 'exclaim', 'explore', 'flicker', 'gallop', 'gasp', 'gather',
+  // All built-in English word-set verbs (base stems, Phases 1–11)
+  'acknowledge', 'advocate', 'analyze', 'anticipate', 'apologize', 'applaud', 'approximate',
+  'arrange', 'attract', 'blaze', 'bounce', 'celebrate', 'chatter', 'cheer', 'clamber',
+  'collaborate', 'comfort', 'compare', 'conclude', 'construct', 'contradict', 'convince',
+  'cooperate', 'correlate', 'corroborate', 'dart', 'dash', 'deduce', 'defend', 'deliver',
+  'demonstrate', 'dictate', 'disagree', 'disappear', 'discover', 'dissolve', 'distinguish',
+  'distract', 'dodge', 'elaborate', 'emphasize', 'encourage', 'evaluate', 'exclaim',
+  'explore', 'fetch', 'flicker', 'foreshadow', 'formulate', 'gallop', 'gasp', 'gather',
   'glare', 'glide', 'gleam', 'hesitate', 'huddle', 'illustrate', 'include', 'innovate',
   'inscribe', 'inspect', 'instruct', 'interpret', 'interrupt', 'investigate', 'knead',
-  'march', 'misplace', 'murmur', 'mutter', 'navigate', 'nudge', 'observe', 'obstruct',
-  'overflow', 'overlook', 'peek', 'persevere', 'persuade', 'plunge', 'pounce', 'predict',
-  'preheat', 'prepare', 'preview', 'propose', 'protect', 'quote', 'recheck', 'recommend',
-  'remind', 'replay', 'rescue', 'saunter', 'scatter', 'share', 'shatter', 'shiver',
-  'sift', 'simmer', 'snatch', 'soar', 'sprinkle', 'sprint', 'stroll', 'stumble',
-  'summarize', 'tangle', 'tinker', 'tiptoe', 'transform', 'transport', 'trudge',
-  'tumble', 'twirl', 'unlock', 'unwrap', 'vanish', 'venture', 'wander', 'whisper',
+  'march', 'misplace', 'munch', 'murmur', 'mutter', 'navigate', 'nudge', 'observe',
+  'obstruct', 'overflow', 'overlook', 'peek', 'persevere', 'persuade', 'plunge', 'pounce',
+  'predict', 'preheat', 'prepare', 'preview', 'propose', 'protect', 'quote', 'recheck',
+  'recommend', 'refute', 'remind', 'replay', 'rescue', 'saunter', 'scatter', 'scoot',
+  'scribble', 'share', 'shatter', 'shiver', 'sift', 'simmer', 'snatch', 'soar', 'sprinkle',
+  'sprint', 'sprout', 'stack', 'stroll', 'stumble', 'summarize', 'swoop', 'synthesize',
+  'tangle', 'tinker', 'tiptoe', 'transform', 'transport', 'trudge', 'tumble', 'twinkle',
+  'twirl', 'unlock', 'unwrap', 'vanish', 'venture', 'wander', 'whisper', 'wiggle',
 ];
 
 function buildCommonVerbsSet(): Set<string> {

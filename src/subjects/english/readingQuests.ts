@@ -1,5 +1,6 @@
 import type { DifficultyTier } from '../../core/types';
 import type { ReadingQuestSet } from '../../core/readingTypes';
+import { PHASE11_ENGLISH_READING_QUESTS } from './readingQuestsPhase11';
 
 export const ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
   // ═══════════ TIER 1: GRADE 2–3 BRIDGE (2 sets · 4 stories · 12 questions) ═══════════
@@ -982,6 +983,7 @@ export const ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
       },
     ],
   },
+  ...PHASE11_ENGLISH_READING_QUESTS,
 ];
 
 export function getEnglishReadingByTier(tier: DifficultyTier): ReadingQuestSet[] {

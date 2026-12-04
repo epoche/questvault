@@ -77,8 +77,8 @@ describe('Layer 1: Math 28-Unit Infinite Dynamic Fuzz Suite (1,400+ generated ru
 });
 
 describe('Layer 1: 800-Word Full-Catalog Quality Gate (400 English + 400 Traditional Chinese)', () => {
-  it('validates all 80 English sets (400 unique words): zero duplicates, fresh transfer sentences, zero leakage, multi-word idiom writing match', () => {
-    expect(BUILTIN_WORD_SETS).toHaveLength(80);
+  it('validates all English sets: zero duplicates, fresh transfer sentences, zero leakage, multi-word idiom writing match', () => {
+    expect(BUILTIN_WORD_SETS.length).toBeGreaterThanOrEqual(80);
     const seenWords = new Set<string>();
     const seenSetIds = new Set<string>();
 
@@ -107,7 +107,7 @@ describe('Layer 1: 800-Word Full-Catalog Quality Gate (400 English + 400 Traditi
       }
     }
 
-    expect(seenWords.size).toBe(400);
+    expect(seenWords.size).toBe(BUILTIN_WORD_SETS.length * 5);
 
     // Every 5-word English set exposes all 5 words in Stage 3 Story Forge chips & checklist
     for (const set of BUILTIN_WORD_SETS) {

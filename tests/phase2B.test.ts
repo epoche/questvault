@@ -36,10 +36,10 @@ function assertZhuyinAligned(text: string, zhuyin: string, label: string) {
 }
 
 describe('Phase 2B Layer 1: English & Traditional Chinese Story Quests (32 Passages / 96 Questions)', () => {
-  it('validates all 8 English Story Quest sets (16 passages / 48 questions)', () => {
-    expect(ENGLISH_READING_QUESTS).toHaveLength(8);
+  it('validates all English Story Quest sets', () => {
+    expect(ENGLISH_READING_QUESTS.length).toBeGreaterThanOrEqual(8);
     for (const tier of [1, 2, 3, 4] as const) {
-      expect(getEnglishReadingByTier(tier)).toHaveLength(2);
+      expect(getEnglishReadingByTier(tier).length).toBeGreaterThanOrEqual(2);
     }
 
     const seenSetIds = new Set<string>();
@@ -74,8 +74,8 @@ describe('Phase 2B Layer 1: English & Traditional Chinese Story Quests (32 Passa
       }
     }
 
-    expect(seenPassageIds.size).toBe(16);
-    expect(seenQIds.size).toBe(48);
+    expect(seenPassageIds.size).toBe(ENGLISH_READING_QUESTS.length * 2);
+    expect(seenQIds.size).toBe(ENGLISH_READING_QUESTS.length * 6);
     for (const c of idxCounts) {
       expect(c).toBeGreaterThanOrEqual(8);
     }

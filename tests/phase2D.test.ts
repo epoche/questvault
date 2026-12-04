@@ -229,7 +229,7 @@ describe('Phase 2D Layer 1: Star Dust Wish Pool, 5-to-1 Fuse Upgrader & 6-Slot F
 describe('Phase 2D Layer 1: 800-Word Catalog (400 English + 400 Traditional Chinese)', () => {
   it('validates all 20 new English sets (100 words -> 400 total) across Sprint, Upgrade, and Stage 3 Forge', () => {
     expect(PHASE2D_ENGLISH_SETS).toHaveLength(20);
-    expect(BUILTIN_WORD_SETS).toHaveLength(80);
+    expect(BUILTIN_WORD_SETS.length).toBeGreaterThanOrEqual(80);
 
     for (const set of PHASE2D_ENGLISH_SETS) {
       const run = buildEnglishRun(set, () => 0.42);

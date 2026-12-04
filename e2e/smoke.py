@@ -157,10 +157,17 @@ def main() -> int:
                     page.wait_for_selector("text=3D Volume & Unit Cubes", timeout=10000)
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Hundreds & Tens Place", timeout=10000)
-                    page.locator("main button", has_text="Play ").first.click()
+                    page.locator("main button", has_text="Hundreds & Tens Place").first.click()
                     page.get_by_role("button", name="Exit").first.wait_for(timeout=10000)
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
+
+                    # Verify Phase 11B English Grade 2 & Grade 5 word sets
+                    page.get_by_role("button", name="English").first.click()
+                    page.locator("main button", has_text="Grade 5").first.click()
+                    page.wait_for_selector("text=Scientific Inquiry", timeout=10000)
+                    page.locator("main button", has_text="Grade 2").first.click()
+                    page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
                     # Phase 10C Chinese Story Tap-to-Read Highlight + Chinese Listening
                     page.get_by_role("button", name="中文").first.click()

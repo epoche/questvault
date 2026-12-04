@@ -104,7 +104,7 @@ describe('Phase 2A Layer 1: 12 New Packs (96 Original SVGs), Copyright Safety & 
 describe('Phase 2A Layer 1: Expansion Rules (English + Traditional Chinese)', () => {
   it('validates all 30 Phase 2A English sets (150 words) in Sprint, Upgrade, and Stage 3 Forge writing checks', () => {
     expect(PHASE2_ENGLISH_SETS).toHaveLength(30);
-    expect(BUILTIN_WORD_SETS).toHaveLength(80);
+    expect(BUILTIN_WORD_SETS.length).toBeGreaterThanOrEqual(80);
 
     for (const set of PHASE2_ENGLISH_SETS) {
       const run = buildEnglishRun(set, () => 0.37);
