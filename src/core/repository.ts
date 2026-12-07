@@ -837,6 +837,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         'chinese-reading',
         'english-ela',
         'logic-spatial',
+        'explore-tw',
       ]);
       if (!Array.isArray(obj.weeklyFocusTracks)) return {};
       const cleaned: NonNullable<PlayerState['weeklyFocusTracks']> = [];

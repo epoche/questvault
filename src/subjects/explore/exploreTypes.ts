@@ -246,3 +246,47 @@ export const EXPLORE_GRADE_META: Record<DifficultyTier, ExploreGradeMeta> = {
     bgHex: '#FFFBEB',
   },
 };
+
+export interface ExploreUnitMetaLite {
+  id: ExploreUnitId;
+  domain: ExploreDomain;
+  tier: DifficultyTier;
+  title: string;
+  englishTag: string;
+}
+
+/** Lightweight 32-unit catalog metadata (zero heavy question payloads) for focusPlanner & analytics. */
+export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
+  { id: 'sci-g2-senses-nature', domain: 'science', tier: 1, title: '五官大冒險：觀察動植物', englishTag: 'Five Senses & Nature' },
+  { id: 'sci-g2-light-shadow', domain: 'science', tier: 1, title: '光與影子的捉迷藏', englishTag: 'Light & Shadow' },
+  { id: 'sci-g2-air-bubbles', domain: 'science', tier: 1, title: '空氣與泡泡魔術', englishTag: 'Air & Bubbles' },
+  { id: 'sci-g2-seasons-weather', domain: 'science', tier: 1, title: '四季天氣小主播', englishTag: 'Seasons & Weather' },
+  { id: 'sci-g3-plant-body', domain: 'science', tier: 2, title: '植物的身體祕密', englishTag: 'Roots, Stems & Leaves' },
+  { id: 'sci-g3-air-water', domain: 'science', tier: 2, title: '空氣與水的魔法力', englishTag: 'Air Pressure & Wind' },
+  { id: 'sci-g3-animal-moves', domain: 'science', tier: 2, title: '動物的運動與分類', englishTag: 'Animal Adaptations' },
+  { id: 'sci-g3-magnet-lab', domain: 'science', tier: 2, title: '磁鐵南北極實驗室', englishTag: 'Magnetism & Poles' },
+  { id: 'sci-g4-circuits', domain: 'science', tier: 3, title: '好玩的電路與串並聯', englishTag: 'Series & Parallel Circuits' },
+  { id: 'sci-g4-water-move', domain: 'science', tier: 3, title: '水的移動：毛細、虹吸與連通管', englishTag: 'Capillary, Siphon & Communicating Vessels' },
+  { id: 'sci-g4-moon-sky', domain: 'science', tier: 3, title: '月亮變臉與日夜天空', englishTag: 'Moon Phases & Lunar Cycle' },
+  { id: 'sci-g4-insects', domain: 'science', tier: 3, title: '昆蟲大解密與變態歷程', englishTag: 'Insects & Metamorphosis' },
+  { id: 'sci-g5-air-fire', domain: 'science', tier: 4, title: '空氣組成、燃燒與防鏽', englishTag: 'Oxygen, Fire Triangle & Rust' },
+  { id: 'sci-g5-solar-stars', domain: 'science', tier: 4, title: '太陽軌跡、太陽系與星空', englishTag: 'Solar System & Orbits' },
+  { id: 'sci-g5-heat-transfer', domain: 'science', tier: 4, title: '熱的傳導、對流與輻射', englishTag: 'Conduction, Convection & Radiation' },
+  { id: 'sci-g5-force-plants', domain: 'science', tier: 4, title: '力與平衡 × 光合作用', englishTag: 'Forces & Photosynthesis' },
+  { id: 'soc-g2-family-home', domain: 'social', tier: 1, title: '家庭角色與溫暖互動', englishTag: 'Family & Roles' },
+  { id: 'soc-g2-school-rules', domain: 'social', tier: 1, title: '校園規則與合作禮儀', englishTag: 'School Community' },
+  { id: 'soc-g2-neighborhood', domain: 'social', tier: 1, title: '社區好鄰居與安全', englishTag: 'Neighborhood Helpers' },
+  { id: 'soc-g2-eco-habits', domain: 'social', tier: 1, title: '珍惜資源與環保小尖兵', englishTag: 'Reduce, Reuse & Recycle' },
+  { id: 'soc-g3-class-democracy', domain: 'social', tier: 2, title: '班級自治與平等尊重', englishTag: 'Classroom Democracy' },
+  { id: 'soc-g3-smart-shopping', domain: 'social', tier: 2, title: '聰明消費：需要與想要', englishTag: 'Needs vs. Wants' },
+  { id: 'soc-g3-place-names', domain: 'social', tier: 2, title: '台灣有趣地名大解密', englishTag: 'Taiwan Place Names' },
+  { id: 'soc-g3-hometown-goods', domain: 'social', tier: 2, title: '家鄉特產與傳統節慶', englishTag: 'Local Specialties & Festivals' },
+  { id: 'soc-g4-map-skills', domain: 'social', tier: 3, title: '看懂地圖：方位、圖例與比例尺', englishTag: 'Map Compass & Scale' },
+  { id: 'soc-g4-taiwan-landforms', domain: 'social', tier: 3, title: '台灣五大地形與氣候', englishTag: 'Taiwan Landforms & Climate' },
+  { id: 'soc-g4-indigenous-culture', domain: 'social', tier: 3, title: '台灣原住民族與多元文化', englishTag: 'Indigenous Peoples of Taiwan' },
+  { id: 'soc-g4-old-streets-services', domain: 'social', tier: 3, title: '老街古蹟、交通演變與公共服務', englishTag: 'Heritage, Transit & Public Services' },
+  { id: 'soc-g5-taiwan-position', domain: 'social', tier: 4, title: '台灣地理位置、海洋與水資源', englishTag: 'Taiwan Geography & Ocean' },
+  { id: 'soc-g5-age-of-sail', domain: 'social', tier: 4, title: '大航海時代：荷蘭、西班牙與鄭氏', englishTag: 'Age of Exploration in Taiwan' },
+  { id: 'soc-g5-qing-tea-sugar', domain: 'social', tier: 4, title: '清帝國開發：北茶、南糖與開港', englishTag: 'Qing Era Tea, Sugar & Ports' },
+  { id: 'soc-g5-modern-democracy', domain: 'social', tier: 4, title: '日治建設、現代民主與防災永續', englishTag: 'Modern Taiwan & Disaster Prep' },
+];

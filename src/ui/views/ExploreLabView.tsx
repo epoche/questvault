@@ -29,9 +29,13 @@ import {
   type ExploreVisualSpec,
 } from '../../subjects/explore/exploreTypes';
 import { SCIENCE_EXPLORE_UNITS } from '../../subjects/explore/scienceUnits';
+import { SOCIAL_EXPLORE_UNITS } from '../../subjects/explore/socialUnits';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
+import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
 import { RubySentence } from '../components/RubySentence';
+
+const ALL_EXPLORE_UNITS: ExploreUnit[] = [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS];
 
 export interface ExploreQuestionOutcome {
   questionId: string;
@@ -112,7 +116,7 @@ const ExploreVisualRenderer: React.FC<{
   ) {
     return <ExploreScienceSvg spec={spec} revealed={revealed} />;
   }
-  return null;
+  return <ExploreSocialSvg spec={spec} revealed={revealed} />;
 };
 
 type RunnerStage = 'cards' | 'sprint' | 'detective' | 'summary';
@@ -130,7 +134,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
   onGoToMarket,
 }) => {
   const initialUnit = useMemo(
-    () => (initialUnitId ? SCIENCE_EXPLORE_UNITS.find((u) => u.id === initialUnitId) ?? null : null),
+    () => (initialUnitId ? ALL_EXPLORE_UNITS.find((u) => u.id === initialUnitId) ?? null : null),
     [initialUnitId],
   );
   const [domain, setDomain] = useState<ExploreDomain>(initialUnit?.domain ?? initialDomain);
@@ -177,12 +181,15 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
   );
   const replayEarnedToday = getTodayExploreTokensEarned(player, todayKey);
 
-  const scienceUnitsInTier = useMemo(
-    () => SCIENCE_EXPLORE_UNITS.filter((u) => u.tier === tier),
-    [tier],
+  const activeUnitsInTier = useMemo(
+    () =>
+      (domain === 'science' ? SCIENCE_EXPLORE_UNITS : SOCIAL_EXPLORE_UNITS).filter(
+        (u) => u.tier === tier,
+      ),
+    [domain, tier],
   );
-  const scienceCompletedCount = useMemo(
-    () => SCIENCE_EXPLORE_UNITS.filter((u) => completedSet.has(u.id)).length,
+  const totalCompletedCount = useMemo(
+    () => ALL_EXPLORE_UNITS.filter((u) => completedSet.has(u.id)).length,
     [completedSet],
   );
 
@@ -392,9 +399,9 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
             </div>
 
             <div className="rounded-2xl border-2 border-[#E7E2D8] bg-white/90 px-4 py-2.5 text-right">
-              <p className="text-[11px] font-extrabold text-[#78716C]">自然科學進度</p>
+              <p className="text-[11px] font-extrabold text-[#78716C]">雙館探索進度</p>
               <p className="font-display text-xl font-black text-[#059669] tabular-nums">
-                {scienceCompletedCount} / {SCIENCE_EXPLORE_UNITS.length}
+                {totalCompletedCount} / {ALL_EXPLORE_UNITS.length}
               </p>
               <p className="text-[11px] font-bold text-[#78716C] tabular-nums">
                 今日重玩獎勵 {replayEarnedToday}/{EXPLORE_DAILY_REPLAY_CAP}
@@ -427,7 +434,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
               }`}
             >
               <Compass className="h-4 w-4" />
-              <span>台灣社會探索館（即將開放）</span>
+              <span>台灣社會探索館 ({SOCIAL_EXPLORE_UNITS.length})</span>
             </button>
           </div>
         </section>
@@ -461,28 +468,9 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
           </span>
         </div>
 
-        {/* Unit Grid or Phase 12B Preview */}
-        {domain === 'social' ? (
-          <section className="rounded-3xl border-2 border-dashed border-[#93C5FD] bg-[#EFF6FF] p-8 text-center space-y-3">
-            <div className="text-4xl">🗺️</div>
-            <h2 className="font-display text-xl font-black text-[#1E3A8A]">
-              台灣社會探索館（16 單元）即將開館！
-            </h2>
-            <p className="mx-auto max-w-lg text-sm font-semibold text-[#1E40AF]">
-              涵蓋小二生活社區、小三自治與地名特產、小四地圖地形與原住民族文化、小五台灣五大時期歷史與防災永續，敬請期待下一階段更新。
-            </p>
-            <button
-              type="button"
-              onClick={() => setDomain('science')}
-              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl bg-[#059669] px-5 py-2.5 font-display text-sm font-extrabold text-white hover:bg-[#047857]"
-            >
-              <FlaskConical className="h-4 w-4" />
-              <span>先去自然科學實驗室闖關</span>
-            </button>
-          </section>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {scienceUnitsInTier.map((unit) => {
+        {/* Unit Grid (Science 16 or Social 16) */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {activeUnitsInTier.map((unit) => {
               const isCleared = completedSet.has(unit.id);
               return (
                 <button
@@ -540,9 +528,8 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                   </div>
                 </button>
               );
-            })}
-          </div>
-        )}
+          })}
+        </div>
       </div>
     );
   }
@@ -781,10 +768,16 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                     }`}
                   >
                     {isCurrentCorrect
-                      ? '答對了！科學觀察力滿分！'
+                      ? activeUnit.domain === 'science'
+                        ? '答對了！科學觀察力滿分！'
+                        : '答對了！社會探索力滿分！'
                       : stage === 'sprint'
-                        ? '再看一次原理解析，這題等一下會再回來挑戰一次喔！'
-                        : '沒關係，看看原理解析就完全懂了！'}
+                        ? activeUnit.domain === 'science'
+                          ? '再看一次原理解析，這題等一下會再回來挑戰一次喔！'
+                          : '再看一次重點解析，這題等一下會再回來挑戰一次喔！'
+                        : activeUnit.domain === 'science'
+                          ? '沒關係，看看原理解析就完全懂了！'
+                          : '沒關係，看看重點解析就完全懂了！'}
                   </p>
                   <p className="text-sm font-bold text-[#1C1917] leading-relaxed">
                     {currentQuestion.explanation}

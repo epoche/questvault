@@ -26,8 +26,11 @@ import {
 import type { PlayerState } from '../../core/types';
 import { getLocalDateKey } from '../../subjects/english/runEngine';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
+import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
+import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
 import { LogicVisual } from '../artwork/LogicVisual';
 import { MathVisual } from '../artwork/MathVisual';
+import { RubySentence } from '../components/RubySentence';
 import { RubyWord } from '../components/RubyWord';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
@@ -58,6 +61,7 @@ const SUBJECT_BADGE: Record<
   math: { bg: '#ECFDF5', text: '#047857', emoji: '📐' },
   chinese: { bg: '#FDF2F8', text: '#BE185D', emoji: '🏮' },
   logic: { bg: '#F5F3FF', text: '#6D28D9', emoji: '🧠' },
+  explore: { bg: '#F0FDFA', text: '#0F766E', emoji: '🔬' },
 };
 
 export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
@@ -362,7 +366,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#047857] tabular-nums">
             ✓ {correctCount}
           </span>
-          {current.subjectTag === 'chinese' && (
+          {(current.subjectTag === 'chinese' || current.subjectTag === 'explore') && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -425,7 +429,15 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           </div>
 
           <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug max-w-2xl">
-            {current.prompt}
+            {current.promptZhuyin ? (
+              <RubySentence
+                text={current.prompt}
+                zhuyin={current.promptZhuyin}
+                showZhuyin={showZhuyin}
+              />
+            ) : (
+              current.prompt
+            )}
           </h2>
 
           {current.subHint && (
@@ -447,6 +459,25 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
             className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center"
           >
             <ClockMeasureSvg spec={current.clockMeasureVisual} revealed={answered} />
+          </div>
+        )}
+
+        {/* Explore Lab Visual (Phase 12B Mistake Clinic Closed Loop) */}
+        {current.exploreVisual && (
+          <div
+            data-testid="clinic-explore-visual"
+            className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center"
+          >
+            <div className="w-full max-w-md">
+              {current.exploreVisual.kind === 'taiwan-map' ||
+              current.exploreVisual.kind === 'compass-map' ||
+              current.exploreVisual.kind === 'history-timeline' ||
+              current.exploreVisual.kind === 'civic-diagram' ? (
+                <ExploreSocialSvg spec={current.exploreVisual} revealed={answered} />
+              ) : (
+                <ExploreScienceSvg spec={current.exploreVisual} revealed={answered} />
+              )}
+            </div>
           </div>
         )}
 

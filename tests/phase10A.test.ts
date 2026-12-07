@@ -131,7 +131,7 @@ describe('Phase 10A — 14-Day Learning Trend & PWA v3 Cache Guard', () => {
     expect(invalidDateTrend.days[13].dateKey).not.toBe('2026-03-03');
 
     // 4-Hall coverage exact totals & deduplicated whitelist counts
-    expect(trend.labCoverage).toHaveLength(4);
+    expect(trend.labCoverage).toHaveLength(5);
     const byId = Object.fromEntries(trend.labCoverage.map((l) => [l.id, l]));
     expect(byId.english.completed).toBe(2);
     expect(byId.english.total).toBeGreaterThanOrEqual(164);

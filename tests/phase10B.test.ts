@@ -19,7 +19,7 @@ import { CLOCK_MEASURE_UNITS } from '../src/subjects/math/clockMeasureEngine';
 
 describe('Phase 10B — Weekly Focus Auto-Pilot & Clock/Measure Mistake Clinic Loop', () => {
   it('enforces max-2 track selection, sliding-window toggle, and strict whitelist sanitization + v1 JSON compat', () => {
-    expect(FOCUS_TRACK_CATALOG).toHaveLength(5);
+    expect(FOCUS_TRACK_CATALOG).toHaveLength(6);
     expect(MAX_WEEKLY_FOCUS_TRACKS).toBe(2);
 
     // Toggle sequence: [] -> [clock-measure] -> [clock-measure, chinese-reading] -> [chinese-reading, logic-spatial]

@@ -38,6 +38,7 @@ import { BUILTIN_CHINESE_SETS } from '../../src/subjects/chinese/wordSets';
 import { RunView } from '../../src/ui/views/RunView';
 import { ChineseRunView } from '../../src/ui/views/ChineseRunView';
 import { ExploreScienceSvg } from '../../src/ui/artwork/ExploreScienceSvg';
+import { ExploreSocialSvg } from '../../src/ui/artwork/ExploreSocialSvg';
 import { ExploreLabView } from '../../src/ui/views/ExploreLabView';
 
 afterEach(() => {
@@ -1117,6 +1118,146 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     speakSpy.mockRestore();
     stopSpy.mockRestore();
+  });
+
+  it('renders concurrent ExploreSocialSvg instances with isolated useId defs, anti-spoiler gating, and Mistake Clinic Explore visual', () => {
+    const { container } = render(
+      <>
+        <ExploreSocialSvg
+          spec={{
+            kind: 'taiwan-map',
+            highlightRegion: 'all',
+            overlay: 'position',
+            caption: '猜猜橫越台灣的紅色虛線',
+            answerLabel: '北回歸線（北緯 23.5 度）',
+          }}
+          revealed={false}
+        />
+        <ExploreSocialSvg
+          spec={{
+            kind: 'taiwan-map',
+            highlightRegion: 'all',
+            overlay: 'position',
+            caption: '猜猜橫越台灣的紅色虛線',
+            answerLabel: '北回歸線（北緯 23.5 度）',
+          }}
+          revealed={true}
+        />
+        <ExploreSocialSvg
+          spec={{
+            kind: 'history-timeline',
+            highlightEra: 'sail',
+            caption: '台灣歷史時間軸',
+            answerLabel: '17 世紀大航海時代',
+          }}
+          revealed={false}
+        />
+        <ExploreSocialSvg
+          spec={{
+            kind: 'history-timeline',
+            highlightEra: 'qing',
+            caption: '台灣歷史時間軸',
+            answerLabel: '清帝國開港時期',
+          }}
+          revealed={true}
+        />
+      </>,
+    );
+
+    const defIds = Array.from(container.querySelectorAll('linearGradient')).map((el) => el.id);
+    expect(defIds.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(defIds).size).toBe(defIds.length);
+    // Anti-spoiler: unrevealed history-timeline hides '大航海' behind '？時期'
+    expect(container.textContent).toContain('？時期');
+    expect(container.textContent).toContain('北回歸線（北緯 23.5 度）');
+
+    // Mistake Clinic renders Explore visual for missed Social question
+    cleanup();
+    let player = createInitialPlayerState('Chloe');
+    player = {
+      ...player,
+      wordMastery: recordWordOutcome(player.wordMastery, {
+        word: 'explore:soc-g5-age-of-sail:q1',
+        subjectId: 'chinese',
+        tier: 4,
+        outcome: 'missed',
+        nowIso: '2026-12-07T10:00:00.000Z',
+      }),
+    };
+
+    render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <MixedWarmupView
+          mode="mistake-clinic"
+          player={player}
+          showZhuyin={false}
+          onToggleZhuyin={vi.fn()}
+          onComplete={() => ({
+            tokensAwarded: 15,
+            healedCount: 1,
+            alreadyClaimedToday: false,
+            passed: true,
+          })}
+          onSwitchMode={vi.fn()}
+          onExit={vi.fn()}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    expect(screen.getByTestId('clinic-explore-visual')).toBeTruthy();
+    expect(screen.getByText(/熱蘭遮城/)).toBeTruthy();
+  });
+
+  it('launches Explore Lab unit directly from HomeView Hero CTA when explore-tw Weekly Focus is active', () => {
+    const onOpenExploreLab = vi.fn();
+    const player = {
+      ...createInitialPlayerState('Chloe'),
+      subjectTiers: { english: 3 as const, math: 3 as const, chinese: 3 as const },
+      weeklyFocusTracks: ['explore-tw' as const],
+    };
+
+    render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <HomeView
+          player={player}
+          activeSubjectId="chinese"
+          activeTier={3}
+          placementCompleted={true}
+          showZhuyin={false}
+          onSelectSubject={vi.fn()}
+          onSelectTier={vi.fn()}
+          onToggleZhuyin={vi.fn()}
+          onStartPlacement={vi.fn()}
+          onStartBlitz={vi.fn()}
+          onStartCafe={vi.fn()}
+          onStartFishing={vi.fn()}
+          onStartBossBattle={vi.fn()}
+          onOpenExploreLab={onOpenExploreLab}
+          onClaimDailyQuest={vi.fn()}
+          onStartEnglishRun={vi.fn()}
+          onStartEnglishRootFamily={vi.fn()}
+          onStartGrammarRepairSet={vi.fn()}
+          onStartMathRun={vi.fn()}
+          onStartChineseRun={vi.fn()}
+          onStartChineseListening={vi.fn()}
+          onStartRadicalFamily={vi.fn()}
+          onStartMeasureIdiomSet={vi.fn()}
+          onStartChapterSeries={vi.fn()}
+          onStartReadingRun={vi.fn()}
+          onOpenCustomImporter={vi.fn()}
+          onDeleteCustomSet={vi.fn()}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    const heroBtn = screen.getByRole('button', { name: /自然探索 · 好玩的電路與串並聯/ });
+    fireEvent.click(heroBtn);
+    expect(onOpenExploreLab).toHaveBeenCalledWith({
+      domain: 'science',
+      unitId: 'sci-g4-circuits',
+    });
   });
 });
 

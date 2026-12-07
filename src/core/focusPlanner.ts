@@ -2,6 +2,11 @@ import type { FocusTrackId, PlayerState, SubjectId } from './types';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import type { WordSet } from '../subjects/english/types';
+import {
+  EXPLORE_UNIT_META_LIST,
+  type ExploreDomain,
+  type ExploreUnitId,
+} from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
 import { BAR_MODEL_UNITS, type BarModelUnitMeta } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS, type ClockMeasureUnitMeta } from '../subjects/math/clockMeasureEngine';
@@ -17,7 +22,7 @@ export interface FocusTrackMeta {
   subtitleZh: string;
   accentHex: string;
   bgHex: string;
-  primarySubject: SubjectId | 'logic';
+  primarySubject: SubjectId | 'logic' | 'explore';
 }
 
 export const FOCUS_TRACK_CATALOG: readonly FocusTrackMeta[] = [
@@ -71,6 +76,16 @@ export const FOCUS_TRACK_CATALOG: readonly FocusTrackMeta[] = [
     bgHex: '#F5F3FF',
     primarySubject: 'logic',
   },
+  {
+    id: 'explore-tw',
+    emoji: '🔬',
+    titleEn: 'Science & Taiwan Social',
+    titleZh: '自然與台灣社會',
+    subtitleZh: '台灣 108 課綱 G2–G5 自然科學實驗＋台灣史地公民',
+    accentHex: '#0D9488',
+    bgHex: '#F0FDFA',
+    primarySubject: 'explore',
+  },
 ] as const;
 
 export const VALID_FOCUS_TRACK_IDS = new Set<string>(FOCUS_TRACK_CATALOG.map((t) => t.id));
@@ -115,7 +130,8 @@ export type FocusRecommendationAction =
   | { kind: 'bar-model'; unit: BarModelUnitMeta }
   | { kind: 'chinese-reading'; set: ReadingQuestSet }
   | { kind: 'english-word'; set: WordSet }
-  | { kind: 'logic-lab' };
+  | { kind: 'logic-lab' }
+  | { kind: 'explore-lab'; domain: ExploreDomain; unitId: ExploreUnitId };
 
 export interface FocusRecommendation {
   trackId: FocusTrackId;
@@ -239,6 +255,25 @@ function buildRecommendationForTrack(
         ctaTitleEn: `Logic Lab · ${nextMod.enTitle}`,
         ctaTitleZh: `邏輯館 · ${nextMod.zhTitle}`,
         action: { kind: 'logic-lab' },
+      };
+    }
+
+    case 'explore-tw': {
+      const done = new Set(player.completedExploreUnitIds ?? []);
+      const prefTier = player.subjectTiers?.chinese ?? player.activeTier ?? 3;
+      const tierUnits = EXPLORE_UNIT_META_LIST.filter((u) => u.tier === prefTier);
+      const nextUnit =
+        tierUnits.find((u) => !done.has(u.id)) ??
+        EXPLORE_UNIT_META_LIST.find((u) => !done.has(u.id)) ??
+        pickLeastRecentlyPlayed(EXPLORE_UNIT_META_LIST, player);
+      const prefix = nextUnit.domain === 'science' ? '自然' : '社會';
+      return {
+        trackId,
+        badgeEn,
+        badgeZh,
+        ctaTitleEn: `Explore · ${nextUnit.englishTag}`,
+        ctaTitleZh: `${prefix}探索 · ${nextUnit.title}`,
+        action: { kind: 'explore-lab', domain: nextUnit.domain, unitId: nextUnit.id },
       };
     }
   }

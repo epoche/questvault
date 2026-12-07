@@ -13,6 +13,11 @@ import { ENGLISH_READING_QUESTS } from '../subjects/english/readingQuests';
 import type { TargetWord, WordSet } from '../subjects/english/types';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import {
+  ALL_EXPLORE_UNIT_IDS,
+  SCIENCE_EXPLORE_UNIT_IDS,
+  SOCIAL_EXPLORE_UNIT_IDS,
+} from '../subjects/explore/exploreTypes';
+import {
   ALL_LOGIC_MODULES,
   LOGIC_REASONING_MODULES,
   SPATIAL_MODULES,
@@ -286,6 +291,7 @@ export function getWeakSpotRadar(
 ): WeakSpotItem[] {
   const rows: WeakSpotItem[] = [];
   for (const rec of Object.values(wordMastery)) {
+    if (rec.word.trim().toLowerCase().startsWith('explore:')) continue;
     const recSubj: SubjectId = rec.subjectId ?? 'english';
     if (subjectId && recSubj !== subjectId) continue;
     if (rec.missed <= 0 && rec.correctFirstTry >= rec.seen) continue;
@@ -515,6 +521,11 @@ export function formatWeeklyReportText(
 ): string {
   const snap = computeWeeklySnapshot(player, nowIso);
   const logicOverview = computeLogicLabOverview(player);
+  const validSciSet = new Set<string>(SCIENCE_EXPLORE_UNIT_IDS);
+  const validSocSet = new Set<string>(SOCIAL_EXPLORE_UNIT_IDS);
+  const exploreClearedSci = countUniqueIds(player.completedExploreUnitIds, validSciSet);
+  const exploreClearedSoc = countUniqueIds(player.completedExploreUnitIds, validSocSet);
+  const exploreTotalCleared = exploreClearedSci + exploreClearedSoc;
   const weakEn = getWeakSpotRadar(player.wordMastery, 'english', 5);
   const weakZh = getWeakSpotRadar(player.wordMastery, 'chinese', 5);
   const weakMath = getWeakSpotRadar(player.wordMastery, 'math', 5);
@@ -539,6 +550,7 @@ export function formatWeeklyReportText(
     `累積精熟詞彙／技能：${snap.masteredWordsCount} / ${snap.practicedWordsCount}`,
     `中文偏旁工廠：${snap.completedRadicalsCount} / ${snap.totalRadicalsCount} 家族｜章節微小說：${snap.completedChapterEpisodesCount} / ${snap.totalChapterEpisodesCount} 集（全系列通關 ${snap.completedChapterSeriesCount}/${snap.totalChapterSeriesCount}）`,
     `邏輯與空間思維館：通關 ${logicOverview.totalCleared} / ${logicOverview.totalModules} 模組（空間 ${logicOverview.spatialCleared}/${logicOverview.spatialTotal}｜邏輯運算 ${logicOverview.logicCleared}/${logicOverview.logicTotal}）｜累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? `（正確率 ${logicOverview.avgAccuracyPct}%）` : ''}`,
+    `自然＆台灣社會探索館：通關 ${exploreTotalCleared} / ${ALL_EXPLORE_UNIT_IDS.length} 單元（自然 ${exploreClearedSci}/${SCIENCE_EXPLORE_UNIT_IDS.length}｜社會 ${exploreClearedSoc}/${SOCIAL_EXPLORE_UNIT_IDS.length}）`,
     ``,
     `【待加強弱點雷達】`,
     `- 英文重點詞：${weakEn.length > 0 ? weakEn.map((w) => `${w.word}（錯 ${w.missed} 次）`).join('、') : '目前無常錯詞，表現很棒！'}`,
@@ -708,7 +720,7 @@ export interface DailyTrendPoint {
 }
 
 export interface LabCoverageItem {
-  id: 'english' | 'math' | 'chinese' | 'logic';
+  id: 'english' | 'math' | 'chinese' | 'logic' | 'explore';
   label: string;
   zhLabel: string;
   emoji: string;
@@ -861,6 +873,9 @@ export function compute14DayTrend(
   );
 
   const logicOverview = computeLogicLabOverview(player);
+  const validExploreSet = new Set<string>(ALL_EXPLORE_UNIT_IDS);
+  const exploreDone = countUniqueIds(player.completedExploreUnitIds, validExploreSet);
+  const exploreTotal = ALL_EXPLORE_UNIT_IDS.length;
 
   const mkCoverage = (
     id: LabCoverageItem['id'],
@@ -906,6 +921,16 @@ export function compute14DayTrend(
         logicOverview.totalModules,
         '#7C3AED',
         '#F5F3FF',
+      ),
+      mkCoverage(
+        'explore',
+        'Science & Taiwan Social',
+        '自然＆台灣社會',
+        '🔬',
+        exploreDone,
+        exploreTotal,
+        '#0D9488',
+        '#F0FDFA',
       ),
     ],
   };

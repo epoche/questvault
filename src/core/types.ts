@@ -300,7 +300,8 @@ export type FocusTrackId =
   | 'math-bar'
   | 'chinese-reading'
   | 'english-ela'
-  | 'logic-spatial';
+  | 'logic-spatial'
+  | 'explore-tw';
 
 export type SpeechRateMode = 'normal' | 'slow';
 

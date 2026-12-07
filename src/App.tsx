@@ -1867,7 +1867,13 @@ export const App: React.FC = () => {
                 onStartBossBattle={(subjectId) => setSession({ kind: 'boss', subjectId })}
                 onStartTowerDefense={(subjectId) => setSession({ kind: 'tower', subjectId })}
                 onOpenLogicLab={() => setSession({ kind: 'logic-lab' })}
-                onOpenExploreLab={() => setSession({ kind: 'explore-lab', initialDomain: 'science' })}
+                onOpenExploreLab={(opts) =>
+                  setSession({
+                    kind: 'explore-lab',
+                    initialDomain: opts?.domain ?? 'science',
+                    initialUnitId: opts?.unitId,
+                  })
+                }
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
                 onClaimDailyQuest={handleClaimDailyQuest}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}

@@ -29,9 +29,17 @@ import { classifyHeatmapCell, getFactHeatmapKey } from '../subjects/math/factFlu
 import { generateDynamicMathItem } from '../subjects/math/mathGenerator';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import type { MathVisualSpec } from '../subjects/math/types';
+import {
+  ALL_EXPLORE_UNIT_IDS,
+  EXPLORE_GRADE_META,
+  type ExploreUnit,
+  type ExploreVisualSpec,
+} from '../subjects/explore/exploreTypes';
+import { SCIENCE_EXPLORE_UNITS } from '../subjects/explore/scienceUnits';
+import { SOCIAL_EXPLORE_UNITS } from '../subjects/explore/socialUnits';
 
 export type MixedWarmupMode = 'daily-warmup' | 'mistake-clinic';
-export type MixedWarmupSubjectTag = 'english' | 'math' | 'chinese' | 'logic';
+export type MixedWarmupSubjectTag = 'english' | 'math' | 'chinese' | 'logic' | 'explore';
 
 export type MixedWarmupMasteryRef =
   | { kind: 'word'; word: string; subjectId: SubjectId; tier: DifficultyTier }
@@ -50,6 +58,7 @@ export interface MixedWarmupItem {
   sourceLabelEn: string;
   sourceLabelZh: string;
   prompt: string;
+  promptZhuyin?: string;
   subHint?: string;
   speakText?: string;
   speakLang?: 'en-US' | 'zh-TW';
@@ -58,6 +67,7 @@ export interface MixedWarmupItem {
   clockMeasureVisual?: ClockMeasureVisualSpec;
   logicVisual?: LogicVisualSpec;
   logicFeedbackVisual?: LogicVisualSpec;
+  exploreVisual?: ExploreVisualSpec;
   choices: MixedWarmupChoice[];
   correctIndex: number;
   explanation: string;
@@ -410,6 +420,26 @@ function buildClockMeasureMixedItem(
   };
 }
 
+const VALID_EXPLORE_UNIT_ID_SET = new Set<string>(ALL_EXPLORE_UNIT_IDS);
+let _exploreLookup: Map<string, { unit: ExploreUnit; qIdx: number }> | null = null;
+function getExploreLookup() {
+  if (!_exploreLookup) {
+    const map = new Map<string, { unit: ExploreUnit; qIdx: number }>();
+    for (const unit of [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS]) {
+      unit.questions.forEach((q, qIdx) => {
+        map.set(`explore:${unit.id}:${q.id}`.toLowerCase(), { unit, qIdx });
+      });
+    }
+    _exploreLookup = map;
+  }
+  return _exploreLookup;
+}
+
+function isValidExploreMistakeKey(word: string): boolean {
+  const m = /^explore:([a-z0-9-]+):(q[1-6])$/i.exec(word.trim());
+  return Boolean(m && VALID_EXPLORE_UNIT_ID_SET.has(m[1].toLowerCase()));
+}
+
 /**
  * Counts how many active mistakes / weak spots are currently waiting in the Mistake Clinic.
  */
@@ -421,8 +451,8 @@ export function countClinicPatients(player: PlayerState): number {
   const trickyEn = getTrickyWords(player.wordMastery, 'english').filter((r) =>
     enLookup.has(r.word.toLowerCase()),
   );
-  const trickyZh = getTrickyWords(player.wordMastery, 'chinese').filter((r) =>
-    zhLookup.has(r.word),
+  const trickyZh = getTrickyWords(player.wordMastery, 'chinese').filter(
+    (r) => zhLookup.has(r.word) || isValidExploreMistakeKey(r.word),
   );
   const trickyMath = getTrickyWords(player.wordMastery, 'math').filter(
     (r) => mathLookup.has(r.word.toLowerCase()) || matchClockMeasureUnitFromSkillKey(r.word) !== null,
@@ -705,7 +735,46 @@ export function buildMistakeClinicSession(
     });
   }
 
+  const exploreLookup = getExploreLookup();
   for (const rec of getTrickyWords(player.wordMastery, 'chinese')) {
+    const expHit = exploreLookup.get(rec.word.toLowerCase());
+    if (expHit) {
+      const { unit, qIdx } = expHit;
+      const q = unit.questions[qIdx];
+      const domainLabel = unit.domain === 'science' ? '自然急救' : '社會急救';
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) => {
+          const indices = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-explore-${seq}-${unit.id}-${q.id}`,
+            subjectTag: 'explore',
+            sourceLabelEn: `Clinic · Explore (${rec.missed}×)`,
+            sourceLabelZh: `${domainLabel} · 曾錯 ${rec.missed} 次`,
+            prompt: q.prompt,
+            promptZhuyin: q.promptZhuyin,
+            subHint: `${unit.emoji} ${unit.domain === 'science' ? '自然科學實驗室' : '台灣社會探索館'} · ${EXPLORE_GRADE_META[unit.tier].shortLabel}`,
+            speakText: q.prompt,
+            speakLang: 'zh-TW',
+            exploreVisual: q.visual,
+            choices: indices.map((origIdx, i) => ({
+              id: `opt-${i}`,
+              label: q.choices[origIdx],
+            })),
+            correctIndex: indices.indexOf(q.correctIndex),
+            explanation: q.explanation,
+            masteryRef: {
+              kind: 'word',
+              word: rec.word,
+              subjectId: 'chinese',
+              tier: unit.tier,
+            },
+          };
+        },
+      });
+      continue;
+    }
+
     const hit = zhLookup.get(rec.word);
     if (!hit) continue;
     candidates.push({

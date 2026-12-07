@@ -135,7 +135,7 @@ interface HomeViewProps {
   onStartBossBattle: (subjectId: SubjectId) => void;
   onStartTowerDefense?: (subjectId: SubjectId) => void;
   onOpenLogicLab?: () => void;
-  onOpenExploreLab?: () => void;
+  onOpenExploreLab?: (opts?: { domain?: 'science' | 'social'; unitId?: string }) => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onClaimDailyQuest: () => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
@@ -389,7 +389,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       (focusRec.action.kind === 'bar-model' && Boolean(onStartBarModelUnit)) ||
       focusRec.action.kind === 'chinese-reading' ||
       focusRec.action.kind === 'english-word' ||
-      (focusRec.action.kind === 'logic-lab' && Boolean(onOpenLogicLab)));
+      (focusRec.action.kind === 'logic-lab' && Boolean(onOpenLogicLab)) ||
+      (focusRec.action.kind === 'explore-lab' && Boolean(onOpenExploreLab)));
 
   const heroTitle =
     focusLaunchAvailable && focusRec
@@ -422,6 +423,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           return;
         case 'logic-lab':
           onOpenLogicLab?.();
+          return;
+        case 'explore-lab':
+          onOpenExploreLab?.({
+            domain: focusRec.action.domain,
+            unitId: focusRec.action.unitId,
+          });
           return;
       }
     }
@@ -518,7 +525,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onStartBossBattle={onStartBossBattle}
         onStartTowerDefense={onStartTowerDefense}
         onOpenLogicLab={onOpenLogicLab}
-        onOpenExploreLab={onOpenExploreLab}
+        onOpenExploreLab={onOpenExploreLab ? () => onOpenExploreLab() : undefined}
         onOpenMixedWarmup={onOpenMixedWarmup}
         onStartFactFluency={onStartFactFluency}
         onStartChineseListening={onStartChineseListening}
