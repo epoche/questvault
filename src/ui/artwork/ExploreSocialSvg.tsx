@@ -100,7 +100,7 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
               <>
                 <text x="80" y="79" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">金門</text>
                 <text x="108" y="39" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">馬祖</text>
-                <text x="112" y="116" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">澎湖</text>
+                <text x="122" y="102" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0369A1">澎湖</text>
                 <text x="252" y="153" textAnchor="start" fontSize="9.5" fontWeight="800" fill="#0369A1">蘭嶼</text>
               </>
             )}

@@ -1017,7 +1017,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       </section>
 
-      {/* Phase 10A: 14-Day Learning Trend SVG Chart + 4-Hall Coverage */}
+      {/* Phase 10A + 12B: 14-Day Learning Trend SVG Chart + 5-Hall Coverage */}
       <section
         data-testid="parent-14d-trend-section"
         className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#BFDBFE] bg-[#F8FBFF]"
@@ -1026,7 +1026,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#2563EB]" />
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              📊 近 14 天學習趨勢曲線＆四大學習館覆蓋率
+              📊 近 14 天學習趨勢曲線＆五大學習館覆蓋率
             </h2>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#93C5FD] px-3 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums">
@@ -1037,7 +1037,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
         <ParentTrendSvg trend={trend14d} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           {trend14d.labCoverage.map((lab) => (
             <div
               key={lab.id}
