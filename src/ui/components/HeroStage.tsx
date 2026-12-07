@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Coins,
   Fish,
+  FlaskConical,
   Gamepad2,
   Headphones,
   HeartPulse,
@@ -45,6 +46,7 @@ export interface HeroStageProps {
   onStartBossBattle: (subjectId: SubjectId) => void;
   onStartTowerDefense?: (subjectId: SubjectId) => void;
   onOpenLogicLab?: () => void;
+  onOpenExploreLab?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onStartFactFluency?: () => void;
   onStartChineseListening: () => void;
@@ -72,6 +74,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
   onStartBossBattle,
   onStartTowerDefense,
   onOpenLogicLab,
+  onOpenExploreLab,
   onOpenMixedWarmup,
   onStartFactFluency,
   onStartChineseListening,
@@ -278,6 +281,17 @@ export const HeroStage: React.FC<HeroStageProps> = ({
             >
               <Brain className="h-4 w-4" />
               <span>{isZh ? '邏輯空間館' : 'Logic & Spatial'}</span>
+            </button>
+          )}
+
+          {onOpenExploreLab && (
+            <button
+              type="button"
+              onClick={onOpenExploreLab}
+              className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#A7F3D0] bg-white px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#047857] hover:border-[#059669]"
+            >
+              <FlaskConical className="h-4 w-4" />
+              <span>自然與社會</span>
             </button>
           )}
 

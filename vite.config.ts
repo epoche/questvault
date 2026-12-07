@@ -89,6 +89,12 @@ export default defineConfig({
                 }
                 if (id.includes('/src/subjects/math/')) return 'subject-math';
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
+                if (id.includes('/src/subjects/explore/scienceUnits')) {
+                  return 'subject-explore-science';
+                }
+                if (id.includes('/src/subjects/explore/socialUnits')) {
+                  return 'subject-explore-social';
+                }
                 if (
                   id.includes('/src/ui/artwork/BossArt') ||
                   id.includes('/src/ui/artwork/CritterRoomArt')
@@ -109,6 +115,12 @@ export default defineConfig({
                   id.includes('/src/ui/artwork/LogicVisual')
                 ) {
                   return 'artwork-logic';
+                }
+                if (
+                  id.includes('/src/ui/artwork/ExploreScienceSvg') ||
+                  id.includes('/src/ui/artwork/ExploreSocialSvg')
+                ) {
+                  return 'artwork-explore';
                 }
                 if (id.includes('/src/ui/artwork/ClockMeasureSvg')) {
                   return 'artwork-clock-measure';

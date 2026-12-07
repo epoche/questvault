@@ -184,6 +184,25 @@ def main() -> int:
                     page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()
                     page.get_by_role("button", name="聽音辨字").click()
                     page.wait_for_selector("text=聽音辨字特訓", timeout=10000)
+                    page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+
+                    # Phase 12A Explore Lab (自然科學實驗室: grade switch, SVG render, Zhuyin toggle, read-aloud, single h1)
+                    page.get_by_role("button", name="自然與社會").first.click()
+                    page.locator("h1", has_text="自然＆台灣社會探索館").wait_for(timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] ExploreLab lobby expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="小四 G4").click()
+                    page.get_by_role("button", name="注音：關").click()
+                    page.get_by_role("button", name="注音：開").wait_for(timeout=5000)
+                    page.locator("main button", has_text="Series & Parallel Circuits").first.click()
+                    page.wait_for_selector("svg[role='img']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] ExploreLab runner expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="朗讀圖卡").click()
+                    page.get_by_role("button", name="探索館大廳").click()
+                    page.get_by_role("button", name="返回首頁").click()
+                    page.locator("h1").first.wait_for(timeout=10000)
 
                 if page_errs:
                     errors.append(f"[{label}] page/console errors: {page_errs}")

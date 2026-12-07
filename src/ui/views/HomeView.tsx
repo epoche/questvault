@@ -135,6 +135,7 @@ interface HomeViewProps {
   onStartBossBattle: (subjectId: SubjectId) => void;
   onStartTowerDefense?: (subjectId: SubjectId) => void;
   onOpenLogicLab?: () => void;
+  onOpenExploreLab?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onClaimDailyQuest: () => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
@@ -209,6 +210,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartBossBattle,
   onStartTowerDefense,
   onOpenLogicLab,
+  onOpenExploreLab,
   onOpenMixedWarmup,
   onClaimDailyQuest,
   onStartEnglishRun,
@@ -516,6 +518,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onStartBossBattle={onStartBossBattle}
         onStartTowerDefense={onStartTowerDefense}
         onOpenLogicLab={onOpenLogicLab}
+        onOpenExploreLab={onOpenExploreLab}
         onOpenMixedWarmup={onOpenMixedWarmup}
         onStartFactFluency={onStartFactFluency}
         onStartChineseListening={onStartChineseListening}

@@ -15,6 +15,11 @@ import {
 } from '../subjects/math/factFluencyEngine';
 import { LOGIC_DAILY_TOKEN_CAP } from '../subjects/logic/logicTypes';
 import {
+  EXPLORE_DAILY_REPLAY_CAP,
+  EXPLORE_FIRST_CLEAR_TOKENS,
+  EXPLORE_REPLAY_TOKENS,
+} from '../subjects/explore/exploreTypes';
+import {
   ADVENTURE_EXCLUSIVE_DECOR_IDS,
   CRITTER_ROOM_MAX_DECOR,
   VALID_CRITTER_ROOM_THEME_IDS,
@@ -30,7 +35,13 @@ import type {
   SubjectId,
 } from './types';
 
-export { CRITTER_ROOM_MAX_DECOR, LOGIC_DAILY_TOKEN_CAP };
+export {
+  CRITTER_ROOM_MAX_DECOR,
+  EXPLORE_DAILY_REPLAY_CAP,
+  EXPLORE_FIRST_CLEAR_TOKENS,
+  EXPLORE_REPLAY_TOKENS,
+  LOGIC_DAILY_TOKEN_CAP,
+};
 export const STARTER_TOKENS = 25;
 export const SHINY_CRAFT_COPIES_REQUIRED = 3;
 export const FUSE_COPIES_REQUIRED = 5;
@@ -604,6 +615,71 @@ export function awardLogicModuleRewards(
       logicDailyTokens: {
         dateKey: todayKey,
         earned: prevEarned + tokensAwarded,
+      },
+    },
+  };
+}
+
+export function getTodayExploreTokensEarned(state: PlayerState, todayKey: string): number {
+  return state.exploreDailyTokens?.dateKey === todayKey ? state.exploreDailyTokens.earned : 0;
+}
+
+/**
+ * Awards Explore Lab unit completion tokens with Plan A anti-farming:
+ * - First clear of a unit grants full EXPLORE_FIRST_CLEAR_TOKENS (35) regardless of daily replay cap.
+ * - Replays of an already-completed unit grant up to EXPLORE_REPLAY_TOKENS (15), bounded by
+ *   EXPLORE_DAILY_REPLAY_CAP (60) per day so same-day farming cannot break token economy.
+ * - Requires >= 50% first-try or mastery completion (passed = safeCorrect / safeTotal >= 0.5).
+ */
+export function awardExploreUnitRewards(
+  state: PlayerState,
+  unitId: string,
+  correctCount: number,
+  totalQuestions: number,
+  todayKey: string,
+): {
+  state: PlayerState;
+  tokensAwarded: number;
+  isFirstClear: boolean;
+  remainingDailyReplayCap: number;
+} {
+  const safeTotal = Number.isFinite(totalQuestions) ? Math.max(1, Math.floor(totalQuestions)) : 6;
+  const safeCorrect = Number.isFinite(correctCount)
+    ? Math.max(0, Math.min(safeTotal, Math.floor(correctCount)))
+    : 0;
+
+  const passed = safeCorrect / safeTotal >= 0.5;
+  const prevCompleted = state.completedExploreUnitIds ?? [];
+  const isFirstClear = passed && !prevCompleted.includes(unitId);
+
+  const prevReplayEarned = getTodayExploreTokensEarned(state, todayKey);
+  const remainingBefore = Math.max(0, EXPLORE_DAILY_REPLAY_CAP - prevReplayEarned);
+
+  let tokensAwarded = 0;
+  let nextReplayEarned = prevReplayEarned;
+
+  if (passed) {
+    if (isFirstClear) {
+      tokensAwarded = EXPLORE_FIRST_CLEAR_TOKENS;
+    } else {
+      tokensAwarded = Math.min(remainingBefore, EXPLORE_REPLAY_TOKENS);
+      nextReplayEarned = prevReplayEarned + tokensAwarded;
+    }
+  }
+
+  const nextCompleted = isFirstClear ? [...prevCompleted, unitId] : prevCompleted;
+
+  return {
+    tokensAwarded,
+    isFirstClear,
+    remainingDailyReplayCap: Math.max(0, EXPLORE_DAILY_REPLAY_CAP - nextReplayEarned),
+    state: {
+      ...state,
+      tokens: state.tokens + tokensAwarded,
+      completedExploreUnitIds: nextCompleted,
+      exploreDailyTokens: {
+        dateKey: todayKey,
+        earned: nextReplayEarned,
       },
     },
   };

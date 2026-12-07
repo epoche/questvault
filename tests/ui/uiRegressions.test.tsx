@@ -37,6 +37,8 @@ import { BUILTIN_WORD_SETS } from '../../src/subjects/english/wordSets';
 import { BUILTIN_CHINESE_SETS } from '../../src/subjects/chinese/wordSets';
 import { RunView } from '../../src/ui/views/RunView';
 import { ChineseRunView } from '../../src/ui/views/ChineseRunView';
+import { ExploreScienceSvg } from '../../src/ui/artwork/ExploreScienceSvg';
+import { ExploreLabView } from '../../src/ui/views/ExploreLabView';
 
 afterEach(() => {
   cleanup();
@@ -962,6 +964,159 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(container.textContent).toContain('H = 2');
     expect(container.textContent).not.toContain('30 cubic cm'); // anti-spoiler on first prism
     expect(container.textContent).toContain('V = 4 × 2 × 3 = 24 cubic cm'); // concept reveal on second prism
+  });
+
+  it('renders concurrent ExploreScienceSvg instances with isolated useId defs and strict anti-spoiler gating', () => {
+    const { container } = render(
+      <>
+        <ExploreScienceSvg
+          spec={{
+            kind: 'circuit-board',
+            mode: 'closed',
+            caption: '觀察電路狀態',
+            answerLabel: '通路會亮燈',
+          }}
+          revealed={false}
+        />
+        <ExploreScienceSvg
+          spec={{
+            kind: 'circuit-board',
+            mode: 'closed',
+            caption: '觀察電路狀態',
+            answerLabel: '通路會亮燈',
+          }}
+          revealed={true}
+        />
+        <ExploreScienceSvg
+          spec={{
+            kind: 'moon-phase',
+            phase: 'first-quarter',
+            caption: '右半邊亮',
+            answerLabel: '上弦月',
+          }}
+          revealed={false}
+        />
+        <ExploreScienceSvg
+          spec={{
+            kind: 'moon-phase',
+            phase: 'full',
+            caption: '圓滿月亮',
+            answerLabel: '十五滿月',
+          }}
+          revealed={true}
+        />
+      </>,
+    );
+
+    const defIds = Array.from(
+      container.querySelectorAll('linearGradient, radialGradient, clipPath'),
+    ).map((el) => el.id);
+    expect(defIds.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(defIds).size).toBe(defIds.length);
+    // Anti-spoiler: hidden answerLabel on unrevealed moon-phase must NOT leak
+    expect(container.textContent).not.toContain('上弦月');
+    expect(container.textContent).toContain('十五滿月');
+    expect(container.textContent).toContain('通路會亮燈');
+  });
+
+  it('supports ExploreLabView grade switching, Zhuyin toggle, zh-TW read-aloud, stopSpeech on exit, and re-entry lock', () => {
+    const speakSpy = vi.spyOn(audioService, 'speak').mockImplementation(() => {});
+    const stopSpy = vi.spyOn(audioService, 'stopSpeech').mockImplementation(() => {});
+    const onToggleZhuyin = vi.fn();
+    const onExit = vi.fn();
+    const onCompleteUnit = vi.fn(() => ({
+      tokensAwarded: 35,
+      isFirstClear: true,
+      remainingDailyReplayCap: 60,
+    }));
+
+    const player = createInitialPlayerState('Chloe');
+
+    const { unmount } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <ExploreLabView
+          player={player}
+          todayKey="2026-12-07"
+          showZhuyin={false}
+          initialTier={3}
+          onToggleZhuyin={onToggleZhuyin}
+          onCompleteUnit={onCompleteUnit}
+          onExit={onExit}
+        />
+      </MotionConfig>,
+    );
+
+    // Strictly single h1 in lobby
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+    // Toggle Zhuyin
+    fireEvent.click(screen.getByRole('button', { name: /注音：關/ }));
+    expect(onToggleZhuyin).toHaveBeenCalledTimes(1);
+
+    // Switch to Grade 4 Circuits unit
+    fireEvent.click(screen.getByRole('button', { name: /好玩的電路與串並聯/ }));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+    // Read aloud card in zh-TW
+    fireEvent.click(screen.getByRole('button', { name: /朗讀圖卡/ }));
+    expect(speakSpy).toHaveBeenCalledWith(expect.any(String), 'zh-TW');
+
+    // Advance through 3 encyclopedia cards to Stage 1 Sprint
+    fireEvent.click(screen.getByRole('button', { name: /下一張圖卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /下一張圖卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /開始視覺快答/ }));
+
+    // Anti-spoiler: question-specific englishTerm ("Open Circuit") must NOT show before answering
+    expect(screen.queryByText('Open Circuit')).toBeNull();
+
+    // Rapid double-click on first two choice buttons should lock after first click
+    const choiceBtns = screen
+      .getAllByRole('button')
+      .filter((b) => /^[ABCD]/.test(b.textContent ?? ''));
+    expect(choiceBtns).toHaveLength(4);
+    fireEvent.click(choiceBtns[0]);
+    fireEvent.click(choiceBtns[1]);
+    // After answering, question-specific englishTerm is revealed and Next button appears
+    expect(screen.getByText('Open Circuit')).toBeTruthy();
+    const nextBtn = screen.getByRole('button', { name: /繼續下一題/ });
+    // Rapid double-click on Next button must advance only once (advancingRef lock)
+    fireEvent.click(nextBtn);
+    fireEvent.click(nextBtn);
+
+    // Back to lobby and exit triggers stopSpeech
+    stopSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /探索館大廳/ }));
+    expect(stopSpy).toHaveBeenCalled();
+
+    stopSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /返回首頁/ }));
+    expect(stopSpy).toHaveBeenCalled();
+    expect(onExit).toHaveBeenCalledTimes(1);
+
+    unmount();
+
+    // Direct deep-link via initialUnitId must populate sprintQueue cleanly
+    const { unmount: unmountDirect } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <ExploreLabView
+          player={player}
+          todayKey="2026-12-07"
+          showZhuyin={false}
+          initialUnitId="sci-g4-circuits"
+          onToggleZhuyin={onToggleZhuyin}
+          onCompleteUnit={onCompleteUnit}
+          onExit={onExit}
+        />
+      </MotionConfig>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /下一張圖卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /下一張圖卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /開始視覺快答/ }));
+    expect(screen.getAllByRole('button').filter((b) => /^[ABCD]/.test(b.textContent ?? ''))).toHaveLength(4);
+    unmountDirect();
+
+    speakSpy.mockRestore();
+    stopSpy.mockRestore();
   });
 });
 

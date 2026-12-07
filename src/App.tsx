@@ -20,6 +20,7 @@ import {
   awardBlitzSessionRewards,
   awardBossSessionRewards,
   awardCafeSessionRewards,
+  awardExploreUnitRewards,
   awardFishingSessionRewards,
   awardLogicModuleRewards,
   awardMathFluencyRewards,
@@ -107,6 +108,8 @@ import type { ChineseCompletionPayload } from './ui/views/ChineseRunView';
 import type { ClockMeasureCompletionPayload } from './ui/views/ClockMeasureQuestView';
 import type { EnglishChapterEpisodeCompletionPayload } from './ui/views/EnglishChapterSeriesView';
 import type { EnglishRootCompletionPayload } from './ui/views/EnglishRootQuestView';
+import type { ExploreDomain } from './subjects/explore/exploreTypes';
+import type { ExploreUnitCompletionPayload } from './ui/views/ExploreLabView';
 import type { FactFluencyCompletionPayload } from './ui/views/FactFluencyView';
 import type { FigurativeCompletionPayload } from './ui/views/FigurativeLabView';
 import type { FishingCompletionPayload } from './ui/views/FishingGameView';
@@ -157,6 +160,9 @@ const EnglishChapterSeriesView = lazy(() =>
 );
 const EnglishRootQuestView = lazy(() =>
   import('./ui/views/EnglishRootQuestView').then((m) => ({ default: m.EnglishRootQuestView })),
+);
+const ExploreLabView = lazy(() =>
+  import('./ui/views/ExploreLabView').then((m) => ({ default: m.ExploreLabView })),
 );
 const FactFluencyView = lazy(() =>
   import('./ui/views/FactFluencyView').then((m) => ({ default: m.FactFluencyView })),
@@ -228,6 +234,7 @@ export type ActiveSession =
   | { kind: 'reading'; set: ReadingQuestSet }
   | { kind: 'zh-chapter'; series: ChapterSeries }
   | { kind: 'logic-lab' }
+  | { kind: 'explore-lab'; initialDomain?: ExploreDomain; initialUnitId?: string }
   | { kind: 'mixed-warmup'; mode: MixedWarmupMode }
   | { kind: 'tower'; subjectId: SubjectId }
   | { kind: 'boss'; subjectId: SubjectId }
@@ -259,6 +266,8 @@ function getSessionKey(session: ActiveSession): string {
     case 'math-fluency':
     case 'zh-listening':
       return session.kind;
+    case 'explore-lab':
+      return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
     case 'mixed-warmup':
       return `${session.kind}:${session.mode}`;
     case 'tower':
@@ -604,6 +613,55 @@ export const App: React.FC = () => {
       : res.state;
     commitPlayer(() => nextState);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
+  };
+
+  const handleCompleteExploreUnit = (payload: ExploreUnitCompletionPayload) => {
+    const todayKeyNow = getLocalDateKey();
+    // Completing Stage 1 Mastery Queue guarantees all 4 sprint items are mastered (>= 4/6 = 66% >= 50%).
+    const masteredCount = Math.max(payload.firstTryCorrect, Math.ceil(payload.totalQuestions * 0.5));
+    const res = awardExploreUnitRewards(
+      playerRef.current,
+      payload.unitId,
+      masteredCount,
+      payload.totalQuestions,
+      todayKeyNow,
+    );
+    const nowIso = new Date().toISOString();
+    let updatedMastery = res.state.wordMastery;
+    for (const outcome of payload.outcomes) {
+      updatedMastery = recordWordOutcome(updatedMastery, {
+        word: `explore:${payload.unitId}:${outcome.questionId}`,
+        subjectId: 'chinese',
+        tier: payload.tier,
+        outcome: outcome.correct ? 'clean' : 'missed',
+        nowIso,
+      });
+    }
+    const accuracyPct = Math.round(
+      (payload.firstTryCorrect / Math.max(1, payload.totalQuestions)) * 100,
+    );
+    const summary = {
+      id: `explore-${Date.now()}`,
+      subjectId: 'chinese' as const,
+      questSetId: payload.unitId,
+      questSetTitle: `${payload.domain === 'science' ? '自然' : '社會'}：${payload.unitTitle}`,
+      tokensEarned: res.tokensAwarded,
+      maxCombo: payload.firstTryCorrect,
+      accuracyPct,
+      completedAt: nowIso,
+    };
+    const withHistory: PlayerState = {
+      ...res.state,
+      wordMastery: updatedMastery,
+      runHistory: [summary, ...res.state.runHistory].slice(0, 50),
+    };
+    const stamped = recordAdventureStamp(withHistory, todayKeyNow, 'explore');
+    commitPlayer(() => stamped);
+    return {
+      tokensAwarded: res.tokensAwarded,
+      isFirstClear: res.isFirstClear,
+      remainingDailyReplayCap: res.remainingDailyReplayCap,
+    };
   };
 
   const handleCompleteMixedWarmup = (
@@ -1281,6 +1339,22 @@ export const App: React.FC = () => {
             onGoToMarket={goToMarket}
           />
         );
+      case 'explore-lab':
+        return (
+          <ExploreLabView
+            key={key}
+            player={player}
+            todayKey={todayKey}
+            showZhuyin={showZhuyin}
+            initialTier={getSubjectTier('chinese')}
+            initialDomain={active.initialDomain ?? 'science'}
+            initialUnitId={active.initialUnitId}
+            onToggleZhuyin={handleToggleZhuyin}
+            onCompleteUnit={handleCompleteExploreUnit}
+            onExit={clearActiveSession}
+            onGoToMarket={goToMarket}
+          />
+        );
       case 'mixed-warmup':
         return (
           <MixedWarmupView
@@ -1793,6 +1867,7 @@ export const App: React.FC = () => {
                 onStartBossBattle={(subjectId) => setSession({ kind: 'boss', subjectId })}
                 onStartTowerDefense={(subjectId) => setSession({ kind: 'tower', subjectId })}
                 onOpenLogicLab={() => setSession({ kind: 'logic-lab' })}
+                onOpenExploreLab={() => setSession({ kind: 'explore-lab', initialDomain: 'science' })}
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
                 onClaimDailyQuest={handleClaimDailyQuest}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}

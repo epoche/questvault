@@ -1,3 +1,4 @@
+import { ALL_EXPLORE_UNIT_IDS } from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
 import { VALID_CLOCK_MEASURE_UNIT_IDS } from '../subjects/math/clockMeasureEngine';
 import { ADVENTURE_REWARD_DECOR_IDS, DATE_KEY_RE } from './adventureMap';
@@ -472,10 +473,32 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         cdt.earned >= 0
           ? { dateKey: cdt.dateKey, earned: Math.floor(cdt.earned) }
           : undefined;
+      const validExploreIds = new Set<string>(ALL_EXPLORE_UNIT_IDS);
+      const completedExploreUnitIds = Array.isArray(obj.completedExploreUnitIds)
+        ? Array.from(
+            new Set(
+              obj.completedExploreUnitIds.filter(
+                (id): id is string => typeof id === 'string' && validExploreIds.has(id),
+              ),
+            ),
+          )
+        : [];
+      const edt = obj.exploreDailyTokens;
+      const sanitizedExploreDaily =
+        isRecord(edt) &&
+        typeof edt.dateKey === 'string' &&
+        DATE_KEY_RE.test(edt.dateKey) &&
+        typeof edt.earned === 'number' &&
+        Number.isFinite(edt.earned) &&
+        edt.earned >= 0
+          ? { dateKey: edt.dateKey, earned: Math.floor(edt.earned) }
+          : undefined;
       return {
         ...(completedLogicModuleIds.length > 0 ? { completedLogicModuleIds } : {}),
         ...(Object.keys(cleanedStats).length > 0 ? { logicStats: cleanedStats } : {}),
         ...(sanitizedLogicDaily ? { logicDailyTokens: sanitizedLogicDaily } : {}),
+        ...(completedExploreUnitIds.length > 0 ? { completedExploreUnitIds } : {}),
+        ...(sanitizedExploreDaily ? { exploreDailyTokens: sanitizedExploreDaily } : {}),
         ...(dailyMixedWarmupDate ? { dailyMixedWarmupDate } : {}),
         ...(sanitizedClinicDaily ? { clinicDailyTokens: sanitizedClinicDaily } : {}),
       };

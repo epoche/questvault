@@ -260,6 +260,8 @@ export interface PlayerState {
   completedLogicModuleIds?: string[];
   logicDailyTokens?: BlitzDailyTokens;
   logicStats?: Record<string, { runs: number; totalCorrect: number; totalQuestions: number }>;
+  completedExploreUnitIds?: string[];
+  exploreDailyTokens?: BlitzDailyTokens;
   dailyMixedWarmupDate?: string;
   clinicDailyTokens?: BlitzDailyTokens;
   completedChapterEpisodeIds?: string[];
