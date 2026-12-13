@@ -8,6 +8,7 @@ import { BUILTIN_CHINESE_SETS } from '../src/subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
 import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
+import { ENGLISH_SPELLING_SETS } from '../src/subjects/english/spellingSets';
 import { BUILTIN_WORD_SETS } from '../src/subjects/english/wordSets';
 import { ALL_LOGIC_MODULES } from '../src/subjects/logic/logicTypes';
 import { BUILTIN_MATH_SETS } from '../src/subjects/math/questSets';
@@ -35,6 +36,7 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(BUILTIN_WORD_SETS).toHaveLength(100);
     expect(ENGLISH_READING_QUESTS).toHaveLength(12);
     expect(ENGLISH_GRAMMAR_SETS).toHaveLength(16);
+    expect(ENGLISH_SPELLING_SETS).toHaveLength(54);
     expect(BUILTIN_CHINESE_SETS).toHaveLength(100);
     expect(CHINESE_READING_QUESTS).toHaveLength(12);
     expect(SCIENCE_EXPLORE_UNITS).toHaveLength(16);

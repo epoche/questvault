@@ -18,15 +18,16 @@ import {
 } from '../src/subjects/english/spellingTypes';
 
 describe('Phase 5A Layer 1: English Spelling Bee (80 words) & Chapter Stories (4 series / 60 Qs)', () => {
-  it('validates all 16 Spelling Bee sets (80 unique words) with zero spoilers and accurate letter tiles', () => {
-    expect(ENGLISH_SPELLING_SETS).toHaveLength(16);
+  it('validates original 16 Phase 5A Spelling Bee sets (80 unique words) with zero spoilers and accurate letter tiles', () => {
+    const phase5ASets = ENGLISH_SPELLING_SETS.filter((s) => s.id.startsWith('en-spell-t'));
+    expect(phase5ASets).toHaveLength(16);
     for (const t of [1, 2, 3, 4] as const) {
-      expect(getSpellingSetsByTier(t)).toHaveLength(4);
+      expect(getSpellingSetsByTier(t).length).toBeGreaterThanOrEqual(4);
     }
 
     const seenWords = new Set<string>();
     const seenIds = new Set<string>();
-    for (const set of ENGLISH_SPELLING_SETS) {
+    for (const set of phase5ASets) {
       expect(getCollectibleById(set.emblemCollectibleId)).toBeTruthy();
       expect(set.items).toHaveLength(5);
       for (const item of set.items) {
