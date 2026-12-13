@@ -40,6 +40,11 @@ import { ChineseRunView } from '../../src/ui/views/ChineseRunView';
 import { ExploreScienceSvg } from '../../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../../src/ui/artwork/ExploreSocialSvg';
 import { ExploreLabView } from '../../src/ui/views/ExploreLabView';
+import { ENGLISH_SPELLING_SETS, getAllSpellingItems } from '../../src/subjects/english/spellingSets';
+import { SpellingStageSvg } from '../../src/ui/artwork/SpellingStageSvg';
+import { SpellingBeeView } from '../../src/ui/views/SpellingBeeView';
+import { SpellOffView } from '../../src/ui/views/SpellOffView';
+import { CustomSpellingModal } from '../../src/ui/components/CustomSpellingModal';
 
 afterEach(() => {
   cleanup();
@@ -1258,6 +1263,140 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       domain: 'science',
       unitId: 'sci-g4-circuits',
     });
+  });
+
+  it('isolates concurrent SpellingStageSvg useId gradients and supports Stage Bee Pronouncer clues, Vocabulary Round, stopSpeech cleanup, SpellOff pause lock, and CustomSpellingModal', () => {
+    vi.useFakeTimers();
+
+    // 1. Concurrent SpellingStageSvg useId isolation
+    const { container: svgBox } = render(
+      <>
+        <SpellingStageSvg status="idle" beeLevel="one-bee" />
+        <SpellingStageSvg status="bell" beeLevel="two-bee" activeClueLabel="Greek" />
+        <SpellingStageSvg status="correct" beeLevel="three-bee" roundBadge="3/5" />
+      </>,
+    );
+    const gradIds = Array.from(svgBox.querySelectorAll('linearGradient')).map((g) => g.id);
+    expect(gradIds).toHaveLength(15);
+    expect(new Set(gradIds).size).toBe(15);
+    cleanup();
+
+    // 2. SpellingBeeView Stage Bee mode: Ask the Pronouncer 5 clues + Origin Cheat Sheet + Vocab Round + stopSpeech on exit
+    const speakSpy = vi.spyOn(audioService, 'speak').mockImplementation(() => {});
+    const stopSpy = vi.spyOn(audioService, 'stopSpeech').mockImplementation(() => {});
+    const onComplete = vi.fn();
+    const onExit = vi.fn();
+
+    const sampleSet = ENGLISH_SPELLING_SETS[0]; // knight, thumb, island, wrist, castle
+    const { unmount } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <SpellingBeeView
+          questSet={sampleSet}
+          initialMode="stage"
+          vocabPoolItems={getAllSpellingItems()}
+          equippedCollectibleId="critter-sprout-bunny"
+          rewardPolicy={FULL_POLICY}
+          onComplete={onComplete}
+          onExit={onExit}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    // Strictly single h1
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    // Stage Bee hides definition & sentence until asked
+    expect(screen.queryByText(sampleSet.items[0].definition)).toBeNull();
+
+    // Ask Pronouncer: Definition, Part of Speech, Origin (opens cheat sheet!), Sentence (strictly ___ masked!)
+    fireEvent.click(screen.getByRole('button', { name: /^Definition$/i }));
+    expect(screen.getByText(sampleSet.items[0].definition)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Part of Speech$/i }));
+    expect(screen.getByTestId('pronouncer-pos-badge').textContent).toContain('Noun');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Origin$/i }));
+    expect(screen.getByTestId('origin-cheatsheet-card').textContent).toContain('Old English');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Sentence$/i }));
+    expect(screen.getByText(new RegExp(sampleSet.items[0].contextSentence.slice(0, 20)))).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`\\b${sampleSet.items[0].word}\\b`, 'i'))).toBeNull();
+    expect(speakSpy).toHaveBeenCalled();
+
+    // Switch to keyboard and spell first 2 words to trigger Scripps Vocabulary Round
+    fireEvent.click(screen.getByRole('button', { name: /Keyboard/i }));
+    for (let i = 0; i < 2; i += 1) {
+      const input = screen.getByLabelText('Type spelling answer');
+      fireEvent.change(input, { target: { value: sampleSet.items[i].word } });
+      fireEvent.click(screen.getByRole('button', { name: /Check Spelling/i }));
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+    }
+
+    // Vocabulary Round is now active with 4 Blooket choice buttons
+    const vocabSection = screen.getByTestId('spelling-vocab-round');
+    expect(vocabSection).toBeTruthy();
+    const vocabChoiceBtns = Array.from(vocabSection.querySelectorAll('button')).filter(
+      (b) => /[▲◆●■]/.test(b.textContent ?? ''),
+    );
+    expect(vocabChoiceBtns).toHaveLength(4);
+    // Rapid double click locked by vocabAnsweringRef
+    fireEvent.click(vocabChoiceBtns[0]);
+    fireEvent.click(vocabChoiceBtns[1]);
+    expect(screen.getByRole('button', { name: /Back to Spelling Stage/i })).toBeTruthy();
+
+    // Exit stops speech cleanly
+    stopSpy.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /^Exit$/i }));
+    expect(stopSpy).toHaveBeenCalled();
+    expect(onExit).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // 3. SpellOffView lobby + active 90s + wrong answer 1.5s timer pause lock
+    const onSpellOffFinish = vi.fn(() => ({
+      tokensAwarded: 15,
+      remainingDailyCap: 45,
+      isNewBest: true,
+    }));
+    const { unmount: unmountSpellOff } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <SpellOffView
+          equippedCollectibleId="critter-sprout-bunny"
+          bestScore={0}
+          todayTokensEarned={0}
+          onFinish={onSpellOffFinish}
+          onExit={vi.fn()}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Keyboard/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Start 90-Second Spell-Off/i }));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+    const spellOffInput = screen.getByLabelText('Spell-Off word input');
+    fireEvent.change(spellOffInput, { target: { value: 'zzzzzz' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lock In/i }));
+    expect(screen.getByTestId('spelloff-wrong-pause')).toBeTruthy();
+    expect(screen.getByTestId('spelloff-timer').textContent).toContain('PAUSED');
+    unmountSpellOff();
+
+    // 4. CustomSpellingModal zero <form>, sample preview + save callback
+    const onSaveAndPlay = vi.fn();
+    const { container: modalContainer } = render(
+      <CustomSpellingModal open={true} onClose={vi.fn()} onSaveAndPlay={onSaveAndPlay} />,
+    );
+    expect(modalContainer.querySelector('form')).toBeNull();
+    expect(modalContainer.querySelector('[type="submit"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /填入範例清單/ }));
+    expect(screen.getByTestId('custom-spelling-preview').textContent).toContain('自動命中內建詞庫');
+    fireEvent.click(screen.getByRole('button', { name: /儲存並立即開練/ }));
+    expect(onSaveAndPlay).toHaveBeenCalledTimes(1);
+
+    speakSpy.mockRestore();
+    stopSpy.mockRestore();
   });
 });
 

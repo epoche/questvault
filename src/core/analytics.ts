@@ -10,6 +10,7 @@ import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
 import type { ChineseTargetWord, ChineseWordSet } from '../subjects/chinese/types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { ENGLISH_READING_QUESTS } from '../subjects/english/readingQuests';
+import { ENGLISH_SPELLING_SETS } from '../subjects/english/spellingSets';
 import type { TargetWord, WordSet } from '../subjects/english/types';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import {
@@ -34,6 +35,7 @@ const VALID_EN_CORE_IDS = new Set<string>([
   ...BUILTIN_WORD_SETS.map((s) => s.id),
   ...ENGLISH_READING_QUESTS.map((r) => r.id),
 ]);
+const VALID_EN_SPELLING_IDS = new Set<string>(ENGLISH_SPELLING_SETS.map((s) => s.id));
 const VALID_MATH_CORE_IDS = new Set<string>(BUILTIN_MATH_SETS.map((m) => m.id));
 const VALID_ZH_CORE_IDS = new Set<string>([
   ...BUILTIN_CHINESE_SETS.map((s) => s.id),
@@ -844,11 +846,14 @@ export function compute14DayTrend(
     completedEnCore +
     countUniqueIds(player.completedEnglishRootIds) +
     countUniqueIds(player.completedGrammarIds) +
-    countUniqueIds(player.completedSpellingIds) +
+    countUniqueIds(player.completedSpellingIds, VALID_EN_SPELLING_IDS) +
     countUniqueIds(player.completedFigurativeIds) +
     countUniqueIds(player.completedEnglishChapterIds);
-  // 100 Word Sets + 12 Reading Quests + 16 Roots + 16 Grammar + 16 Spelling + 12 Figurative + 20 Chapter Episodes = 192
-  const enTotal = Math.max(1, VALID_EN_CORE_IDS.size + 16 + 16 + 16 + 12 + 20);
+  // Dynamic English total: Word Sets + Reading + 16 Roots + 16 Grammar + Built-in Spelling Bee + 12 Figurative + 20 Chapters
+  const enTotal = Math.max(
+    1,
+    VALID_EN_CORE_IDS.size + 16 + 16 + ENGLISH_SPELLING_SETS.length + 12 + 20,
+  );
 
   const completedMathCore = countUniqueIds(player.completedQuestSetIds, VALID_MATH_CORE_IDS);
   const mathDone =

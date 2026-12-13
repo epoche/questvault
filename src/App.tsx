@@ -25,20 +25,24 @@ import {
   awardLogicModuleRewards,
   awardMathFluencyRewards,
   awardMixedWarmupCompletion,
+  awardSpellOffRewards,
   awardTowerSessionRewards,
   type MixedWarmupOutcomeInput,
   claimChapterSeriesChest,
   claimDailyTriSubjectReward,
   claimEnglishChapterSeriesChest,
   craftShinyCollectible,
+  deleteCustomSpellingSet,
   equipCollectibleAvatar,
   fuseFiveDuplicatesUp,
   getQuestRewardPolicy,
   getTodayArcadeTokensEarned,
+  getTodaySpellOffTokensEarned,
   meltDuplicateForStarDust,
   openMysteryPack,
   placeCritterInRoomSlot,
   recordDailySubjectCompletion,
+  saveCustomSpellingSet,
   sellDuplicateCollectible,
   setPinnedWishlistPack,
   toggleCritterRoomDecor,
@@ -54,6 +58,7 @@ import { createLocalStorageRepository } from './core/repository';
 import type {
   Collectible,
   CritterRoomThemeId,
+  CustomSpellingSetRecord,
   CustomWordSetRecord,
   DifficultyTier,
   PackId,
@@ -83,13 +88,18 @@ import type {
   EnglishRootFamily,
   GrammarRepairSet,
 } from './subjects/english/rootsGrammarTypes';
-import type { SpellingSet } from './subjects/english/spellingTypes';
+import { getAllSpellingItems, getSpellingItemLookup } from './subjects/english/spellingSets';
+import {
+  customSpellingRecordToSet,
+  type SpellingSet,
+} from './subjects/english/spellingTypes';
 import type { WordSet } from './subjects/english/types';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
 import type { BarModelUnitMeta } from './subjects/math/barModelEngine';
 import type { ClockMeasureUnitMeta } from './subjects/math/clockMeasureEngine';
 import { MATH_PLACEMENT_BONUS_TOKENS } from './subjects/math/mathPlacement';
 import type { MathQuestSet } from './subjects/math/types';
+import { CustomSpellingModal } from './ui/components/CustomSpellingModal';
 import { CustomWordSetDrawer } from './ui/components/CustomWordSetDrawer';
 import {
   PackOpeningModal,
@@ -121,7 +131,14 @@ import type { RadicalCompletionPayload } from './ui/views/RadicalQuestView';
 import type { ReadingCompletionPayload } from './ui/views/ReadingRunView';
 import type { RunCompletionPayload } from './ui/views/RunView';
 import type { SentencePatternCompletionPayload } from './ui/views/SentencePatternView';
-import type { SpellingBeeCompletionPayload } from './ui/views/SpellingBeeView';
+import type {
+  SpellingBeeCompletionPayload,
+  SpellingBeeMode,
+} from './ui/views/SpellingBeeView';
+import type {
+  SpellOffCompletionPayload,
+  SpellOffCompletionResult,
+} from './ui/views/SpellOffView';
 import type { TowerDefenseCompletionPayload } from './ui/views/TowerDefenseView';
 
 // Lazy-loaded secondary views so Vite code-splitting keeps first paint fast
@@ -218,6 +235,9 @@ const SentencePatternView = lazy(() =>
 const SpellingBeeView = lazy(() =>
   import('./ui/views/SpellingBeeView').then((m) => ({ default: m.SpellingBeeView })),
 );
+const SpellOffView = lazy(() =>
+  import('./ui/views/SpellOffView').then((m) => ({ default: m.SpellOffView })),
+);
 const TowerDefenseView = lazy(() =>
   import('./ui/views/TowerDefenseView').then((m) => ({ default: m.TowerDefenseView })),
 );
@@ -249,7 +269,8 @@ export type ActiveSession =
   | { kind: 'measure'; set: MeasureIdiomSet }
   | { kind: 'english-root'; family: EnglishRootFamily }
   | { kind: 'grammar'; set: GrammarRepairSet }
-  | { kind: 'spelling'; set: SpellingSet }
+  | { kind: 'spelling'; set: SpellingSet; initialMode?: SpellingBeeMode }
+  | { kind: 'spell-off' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
   | { kind: 'math-fluency' }
   | { kind: 'bar-model'; unit: BarModelUnitMeta }
@@ -265,6 +286,7 @@ function getSessionKey(session: ActiveSession): string {
     case 'logic-lab':
     case 'math-fluency':
     case 'zh-listening':
+    case 'spell-off':
       return session.kind;
     case 'explore-lab':
       return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
@@ -330,6 +352,7 @@ export const App: React.FC = () => {
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [activePull, setActivePull] = useState<PackPullViewData | null>(null);
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
+  const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
 
   // Live local date key that automatically rolls over after midnight / iPad PWA wake
   const [todayKey, setTodayKey] = useState<string>(() => getLocalDateKey());
@@ -1030,6 +1053,66 @@ export const App: React.FC = () => {
     );
   };
 
+  const handleCompleteSpellOff = (
+    payload: SpellOffCompletionPayload,
+  ): SpellOffCompletionResult => {
+    const today = getLocalDateKey();
+    let result: SpellOffCompletionResult = {
+      tokensAwarded: 0,
+      remainingDailyCap: 0,
+      isNewBest: false,
+    };
+    commitPlayer((prev) => {
+      const awarded = awardSpellOffRewards(
+        prev,
+        payload.correctCount,
+        payload.bestStreak,
+        today,
+      );
+      result = {
+        tokensAwarded: awarded.tokensAwarded,
+        remainingDailyCap: awarded.remainingDailyCap,
+        isNewBest: awarded.isNewBest,
+      };
+      let nextState = awarded.state;
+      if (payload.correctCount > 0) {
+        const acc =
+          payload.attemptedCount > 0
+            ? Math.round((payload.correctCount / payload.attemptedCount) * 100)
+            : 100;
+        nextState = {
+          ...nextState,
+          runHistory: [
+            {
+              id: `spelloff-${Date.now().toString(36)}`,
+              subjectId: 'english' as const,
+              questSetId: `spell-off-${payload.tierFilter}`,
+              questSetTitle: `90s Spell-Off (${payload.correctCount} words)`,
+              completedAt: new Date().toISOString(),
+              accuracyPct: acc,
+              maxCombo: payload.bestStreak,
+              tokensEarned: awarded.tokensAwarded,
+            },
+            ...nextState.runHistory,
+          ].slice(0, 120),
+        };
+      }
+      return nextState;
+    });
+    return result;
+  };
+
+  const handleSaveCustomSpellingSet = (record: CustomSpellingSetRecord) => {
+    commitPlayer((prev) => saveCustomSpellingSet(prev, record));
+    setCustomSpellingOpen(false);
+    const playable = customSpellingRecordToSet(record, getSpellingItemLookup());
+    setSession({ kind: 'spelling', set: playable, initialMode: 'practice' });
+  };
+
+  const handleDeleteCustomSpellingSet = (setId: string) => {
+    commitPlayer((prev) => deleteCustomSpellingSet(prev, setId));
+  };
+
   const handleCompleteEnglishChapterEpisode = (
     payload: EnglishChapterEpisodeCompletionPayload,
   ) => {
@@ -1237,8 +1320,13 @@ export const App: React.FC = () => {
             onExit={clearActiveSession}
             onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
             onStartChineseRun={(set) => setSession({ kind: 'chinese-run', set })}
+            onStartSpellingSet={(set, initialMode) =>
+              setSession({ kind: 'spelling', set, initialMode })
+            }
             onOpenCustomImporter={(subj) => setImporterSubject(subj)}
             onDeleteCustomSet={handleDeleteCustomSet}
+            onOpenCustomSpellingImporter={() => setCustomSpellingOpen(true)}
+            onDeleteCustomSpellingSet={handleDeleteCustomSpellingSet}
             onSetParentPin={(pin) =>
               commitPlayer((prev) => {
                 const next: PlayerState = { ...prev };
@@ -1649,6 +1737,8 @@ export const App: React.FC = () => {
           <SpellingBeeView
             key={key}
             questSet={active.set}
+            initialMode={active.initialMode ?? 'practice'}
+            vocabPoolItems={getAllSpellingItems()}
             equippedCollectibleId={player.equippedCollectibleId}
             isAvatarShiny={isAvatarShiny}
             rewardPolicy={getQuestRewardPolicy(player, {
@@ -1660,6 +1750,19 @@ export const App: React.FC = () => {
               words: active.set.items.map((it) => it.word),
             })}
             onComplete={handleCompleteSpelling}
+            onExit={clearActiveSession}
+            onGoToMarket={goToMarket}
+          />
+        );
+      case 'spell-off':
+        return (
+          <SpellOffView
+            key={key}
+            equippedCollectibleId={player.equippedCollectibleId}
+            isAvatarShiny={isAvatarShiny}
+            bestScore={player.bestSpellOffScore ?? 0}
+            todayTokensEarned={getTodaySpellOffTokensEarned(player, todayKey)}
+            onFinish={handleCompleteSpellOff}
             onExit={clearActiveSession}
             onGoToMarket={goToMarket}
           />
@@ -1879,7 +1982,12 @@ export const App: React.FC = () => {
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
                 onStartEnglishRootFamily={(family) => setSession({ kind: 'english-root', family })}
                 onStartGrammarRepairSet={(set) => setSession({ kind: 'grammar', set })}
-                onStartSpellingSet={(set) => setSession({ kind: 'spelling', set })}
+                onStartSpellingSet={(set, initialMode) =>
+                  setSession({ kind: 'spelling', set, initialMode })
+                }
+                onStartSpellOff={() => setSession({ kind: 'spell-off' })}
+                onOpenCustomSpellingImporter={() => setCustomSpellingOpen(true)}
+                onDeleteCustomSpellingSet={handleDeleteCustomSpellingSet}
                 onStartEnglishChapterSeries={(series) =>
                   setSession({ kind: 'en-chapter', series })
                 }
@@ -1980,6 +2088,12 @@ export const App: React.FC = () => {
           subjectId={importerSubject ?? 'english'}
           onClose={() => setImporterSubject(null)}
           onSaveAndPlay={handleSaveCustomSet}
+        />
+
+        <CustomSpellingModal
+          open={customSpellingOpen}
+          onClose={() => setCustomSpellingOpen(false)}
+          onSaveAndPlay={handleSaveCustomSpellingSet}
         />
       </div>
     </MotionConfig>

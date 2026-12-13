@@ -153,6 +153,18 @@ export interface CustomWordSetRecord {
   words: CustomWordInput[];
 }
 
+export interface CustomSpellingWordInput {
+  word: string;
+  definition?: string;
+}
+
+export interface CustomSpellingSetRecord {
+  id: string;
+  title: string;
+  createdAt: string;
+  words: CustomSpellingWordInput[];
+}
+
 export interface DailyQuestProgress {
   dateKey: string;
   completedSubjects: SubjectId[];
@@ -272,6 +284,9 @@ export interface PlayerState {
   runHistory: RunSummary[];
   writingLog: WritingEntry[];
   customWordSets: CustomWordSetRecord[];
+  customSpellingSets?: CustomSpellingSetRecord[];
+  spellOffDailyTokens?: BlitzDailyTokens;
+  bestSpellOffScore?: number;
   lastBossRematchDate?: string;
   subjectBossRematchDate?: Partial<Record<SubjectId, string>>;
   dailyQuest?: DailyQuestProgress;

@@ -1,11 +1,12 @@
 import type { DifficultyTier } from '../../core/types';
-import type { SpellingSet } from './spellingTypes';
+import type { SpellingBeeLevel, SpellingItem, SpellingSet } from './spellingTypes';
 
 export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   // ═══════════ TIER 1: FOUNDATIONAL SPELLING PATTERNS (4 sets · 20 words) ═══════════
   {
     id: 'en-spell-t1-01',
     tier: 1,
+    beeLevel: 'one-bee',
     title: 'Silent Letters I',
     subtitle: 'Spot sneaky quiet letters in everyday words',
     badge: 'Silent K / B / S / W / T',
@@ -14,6 +15,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-01',
         word: 'knight',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'knight',
         ruleTag: 'Silent kn',
         trickyPart: 'kn',
         definition: 'A brave armored warrior who served a king or queen long ago.',
@@ -25,6 +29,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-02',
         word: 'thumb',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'thumb',
         ruleTag: 'Silent mb',
         trickyPart: 'mb',
         definition: 'The short, thick inner finger on your hand that helps you grip things.',
@@ -36,6 +43,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-03',
         word: 'island',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'is-land',
         ruleTag: 'Silent s',
         trickyPart: 'sl',
         definition: 'A piece of land completely surrounded by water on every side.',
@@ -47,6 +57,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-04',
         word: 'wrist',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'wrist',
         ruleTag: 'Silent wr',
         trickyPart: 'wr',
         definition: 'The flexible joint that connects your hand to your lower arm.',
@@ -58,6 +71,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-05',
         word: 'castle',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'cas-tle',
         ruleTag: 'Silent t',
         trickyPart: 'stle',
         definition: 'A huge stone fortress with tall towers where royalty once lived.',
@@ -71,6 +87,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t1-02',
     tier: 1,
+    beeLevel: 'one-bee',
     title: 'Double Consonants I',
     subtitle: 'Spot twin letters hiding inside everyday words',
     badge: 'Twin Letters',
@@ -79,6 +96,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-06',
         word: 'balloon',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'italian',
+        syllables: 'bal-loon',
         ruleTag: 'Double l & o',
         trickyPart: 'lloo',
         definition: 'A stretchy rubber bag filled with air or helium that floats at parties.',
@@ -90,6 +110,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-07',
         word: 'squirrel',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'greek',
+        syllables: 'squir-rel',
         ruleTag: 'Double r + qu',
         trickyPart: 'rr',
         definition: 'A small, bushy-tailed forest rodent that climbs trees and gathers acorns.',
@@ -101,6 +124,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-08',
         word: 'kitten',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'kit-ten',
         ruleTag: 'Double t',
         trickyPart: 'tt',
         definition: 'A very young baby cat that loves to chase yarn and take sunny naps.',
@@ -111,6 +137,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-09',
         word: 'rabbit',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'rab-bit',
         ruleTag: 'Double b',
         trickyPart: 'bb',
         definition: 'A furry hopping animal with long upright ears and a fluffy short tail.',
@@ -122,6 +151,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-10',
         word: 'sudden',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'sud-den',
         ruleTag: 'Double d',
         trickyPart: 'dd',
         definition: 'Happening very quickly and without any warning.',
@@ -135,6 +167,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t1-03',
     tier: 1,
+    beeLevel: 'one-bee',
     title: 'Long Vowel Teams',
     subtitle: 'Letter teams that work together to say a long vowel',
     badge: 'Vowel Teams',
@@ -143,6 +176,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-11',
         word: 'beach',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'beach',
         ruleTag: 'ea vowel team',
         trickyPart: 'ea',
         definition: 'A sandy or pebbly shore right next to the ocean or a large lake.',
@@ -154,6 +190,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-12',
         word: 'toast',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'toast',
         ruleTag: 'oa vowel team',
         trickyPart: 'oa',
         definition: 'Sliced bread heated until it turns warm, crisp, and golden brown.',
@@ -164,6 +203,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-13',
         word: 'float',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'old-english',
+        syllables: 'float',
         ruleTag: 'oa vowel team',
         trickyPart: 'oa',
         definition: 'To rest gently on top of water or drift smoothly through the air.',
@@ -175,6 +217,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-14',
         word: 'bright',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'old-english',
+        syllables: 'bright',
         ruleTag: 'igh vowel team',
         trickyPart: 'igh',
         definition: 'Giving off lots of shining light, or vivid and glowing with color.',
@@ -186,6 +231,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-15',
         word: 'coach',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'coach',
         ruleTag: 'oa vowel team',
         trickyPart: 'oa',
         definition: 'A leader who trains and encourages athletes or players on a sports team.',
@@ -199,6 +247,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t1-04',
     tier: 1,
+    beeLevel: 'one-bee',
     title: 'Tricky -ck & -dge',
     subtitle: 'Protect short vowels with -ck and -dge endings',
     badge: '-ck / -dge',
@@ -207,6 +256,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-16',
         word: 'bridge',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'bridge',
         ruleTag: 'Short vowel + dge',
         trickyPart: 'dge',
         definition: 'A structure built over a river, valley, or road so people and cars can cross.',
@@ -218,6 +270,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-17',
         word: 'badge',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'badge',
         ruleTag: 'Short vowel + dge',
         trickyPart: 'dge',
         definition: 'A small pin, patch, or emblem worn to show an achievement or group membership.',
@@ -228,6 +283,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-18',
         word: 'clock',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'clock',
         ruleTag: 'Short vowel + ck',
         trickyPart: 'ck',
         definition: 'A device with numbers and moving hands or digits that tells the time of day.',
@@ -239,6 +297,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-19',
         word: 'jacket',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'jack-et',
         ruleTag: 'Short vowel + ck',
         trickyPart: 'ck',
         definition: 'A short coat with sleeves worn to stay warm or dry outside.',
@@ -250,6 +311,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-20',
         word: 'pocket',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'pock-et',
         ruleTag: 'Short vowel + ck',
         trickyPart: 'ck',
         definition: 'A small fabric pouch sewn into pants, a coat, or a bag for carrying little items.',
@@ -265,6 +329,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t2-01',
     tier: 2,
+    beeLevel: 'one-bee',
     title: '-tion & -sion',
     subtitle: 'Master the two classic /shun/ and /zhun/ endings',
     badge: '-tion / -sion',
@@ -273,6 +338,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-21',
         word: 'station',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'sta-tion',
         ruleTag: '-tion ending',
         trickyPart: 'tion',
         definition: 'A place where trains, buses, or emergency vehicles stop and operate.',
@@ -284,6 +352,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-22',
         word: 'vacation',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'va-ca-tion',
         ruleTag: '-tion ending',
         trickyPart: 'tion',
         definition: 'A special break from school or work spent relaxing or traveling.',
@@ -294,6 +365,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-23',
         word: 'direction',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'di-rec-tion',
         ruleTag: '-tion ending',
         trickyPart: 'tion',
         definition: 'The path or way in which someone or something moves or points.',
@@ -305,6 +379,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-24',
         word: 'decision',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'de-ci-sion',
         ruleTag: '-sion ending',
         trickyPart: 'sion',
         definition: 'A final choice made after thinking carefully about your options.',
@@ -316,6 +393,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-25',
         word: 'mission',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'mis-sion',
         ruleTag: '-ssion ending',
         trickyPart: 'ssion',
         definition: 'An important goal or special assignment that a person or team sets out to complete.',
@@ -329,6 +409,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t2-02',
     tier: 2,
+    beeLevel: 'one-bee',
     title: '-igh & -ought',
     subtitle: 'Tame silent GH patterns in action and time words',
     badge: 'Silent GH',
@@ -337,6 +418,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-26',
         word: 'flight',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'flight',
         ruleTag: '-igh pattern',
         trickyPart: 'igh',
         definition: 'A trip through the sky on an airplane, or the act of flying with wings.',
@@ -348,6 +432,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-27',
         word: 'midnight',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'mid-night',
         ruleTag: '-igh pattern',
         trickyPart: 'igh',
         definition: '12:00 a.m., the exact middle of the dark hours when one day ends and the next begins.',
@@ -359,9 +446,12 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-28',
         word: 'thought',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'old-english',
+        syllables: 'thought',
         ruleTag: '-ought pattern',
         trickyPart: 'ought',
-        definition: 'An idea in your mind, or the past tense of using your brain to consider something.',
+        definition: 'Used your mind carefully to consider an idea, solve a problem, or form an opinion in the past.',
         contextSentence:
           'Hannah ___ carefully about the riddle before raising her hand with the answer.',
         memoryTip:
@@ -370,6 +460,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-29',
         word: 'brought',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'old-english',
+        syllables: 'brought',
         ruleTag: '-ought pattern',
         trickyPart: 'ought',
         definition: 'Carried or took someone or something along to a place in the past.',
@@ -381,6 +474,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-30',
         word: 'caught',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'caught',
         ruleTag: '-aught pattern',
         trickyPart: 'aught',
         definition: 'Grabbed and held onto something moving through the air in the past.',
@@ -394,6 +490,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t2-03',
     tier: 2,
+    beeLevel: 'one-bee',
     title: 'Soft C & G',
     subtitle: 'Spot when C sounds like /s/ and G sounds like /j/',
     badge: 'Soft C / G',
@@ -402,6 +499,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-31',
         word: 'pencil',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'pen-cil',
         ruleTag: 'Soft c before i',
         trickyPart: 'ci',
         definition: 'A slender wooden writing tool with a graphite core and an eraser on top.',
@@ -413,6 +513,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-32',
         word: 'bicycle',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'greek',
+        syllables: 'bi-cy-cle',
         ruleTag: 'Soft c before y',
         trickyPart: 'cy',
         definition: 'A two-wheeled vehicle powered by pedaling with your feet.',
@@ -424,6 +527,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-33',
         word: 'giraffe',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'arabic',
+        syllables: 'gi-raffe',
         ruleTag: 'Soft g + double f',
         trickyPart: 'gi',
         definition: 'The tallest land mammal on Earth, famous for its long spotted neck.',
@@ -435,6 +541,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-34',
         word: 'gentle',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'gen-tle',
         ruleTag: 'Soft g before e',
         trickyPart: 'ge',
         definition: 'Calm, kind, and careful, using a soft touch without being rough.',
@@ -446,6 +555,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-35',
         word: 'circle',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'cir-cle',
         ruleTag: 'Soft c + hard c',
         trickyPart: 'ci',
         definition: 'A perfectly round flat shape with no corners or straight sides.',
@@ -459,6 +571,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t2-04',
     tier: 2,
+    beeLevel: 'one-bee',
     title: 'Homophones I',
     subtitle: 'Sound-alike twins that mean totally different things',
     badge: 'Sound-Alikes',
@@ -467,6 +580,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-36',
         word: 'weather',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'weath-er',
         ruleTag: 'Homophone (ea)',
         trickyPart: 'ea',
         definition: 'Outdoor conditions like sunshine, rain, snow, wind, and temperature.',
@@ -478,6 +594,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-37',
         word: 'whether',
+        partOfSpeech: 'conjunction',
+        languageOfOrigin: 'old-english',
+        syllables: 'wheth-er',
         ruleTag: 'Homophone (wh)',
         trickyPart: 'wh',
         definition: 'A connecting word used when choosing between two possibilities or options.',
@@ -489,6 +608,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-38',
         word: 'piece',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'piece',
         ruleTag: 'Homophone (ie)',
         trickyPart: 'ie',
         definition: 'A single portion, slice, or part separated from a larger whole.',
@@ -500,6 +622,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-39',
         word: 'peace',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'peace',
         ruleTag: 'Homophone (ea)',
         trickyPart: 'ea',
         definition: 'A calm, quiet state of harmony with no fighting, anger, or loud noise.',
@@ -511,6 +636,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-40',
         word: 'heard',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'old-english',
+        syllables: 'heard',
         ruleTag: 'Homophone (ear)',
         trickyPart: 'ear',
         definition: 'Listened to or noticed a sound in the past.',
@@ -526,6 +654,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t3-01',
     tier: 3,
+    beeLevel: 'two-bee',
     title: 'Double Consonants II',
     subtitle: 'Spot which consonants double in longer words',
     badge: 'Double Patrol',
@@ -534,6 +663,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-41',
         word: 'beginning',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'be-gin-ning',
         ruleTag: 'Double n',
         trickyPart: 'nn',
         definition: 'The very start or opening part of a story, event, or journey.',
@@ -545,6 +677,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-42',
         word: 'different',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'dif-fer-ent',
         ruleTag: 'Double f + er',
         trickyPart: 'ff',
         definition: 'Not the same as another person, place, or thing.',
@@ -556,6 +691,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-43',
         word: 'tomorrow',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'to-mor-row',
         ruleTag: 'One m, double r',
         trickyPart: 'morr',
         definition: 'The calendar day that comes directly after today.',
@@ -567,6 +705,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-44',
         word: 'disappear',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'dis-ap-pear',
         ruleTag: 'One s, double p',
         trickyPart: 'pp',
         definition: 'To vanish suddenly from sight so no one can see you anymore.',
@@ -578,6 +719,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-45',
         word: 'impossible',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'im-pos-si-ble',
         ruleTag: 'Double s + -ible',
         trickyPart: 'ss',
         definition: 'Not able to happen or be done under any circumstances.',
@@ -591,6 +735,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t3-02',
     tier: 3,
+    beeLevel: 'two-bee',
     title: 'Silent Letters II',
     subtitle: 'Uncover sneaky silent letters in G4–5 vocabulary',
     badge: 'Stealth Letters',
@@ -599,6 +744,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-46',
         word: 'answer',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'an-swer',
         ruleTag: 'Silent w',
         trickyPart: 'sw',
         definition: 'A reply to a question, or the correct solution to a problem.',
@@ -610,6 +758,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-47',
         word: 'honest',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'hon-est',
         ruleTag: 'Silent h',
         trickyPart: 'ho',
         definition: 'Always telling the truth and acting fairly without cheating or lying.',
@@ -621,6 +772,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-48',
         word: 'autumn',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'au-tumn',
         ruleTag: 'Silent n',
         trickyPart: 'mn',
         definition: 'The cool fall season between summer and winter when tree leaves change color.',
@@ -632,6 +786,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-49',
         word: 'rhythm',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'greek',
+        syllables: 'rhy-thm',
         ruleTag: 'Silent h + y',
         trickyPart: 'rhy',
         definition: 'A steady, repeating beat or pattern of sounds in music or poetry.',
@@ -643,6 +800,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-50',
         word: 'column',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'col-umn',
         ruleTag: 'Silent n',
         trickyPart: 'mn',
         definition: 'A tall upright pillar supporting a building, or a vertical line of numbers in a chart.',
@@ -656,6 +816,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t3-03',
     tier: 3,
+    beeLevel: 'two-bee',
     title: '-able & -ible',
     subtitle: 'Choose the right suffix for "can be" describing words',
     badge: '-able / -ible',
@@ -664,6 +825,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-51',
         word: 'comfortable',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'com-fort-a-ble',
         ruleTag: '-able suffix',
         trickyPart: 'able',
         definition: 'Soft, cozy, and pleasant to wear, sit on, or relax in.',
@@ -675,6 +839,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-52',
         word: 'incredible',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'in-cred-i-ble',
         ruleTag: '-ible suffix',
         trickyPart: 'ible',
         definition: 'So amazing, surprising, or extraordinary that it is hard to believe.',
@@ -686,6 +853,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-53',
         word: 'invisible',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'in-vis-i-ble',
         ruleTag: '-ible suffix',
         trickyPart: 'ible',
         definition: 'Unable to be seen with your eyes, as if completely hidden from view.',
@@ -697,6 +867,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-54',
         word: 'valuable',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'val-u-a-ble',
         ruleTag: 'Drop e + -able',
         trickyPart: 'uable',
         definition: 'Worth a great deal of money, or deeply important and useful.',
@@ -708,6 +881,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-55',
         word: 'responsible',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 're-spon-si-ble',
         ruleTag: '-ible suffix',
         trickyPart: 'ible',
         definition: 'Trustworthy and dependable about taking care of duties and promises.',
@@ -721,6 +897,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t3-04',
     tier: 3,
+    beeLevel: 'two-bee',
     title: 'Homophones & Look-Alikes',
     subtitle: 'Conquer famous G4 sound-alike and look-alike traps with context clues',
     badge: 'Trap Boss',
@@ -729,6 +906,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-56',
         word: 'through',
+        partOfSpeech: 'preposition',
+        languageOfOrigin: 'old-english',
+        syllables: 'through',
         ruleTag: 'Homophone (ough)',
         trickyPart: 'ough',
         definition: 'Moving in one side of a space or tunnel and coming out the other side.',
@@ -740,6 +920,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-57',
         word: 'threw',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'old-english',
+        syllables: 'threw',
         ruleTag: 'Homophone (ew)',
         trickyPart: 'ew',
         definition: 'Tossed or launched something into the air with your arm in the past.',
@@ -751,6 +934,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-58',
         word: 'desert',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'des-ert',
         ruleTag: 'One s (dry land)',
         trickyPart: 'ser',
         definition: 'A vast, dry region of sand or rock that gets very little rainfall.',
@@ -762,6 +948,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-59',
         word: 'dessert',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'des-sert',
         ruleTag: 'Double s (sweet)',
         trickyPart: 'ss',
         definition: 'A sweet treat such as cake, fruit tart, or ice cream served after a meal.',
@@ -773,6 +962,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-60',
         word: 'principal',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'prin-ci-pal',
         ruleTag: 'Ends in -pal',
         trickyPart: 'pal',
         definition: 'The head leader who runs an elementary, middle, or high school.',
@@ -788,6 +980,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t4-01',
     tier: 4,
+    beeLevel: 'two-bee',
     title: '-ough & -eigh',
     subtitle: 'Decode English\'s trickiest silent-GH vowel teams',
     badge: '-ough / -eigh',
@@ -796,6 +989,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-61',
         word: 'neighbor',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'neigh-bor',
         ruleTag: '-eigh says /ay/',
         trickyPart: 'eigh',
         definition: 'A person who lives in a house or apartment right next door or on your street.',
@@ -807,6 +1003,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-62',
         word: 'weight',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'old-english',
+        syllables: 'weight',
         ruleTag: '-eigh says /ay/',
         trickyPart: 'eigh',
         definition: 'How heavy a person, animal, or object is when measured on a scale.',
@@ -818,6 +1017,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-63',
         word: 'thorough',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'old-english',
+        syllables: 'thor-ough',
         ruleTag: '-ough says /oh/',
         trickyPart: 'ough',
         definition: 'Careful and complete, checking every single detail without missing anything.',
@@ -829,6 +1031,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-64',
         word: 'although',
+        partOfSpeech: 'conjunction',
+        languageOfOrigin: 'old-english',
+        syllables: 'al-though',
         ruleTag: 'One l + -ough',
         trickyPart: 'ough',
         definition: 'In spite of the fact that; a connecting word showing a surprising contrast between two ideas.',
@@ -840,6 +1045,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-65',
         word: 'enough',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'old-english',
+        syllables: 'e-nough',
         ruleTag: '-ough says /uff/',
         trickyPart: 'ough',
         definition: 'As much or as many as needed, with nothing lacking.',
@@ -853,6 +1061,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t4-02',
     tier: 4,
+    beeLevel: 'two-bee',
     title: '-cious & -tious',
     subtitle: 'Build vivid adjectives with -cious, -tious, and -ious',
     badge: '-ious Squad',
@@ -861,6 +1070,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-66',
         word: 'delicious',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'de-li-cious',
         ruleTag: '-cious ending',
         trickyPart: 'cious',
         definition: 'Tasting or smelling wonderfully good and enjoyable to eat.',
@@ -872,6 +1084,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-67',
         word: 'curious',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'cu-ri-ous',
         ruleTag: '-ious ending',
         trickyPart: 'ious',
         definition: 'Eager to explore, ask questions, and learn new things.',
@@ -883,6 +1098,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-68',
         word: 'ambitious',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'am-bi-tious',
         ruleTag: '-tious ending',
         trickyPart: 'tious',
         definition: 'Determined to work hard and reach big, challenging goals.',
@@ -894,6 +1112,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-69',
         word: 'cautious',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'cau-tious',
         ruleTag: '-tious ending',
         trickyPart: 'tious',
         definition: 'Careful to look out for danger and avoid risky mistakes.',
@@ -905,6 +1126,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-70',
         word: 'precious',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'pre-cious',
         ruleTag: '-cious ending',
         trickyPart: 'cious',
         definition: 'Rare, cherished, or worth a great deal of care and love.',
@@ -918,6 +1142,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t4-03',
     tier: 4,
+    beeLevel: 'two-bee',
     title: 'Academic G4–5',
     subtitle: 'Power-up science and social studies report words',
     badge: 'Academic Star',
@@ -926,6 +1151,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-71',
         word: 'environment',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'en-vi-ron-ment',
         ruleTag: 'Keep n in -ron-',
         trickyPart: 'ron',
         definition: 'The natural world of air, water, land, plants, and animals around us.',
@@ -937,6 +1165,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-72',
         word: 'experiment',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'ex-per-i-ment',
         ruleTag: '-peri- + -ment',
         trickyPart: 'peri',
         definition: 'A carefully planned scientific test done to discover or prove how something works.',
@@ -948,6 +1179,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-73',
         word: 'government',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'gov-ern-ment',
         ruleTag: 'Keep n in govern',
         trickyPart: 'ern',
         definition: 'The elected leaders and system of laws that guide a city, state, or country.',
@@ -959,6 +1193,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-74',
         word: 'temperature',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'tem-per-a-ture',
         ruleTag: 'Hidden -era- syllable',
         trickyPart: 'era',
         definition: 'A measurement of how hot or cold something is, usually in degrees.',
@@ -970,6 +1207,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-75',
         word: 'celebration',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'cel-e-bra-tion',
         ruleTag: 'Soft c + -bration',
         trickyPart: 'celeb',
         definition: 'A joyful gathering or special event to honor a happy achievement or holiday.',
@@ -983,6 +1223,7 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   {
     id: 'en-spell-t4-04',
     tier: 4,
+    beeLevel: 'two-bee',
     title: 'Spelling Bee Finals',
     subtitle: 'Beat the top five champion-level spelling traps',
     badge: 'Bee Champion',
@@ -991,6 +1232,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-76',
         word: 'necessary',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'nec-es-sar-y',
         ruleTag: 'One c, double s',
         trickyPart: 'cess',
         definition: 'Truly needed or essential in order to do something properly.',
@@ -1002,9 +1246,12 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-77',
         word: 'separate',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'sep-a-rate',
         ruleTag: '"a rat" in middle',
         trickyPart: 'arat',
-        definition: 'To divide or keep things apart from one another, or not joined together.',
+        definition: 'To divide, sort, or keep things apart from one another.',
         contextSentence:
           'Please ___ the white laundry from the bright red sweaters before starting the washer.',
         memoryTip:
@@ -1013,6 +1260,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-78',
         word: 'calendar',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'cal-en-dar',
         ruleTag: 'Ends in -ar',
         trickyPart: 'dar',
         definition: 'A chart showing all the days, weeks, and months of a year.',
@@ -1024,6 +1274,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-79',
         word: 'restaurant',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'res-tau-rant',
         ruleTag: 'Tricky -au- in middle',
         trickyPart: 'aur',
         definition: 'A place where chefs cook meals and servers bring food to customers at tables.',
@@ -1035,6 +1288,9 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
       {
         id: 'sp-80',
         word: 'library',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'li-brar-y',
         ruleTag: 'Two r\'s (-brary)',
         trickyPart: 'brary',
         definition: 'A quiet building or room filled with books and media that people can read or borrow.',
@@ -1049,4 +1305,30 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
 
 export function getSpellingSetsByTier(tier: DifficultyTier): SpellingSet[] {
   return ENGLISH_SPELLING_SETS.filter((set) => set.tier === tier);
+}
+
+export function getSpellingSetsByBeeLevel(level: SpellingBeeLevel | 'all'): SpellingSet[] {
+  if (level === 'all') return ENGLISH_SPELLING_SETS;
+  return ENGLISH_SPELLING_SETS.filter((set) => set.beeLevel === level);
+}
+
+export function getSpellingSetById(id: string): SpellingSet | undefined {
+  return ENGLISH_SPELLING_SETS.find((set) => set.id === id);
+}
+
+export function getAllSpellingItems(): SpellingItem[] {
+  return ENGLISH_SPELLING_SETS.flatMap((set) => set.items);
+}
+
+let cachedLookup: Map<string, SpellingItem> | null = null;
+export function getSpellingItemLookup(): Map<string, SpellingItem> {
+  if (!cachedLookup) {
+    cachedLookup = new Map<string, SpellingItem>();
+    for (const set of ENGLISH_SPELLING_SETS) {
+      for (const item of set.items) {
+        cachedLookup.set(item.word.toLowerCase(), item);
+      }
+    }
+  }
+  return cachedLookup;
 }

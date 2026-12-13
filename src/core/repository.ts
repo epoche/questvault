@@ -646,6 +646,81 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           )
           .slice(0, 50) as PlayerState['customWordSets'])
       : [],
+    ...(() => {
+      const sanitizedCustomSpelling: NonNullable<PlayerState['customSpellingSets']> = [];
+      if (Array.isArray(obj.customSpellingSets)) {
+        const seenSetIds = new Set<string>();
+        for (const rawSet of obj.customSpellingSets) {
+          if (sanitizedCustomSpelling.length >= 24) break;
+          if (
+            !isRecord(rawSet) ||
+            typeof rawSet.id !== 'string' ||
+            typeof rawSet.title !== 'string' ||
+            !Array.isArray(rawSet.words)
+          ) {
+            continue;
+          }
+          const cleanId = rawSet.id.trim().slice(0, 64);
+          if (!cleanId || seenSetIds.has(cleanId)) {
+            continue;
+          }
+          const cleanWords: NonNullable<PlayerState['customSpellingSets']>[number]['words'] = [];
+          const seenW = new Set<string>();
+          for (const rawWord of rawSet.words) {
+            if (cleanWords.length >= 25) break;
+            if (!isRecord(rawWord) || typeof rawWord.word !== 'string') continue;
+            const w = rawWord.word.trim().toLowerCase();
+            if (!/^[a-z]{2,24}$/.test(w) || seenW.has(w)) continue;
+            seenW.add(w);
+            const def =
+              typeof rawWord.definition === 'string' && rawWord.definition.trim()
+                ? rawWord.definition.trim().slice(0, 160)
+                : undefined;
+            cleanWords.push(def ? { word: w, definition: def } : { word: w });
+          }
+          if (cleanWords.length >= 3) {
+            seenSetIds.add(cleanId);
+            sanitizedCustomSpelling.push({
+              id: cleanId,
+              title: rawSet.title.trim().slice(0, 60) || 'My Weekly Spelling List',
+              createdAt:
+                typeof rawSet.createdAt === 'string' && rawSet.createdAt.trim()
+                  ? rawSet.createdAt
+                  : new Date(0).toISOString(),
+              words: cleanWords,
+            });
+          }
+        }
+      }
+
+      const sodt = obj.spellOffDailyTokens;
+      const sanitizedSpellOffDaily =
+        isRecord(sodt) &&
+        typeof sodt.dateKey === 'string' &&
+        DATE_KEY_RE.test(sodt.dateKey) &&
+        typeof sodt.earned === 'number' &&
+        Number.isFinite(sodt.earned) &&
+        sodt.earned >= 0
+          ? { dateKey: sodt.dateKey, earned: Math.floor(sodt.earned) }
+          : undefined;
+
+      const sanitizedBestSpellOff =
+        typeof obj.bestSpellOffScore === 'number' &&
+        Number.isFinite(obj.bestSpellOffScore) &&
+        obj.bestSpellOffScore >= 0
+          ? Math.floor(obj.bestSpellOffScore)
+          : undefined;
+
+      return {
+        ...(sanitizedCustomSpelling.length > 0
+          ? { customSpellingSets: sanitizedCustomSpelling }
+          : {}),
+        ...(sanitizedSpellOffDaily ? { spellOffDailyTokens: sanitizedSpellOffDaily } : {}),
+        ...(sanitizedBestSpellOff !== undefined
+          ? { bestSpellOffScore: sanitizedBestSpellOff }
+          : {}),
+      };
+    })(),
     ...(typeof subjectBossRematchDate.english === 'string'
       ? { lastBossRematchDate: subjectBossRematchDate.english }
       : {}),

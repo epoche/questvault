@@ -169,6 +169,31 @@ def main() -> int:
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
+                    # Verify Phase 13A Spelling Bee Stage Bee + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
+                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.get_by_role("button", name="🐝 One Bee").first.click()
+                    page.locator("main button", has_text="Silent Letters I").first.click()
+                    page.get_by_role("button", name="Stage Bee").click()
+                    page.wait_for_selector("svg[role='img']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingBee Stage expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="Origin").click()
+                    page.wait_for_selector("[data-testid='origin-cheatsheet-card']", timeout=5000)
+                    page.get_by_role("button", name="Exit").first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.get_by_role("button", name="90s Spell-Off").first.click()
+                    page.locator("h1", has_text="90-Second Spell-Off").wait_for(timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellOff lobby expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="Exit").first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.get_by_role("button", name="Import Weekly List").first.click()
+                    page.get_by_role("button", name="填入範例清單").click()
+                    page.wait_for_selector("[data-testid='custom-spelling-preview']", timeout=5000)
+                    page.get_by_role("button", name="取消").click()
+
                     # Phase 11C Chinese 小二 (G2) & 小五 (G5) word sets + Phase 10C Story Tap-to-Read Highlight + Chinese Listening
                     page.get_by_role("button", name="中文").first.click()
                     page.locator("main button", has_text="小五").first.click()

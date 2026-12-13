@@ -7,12 +7,14 @@ import {
   Brain,
   Calculator,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Dna,
   Flame,
   Gift,
   Languages,
   MessageSquareQuote,
+  Mic,
   Plus,
   Puzzle,
   Ruler,
@@ -23,6 +25,7 @@ import {
   Trash2,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import { computeWeeklyGoalProgress, isBackupOverdue } from '../../core/analytics';
 import {
@@ -100,8 +103,16 @@ import {
   buildTrickyRematchWordSet,
   getLocalDateKey,
 } from '../../subjects/english/runEngine';
-import { getSpellingSetsByTier } from '../../subjects/english/spellingSets';
-import type { SpellingSet } from '../../subjects/english/spellingTypes';
+import { BEE_LEVEL_META, type SpellingBeeLevel } from '../../subjects/english/spellingOrigins';
+import {
+  getSpellingItemLookup,
+  getSpellingSetsByBeeLevel,
+  getSpellingSetsByTier,
+} from '../../subjects/english/spellingSets';
+import {
+  customSpellingRecordToSet,
+  type SpellingSet,
+} from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
 import { BUILTIN_WORD_SETS, getWordSetsByTier, TIER_META } from '../../subjects/english/wordSets';
 import { BAR_MODEL_UNITS, type BarModelUnitMeta } from '../../subjects/math/barModelEngine';
@@ -141,7 +152,10 @@ interface HomeViewProps {
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartEnglishRootFamily: (family: EnglishRootFamily) => void;
   onStartGrammarRepairSet: (set: GrammarRepairSet) => void;
-  onStartSpellingSet?: (set: SpellingSet) => void;
+  onStartSpellingSet?: (set: SpellingSet, initialMode?: 'practice' | 'stage') => void;
+  onStartSpellOff?: () => void;
+  onOpenCustomSpellingImporter?: () => void;
+  onDeleteCustomSpellingSet?: (id: string) => void;
   onStartEnglishChapterSeries?: (series: EnglishChapterSeries) => void;
   onStartFigurativeSet?: (set: FigurativeQuestSet) => void;
   onStartMathRun: (questSet: MathQuestSet) => void;
@@ -217,6 +231,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartEnglishRootFamily,
   onStartGrammarRepairSet,
   onStartSpellingSet,
+  onStartSpellOff,
+  onOpenCustomSpellingImporter,
+  onDeleteCustomSpellingSet,
   onStartEnglishChapterSeries,
   onStartFigurativeSet,
   onStartMathRun,
@@ -240,6 +257,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onApplyAdventureMakeup,
 }) => {
   const [questMode, setQuestMode] = useState<QuestMode>('words');
+  const [beeFilter, setBeeFilter] = useState<'grade' | SpellingBeeLevel>('grade');
   const [showArcadeDrawer, setShowArcadeDrawer] = useState(false);
   const [backupBannerDismissed, setBackupBannerDismissed] = useState<boolean>(() => {
     try {
@@ -300,6 +318,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const enRootFamilies = useMemo(() => getEnglishRootFamiliesByTier(activeTier), [activeTier]);
   const enGrammarSets = useMemo(() => getEnglishGrammarSetsByTier(activeTier), [activeTier]);
   const enSpellingSets = useMemo(() => getSpellingSetsByTier(activeTier), [activeTier]);
+  const oneBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('one-bee'), []);
+  const twoBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('two-bee'), []);
+  const threeBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('three-bee'), []);
+  const displayedSpellingSets = useMemo(() => {
+    if (beeFilter === 'grade') return enSpellingSets;
+    if (beeFilter === 'one-bee') return oneBeeSpellingSets;
+    if (beeFilter === 'two-bee') return twoBeeSpellingSets;
+    return threeBeeSpellingSets;
+  }, [beeFilter, enSpellingSets, oneBeeSpellingSets, twoBeeSpellingSets, threeBeeSpellingSets]);
+  const spellingLookup = useMemo(() => getSpellingItemLookup(), []);
   const enFigurativeSets = useMemo(() => getFigurativeSetsByTier(activeTier), [activeTier]);
   const mathSets = useMemo(() => getMathSetsByTier(activeTier), [activeTier]);
   const zhSets = useMemo(() => getChineseSetsByTier(activeTier), [activeTier]);
@@ -1516,40 +1544,204 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
-        {/* English Spelling Bee Lab Grid */}
+        {/* English Spelling Bee Lab Hub (Phase 13: One/Two/Three Bee Filter + 90s Spell-Off + Parent Weekly Lists) */}
         {activeSubjectId === 'english' && effectiveQuestMode === 'spelling' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {enSpellingSets.map((sp) => {
-              const done = (player.completedSpellingIds ?? []).includes(sp.id);
-              const policy = getQuestRewardPolicy(player, {
-                questSetId: sp.id,
-                kind: 'static',
-                subjectId: 'english',
-                todayKey,
-                completedIds: player.completedSpellingIds ?? [],
-                words: sp.items.map((it) => it.word),
-              });
-              return (
-                <QuestCard
-                  key={sp.id}
-                  emblemCollectibleId={sp.emblemCollectibleId}
-                  bgHex="#FFFBEB"
-                  accentHex="#D97706"
-                  tag={`🐝 ${sp.badge}`}
-                  done={done}
-                  policy={policy}
-                  doneDefaultLabel="Spelled"
-                  rewardRange="+25–35"
-                  title={sp.title}
-                  subtitle={sp.subtitle}
-                  onClick={() => onStartSpellingSet?.(sp)}
-                >
-                  <p className="text-[11px] font-extrabold text-[#B45309]">
-                    🔊 5 Audio Spelling Challenges · Tiles & Keyboard
-                  </p>
-                </QuestCard>
-              );
-            })}
+          <div className="space-y-4">
+            {/* Toolbar: Bee Level Filter + 90s Spell-Off + Parent Weekly List Import */}
+            <div className="rounded-3xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Scripps Bee Difficulty Filter">
+                  <button
+                    type="button"
+                    aria-pressed={beeFilter === 'grade'}
+                    onClick={() => setBeeFilter('grade')}
+                    className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                      beeFilter === 'grade'
+                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                        : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                    }`}
+                  >
+                    Grade {activeTier + 1} ({enSpellingSets.length})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={beeFilter === 'one-bee'}
+                    onClick={() => setBeeFilter('one-bee')}
+                    className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                      beeFilter === 'one-bee'
+                        ? 'border-[#059669] bg-[#059669] text-white'
+                        : 'border-[#A7F3D0] bg-white text-[#047857]'
+                    }`}
+                  >
+                    🐝 One Bee ({oneBeeSpellingSets.length})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={beeFilter === 'two-bee'}
+                    onClick={() => setBeeFilter('two-bee')}
+                    className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                      beeFilter === 'two-bee'
+                        ? 'border-[#D97706] bg-[#D97706] text-white'
+                        : 'border-[#FDE68A] bg-white text-[#B45309]'
+                    }`}
+                  >
+                    🐝🐝 Two Bee ({twoBeeSpellingSets.length})
+                  </button>
+                  <button
+                    type="button"
+                    disabled={threeBeeSpellingSets.length === 0}
+                    aria-pressed={beeFilter === 'three-bee'}
+                    onClick={() => setBeeFilter('three-bee')}
+                    className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold disabled:opacity-50 ${
+                      beeFilter === 'three-bee'
+                        ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                        : 'border-[#DDD6FE] bg-white text-[#6D28D9]'
+                    }`}
+                  >
+                    🐝🐝🐝 Three Bee ({threeBeeSpellingSets.length})
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {onStartSpellOff && (
+                    <button
+                      type="button"
+                      onClick={onStartSpellOff}
+                      className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white"
+                      style={{ borderBottomColor: '#B45309' }}
+                    >
+                      <Zap className="h-4 w-4 fill-current" />
+                      <span>
+                        90s Spell-Off
+                        {(player.bestSpellOffScore ?? 0) > 0
+                          ? ` · Best ${player.bestSpellOffScore}`
+                          : ''}
+                      </span>
+                    </button>
+                  )}
+                  {onOpenCustomSpellingImporter && (
+                    <button
+                      type="button"
+                      onClick={onOpenCustomSpellingImporter}
+                      className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#1C1917]"
+                    >
+                      <ClipboardList className="h-4 w-4 text-[#2563EB]" />
+                      <span>Import Weekly List</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs font-semibold text-[#92400E]">
+                🎙️ Every set supports <strong>Practice Mode</strong> and{' '}
+                <strong>Stage Bee Mode</strong> (Ask the Pronouncer 5 clues + Scripps Vocabulary
+                Round + Origin Cheat Sheet)!
+              </p>
+            </div>
+
+            {/* Parent Imported Weekly Spelling Lists */}
+            {(player.customSpellingSets ?? []).length > 0 && (
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#57534E]">
+                  📋 My Weekly School Spelling Lists ({(player.customSpellingSets ?? []).length})
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(player.customSpellingSets ?? []).map((rec) => {
+                    const playableSet = customSpellingRecordToSet(rec, spellingLookup);
+                    const done = (player.completedSpellingIds ?? []).includes(rec.id);
+                    return (
+                      <div
+                        key={rec.id}
+                        className="rounded-3xl border-2 border-[#1C1917] bg-white p-4 shadow-[0_4px_0_#1C1917] flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]">
+                              📋 Weekly List · {rec.words.length} words
+                            </span>
+                            {done && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Spelled
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="font-display text-base font-extrabold text-[#1C1917] truncate">
+                            {rec.title}
+                          </h4>
+                          <p className="text-xs font-semibold text-[#57534E] truncate">
+                            {rec.words.map((w) => w.word).join(', ')}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onStartSpellingSet?.(playableSet, 'practice')}
+                            className="qv-btn flex-1 min-h-[38px] rounded-xl border-2 border-[#1C1917] bg-[#FEF3C7] px-2.5 py-1.5 text-xs font-extrabold text-[#92400E]"
+                          >
+                            📝 Practice
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onStartSpellingSet?.(playableSet, 'stage')}
+                            className="qv-btn flex-1 min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#1E1B4B] px-2.5 py-1.5 text-xs font-extrabold text-[#FDE047]"
+                          >
+                            <Mic className="h-3.5 w-3.5" />
+                            <span>Stage Bee</span>
+                          </button>
+                          {onDeleteCustomSpellingSet && (
+                            <button
+                              type="button"
+                              aria-label={`Delete ${rec.title}`}
+                              onClick={() => onDeleteCustomSpellingSet(rec.id)}
+                              className="qv-btn inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-[#FECACA] bg-white text-[#DC2626]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Built-in Graded Spelling Bee Sets */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {displayedSpellingSets.map((sp) => {
+                const done = (player.completedSpellingIds ?? []).includes(sp.id);
+                const beeMeta = BEE_LEVEL_META[sp.beeLevel];
+                const policy = getQuestRewardPolicy(player, {
+                  questSetId: sp.id,
+                  kind: 'static',
+                  subjectId: 'english',
+                  todayKey,
+                  completedIds: player.completedSpellingIds ?? [],
+                  words: sp.items.map((it) => it.word),
+                });
+                return (
+                  <QuestCard
+                    key={sp.id}
+                    emblemCollectibleId={sp.emblemCollectibleId}
+                    bgHex={beeMeta.bgHex}
+                    accentHex={beeMeta.accentHex}
+                    tag={`${beeMeta.bees} ${beeMeta.label} · ${sp.badge}`}
+                    done={done}
+                    policy={policy}
+                    doneDefaultLabel="Spelled"
+                    rewardRange="+25–35"
+                    title={sp.title}
+                    subtitle={sp.subtitle}
+                    onClick={() => onStartSpellingSet?.(sp, 'practice')}
+                  >
+                    <p className="text-[11px] font-extrabold text-[#57534E]">
+                      🎙️ 5 Words · Practice & Stage Bee · Pronouncer + Origins
+                    </p>
+                  </QuestCard>
+                );
+              })}
+            </div>
           </div>
         )}
 

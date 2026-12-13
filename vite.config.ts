@@ -40,9 +40,16 @@ export default defineConfig({
                 ) {
                   return 'subject-english-phase8';
                 }
+                if (id.includes('/src/subjects/english/spellingSetsPhase13B')) {
+                  return 'subject-english-spelling-p13b';
+                }
+                if (id.includes('/src/subjects/english/spellingSetsPhase13C')) {
+                  return 'subject-english-spelling-p13c';
+                }
                 if (
                   id.includes('/src/subjects/english/spellingSets') ||
                   id.includes('/src/subjects/english/spellingTypes') ||
+                  id.includes('/src/subjects/english/spellingOrigins') ||
                   id.includes('/src/subjects/english/englishChapter')
                 ) {
                   return 'subject-english-phase5';
@@ -121,6 +128,9 @@ export default defineConfig({
                   id.includes('/src/ui/artwork/ExploreSocialSvg')
                 ) {
                   return 'artwork-explore';
+                }
+                if (id.includes('/src/ui/artwork/SpellingStageSvg')) {
+                  return 'artwork-spelling';
                 }
                 if (id.includes('/src/ui/artwork/ClockMeasureSvg')) {
                   return 'artwork-clock-measure';

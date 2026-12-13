@@ -25,9 +25,14 @@ import {
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
+import {
+  calculateSpellOffTokens,
+  SPELL_OFF_DAILY_TOKEN_CAP,
+} from '../subjects/english/spellingTypes';
 import type {
   Collectible,
   CritterRoomThemeId,
+  CustomSpellingSetRecord,
   DifficultyTier,
   PackId,
   PlayerState,
@@ -41,6 +46,7 @@ export {
   EXPLORE_FIRST_CLEAR_TOKENS,
   EXPLORE_REPLAY_TOKENS,
   LOGIC_DAILY_TOKEN_CAP,
+  SPELL_OFF_DAILY_TOKEN_CAP,
 };
 export const STARTER_TOKENS = 25;
 export const SHINY_CRAFT_COPIES_REQUIRED = 3;
@@ -682,6 +688,73 @@ export function awardExploreUnitRewards(
         earned: nextReplayEarned,
       },
     },
+  };
+}
+
+export function getTodaySpellOffTokensEarned(state: PlayerState, todayKey: string): number {
+  return state.spellOffDailyTokens?.dateKey === todayKey ? state.spellOffDailyTokens.earned : 0;
+}
+
+/**
+ * Awards 90-second Spell-Off lightning rewards with strict daily cap (60 tokens/day)
+ * and updates personal best score (`bestSpellOffScore`).
+ */
+export function awardSpellOffRewards(
+  state: PlayerState,
+  correctCount: number,
+  bestStreak: number,
+  todayKey: string,
+): {
+  state: PlayerState;
+  tokensAwarded: number;
+  remainingDailyCap: number;
+  isNewBest: boolean;
+} {
+  const safeCorrect = Number.isFinite(correctCount) ? Math.max(0, Math.floor(correctCount)) : 0;
+  const safeStreak = Number.isFinite(bestStreak) ? Math.max(0, Math.floor(bestStreak)) : 0;
+
+  const prevEarned = getTodaySpellOffTokensEarned(state, todayKey);
+  const remainingBefore = Math.max(0, SPELL_OFF_DAILY_TOKEN_CAP - prevEarned);
+  const rawTokens = calculateSpellOffTokens(safeCorrect, safeStreak);
+  const tokensAwarded = Math.min(remainingBefore, rawTokens);
+
+  const prevBest = state.bestSpellOffScore ?? 0;
+  const isNewBest = safeCorrect > prevBest;
+  const nextBest = Math.max(prevBest, safeCorrect);
+
+  return {
+    tokensAwarded,
+    remainingDailyCap: Math.max(0, remainingBefore - tokensAwarded),
+    isNewBest,
+    state: {
+      ...state,
+      tokens: state.tokens + tokensAwarded,
+      bestSpellOffScore: nextBest,
+      spellOffDailyTokens: {
+        dateKey: todayKey,
+        earned: prevEarned + tokensAwarded,
+      },
+    },
+  };
+}
+
+export function saveCustomSpellingSet(
+  state: PlayerState,
+  record: CustomSpellingSetRecord,
+): PlayerState {
+  const prev = state.customSpellingSets ?? [];
+  const filtered = prev.filter((item) => item.id !== record.id);
+  return {
+    ...state,
+    customSpellingSets: [record, ...filtered].slice(0, 24),
+  };
+}
+
+export function deleteCustomSpellingSet(state: PlayerState, setId: string): PlayerState {
+  const prev = state.customSpellingSets ?? [];
+  return {
+    ...state,
+    customSpellingSets: prev.filter((item) => item.id !== setId),
   };
 }
 

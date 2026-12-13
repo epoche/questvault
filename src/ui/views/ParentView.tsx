@@ -55,6 +55,14 @@ import type {
 import { customChineseRecordToWordSet } from '../../subjects/chinese/chineseCustomParser';
 import type { ChineseWordSet } from '../../subjects/chinese/types';
 import { customRecordToWordSet } from '../../subjects/english/customParser';
+import {
+  ENGLISH_SPELLING_SETS,
+  getSpellingItemLookup,
+} from '../../subjects/english/spellingSets';
+import {
+  customSpellingRecordToSet,
+  type SpellingSet,
+} from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
 import {
   classifyHeatmapCell,
@@ -69,8 +77,11 @@ interface ParentViewProps {
   onExit: () => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartChineseRun: (wordSet: ChineseWordSet) => void;
+  onStartSpellingSet?: (set: SpellingSet, initialMode?: 'practice' | 'stage') => void;
   onOpenCustomImporter: (subjectId: 'english' | 'chinese') => void;
   onDeleteCustomSet: (id: string) => void;
+  onOpenCustomSpellingImporter?: () => void;
+  onDeleteCustomSpellingSet?: (id: string) => void;
   onSetParentPin: (pin: string | undefined) => void;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks?: (tracks: FocusTrackId[]) => void;
@@ -87,8 +98,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onExit,
   onStartEnglishRun,
   onStartChineseRun,
+  onStartSpellingSet,
   onOpenCustomImporter,
   onDeleteCustomSet,
+  onOpenCustomSpellingImporter,
+  onDeleteCustomSpellingSet,
   onSetParentPin,
   onUpdateWeeklyGoal,
   onUpdateWeeklyFocusTracks,
@@ -97,6 +111,15 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onImportState,
   onChangeSpeechRateMode,
 }) => {
+  const spellingLookup = useMemo(() => getSpellingItemLookup(), []);
+  const builtinSpellingIdSet = useMemo(
+    () => new Set(ENGLISH_SPELLING_SETS.map((s) => s.id)),
+    [],
+  );
+  const completedBuiltinSpellingCount = useMemo(
+    () => (player.completedSpellingIds ?? []).filter((id) => builtinSpellingIdSet.has(id)).length,
+    [player.completedSpellingIds, builtinSpellingIdSet],
+  );
   const hasSavedPin = Boolean(
     player.parentPinHash && PARENT_PIN_HASH_RE.test(player.parentPinHash),
   );
@@ -951,17 +974,17 @@ export const ParentView: React.FC<ParentViewProps> = ({
             <div className="mt-1 font-display text-base font-extrabold text-[#5B21B6] tabular-nums">
               中小說 {snapshot.completedChapterEpisodesCount}/{snapshot.totalChapterEpisodesCount} ·
               英小說 {(player.completedEnglishChapterIds ?? []).length}/20 · 拼字{' '}
-              {(player.completedSpellingIds ?? []).length}/16
+              {completedBuiltinSpellingCount}/{ENGLISH_SPELLING_SETS.length}
             </div>
             <div className="mt-0.5 text-[11px] font-semibold text-[#6D28D9] tabular-nums">
               詞根 {(player.completedEnglishRootIds ?? []).length}/16 · 文法{' '}
-              {(player.completedGrammarIds ?? []).length}/12 · 中文全系列{' '}
+              {(player.completedGrammarIds ?? []).length}/16 · 中文全系列{' '}
               {snapshot.completedChapterSeriesCount}/{snapshot.totalChapterSeriesCount}
             </div>
           </div>
 
           <div className="rounded-2xl bg-[#ECFEFF] border border-[#A5F3FC] p-3.5">
-            <div className="text-xs font-bold text-[#0E7490]">🕹️ 街機最高紀錄</div>
+            <div className="text-xs font-bold text-[#0E7490]">🕹️ 街機＆閃電賽最高紀錄</div>
             <div className="mt-1 text-xs font-extrabold text-[#155E75] space-y-0.5 tabular-nums">
               <div>
                 ⚡ Blitz 最佳：
@@ -972,6 +995,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
                   player.blitzHighScores?.chinese ?? 0,
                 )}{' '}
                 分
+              </div>
+              <div>
+                🐝 90 秒 Spell-Off 最佳：{player.bestSpellOffScore ?? 0} 詞
               </div>
               <div>
                 🧋 Boba Café 最佳：$
@@ -1268,7 +1294,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
               每週自訂生字表
             </h2>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => onOpenCustomImporter('english')}
@@ -1285,15 +1311,67 @@ export const ParentView: React.FC<ParentViewProps> = ({
                 <Plus className="h-3.5 w-3.5" />
                 <span>中文表</span>
               </button>
+              {onOpenCustomSpellingImporter && (
+                <button
+                  type="button"
+                  onClick={onOpenCustomSpellingImporter}
+                  className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#D97706] bg-[#FFFBEB] px-3 py-1 text-xs font-extrabold text-[#B45309]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>🐝 拼字考單</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {player.customWordSets.length === 0 ? (
+          {player.customWordSets.length === 0 && (player.customSpellingSets ?? []).length === 0 ? (
             <p className="rounded-2xl bg-[#FAF7F2] border border-[#E5DFD3] p-4 text-xs font-semibold text-[#57534E]">
-              尚未建立自訂生字表。點擊右上方按鈕即可匯入學校每週英文或中文生字（中文將自動補齊台灣教育部注音！）。
+              尚未建立自訂生字表或每週拼字考單。點擊右上方按鈕即可匯入學校每週英文、中文生字或 Spelling Bee 考單！
             </p>
           ) : (
             <div className="space-y-2.5">
+              {(player.customSpellingSets ?? []).map((rec) => (
+                <div
+                  key={rec.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <div className="font-display text-sm font-extrabold text-[#1C1917] truncate">
+                      🐝 {rec.title}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#92400E] truncate">
+                      Spelling Bee 考單（{rec.words.length} 詞） · {rec.words.map((w) => w.word).join(', ')}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {onStartSpellingSet && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onStartSpellingSet(
+                            customSpellingRecordToSet(rec, spellingLookup),
+                            'stage',
+                          )
+                        }
+                        className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-[#D97706] px-3 py-1 text-xs font-extrabold text-white"
+                      >
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>開練</span>
+                      </button>
+                    )}
+                    {onDeleteCustomSpellingSet && (
+                      <button
+                        type="button"
+                        aria-label={`刪除 ${rec.title}`}
+                        onClick={() => onDeleteCustomSpellingSet(rec.id)}
+                        className="qv-btn inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#FECACA] bg-white text-[#DC2626]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
               {player.customWordSets.map((rec) => (
                 <div
                   key={rec.id}
