@@ -1,6 +1,8 @@
 import type { DifficultyTier } from '../../core/types';
 import { SPELLING_SETS_PHASE13B_G2_G3 } from './spellingSetsPhase13B_G2G3';
 import { SPELLING_SETS_PHASE13B_G4 } from './spellingSetsPhase13B_G4';
+import { SPELLING_SETS_PHASE13C_G5 } from './spellingSetsPhase13C_G5';
+import { SPELLING_SETS_PHASE13C_THREE_BEE } from './spellingSetsPhase13C_ThreeBee';
 import type { SpellingBeeLevel, SpellingItem, SpellingSet } from './spellingTypes';
 
 const BASE_ENGLISH_SPELLING_SETS: SpellingSet[] = [
@@ -1309,6 +1311,8 @@ export const ENGLISH_SPELLING_SETS: SpellingSet[] = [
   ...BASE_ENGLISH_SPELLING_SETS,
   ...SPELLING_SETS_PHASE13B_G2_G3,
   ...SPELLING_SETS_PHASE13B_G4,
+  ...SPELLING_SETS_PHASE13C_G5,
+  ...SPELLING_SETS_PHASE13C_THREE_BEE,
 ];
 
 export function getSpellingSetsByTier(tier: DifficultyTier): SpellingSet[] {

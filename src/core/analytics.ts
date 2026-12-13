@@ -528,6 +528,7 @@ export function formatWeeklyReportText(
   const exploreClearedSci = countUniqueIds(player.completedExploreUnitIds, validSciSet);
   const exploreClearedSoc = countUniqueIds(player.completedExploreUnitIds, validSocSet);
   const exploreTotalCleared = exploreClearedSci + exploreClearedSoc;
+  const spellingCleared = countUniqueIds(player.completedSpellingIds, VALID_EN_SPELLING_IDS);
   const weakEn = getWeakSpotRadar(player.wordMastery, 'english', 5);
   const weakZh = getWeakSpotRadar(player.wordMastery, 'chinese', 5);
   const weakMath = getWeakSpotRadar(player.wordMastery, 'math', 5);
@@ -550,6 +551,7 @@ export function formatWeeklyReportText(
     `本週 7 天尋寶地圖：${adventure.stampedCount} / 7 天（${adventure.weekKey}${clearedWeeks > 0 ? `｜累計全勤 ${clearedWeeks} 週` : ''}）`,
     `近 7 天賺取 Tokens：+${snap.tokensEarned}｜本週造句：${snap.writingCountThisWeek} 句`,
     `累積精熟詞彙／技能：${snap.masteredWordsCount} / ${snap.practicedWordsCount}`,
+    `美式 Spelling Bee：通關 ${spellingCleared} / ${ENGLISH_SPELLING_SETS.length} 組（${spellingCleared * 5}/${ENGLISH_SPELLING_SETS.length * 5} 詞）｜90 秒 Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
     `中文偏旁工廠：${snap.completedRadicalsCount} / ${snap.totalRadicalsCount} 家族｜章節微小說：${snap.completedChapterEpisodesCount} / ${snap.totalChapterEpisodesCount} 集（全系列通關 ${snap.completedChapterSeriesCount}/${snap.totalChapterSeriesCount}）`,
     `邏輯與空間思維館：通關 ${logicOverview.totalCleared} / ${logicOverview.totalModules} 模組（空間 ${logicOverview.spatialCleared}/${logicOverview.spatialTotal}｜邏輯運算 ${logicOverview.logicCleared}/${logicOverview.logicTotal}）｜累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? `（正確率 ${logicOverview.avgAccuracyPct}%）` : ''}`,
     `自然＆台灣社會探索館：通關 ${exploreTotalCleared} / ${ALL_EXPLORE_UNIT_IDS.length} 單元（自然 ${exploreClearedSci}/${SCIENCE_EXPLORE_UNIT_IDS.length}｜社會 ${exploreClearedSoc}/${SOCIAL_EXPLORE_UNIT_IDS.length}）`,

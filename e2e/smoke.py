@@ -169,8 +169,10 @@ def main() -> int:
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
-                    # Verify Phase 13A Spelling Bee Stage Bee + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
+                    # Verify Phase 13A + 13B + 13C Spelling Bee Stage Bee + Three Bee Filter + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
                     page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.get_by_role("button", name="🐝🐝🐝 Three Bee").first.click()
+                    page.wait_for_selector("text=Greek Silent P & PN", timeout=10000)
                     page.get_by_role("button", name="🐝 One Bee").first.click()
                     page.locator("main button", has_text="Silent Letters I").first.click()
                     page.get_by_role("button", name="Stage Bee").click()
