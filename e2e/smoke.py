@@ -169,13 +169,31 @@ def main() -> int:
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
-                    # Verify Phase 13A + 13B + 13C Spelling Bee Stage Bee + Three Bee Filter + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
+                    # Verify Phase 13A + 13B + 13C + Study Warm-Up + 450-Word Study List + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
+                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.get_by_role("button", name="Study List (450)").click()
+                    page.locator("h1", has_text="Spelling Bee Study List").wait_for(timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingStudyList expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="🦉 Greek").click()
+                    page.wait_for_selector("[data-testid='study-origin-guide']", timeout=5000)
+                    page.get_by_label("Search spelling words, definitions, or sets").fill("pneumonia")
+                    page.wait_for_selector("text=Showing 1 word", timeout=5000)
+                    page.get_by_role("button", name="Back to Spelling Bee").click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+
                     page.locator("main button", has_text="Spelling Bee").first.click()
                     page.get_by_role("button", name="🐝🐝🐝 Three Bee").first.click()
                     page.wait_for_selector("text=Greek Silent P & PN", timeout=10000)
                     page.get_by_role("button", name="🐝 One Bee").first.click()
                     page.locator("main button", has_text="Silent Letters I").first.click()
-                    page.get_by_role("button", name="Stage Bee").click()
+                    # Uncompleted set opens directly into 5-word Study Warm-Up first
+                    page.wait_for_selector("[data-testid='spelling-study-warmup']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingBee Study Warm-Up expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="Cover & Peek").click()
+                    page.wait_for_selector("[data-testid='study-word-masked-0']", timeout=5000)
+                    page.get_by_role("button", name="Stage Bee").first.click()
                     page.wait_for_selector("svg[role='img']", timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingBee Stage expected 1 h1, got {page.locator('h1').count()}")

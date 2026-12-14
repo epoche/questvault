@@ -44,6 +44,7 @@ import { ENGLISH_SPELLING_SETS, getAllSpellingItems } from '../../src/subjects/e
 import { SpellingStageSvg } from '../../src/ui/artwork/SpellingStageSvg';
 import { SpellingBeeView } from '../../src/ui/views/SpellingBeeView';
 import { SpellOffView } from '../../src/ui/views/SpellOffView';
+import { SpellingStudyListView } from '../../src/ui/views/SpellingStudyListView';
 import { CustomSpellingModal } from '../../src/ui/components/CustomSpellingModal';
 
 afterEach(() => {
@@ -1395,6 +1396,144 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.click(screen.getByRole('button', { name: /儲存並立即開練/ }));
     expect(onSaveAndPlay).toHaveBeenCalledTimes(1);
 
+    speakSpy.mockRestore();
+    stopSpy.mockRestore();
+  });
+
+  it('supports Spelling Bee 5-word Study Warm-Up (Cover & Peek, Listen All, mid-quiz peek anti-exploit) and 450-word Study List handbook', () => {
+    vi.useFakeTimers();
+    const speakSpy = vi
+      .spyOn(audioService, 'speak')
+      .mockImplementation((_text, _lang, _rate, callbacks) => {
+        callbacks?.onEnd?.();
+      });
+    const stopSpy = vi.spyOn(audioService, 'stopSpeech').mockImplementation(() => {});
+
+    // 1. SpellingBeeView with initialStudyWarmup=true
+    const sampleSet = ENGLISH_SPELLING_SETS[0];
+    const onComplete = vi.fn();
+    const { container: beeContainer, unmount: unmountBee } = render(
+      <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+        <SpellingBeeView
+          questSet={sampleSet}
+          initialMode="practice"
+          initialStudyWarmup={true}
+          vocabPoolItems={getAllSpellingItems()}
+          equippedCollectibleId="critter-sprout-bunny"
+          rewardPolicy={FULL_POLICY}
+          onComplete={onComplete}
+          onExit={vi.fn()}
+          onGoToMarket={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    expect(beeContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId('spelling-study-warmup')).toBeTruthy();
+
+    // Cover & Peek masks words + hides ruleTag (no spoiler!) and allows peeking single card
+    fireEvent.click(screen.getByRole('button', { name: /Cover & Peek/i }));
+    expect(screen.getByTestId('study-word-masked-0')).toBeTruthy();
+    expect(screen.queryByText(new RegExp(sampleSet.items[0].ruleTag))).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Peek$/i })[0]);
+    expect(screen.queryByTestId('study-word-masked-0')).toBeNull();
+
+    // Listen All sequences through cards and stops cleanly on transition into quiz
+    fireEvent.click(screen.getByRole('button', { name: /Listen All/i }));
+    expect(speakSpy).toHaveBeenCalledWith(sampleSet.items[0].word, 'en-US', 0.88, expect.any(Object));
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(speakSpy).toHaveBeenCalledWith(sampleSet.items[1].word, 'en-US', 0.88, expect.any(Object));
+
+    // Clicking Start Practice enters quiz; answering word 1 cleanly then peeking mid-quiz via Study
+    // pauses first-try bonus on remaining words (zero exploit!)
+    fireEvent.click(screen.getByRole('button', { name: /Start Practice/i }));
+    expect(screen.queryByTestId('spelling-study-warmup')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Keyboard/i }));
+    fireEvent.change(screen.getByLabelText('Type spelling answer'), {
+      target: { value: sampleSet.items[0].word },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Check Spelling/i }));
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+
+    // Mid-quiz Study peek opens Study Warm-Up with Resume Quiz banner and marks remaining words as peeked
+    fireEvent.click(screen.getByRole('button', { name: /^Study$/i }));
+    expect(screen.getByTestId('spelling-study-warmup')).toBeTruthy();
+    const resumeBtns = screen.getAllByRole('button', { name: /Resume Quiz/i });
+    expect(resumeBtns.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(resumeBtns[0]);
+    for (let i = 1; i < sampleSet.items.length; i += 1) {
+      fireEvent.change(screen.getByLabelText('Type spelling answer'), {
+        target: { value: sampleSet.items[i].word },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Check Spelling/i }));
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+    }
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const completionPayload = onComplete.mock.calls[0][0];
+    expect(completionPayload.wordOutcomes[0].firstTryCorrect).toBe(true);
+    expect(completionPayload.wordOutcomes[1].firstTryCorrect).toBe(false);
+    expect(completionPayload.accuracyPct).toBe(20);
+
+    stopSpy.mockClear();
+    unmountBee();
+    expect(stopSpy).toHaveBeenCalled();
+
+    // 2. SpellingStudyListView (450 words, Greek cheat sheet, search, Cover & Peek hides cheat sheet, safe print, cleanup)
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const onPracticeSet = vi.fn();
+    const { container: listContainer, unmount: unmountList } = render(
+      <SpellingStudyListView
+        completedSpellingIds={['en-spell-t1-01']}
+        wordMastery={{}}
+        customSpellingSets={[]}
+        onPracticeSet={onPracticeSet}
+        onExit={vi.fn()}
+      />,
+    );
+
+    expect(listContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(document.body.classList.contains('qv-printing-study-list')).toBe(true);
+    expect(listContainer.textContent).toContain('Showing 450 words');
+
+    // Origin filter reveals Origin Spelling Cheat Sheet
+    fireEvent.click(screen.getByRole('button', { name: /Greek/i }));
+    expect(screen.getByTestId('study-origin-guide').textContent).toContain('Greek Spelling Cheat Sheet');
+
+    // Search narrows cleanly to pneumonia
+    const searchInput = screen.getByLabelText('Search spelling words, definitions, or sets');
+    fireEvent.change(searchInput, { target: { value: 'pneumonia' } });
+    expect(listContainer.textContent).toContain('Showing 1 word');
+
+    // Cover & Peek masks item 0 and hides origin cheat sheet (preventing example-word spoilers!)
+    fireEvent.click(screen.getByRole('button', { name: /Cover & Peek/i }));
+    expect(screen.getByTestId('study-list-masked-0')).toBeTruthy();
+    expect(screen.queryByTestId('study-origin-guide')).toBeNull();
+
+    // Print triggers window.print() safely
+    fireEvent.click(screen.getByRole('button', { name: /Print Study Sheet/i }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    // Practice Set button launches quiz with startWithStudy=false
+    fireEvent.click(screen.getByRole('button', { name: /Practice Set/i }));
+    expect(onPracticeSet).toHaveBeenCalledTimes(1);
+    expect(onPracticeSet.mock.calls[0][1]).toBe('practice');
+    expect(onPracticeSet.mock.calls[0][2]).toBe(false);
+
+    // Unmount cleans up print class and stops speech
+    stopSpy.mockClear();
+    unmountList();
+    expect(stopSpy).toHaveBeenCalled();
+    expect(document.body.classList.contains('qv-printing-study-list')).toBe(false);
+
+    printSpy.mockRestore();
     speakSpy.mockRestore();
     stopSpy.mockRestore();
   });

@@ -185,4 +185,30 @@ button, a, [role="button"] {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
+
+  body.qv-printing-study-list {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.qv-printing-study-list header,
+  body.qv-printing-study-list .qv-no-print {
+    display: none !important;
+  }
+  body.qv-printing-study-list .qv-study-print-sheet {
+    display: block !important;
+    color: #1c1917 !important;
+  }
+  body.qv-printing-study-list .qv-study-print-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  body.qv-printing-study-list .qv-study-print-row {
+    border: 1px solid #d6d3d1 !important;
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

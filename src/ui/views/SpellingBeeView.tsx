@@ -5,14 +5,18 @@ import {
   CheckCircle2,
   Coins,
   Delete,
+  Eye,
+  EyeOff,
   Globe2,
   Keyboard,
   Lightbulb,
   MessageSquare,
   Mic,
+  Play,
   RotateCcw,
   ShoppingBag,
   Sparkles,
+  Square,
   Tag,
   Trophy,
   Volume2,
@@ -29,6 +33,8 @@ import {
   buildSpellingLetterTiles,
   buildVocabularyRoundQuestions,
   calculateSpellingRunTokens,
+  maskSpoilerWords,
+  splitWordTrickyHighlight,
   type SpellingItem,
   type SpellingSet,
   type SpellingVocabQuestion,
@@ -57,6 +63,8 @@ interface SpellingBeeViewProps {
   isAvatarShiny?: boolean;
   rewardPolicy?: QuestRewardPolicy;
   initialMode?: SpellingBeeMode;
+  /** When true (default for uncompleted sets), displays the 5-word Study Warm-Up flashcards before testing. */
+  initialStudyWarmup?: boolean;
   vocabPoolItems?: readonly SpellingItem[];
   onComplete: (payload: SpellingBeeCompletionPayload) => void;
   onExit: () => void;
@@ -83,6 +91,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   isAvatarShiny = false,
   rewardPolicy,
   initialMode = 'practice',
+  initialStudyWarmup = false,
   vocabPoolItems = [],
   onComplete,
   onExit,
@@ -92,6 +101,12 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
   const [beeMode, setBeeMode] = useState<SpellingBeeMode>(initialMode);
+  const [inStudyWarmup, setInStudyWarmup] = useState<boolean>(initialStudyWarmup);
+  const [hasAttemptedQuiz, setHasAttemptedQuiz] = useState<boolean>(false);
+  const [coverWords, setCoverWords] = useState<boolean>(false);
+  const [peekedIds, setPeekedIds] = useState<Record<string, boolean>>({});
+  const [readingCardIdx, setReadingCardIdx] = useState<number | null>(null);
+
   const [queue, setQueue] = useState<SpellingItem[]>(() => [...questSet.items]);
   const [roundIdx, setRoundIdx] = useState(0);
   const [inputMode, setInputMode] = useState<'tiles' | 'keyboard'>('tiles');
@@ -131,6 +146,8 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   beeModeRef.current = beeMode;
   const timerRef = useRef<number | null>(null);
   const speakTimerRef = useRef<number | null>(null);
+  const studyReadTimerRef = useRef<number | null>(null);
+  const studyReadSeqRef = useRef(0);
 
   const { bottomPaddingPx, handleFocus, handleBlur } = useKeyboardSafeArea();
 
@@ -150,7 +167,18 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     setIsSpeaking(false);
   }, []);
 
+  const stopStudyAutoRead = useCallback(() => {
+    studyReadSeqRef.current += 1;
+    if (studyReadTimerRef.current !== null) {
+      window.clearTimeout(studyReadTimerRef.current);
+      studyReadTimerRef.current = null;
+    }
+    setReadingCardIdx(null);
+    audioService.stopSpeech();
+  }, []);
+
   const clearTimers = useCallback(() => {
+    studyReadSeqRef.current += 1;
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -158,6 +186,10 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     if (speakTimerRef.current !== null) {
       window.clearTimeout(speakTimerRef.current);
       speakTimerRef.current = null;
+    }
+    if (studyReadTimerRef.current !== null) {
+      window.clearTimeout(studyReadTimerRef.current);
+      studyReadTimerRef.current = null;
     }
   }, []);
 
@@ -255,7 +287,98 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     [pulseSpeaking],
   );
 
+  const handleStartQuizFromStudy = (targetMode?: SpellingBeeMode) => {
+    stopStudyAutoRead();
+    clearSpeakTimer();
+    const resolvedMode = targetMode ?? beeModeRef.current;
+    beeModeRef.current = resolvedMode;
+    setBeeMode(resolvedMode);
+    setActiveClueLabel(undefined);
+    if (resolvedMode === 'practice') {
+      setActiveVocabIdx(null);
+      setVocabSelectedIdx(null);
+      vocabAnsweringRef.current = false;
+    }
+    setInStudyWarmup(false);
+    audioService.playToken();
+    if (currentItem) {
+      speakWord(currentItem.word, false);
+    }
+  };
+
+  const handleOpenStudyWarmup = () => {
+    if (
+      submittingRef.current ||
+      completedRef.current ||
+      finished ||
+      correctBanner ||
+      wrongFeedback ||
+      activeVocabIdx !== null
+    ) {
+      return;
+    }
+    audioService.stopSpeech();
+    clearSpeakTimer();
+    // Anti-exploit guard: peeking mid-quiz pauses first-try bonus on remaining unanswered words
+    if (hasAttemptedQuiz || completedCount > 0) {
+      setMissedIds((prev) => {
+        const next = { ...prev };
+        for (const qItem of queue) {
+          next[qItem.id] = true;
+        }
+        return next;
+      });
+    }
+    setPeekedIds({});
+    setInStudyWarmup(true);
+  };
+
+  const handleToggleStudyAutoRead = () => {
+    if (readingCardIdx !== null) {
+      stopStudyAutoRead();
+      return;
+    }
+    const items = questSet.items;
+    if (items.length === 0) return;
+    const seq = studyReadSeqRef.current + 1;
+    studyReadSeqRef.current = seq;
+
+    const readAt = (idx: number) => {
+      if (studyReadSeqRef.current !== seq) return;
+      if (idx >= items.length) {
+        setReadingCardIdx(null);
+        return;
+      }
+      setReadingCardIdx(idx);
+      audioService.speak(items[idx].word, 'en-US', 0.88, {
+        onEnd: () => {
+          if (studyReadSeqRef.current !== seq) return;
+          studyReadTimerRef.current = window.setTimeout(() => {
+            studyReadTimerRef.current = null;
+            readAt(idx + 1);
+          }, 680);
+        },
+        onError: () => {
+          if (studyReadSeqRef.current === seq) {
+            setReadingCardIdx(null);
+          }
+        },
+        onCancel: () => {
+          if (studyReadSeqRef.current === seq) {
+            setReadingCardIdx(null);
+          }
+        },
+      });
+    };
+
+    readAt(0);
+  };
+
   const handleSwitchMode = (nextMode: SpellingBeeMode) => {
+    if (inStudyWarmup) {
+      handleStartQuizFromStudy(nextMode);
+      return;
+    }
     if (nextMode === beeMode) return;
     audioService.stopSpeech();
     clearSpeakTimer();
@@ -363,6 +486,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     const candidate = currentAnswer.trim().toLowerCase();
     if (!candidate) return;
     submittingRef.current = true;
+    setHasAttemptedQuiz(true);
     audioService.stopSpeech();
     clearSpeakTimer();
 
@@ -542,6 +666,321 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     );
   }
 
+  // ═══════════ STUDY WARM-UP (5-WORD FLASHCARD DECK) ═══════════
+  if (inStudyWarmup) {
+    const beeMeta = BEE_LEVEL_META[questSet.beeLevel];
+    const isMidQuizReview = hasAttemptedQuiz || completedCount > 0;
+
+    return (
+      <div
+        data-testid="spelling-study-warmup"
+        className="mx-auto max-w-2xl space-y-4 pb-8"
+      >
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleSafeExit}
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
+          >
+            <X className="h-4 w-4" />
+            <span>Exit</span>
+          </button>
+
+          {/* Mode Switcher — clicking either jumps directly into that quiz mode */}
+          <div
+            role="group"
+            aria-label="Spelling Bee Mode"
+            className="inline-flex items-center rounded-2xl border-2 border-[#1C1917] bg-[#F3EFE7] p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={false}
+              onClick={() => handleSwitchMode('practice')}
+              className="min-h-[34px] rounded-xl px-3 py-1 text-xs font-extrabold text-[#57534E] hover:bg-white hover:text-[#1C1917] transition-colors"
+            >
+              📝 Practice
+            </button>
+            <button
+              type="button"
+              aria-pressed={false}
+              onClick={() => handleSwitchMode('stage')}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl px-3 py-1 text-xs font-extrabold text-[#57534E] hover:bg-[#1E1B4B] hover:text-[#FDE047] transition-colors"
+            >
+              <Mic className="h-3.5 w-3.5" />
+              <span>Stage Bee</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleStartQuizFromStudy()}
+            className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#FEF3C7] px-3.5 py-1 text-xs font-extrabold text-[#92400E]"
+          >
+            <span>{isMidQuizReview ? 'Resume Quiz' : 'Skip to Quiz'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {lockedPolicy && <RewardPolicyBanner policy={lockedPolicy} />}
+
+        {/* Study Warm-Up Header Card */}
+        <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold"
+                style={{
+                  backgroundColor: beeMeta.bgHex,
+                  borderColor: beeMeta.accentHex,
+                  color: beeMeta.accentHex,
+                }}
+              >
+                {beeMeta.bees} {beeMeta.label}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]">
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Study Warm-Up · 先背這 {questSet.items.length} 個字</span>
+              </span>
+            </div>
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+              {coverWords
+                ? maskSpoilerWords(
+                    questSet.title,
+                    questSet.items.filter((it) => !peekedIds[it.id]).map((it) => it.word),
+                  )
+                : questSet.title}
+            </h1>
+            <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+              先看清楚<span className="rounded bg-[#FEF3C7] px-1 font-extrabold text-[#B45309]">螢光易錯處</span>與音節切分，聽一遍發音、再用遮字自測確認，背熟了就開考！
+            </p>
+            {isMidQuizReview && (
+              <p className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#92400E]">
+                💡 測驗中回來查看單字卡不會扣分，未完成題目將以一般練習計分（暫停首次全對加成）。
+              </p>
+            )}
+          </div>
+
+          {/* Study Controls: Listen All + Cover & Peek */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3">
+            <button
+              type="button"
+              onClick={handleToggleStudyAutoRead}
+              className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold ${
+                readingCardIdx !== null
+                  ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
+                  : 'border-[#1C1917] bg-[#2563EB] text-white'
+              }`}
+            >
+              {readingCardIdx !== null ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  <span>Stop Reading ({readingCardIdx + 1}/{questSet.items.length})</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>Listen All ({questSet.items.length})</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={coverWords}
+              onClick={() => {
+                setCoverWords((prev) => !prev);
+                setPeekedIds({});
+              }}
+              className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold ${
+                coverWords
+                  ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                  : 'border-[#1C1917] bg-white text-[#1C1917]'
+              }`}
+            >
+              {coverWords ? (
+                <>
+                  <Eye className="h-4 w-4" />
+                  <span>Show All Words</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-4 w-4" />
+                  <span>Cover & Peek 遮字自測</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* 5-Word Study Flashcards */}
+          <div className="space-y-3">
+            {questSet.items.map((item, idx) => {
+              const itemOrigin = SPELLING_ORIGIN_GUIDES[item.languageOfOrigin];
+              const itemPos = PART_OF_SPEECH_LABELS[item.partOfSpeech];
+              const isMasked = coverWords && !peekedIds[item.id];
+              const isReadingThis = readingCardIdx === idx;
+              const parts = splitWordTrickyHighlight(
+                item.word,
+                item.trickyPart,
+                Boolean(item.isUnenrichedCustom),
+              );
+
+              return (
+                <div
+                  key={item.id}
+                  data-testid={`study-word-card-${idx}`}
+                  className={`rounded-2xl border-2 p-4 transition-all space-y-2.5 ${
+                    isReadingThis
+                      ? 'border-[#F59E0B] bg-[#FFFBEB] shadow-[0_3px_0_#F59E0B]'
+                      : 'border-[#E5DFD3] bg-[#FFFEFC]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#1C1917] bg-[#FEF3C7] font-display text-xs font-extrabold text-[#92400E] tabular-nums">
+                        {idx + 1}
+                      </span>
+
+                      {isMasked ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            data-testid={`study-word-masked-${idx}`}
+                            className="font-display text-xl sm:text-2xl font-extrabold tracking-widest text-[#A8A29E] select-none"
+                          >
+                            {'•'.repeat(Math.min(14, item.word.length))}
+                          </span>
+                          <span className="rounded-full bg-[#F5F5F4] border border-[#E7E5E4] px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] tabular-nums">
+                            {item.word.length} letters
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+                          <span className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1C1917] break-all">
+                            {parts.before}
+                            {parts.match && (
+                              <mark className="rounded-md bg-[#FDE68A] px-0.5 text-[#92400E]">
+                                {parts.match}
+                              </mark>
+                            )}
+                            {parts.after}
+                          </span>
+                          {!item.isUnenrichedCustom && (
+                            <span className="rounded-full bg-[#F3EFE7] border border-[#E5DFD3] px-2.5 py-0.5 text-xs font-extrabold text-[#57534E]">
+                              {item.syllables.replace(/-/g, ' · ')}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        aria-label={`Listen to word ${idx + 1}`}
+                        onClick={() => {
+                          stopStudyAutoRead();
+                          audioService.speak(item.word, 'en-US', 0.92);
+                        }}
+                        className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-2.5 py-1 text-xs font-extrabold text-white"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        <span>Listen</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Listen slowly to word ${idx + 1}`}
+                        onClick={() => {
+                          stopStudyAutoRead();
+                          audioService.speak(item.word, 'en-US', 0.72);
+                        }}
+                        className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-extrabold text-[#1D4ED8]"
+                      >
+                        <span>🐢 0.72×</span>
+                      </button>
+                      {coverWords && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPeekedIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                          }
+                          className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#7C3AED] bg-[#F5F3FF] px-2.5 py-1 text-xs font-extrabold text-[#6D28D9]"
+                        >
+                          {isMasked ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          <span>{isMasked ? 'Peek' : 'Hide'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Badges + Definition + Memory Tip */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!item.isUnenrichedCustom && (
+                      <>
+                        <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] font-extrabold text-[#065F46]">
+                          {itemPos.label} · {itemPos.zhLabel}
+                        </span>
+                        <span className="rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
+                          {itemOrigin.emoji} {itemOrigin.label} ({itemOrigin.zhLabel})
+                        </span>
+                      </>
+                    )}
+                    {!isMasked && (
+                      <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-[11px] font-extrabold text-[#B45309]">
+                        🎯 {item.ruleTag}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-xs sm:text-sm font-bold text-[#1C1917] leading-snug">
+                    {item.definition}
+                  </p>
+                  {!isMasked && (
+                    <p className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1.5 text-xs font-semibold text-[#78350F]">
+                      💡 {item.memoryTip}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom Start CTAs */}
+          {isMidQuizReview ? (
+            <button
+              type="button"
+              onClick={() => handleStartQuizFromStudy()}
+              className="qv-arcade-btn w-full min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#059669] font-display text-base font-extrabold text-white inline-flex items-center justify-center gap-2"
+              style={{ borderBottomColor: '#047857' }}
+            >
+              <span>▶ Resume Quiz ({completedCount}/{questSet.items.length})</span>
+            </button>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => handleStartQuizFromStudy('practice')}
+                className="qv-arcade-btn min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] font-display text-base font-extrabold text-white inline-flex items-center justify-center gap-2"
+                style={{ borderBottomColor: '#B45309' }}
+              >
+                <span>📝 Start Practice</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStartQuizFromStudy('stage')}
+                className="qv-arcade-btn min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#1E1B4B] font-display text-base font-extrabold text-[#FDE047] inline-flex items-center justify-center gap-2"
+                style={{ borderBottomColor: '#0F0D2E' }}
+              >
+                <Mic className="h-4 w-4" />
+                <span>Start Stage Bee</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (!currentItem) return null;
 
   const progressPct = Math.round((completedCount / Math.max(1, questSet.items.length)) * 100);
@@ -568,14 +1007,25 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
     >
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={handleSafeExit}
-          className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
-        >
-          <X className="h-4 w-4" />
-          <span>Exit</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleSafeExit}
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
+          >
+            <X className="h-4 w-4" />
+            <span>Exit</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(correctBanner || wrongFeedback || activeVocabQ)}
+            onClick={handleOpenStudyWarmup}
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#1D4ED8] disabled:opacity-50"
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Study</span>
+          </button>
+        </div>
 
         {/* Dual Mode Switcher: Practice vs Stage Bee */}
         <div
@@ -657,7 +1107,9 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
               {beeMeta.bees} {beeMeta.label}
             </span>
             <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] truncate">
-              {questSet.title}
+              {maskSpoilerWords(questSet.title, [
+                activeVocabQ ? activeVocabQ.targetItem.word : currentItem.word,
+              ])}
             </h1>
           </div>
           {!activeVocabQ && (

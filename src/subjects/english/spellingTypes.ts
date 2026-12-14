@@ -2,11 +2,13 @@ import type {
   CustomSpellingSetRecord,
   CustomSpellingWordInput,
   DifficultyTier,
+  WordMasteryRecord,
 } from '../../core/types';
-import type {
-  SpellingBeeLevel,
-  SpellingOriginId,
-  SpellingPartOfSpeech,
+import {
+  SPELLING_ORIGIN_GUIDES,
+  type SpellingBeeLevel,
+  type SpellingOriginId,
+  type SpellingPartOfSpeech,
 } from './spellingOrigins';
 
 export type { CustomSpellingSetRecord, CustomSpellingWordInput };
@@ -349,3 +351,154 @@ export function customSpellingRecordToSet(
     items,
   };
 }
+
+export interface WordTrickyParts {
+  before: string;
+  match: string;
+  after: string;
+}
+
+/**
+ * Splits a spelling word into `{ before, match, after }` around its first matching `trickyPart`
+ * so Study Warm-Up cards and the 450-word Study List can visually highlight spelling traps.
+ */
+export function splitWordTrickyHighlight(
+  word: string,
+  trickyPart: string,
+  disabled = false,
+): WordTrickyParts {
+  if (disabled || !word) {
+    return { before: word, match: '', after: '' };
+  }
+  const cleanPart = trickyPart.trim().toLowerCase();
+  if (!cleanPart || !/^[a-z]+$/.test(cleanPart)) {
+    return { before: word, match: '', after: '' };
+  }
+  const idx = word.toLowerCase().indexOf(cleanPart);
+  if (idx < 0) {
+    return { before: word, match: '', after: '' };
+  }
+  return {
+    before: word.slice(0, idx),
+    match: word.slice(idx, idx + cleanPart.length),
+    after: word.slice(idx + cleanPart.length),
+  };
+}
+
+export type StudyListStatus = 'to-learn' | 'tricky' | 'mastered';
+export type StudyListLevelFilter = 'all' | SpellingBeeLevel | 'custom';
+export type StudyListOriginFilter = 'all' | SpellingOriginId;
+export type StudyListStatusFilter = 'all' | StudyListStatus;
+
+export interface StudyListEntry {
+  entryKey: string;
+  item: SpellingItem;
+  set: SpellingSet;
+  isCustom: boolean;
+  status: StudyListStatus;
+  missedCount: number;
+}
+
+export interface StudyListFilterOptions {
+  level: StudyListLevelFilter;
+  origin: StudyListOriginFilter;
+  status: StudyListStatusFilter;
+  query: string;
+}
+
+/**
+ * Flattens built-in Spelling Bee sets + optional parent weekly lists into Study List entries
+ * annotated with each word's live mastery status (`to-learn` | `tricky` | `mastered`).
+ */
+export function buildStudyListEntries(
+  builtinSets: readonly SpellingSet[],
+  customSets: readonly SpellingSet[],
+  completedSpellingIds: readonly string[],
+  wordMastery: Record<string, WordMasteryRecord>,
+): StudyListEntry[] {
+  const completedSet = new Set(completedSpellingIds);
+  const allSets: SpellingSet[] = [...customSets, ...builtinSets];
+  const entries: StudyListEntry[] = [];
+
+  for (const set of allSets) {
+    const setCompleted = completedSet.has(set.id);
+    for (const item of set.items) {
+      const key = item.word.trim().toLowerCase();
+      const rec = wordMastery[key];
+      const isEnglishRec = rec && (rec.subjectId ?? 'english') === 'english' ? rec : undefined;
+      const missedCount = isEnglishRec?.missed ?? 0;
+      const isTricky =
+        Boolean(isEnglishRec) &&
+        missedCount > 0 &&
+        (isEnglishRec?.correctFirstTry ?? 0) < missedCount + 2;
+
+      let status: StudyListStatus = 'to-learn';
+      if (isTricky) {
+        status = 'tricky';
+      } else if (setCompleted || (isEnglishRec && isEnglishRec.correctFirstTry >= 1)) {
+        status = 'mastered';
+      }
+
+      entries.push({
+        entryKey: `${set.id}::${item.id}`,
+        item,
+        set,
+        isCustom: Boolean(set.isCustom),
+        status,
+        missedCount,
+      });
+    }
+  }
+
+  return entries;
+}
+
+export function filterStudyListEntries(
+  entries: readonly StudyListEntry[],
+  filters: StudyListFilterOptions,
+): StudyListEntry[] {
+  const q = filters.query.trim().toLowerCase();
+  return entries.filter((entry) => {
+    if (filters.level === 'custom') {
+      if (!entry.isCustom) return false;
+    } else if (filters.level !== 'all') {
+      if (entry.isCustom || entry.set.beeLevel !== filters.level) return false;
+    }
+
+    if (filters.origin !== 'all') {
+      if (entry.item.isUnenrichedCustom || entry.item.languageOfOrigin !== filters.origin) {
+        return false;
+      }
+    }
+
+    if (filters.status !== 'all' && entry.status !== filters.status) {
+      return false;
+    }
+
+    if (q) {
+      const originSearch = entry.item.isUnenrichedCustom
+        ? ''
+        : `${entry.item.languageOfOrigin.replace(/-/g, ' ')} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].label} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].zhLabel}`;
+      const haystack = `${entry.item.word} ${entry.item.syllables} ${entry.item.definition} ${entry.item.ruleTag} ${entry.set.title} ${originSearch}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+
+    return true;
+  });
+}
+
+/**
+ * Masks any whole-word occurrences of target spelling words inside a title/label with `___`
+ * so Cover & Peek self-test mode never leaks hidden target words (e.g. "Civics & Democracy").
+ */
+export function maskSpoilerWords(text: string, words: readonly string[]): string {
+  let out = text;
+  for (const w of words) {
+    const clean = w.trim();
+    if (!clean) continue;
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '___');
+  }
+  return out;
+}
+

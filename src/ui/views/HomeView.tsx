@@ -154,6 +154,7 @@ interface HomeViewProps {
   onStartGrammarRepairSet: (set: GrammarRepairSet) => void;
   onStartSpellingSet?: (set: SpellingSet, initialMode?: 'practice' | 'stage') => void;
   onStartSpellOff?: () => void;
+  onOpenSpellingStudyList?: () => void;
   onOpenCustomSpellingImporter?: () => void;
   onDeleteCustomSpellingSet?: (id: string) => void;
   onStartEnglishChapterSeries?: (series: EnglishChapterSeries) => void;
@@ -232,6 +233,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartGrammarRepairSet,
   onStartSpellingSet,
   onStartSpellOff,
+  onOpenSpellingStudyList,
   onOpenCustomSpellingImporter,
   onDeleteCustomSpellingSet,
   onStartEnglishChapterSeries,
@@ -321,6 +323,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const oneBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('one-bee'), []);
   const twoBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('two-bee'), []);
   const threeBeeSpellingSets = useMemo(() => getSpellingSetsByBeeLevel('three-bee'), []);
+  const totalSpellingWordsCount = useMemo(
+    () =>
+      [...oneBeeSpellingSets, ...twoBeeSpellingSets, ...threeBeeSpellingSets].reduce(
+        (sum, s) => sum + s.items.length,
+        0,
+      ),
+    [oneBeeSpellingSets, twoBeeSpellingSets, threeBeeSpellingSets],
+  );
   const displayedSpellingSets = useMemo(() => {
     if (beeFilter === 'grade') return enSpellingSets;
     if (beeFilter === 'one-bee') return oneBeeSpellingSets;
@@ -1603,6 +1613,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {onOpenSpellingStudyList && (
+                    <button
+                      type="button"
+                      onClick={onOpenSpellingStudyList}
+                      className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EFF6FF] px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#1D4ED8]"
+                    >
+                      <BookOpen className="h-4 w-4 text-[#2563EB]" />
+                      <span>Study List ({totalSpellingWordsCount})</span>
+                    </button>
+                  )}
                   {onStartSpellOff && (
                     <button
                       type="button"
@@ -1632,9 +1652,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
               </div>
               <p className="text-xs font-semibold text-[#92400E]">
-                🎙️ Every set supports <strong>Practice Mode</strong> and{' '}
-                <strong>Stage Bee Mode</strong> (Ask the Pronouncer 5 clues + Scripps Vocabulary
-                Round + Origin Cheat Sheet)!
+                📖 New sets open with a <strong>5-Word Study Warm-Up</strong> (tricky highlights +
+                Cover & Peek) before <strong>Practice</strong> or <strong>Stage Bee</strong> — or
+                browse & print all {totalSpellingWordsCount} words in <strong>Study List</strong>!
               </p>
             </div>
 

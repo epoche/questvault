@@ -16,9 +16,14 @@ import {
 } from '../src/subjects/english/spellingSets';
 import { SPELLING_SETS_PHASE13C_G5 } from '../src/subjects/english/spellingSetsPhase13C_G5';
 import { SPELLING_SETS_PHASE13C_THREE_BEE } from '../src/subjects/english/spellingSetsPhase13C_ThreeBee';
+import { recordWordOutcome } from '../src/core/mastery';
 import {
   buildSpellingLetterTiles,
+  buildStudyListEntries,
   buildVocabularyRoundQuestions,
+  customSpellingRecordToSet,
+  filterStudyListEntries,
+  splitWordTrickyHighlight,
 } from '../src/subjects/english/spellingTypes';
 
 describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee Catalog & Full-App Loop', () => {
@@ -121,5 +126,115 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     const report = formatWeeklyReportText(player, '2026-12-13T12:00:00.000Z');
     expect(report).toContain('美式 Spelling Bee：通關 3 / 90 組（15/450 詞）');
     expect(report).toContain('90 秒 Spell-Off 最佳 19 詞');
+  });
+
+  it('highlights trickyPart cleanly on 100% of all 450 built-in words and filters Study List by level, origin, mastery, custom lists, and search', () => {
+    const allItems = getAllSpellingItems();
+    for (const item of allItems) {
+      const parts = splitWordTrickyHighlight(item.word, item.trickyPart);
+      expect(parts.before + parts.match + parts.after).toBe(item.word);
+      expect(parts.match.toLowerCase()).toBe(item.trickyPart.toLowerCase());
+      expect(parts.match.length).toBeGreaterThan(0);
+    }
+
+    // Disabled / unenriched custom words never produce false highlights
+    expect(splitWordTrickyHighlight('quokka', 'qu', true)).toEqual({
+      before: 'quokka',
+      match: '',
+      after: '',
+    });
+
+    const lookup = getSpellingItemLookup();
+    const customSet = customSpellingRecordToSet(
+      {
+        id: 'custom-spell-study-test',
+        title: 'Week 16 Quiz',
+        createdAt: '2026-12-13',
+        words: [
+          { word: 'pneumonia' },
+          { word: 'quokka', definition: 'A small smiling Australian marsupial' },
+          { word: 'necessary' },
+        ],
+      },
+      lookup,
+    );
+
+    let mastery = createInitialPlayerState('Chloe').wordMastery;
+    mastery = recordWordOutcome(mastery, {
+      word: 'pneumonia',
+      subjectId: 'english',
+      tier: 4,
+      outcome: 'missed',
+    });
+
+    const entries = buildStudyListEntries(
+      ENGLISH_SPELLING_SETS,
+      [customSet],
+      ['en-spell-t1-01'],
+      mastery,
+    );
+    expect(entries).toHaveLength(453);
+
+    expect(
+      filterStudyListEntries(entries, { level: 'one-bee', origin: 'all', status: 'all', query: '' }),
+    ).toHaveLength(160);
+    expect(
+      filterStudyListEntries(entries, { level: 'two-bee', origin: 'all', status: 'all', query: '' }),
+    ).toHaveLength(190);
+    expect(
+      filterStudyListEntries(entries, {
+        level: 'three-bee',
+        origin: 'all',
+        status: 'all',
+        query: '',
+      }),
+    ).toHaveLength(100);
+    expect(
+      filterStudyListEntries(entries, { level: 'custom', origin: 'all', status: 'all', query: '' }),
+    ).toHaveLength(3);
+
+    // Tricky status catches missed word 'pneumonia' (both in built-in and custom list)
+    const trickyOnly = filterStudyListEntries(entries, {
+      level: 'all',
+      origin: 'greek',
+      status: 'tricky',
+      query: 'pneumonia',
+    });
+    expect(trickyOnly.length).toBeGreaterThanOrEqual(1);
+    expect(trickyOnly.every((e) => e.item.word === 'pneumonia')).toBe(true);
+
+    // Completed built-in set en-spell-t1-01 (5 words) shows as mastered
+    const masteredOnly = filterStudyListEntries(entries, {
+      level: 'one-bee',
+      origin: 'all',
+      status: 'mastered',
+      query: '',
+    });
+    expect(masteredOnly).toHaveLength(5);
+
+    // Unenriched custom word 'quokka' is excluded when filtering by a specific origin
+    const quokkaOldEnglish = filterStudyListEntries(entries, {
+      level: 'custom',
+      origin: 'old-english',
+      status: 'all',
+      query: 'quokka',
+    });
+    expect(quokkaOldEnglish).toHaveLength(0);
+
+    // Searching by origin keyword ("Greek") matches all 63 built-in Greek words (not just ruleTag mentions)
+    const greekByFilter = filterStudyListEntries(entries, {
+      level: 'all',
+      origin: 'greek',
+      status: 'all',
+      query: '',
+    }).filter((e) => !e.isCustom);
+    const greekBySearch = filterStudyListEntries(entries, {
+      level: 'all',
+      origin: 'all',
+      status: 'all',
+      query: 'Greek',
+    }).filter((e) => !e.isCustom);
+    expect(greekByFilter).toHaveLength(63);
+    expect(greekBySearch.length).toBeGreaterThanOrEqual(63);
   });
 });
