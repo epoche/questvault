@@ -235,6 +235,9 @@ const SentencePatternView = lazy(() =>
 const SpellingBeeView = lazy(() =>
   import('./ui/views/SpellingBeeView').then((m) => ({ default: m.SpellingBeeView })),
 );
+const SpellingHubView = lazy(() =>
+  import('./ui/views/SpellingHubView').then((m) => ({ default: m.SpellingHubView })),
+);
 const SpellingStudyListView = lazy(() =>
   import('./ui/views/SpellingStudyListView').then((m) => ({ default: m.SpellingStudyListView })),
 );
@@ -272,14 +275,16 @@ export type ActiveSession =
   | { kind: 'measure'; set: MeasureIdiomSet }
   | { kind: 'english-root'; family: EnglishRootFamily }
   | { kind: 'grammar'; set: GrammarRepairSet }
+  | { kind: 'spelling-hub' }
   | {
       kind: 'spelling';
       set: SpellingSet;
       initialMode?: SpellingBeeMode;
       initialStudyWarmup?: boolean;
+      returnTo?: 'home' | 'spelling-hub';
     }
-  | { kind: 'spelling-study-list' }
-  | { kind: 'spell-off' }
+  | { kind: 'spelling-study-list'; returnTo?: 'home' | 'spelling-hub' }
+  | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
   | { kind: 'math-fluency' }
   | { kind: 'bar-model'; unit: BarModelUnitMeta }
@@ -296,6 +301,7 @@ function getSessionKey(session: ActiveSession): string {
     case 'math-fluency':
     case 'zh-listening':
     case 'spell-off':
+    case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
     case 'explore-lab':
@@ -1116,7 +1122,12 @@ export const App: React.FC = () => {
     commitPlayer((prev) => saveCustomSpellingSet(prev, record));
     setCustomSpellingOpen(false);
     const playable = customSpellingRecordToSet(record, getSpellingItemLookup());
-    setSession({ kind: 'spelling', set: playable, initialMode: 'practice' });
+    setSession({
+      kind: 'spelling',
+      set: playable,
+      initialMode: 'practice',
+      returnTo: session?.kind === 'spelling-hub' ? 'spelling-hub' : 'home',
+    });
   };
 
   const handleDeleteCustomSpellingSet = (setId: string) => {
@@ -1742,10 +1753,39 @@ export const App: React.FC = () => {
             onGoToMarket={goToMarket}
           />
         );
+      case 'spelling-hub':
+        return (
+          <SpellingHubView
+            key={key}
+            player={player}
+            activeTier={player.activeTier}
+            onStartSpellingSet={(set, initialMode) =>
+              setSession({
+                kind: 'spelling',
+                set,
+                initialMode,
+                returnTo: 'spelling-hub',
+              })
+            }
+            onOpenStudyList={() =>
+              setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
+            }
+            onStartSpellOff={() =>
+              setSession({ kind: 'spell-off', returnTo: 'spelling-hub' })
+            }
+            onOpenCustomImporter={() => setCustomSpellingOpen(true)}
+            onDeleteCustomSet={handleDeleteCustomSpellingSet}
+            onExit={clearActiveSession}
+          />
+        );
       case 'spelling': {
         const isAlreadyCompleted = (player.completedSpellingIds ?? []).includes(active.set.id);
         const startWithStudyWarmup =
           active.initialStudyWarmup ?? (active.initialMode !== 'stage' && !isAlreadyCompleted);
+        const handleExitSpelling =
+          active.returnTo === 'spelling-hub'
+            ? () => setSession({ kind: 'spelling-hub' })
+            : clearActiveSession;
         return (
           <SpellingBeeView
             key={key}
@@ -1764,12 +1804,16 @@ export const App: React.FC = () => {
               words: active.set.items.map((it) => it.word),
             })}
             onComplete={handleCompleteSpelling}
-            onExit={clearActiveSession}
+            onExit={handleExitSpelling}
             onGoToMarket={goToMarket}
           />
         );
       }
-      case 'spelling-study-list':
+      case 'spelling-study-list': {
+        const handleExitStudyList =
+          active.returnTo === 'spelling-hub'
+            ? () => setSession({ kind: 'spelling-hub' })
+            : clearActiveSession;
         return (
           <SpellingStudyListView
             key={key}
@@ -1782,12 +1826,18 @@ export const App: React.FC = () => {
                 set,
                 initialMode: mode,
                 initialStudyWarmup: startWithStudy,
+                returnTo: active.returnTo ?? 'spelling-hub',
               })
             }
-            onExit={clearActiveSession}
+            onExit={handleExitStudyList}
           />
         );
-      case 'spell-off':
+      }
+      case 'spell-off': {
+        const handleExitSpellOff =
+          active.returnTo === 'spelling-hub'
+            ? () => setSession({ kind: 'spelling-hub' })
+            : clearActiveSession;
         return (
           <SpellOffView
             key={key}
@@ -1796,10 +1846,11 @@ export const App: React.FC = () => {
             bestScore={player.bestSpellOffScore ?? 0}
             todayTokensEarned={getTodaySpellOffTokensEarned(player, todayKey)}
             onFinish={handleCompleteSpellOff}
-            onExit={clearActiveSession}
+            onExit={handleExitSpellOff}
             onGoToMarket={goToMarket}
           />
         );
+      }
       case 'en-chapter':
         return (
           <EnglishChapterSeriesView
@@ -2010,18 +2061,12 @@ export const App: React.FC = () => {
                     initialUnitId: opts?.unitId,
                   })
                 }
+                onOpenSpellingHub={() => setSession({ kind: 'spelling-hub' })}
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
                 onClaimDailyQuest={handleClaimDailyQuest}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
                 onStartEnglishRootFamily={(family) => setSession({ kind: 'english-root', family })}
                 onStartGrammarRepairSet={(set) => setSession({ kind: 'grammar', set })}
-                onStartSpellingSet={(set, initialMode) =>
-                  setSession({ kind: 'spelling', set, initialMode })
-                }
-                onStartSpellOff={() => setSession({ kind: 'spell-off' })}
-                onOpenSpellingStudyList={() => setSession({ kind: 'spelling-study-list' })}
-                onOpenCustomSpellingImporter={() => setCustomSpellingOpen(true)}
-                onDeleteCustomSpellingSet={handleDeleteCustomSpellingSet}
                 onStartEnglishChapterSeries={(series) =>
                   setSession({ kind: 'en-chapter', series })
                 }

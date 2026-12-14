@@ -169,8 +169,12 @@ def main() -> int:
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Long Vowel Stars", timeout=10000)
 
-                    # Verify Phase 13A + 13B + 13C + Study Warm-Up + 450-Word Study List + Ask the Pronouncer + 90s Spell-Off + Weekly List Modal
-                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    # Verify Dedicated Spelling Bee Arena (from Hero quick-launch dock) + 450-Word Study List + Study Warm-Up + Stage Bee + 90s Spell-Off + Weekly List Modal + seamless return to Arena
+                    page.get_by_role("button", name="Spelling Bee").first.click()
+                    page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingHubView expected 1 h1, got {page.locator('h1').count()}")
+
                     page.get_by_role("button", name="Study List (450)").click()
                     page.locator("h1", has_text="Spelling Bee Study List").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
@@ -180,9 +184,8 @@ def main() -> int:
                     page.get_by_label("Search spelling words, definitions, or sets").fill("pneumonia")
                     page.wait_for_selector("text=Showing 1 word", timeout=5000)
                     page.get_by_role("button", name="Back to Spelling Bee").click()
-                    page.locator("h1").first.wait_for(timeout=10000)
+                    page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
 
-                    page.locator("main button", has_text="Spelling Bee").first.click()
                     page.get_by_role("button", name="🐝🐝🐝 Three Bee").first.click()
                     page.wait_for_selector("text=Greek Silent P & PN", timeout=10000)
                     page.get_by_role("button", name="🐝 One Bee").first.click()
@@ -200,19 +203,22 @@ def main() -> int:
                     page.get_by_role("button", name="Origin").click()
                     page.wait_for_selector("[data-testid='origin-cheatsheet-card']", timeout=5000)
                     page.get_by_role("button", name="Exit").first.click()
-                    page.locator("h1").first.wait_for(timeout=10000)
-                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
+
                     page.get_by_role("button", name="90s Spell-Off").first.click()
                     page.locator("h1", has_text="90-Second Spell-Off").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellOff lobby expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="Exit").first.click()
-                    page.locator("h1").first.wait_for(timeout=10000)
-                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
+
                     page.get_by_role("button", name="Import Weekly List").first.click()
                     page.get_by_role("button", name="填入範例清單").click()
                     page.wait_for_selector("[data-testid='custom-spelling-preview']", timeout=5000)
                     page.get_by_role("button", name="取消").click()
+
+                    page.get_by_role("button", name="Back to Home").click()
+                    page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
                     # Phase 11C Chinese 小二 (G2) & 小五 (G5) word sets + Phase 10C Story Tap-to-Read Highlight + Chinese Listening
                     page.get_by_role("button", name="中文").first.click()

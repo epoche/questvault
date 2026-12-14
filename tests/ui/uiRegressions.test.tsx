@@ -43,6 +43,7 @@ import { ExploreLabView } from '../../src/ui/views/ExploreLabView';
 import { ENGLISH_SPELLING_SETS, getAllSpellingItems } from '../../src/subjects/english/spellingSets';
 import { SpellingStageSvg } from '../../src/ui/artwork/SpellingStageSvg';
 import { SpellingBeeView } from '../../src/ui/views/SpellingBeeView';
+import { SpellingHubView } from '../../src/ui/views/SpellingHubView';
 import { SpellOffView } from '../../src/ui/views/SpellOffView';
 import { SpellingStudyListView } from '../../src/ui/views/SpellingStudyListView';
 import { CustomSpellingModal } from '../../src/ui/components/CustomSpellingModal';
@@ -1536,6 +1537,103 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     printSpy.mockRestore();
     speakSpy.mockRestore();
     stopSpy.mockRestore();
+  });
+
+  it('launches dedicated SpellingHubView from Home Hero dock and verifies 90-set/450-word progress, Bee filters, Hide Completed, and callbacks', () => {
+    const player = createInitialPlayerState('Chloe');
+    player.completedSpellingIds = ['en-spell-t1-01', 'en-spell-p13c-3b-01'];
+    player.bestSpellOffScore = 15;
+
+    const onOpenSpellingHub = vi.fn();
+    const { container: homeContainer, unmount: unmountHome } = render(
+      <HomeView
+        player={player}
+        activeSubjectId="english"
+        activeTier={3}
+        placementCompleted={true}
+        showZhuyin={false}
+        onSelectSubject={vi.fn()}
+        onSelectTier={vi.fn()}
+        onToggleZhuyin={vi.fn()}
+        onStartPlacement={vi.fn()}
+        onStartBlitz={vi.fn()}
+        onStartCafe={vi.fn()}
+        onStartFishing={vi.fn()}
+        onStartBossBattle={vi.fn()}
+        onOpenSpellingHub={onOpenSpellingHub}
+        onClaimDailyQuest={vi.fn()}
+        onStartEnglishRun={vi.fn()}
+        onStartEnglishRootFamily={vi.fn()}
+        onStartGrammarRepairSet={vi.fn()}
+        onStartMathRun={vi.fn()}
+        onStartChineseRun={vi.fn()}
+        onStartChineseListening={vi.fn()}
+        onStartRadicalFamily={vi.fn()}
+        onStartMeasureIdiomSet={vi.fn()}
+        onStartChapterSeries={vi.fn()}
+        onStartReadingRun={vi.fn()}
+        onOpenCustomImporter={vi.fn()}
+        onDeleteCustomSet={vi.fn()}
+        onGoToMarket={vi.fn()}
+      />,
+    );
+
+    // HomeView Hero quick-launch dock has Spelling Bee button (and English sub-tabs no longer duplicate it)
+    const heroBeeButtons = screen.getAllByRole('button', { name: /^Spelling Bee$/i });
+    expect(heroBeeButtons).toHaveLength(1);
+    expect(homeContainer.textContent).not.toContain('Spelling Bee (18)');
+    fireEvent.click(heroBeeButtons[0]);
+    expect(onOpenSpellingHub).toHaveBeenCalledTimes(1);
+    unmountHome();
+
+    // Dedicated SpellingHubView Arena
+    const onStartSpellingSet = vi.fn();
+    const onOpenStudyList = vi.fn();
+    const onStartSpellOff = vi.fn();
+    const onOpenCustomImporter = vi.fn();
+    const onExit = vi.fn();
+
+    const { container: hubContainer } = render(
+      <SpellingHubView
+        player={player}
+        activeTier={3}
+        onStartSpellingSet={onStartSpellingSet}
+        onOpenStudyList={onOpenStudyList}
+        onStartSpellOff={onStartSpellOff}
+        onOpenCustomImporter={onOpenCustomImporter}
+        onDeleteCustomSet={vi.fn()}
+        onExit={onExit}
+      />,
+    );
+
+    expect(hubContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(hubContainer.textContent).toContain('2/90 Sets · 10/450 Words');
+    expect(hubContainer.textContent).toContain('Best 15');
+
+    // Core action buttons
+    fireEvent.click(screen.getByRole('button', { name: /Study List \(450\)/i }));
+    expect(onOpenStudyList).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /90s Spell-Off/i }));
+    expect(onStartSpellOff).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /Import Weekly List/i }));
+    expect(onOpenCustomImporter).toHaveBeenCalledTimes(1);
+
+    // Three Bee filter + Hide Completed hides completed en-spell-p13c-3b-01 (Greek Silent P & PN)
+    fireEvent.click(screen.getByRole('button', { name: /Three Bee \(20\)/i }));
+    expect(screen.getByText('Greek Silent P & PN')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Hide Completed/i }));
+    expect(screen.queryByText('Greek Silent P & PN')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Showing To-Learn Only/i }));
+    expect(screen.getByText('Greek Silent P & PN')).toBeTruthy();
+
+    // Clicking a set launches SpellingBeeView in practice mode
+    fireEvent.click(screen.getByText('Greek Silent P & PN'));
+    expect(onStartSpellingSet).toHaveBeenCalledTimes(1);
+    expect(onStartSpellingSet.mock.calls[0][0].id).toBe('en-spell-p13c-3b-01');
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Home/i }));
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 });
 

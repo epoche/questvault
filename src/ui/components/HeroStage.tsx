@@ -11,6 +11,7 @@ import {
   Gamepad2,
   Headphones,
   HeartPulse,
+  Mic,
   Play,
   Sparkles,
   Swords,
@@ -47,6 +48,7 @@ export interface HeroStageProps {
   onStartTowerDefense?: (subjectId: SubjectId) => void;
   onOpenLogicLab?: () => void;
   onOpenExploreLab?: () => void;
+  onOpenSpellingHub?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onStartFactFluency?: () => void;
   onStartChineseListening: () => void;
@@ -75,6 +77,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
   onStartTowerDefense,
   onOpenLogicLab,
   onOpenExploreLab,
+  onOpenSpellingHub,
   onOpenMixedWarmup,
   onStartFactFluency,
   onStartChineseListening,
@@ -292,6 +295,17 @@ export const HeroStage: React.FC<HeroStageProps> = ({
             >
               <FlaskConical className="h-4 w-4" />
               <span>自然與社會</span>
+            </button>
+          )}
+
+          {onOpenSpellingHub && (
+            <button
+              type="button"
+              onClick={onOpenSpellingHub}
+              className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#B45309] hover:border-[#D97706]"
+            >
+              <Mic className="h-4 w-4 text-[#D97706]" />
+              <span>Spelling Bee</span>
             </button>
           )}
 
