@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'motion/react';
 import { exportPlayerStateJson } from '../../src/core/repository';
-import { createInitialPlayerState, getQuestRewardPolicy } from '../../src/core/economy';
+import {
+  createInitialPlayerState,
+  getQuestRewardPolicy,
+  placeCritterInRoomSlot,
+  updateCritterRoomTheme,
+} from '../../src/core/economy';
 import { COLLECTIBLES, MYSTERY_PACKS } from '../../src/core/packs';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../../src/subjects/chinese/lookAlikeSets';
 import { CHINESE_READING_QUESTS } from '../../src/subjects/chinese/readingQuests';
@@ -11,6 +16,7 @@ import { BUILTIN_FIGURATIVE_SETS } from '../../src/subjects/english/figurativeSe
 import { BUILTIN_MATH_SETS } from '../../src/subjects/math/questSets';
 import { CLOCK_MEASURE_UNITS } from '../../src/subjects/math/clockMeasureEngine';
 import { audioService } from '../../src/core/audio';
+import { CritterRoomBackdrop } from '../../src/ui/artwork/CritterRoomArt';
 import { MathVisual } from '../../src/ui/artwork/MathVisual';
 import { ClockMeasureQuestView } from '../../src/ui/views/ClockMeasureQuestView';
 import { FigurativeLabView } from '../../src/ui/views/FigurativeLabView';
@@ -1635,6 +1641,193 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to Home/i }));
     expect(onExit).toHaveBeenCalledTimes(1);
   });
+
+  it('isolates SVG gradient and clipPath useId definitions across concurrent CritterRoomBackdrop instances and separates SVG translate from CSS animations', () => {
+    const { container } = render(
+      <>
+        <CritterRoomBackdrop
+          themeId="strawberry-cafe"
+          decorIds={['decor-boba-lamp', 'decor-rainbow-neon', 'decor-starlight-string']}
+          cozyLights={true}
+          partyMode={true}
+        />
+        <CritterRoomBackdrop
+          themeId="coral-pearl-palace"
+          decorIds={['decor-star-mobile', 'decor-aurora-globe']}
+          cozyLights={false}
+          partyMode={false}
+        />
+        <CritterRoomBackdrop themeId="boba-beach" decorIds={[]} />
+        <CritterRoomBackdrop themeId="fairy-treehouse" decorIds={[]} />
+        <CritterRoomBackdrop themeId="sakura-teahouse" decorIds={[]} />
+        <CritterRoomBackdrop themeId="rainbow-cloud-castle" decorIds={[]} />
+        <CritterRoomBackdrop themeId="starlight-attic" decorIds={[]} />
+        <CritterRoomBackdrop themeId="winter-cocoa-igloo" decorIds={[]} />
+      </>,
+    );
+
+    const defIds = Array.from(
+      container.querySelectorAll('linearGradient, radialGradient, clipPath'),
+    ).map((el) => el.id);
+    expect(defIds.length).toBeGreaterThanOrEqual(48);
+    expect(new Set(defIds).size).toBe(defIds.length);
+
+    // Prevent CSS keyframe transform animations from clobbering SVG presentation transform="translate(...)"
+    const animatedTransformSelector = [
+      '.qv-room-sway',
+      '.qv-room-twinkle',
+      '.qv-room-drift',
+      '.qv-room-wave',
+      '.qv-room-bubble',
+      '.qv-room-petal',
+      '.qv-room-steam',
+      '.qv-room-shoot',
+      '.qv-room-spin',
+    ].join(', ');
+    const clobbered = Array.from(container.querySelectorAll(animatedTransformSelector)).filter((el) =>
+      el.hasAttribute('transform'),
+    );
+    expect(clobbered).toHaveLength(0);
+  });
+
+  it('supports CritterRoomPanel 3.0 independent per-room counters, Cozy Night Lights, Party Dance, and Theme Magic Toy', () => {
+    vi.useFakeTimers();
+
+    const itemA = COLLECTIBLES[0];
+    const itemB = COLLECTIBLES[1];
+    let state = createInitialPlayerState('Chloe');
+    state = { ...state, vault: { [itemA.id]: 1, [itemB.id]: 1 } };
+    // Put 1 critter in strawberry-cafe and 2 critters in sakura-teahouse
+    state = placeCritterInRoomSlot(state, 0, itemA.id);
+    state = updateCritterRoomTheme(state, 'sakura-teahouse');
+    state = placeCritterInRoomSlot(state, 1, itemA.id);
+    state = placeCritterInRoomSlot(state, 2, itemB.id);
+    state = updateCritterRoomTheme(state, 'strawberry-cafe');
+
+    const onUpdateRoomTheme = vi.fn((themeId) => {
+      state = updateCritterRoomTheme(state, themeId);
+    });
+
+    const { container, rerender, unmount } = render(
+      <CritterRoomPanel
+        player={state}
+        onUpdateRoomTheme={onUpdateRoomTheme}
+        onPlaceRoomCritter={vi.fn()}
+        onToggleRoomDecor={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    // Per-room occupancy counts on the 8 theme cards
+    expect(screen.getByTestId('room-theme-count-strawberry-cafe').textContent).toBe('1/8');
+    expect(screen.getByTestId('room-theme-count-sakura-teahouse').textContent).toBe('2/8');
+    expect(screen.getByTestId('room-theme-count-starlight-attic').textContent).toBe('0/8');
+
+    // Cozy Night Lights toggle
+    const lightsBtn = screen.getByTestId('room-lights-toggle');
+    expect(lightsBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(lightsBtn);
+    expect(lightsBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Theme Magic Toy button spawns floating particles + cheerful notice
+    const magicBtn = screen.getByTestId('room-magic-btn');
+    expect(magicBtn.textContent).toContain('草莓泡泡魔法');
+    fireEvent.click(magicBtn);
+    expect(screen.getByTestId('room-particle-layer').children.length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByTestId('room-interactive-notice').textContent).toContain('草莓');
+
+    // Center window hotspot also triggers magic particles cleanly
+    fireEvent.click(screen.getByTestId('room-window-hotspot'));
+    expect(screen.getByTestId('room-particle-layer').children.length).toBeGreaterThanOrEqual(5);
+
+    // Party Dance activates partyMode and auto-expires after 4.5s
+    const partyBtn = screen.getByTestId('room-party-btn');
+    fireEvent.click(partyBtn);
+    expect(partyBtn.getAttribute('aria-pressed')).toBe('true');
+    act(() => {
+      vi.advanceTimersByTime(4600);
+    });
+    expect(partyBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // Switch room to sakura-teahouse and rerender -> displays sakura's 2 critters & Sakura Flurry toy
+    fireEvent.click(screen.getByRole('button', { name: /櫻花和室茶屋/ }));
+    expect(onUpdateRoomTheme).toHaveBeenCalledWith('sakura-teahouse');
+    rerender(
+      <CritterRoomPanel
+        player={state}
+        onUpdateRoomTheme={onUpdateRoomTheme}
+        onPlaceRoomCritter={vi.fn()}
+        onToggleRoomDecor={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('room-magic-btn').textContent).toContain('櫻花吹雪');
+    expect(screen.getByLabelText(new RegExp(itemB.name, 'i'))).toBeTruthy();
+
+    // Unmount with active timers should clean up cleanly with zero errors
+    fireEvent.click(screen.getByTestId('room-party-btn'));
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+  });
+
+  it('supports VaultView composable "只看已擁有 Owned" toggle across categories, Wish List sync, and empty-state reset', () => {
+    const foodPack = MYSTERY_PACKS.find((p) => p.category === 'food')!;
+    const ownedFoodItem = COLLECTIBLES.find((c) => c.packId === foodPack.id)!;
+    const ownedFirstItem = COLLECTIBLES[0];
+
+    const player = createInitialPlayerState('Chloe');
+    player.vault[ownedFirstItem.id] = 1;
+    player.vault[ownedFoodItem.id] = 1;
+
+    render(
+      <VaultView
+        player={player}
+        onEquipAvatar={vi.fn()}
+        onSellDuplicate={vi.fn()}
+        onCraftShiny={vi.fn()}
+        onMeltForStarDust={vi.fn()}
+        onWishUnlock={() => true}
+        onFuseFiveUp={() => null}
+        onToggleFavorite={vi.fn()}
+      />,
+    );
+
+    const ownedToggle = screen.getByTestId('vault-owned-only-toggle');
+    expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(ownedToggle.textContent).toContain('只看已擁有');
+    // Unowned silhouettes ('???') are initially visible
+    expect(screen.getAllByText('???').length).toBeGreaterThan(100);
+
+    // Turning Owned Only ON hides ALL unowned silhouettes ('???') across the entire vault
+    fireEvent.click(ownedToggle);
+    expect(ownedToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByText(ownedFirstItem.name).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(ownedFoodItem.name).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryAllByText('???')).toHaveLength(0);
+
+    // Composes with Category filter (Food & Café -> still shows ONLY ownedFoodItem, zero '???' silhouettes)
+    fireEvent.click(screen.getByRole('button', { name: /Food & Café/i }));
+    expect(screen.getAllByText(ownedFoodItem.name).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryAllByText('???')).toHaveLength(0);
+
+    // Switching to a category with 0 owned items shows empty state + reset button turns ownedOnly OFF
+    fireEvent.click(screen.getByRole('button', { name: /Holidays/i }));
+    expect(screen.getByText(/可以關閉「只看已擁有」/)).toBeTruthy();
+
+    // Special empty filters (Shiny / Favorites) still display their dedicated empty state even while ownedOnly is ON
+    fireEvent.click(screen.getByRole('button', { name: /Shiny \(0\)/i }));
+    expect(screen.getByText(/No Shiny Foils Crafted Yet!/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /顯示全部/ }));
+    expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
+
+    // Turning Owned Only ON then clicking Wish List automatically switches Owned Only OFF so unowned silhouettes show
+    fireEvent.click(ownedToggle);
+    expect(ownedToggle.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /Wish List/i }));
+    expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getAllByText('???').length).toBeGreaterThan(100);
+  }, 15_000);
 });
 
 

@@ -31,6 +31,8 @@ import {
 } from '../subjects/english/spellingTypes';
 import type {
   Collectible,
+  CritterRoomLayout,
+  CritterRoomState,
   CritterRoomThemeId,
   CustomSpellingSetRecord,
   DifficultyTier,
@@ -868,6 +870,73 @@ export function awardMixedWarmupCompletion(
   };
 }
 
+function normalizeRoomSlots(raw?: readonly (string | null)[]): (string | null)[] {
+  return Array.from({ length: CRITTER_ROOM_SLOT_COUNT }, (_, idx) => {
+    const val = raw?.[idx];
+    return typeof val === 'string' && val.length > 0 ? val : null;
+  });
+}
+
+function normalizeRoomDecor(raw?: readonly string[]): string[] {
+  return Array.from(
+    new Set((raw ?? []).filter((id) => VALID_ROOM_DECOR_IDS.has(id))),
+  ).slice(0, CRITTER_ROOM_MAX_DECOR);
+}
+
+function toStoredRoomLayout(slots: (string | null)[], decorIds: string[]): CritterRoomLayout {
+  return {
+    slots,
+    ...(decorIds.length > 0 ? { decorIds } : {}),
+  };
+}
+
+/**
+ * Returns the normalized 8-slot + decor layout for a specific room theme.
+ * Falls back gracefully to legacy top-level slots/decorIds when the theme matches the active room.
+ */
+export function getCritterRoomLayoutForTheme(
+  room: CritterRoomState | undefined,
+  themeId: CritterRoomThemeId,
+): CritterRoomLayout {
+  const perTheme = room?.rooms?.[themeId];
+  if (perTheme) {
+    return toStoredRoomLayout(
+      normalizeRoomSlots(perTheme.slots),
+      normalizeRoomDecor(perTheme.decorIds),
+    );
+  }
+  if (room && room.themeId === themeId) {
+    return toStoredRoomLayout(
+      normalizeRoomSlots(room.slots),
+      normalizeRoomDecor(room.decorIds),
+    );
+  }
+  return { slots: Array<string | null>(CRITTER_ROOM_SLOT_COUNT).fill(null) };
+}
+
+function cloneSavedRooms(
+  room: CritterRoomState | undefined,
+): Partial<Record<CritterRoomThemeId, CritterRoomLayout>> {
+  const next: Partial<Record<CritterRoomThemeId, CritterRoomLayout>> = {};
+  if (room?.rooms) {
+    for (const [key, layout] of Object.entries(room.rooms)) {
+      if (VALID_CRITTER_ROOM_THEME_IDS.has(key as CritterRoomThemeId) && layout) {
+        next[key as CritterRoomThemeId] = toStoredRoomLayout(
+          normalizeRoomSlots(layout.slots),
+          normalizeRoomDecor(layout.decorIds),
+        );
+      }
+    }
+  }
+  if (room && !next[room.themeId]) {
+    next[room.themeId] = toStoredRoomLayout(
+      normalizeRoomSlots(room.slots),
+      normalizeRoomDecor(room.decorIds),
+    );
+  }
+  return next;
+}
+
 export function updateCritterRoomTheme(
   state: PlayerState,
   themeId: CritterRoomThemeId,
@@ -875,17 +944,19 @@ export function updateCritterRoomTheme(
   if (!VALID_CRITTER_ROOM_THEME_IDS.has(themeId)) {
     return state;
   }
-  const prevSlots =
-    state.critterRoom?.slots && state.critterRoom.slots.length === CRITTER_ROOM_SLOT_COUNT
-      ? [...state.critterRoom.slots]
-      : Array<string | null>(CRITTER_ROOM_SLOT_COUNT).fill(null);
-  const prevDecorIds = state.critterRoom?.decorIds;
+  const nextRooms = cloneSavedRooms(state.critterRoom);
+  const targetLayout = getCritterRoomLayoutForTheme(state.critterRoom, themeId);
+  nextRooms[themeId] = targetLayout;
+
   return {
     ...state,
     critterRoom: {
       themeId,
-      slots: prevSlots,
-      ...(prevDecorIds && prevDecorIds.length > 0 ? { decorIds: [...prevDecorIds] } : {}),
+      slots: [...targetLayout.slots],
+      ...(targetLayout.decorIds && targetLayout.decorIds.length > 0
+        ? { decorIds: [...targetLayout.decorIds] }
+        : {}),
+      rooms: nextRooms,
     },
   };
 }
@@ -904,26 +975,29 @@ export function placeCritterInRoomSlot(
     }
   }
   const prevTheme: CritterRoomThemeId = state.critterRoom?.themeId ?? 'strawberry-cafe';
-  const prevSlots =
-    state.critterRoom?.slots && state.critterRoom.slots.length === CRITTER_ROOM_SLOT_COUNT
-      ? [...state.critterRoom.slots]
-      : Array<string | null>(CRITTER_ROOM_SLOT_COUNT).fill(null);
-  const prevDecorIds = state.critterRoom?.decorIds;
+  const nextRooms = cloneSavedRooms(state.critterRoom);
+  const currentLayout = getCritterRoomLayoutForTheme(state.critterRoom, prevTheme);
+  const nextSlots = [...currentLayout.slots];
+  const prevDecorIds = currentLayout.decorIds ?? [];
 
-  // If moving an already-placed critter to a new slot, vacate its previous slot cleanly
+  // If moving an already-placed critter to a new slot inside THIS room, vacate its previous slot cleanly
   if (collectibleId !== null) {
-    for (let i = 0; i < prevSlots.length; i += 1) {
-      if (prevSlots[i] === collectibleId) prevSlots[i] = null;
+    for (let i = 0; i < nextSlots.length; i += 1) {
+      if (nextSlots[i] === collectibleId) nextSlots[i] = null;
     }
   }
-  prevSlots[slotIndex] = collectibleId;
+  nextSlots[slotIndex] = collectibleId;
+
+  const updatedLayout = toStoredRoomLayout(nextSlots, prevDecorIds);
+  nextRooms[prevTheme] = updatedLayout;
 
   return {
     ...state,
     critterRoom: {
       themeId: prevTheme,
-      slots: prevSlots,
-      ...(prevDecorIds && prevDecorIds.length > 0 ? { decorIds: [...prevDecorIds] } : {}),
+      slots: [...nextSlots],
+      ...(prevDecorIds.length > 0 ? { decorIds: [...prevDecorIds] } : {}),
+      rooms: nextRooms,
     },
   };
 }
@@ -936,15 +1010,10 @@ export function toggleCritterRoomDecor(
     return state;
   }
   const prevTheme: CritterRoomThemeId = state.critterRoom?.themeId ?? 'strawberry-cafe';
-  const prevSlots =
-    state.critterRoom?.slots && state.critterRoom.slots.length === CRITTER_ROOM_SLOT_COUNT
-      ? [...state.critterRoom.slots]
-      : Array<string | null>(CRITTER_ROOM_SLOT_COUNT).fill(null);
-  const prevDecorIds = Array.from(
-    new Set(
-      (state.critterRoom?.decorIds ?? []).filter((id) => VALID_ROOM_DECOR_IDS.has(id)),
-    ),
-  ).slice(0, CRITTER_ROOM_MAX_DECOR);
+  const nextRooms = cloneSavedRooms(state.critterRoom);
+  const currentLayout = getCritterRoomLayoutForTheme(state.critterRoom, prevTheme);
+  const prevSlots = [...currentLayout.slots];
+  const prevDecorIds = normalizeRoomDecor(currentLayout.decorIds);
 
   let nextDecorIds: string[];
   if (prevDecorIds.includes(decorId)) {
@@ -962,12 +1031,16 @@ export function toggleCritterRoomDecor(
     nextDecorIds = [...prevDecorIds, decorId];
   }
 
+  const updatedLayout = toStoredRoomLayout(prevSlots, nextDecorIds);
+  nextRooms[prevTheme] = updatedLayout;
+
   return {
     ...state,
     critterRoom: {
       themeId: prevTheme,
-      slots: prevSlots,
-      ...(nextDecorIds.length > 0 ? { decorIds: nextDecorIds } : {}),
+      slots: [...prevSlots],
+      ...(nextDecorIds.length > 0 ? { decorIds: [...nextDecorIds] } : {}),
+      rooms: nextRooms,
     },
   };
 }

@@ -7,10 +7,14 @@ import {
   HelpCircle,
   Home,
   Lock,
+  Moon,
+  Music,
   Plus,
   Sparkles,
+  Sun,
   Trash2,
   Volume2,
+  Wand2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -28,6 +32,7 @@ import { getLocalDateKey } from '../../core/date';
 import {
   CRITTER_ROOM_MAX_DECOR,
   CRITTER_ROOM_SLOT_COUNT,
+  getCritterRoomLayoutForTheme,
 } from '../../core/economy';
 import { COLLECTIBLES, getCollectibleById } from '../../core/packs';
 import type { CritterRoomThemeId, PlayerState } from '../../core/types';
@@ -36,6 +41,7 @@ import {
   CRITTER_ROOM_THEMES,
   CritterRoomBackdrop,
   ROOM_DECOR_ITEMS,
+  ROOM_MAGIC_TOYS,
   ROOM_SLOT_POSITIONS,
 } from '../artwork/CritterRoomArt';
 import { RubyWord } from './RubyWord';
@@ -58,6 +64,14 @@ interface CritterRoomPanelProps {
   ) => CritterCareResult | null;
 }
 
+interface StageParticle {
+  id: number;
+  emoji: string;
+  leftPct: number;
+  topPct: number;
+  delayMs: number;
+}
+
 const CHEER_LINES = [
   'Yay! Ready for a Quest! 一起去冒險吧！',
   'Boba break time! 珍珠奶茶補充能量！',
@@ -66,6 +80,8 @@ const CHEER_LINES = [
   'High-five! 擊掌加油，答題一定全對！',
   'Cozy room! 我最喜歡這個秘密基地了！',
 ];
+
+const PARTY_EMOJIS = ['🎵', '🎶', '✨', '🎉', '💖', '⭐'];
 
 export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   player,
@@ -78,12 +94,29 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
 }) => {
-  const room = player.critterRoom ?? {
-    themeId: 'strawberry-cafe' as CritterRoomThemeId,
-    slots: Array.from({ length: CRITTER_ROOM_SLOT_COUNT }, () => null),
-    decorIds: [],
-  };
-  const activeDecorIds = room.decorIds ?? [];
+  const activeThemeId: CritterRoomThemeId = player.critterRoom?.themeId ?? 'strawberry-cafe';
+  const activeTheme =
+    CRITTER_ROOM_THEMES.find((t) => t.id === activeThemeId) ?? CRITTER_ROOM_THEMES[0];
+  const activeLayout = useMemo(
+    () => getCritterRoomLayoutForTheme(player.critterRoom, activeTheme.id),
+    [player.critterRoom, activeTheme.id],
+  );
+  const activeSlots = activeLayout.slots;
+  const activeDecorIds = activeLayout.decorIds ?? [];
+  const activeMagicToy = ROOM_MAGIC_TOYS[activeTheme.id];
+
+  const roomOccupancyByTheme = useMemo(() => {
+    const map = {} as Record<CritterRoomThemeId, { placed: number; decor: number }>;
+    for (const theme of CRITTER_ROOM_THEMES) {
+      const layout = getCritterRoomLayoutForTheme(player.critterRoom, theme.id);
+      map[theme.id] = {
+        placed: layout.slots.filter(Boolean).length,
+        decor: layout.decorIds?.length ?? 0,
+      };
+    }
+    return map;
+  }, [player.critterRoom]);
+
   const unlockedRewardSet = useMemo(
     () => new Set(player.unlockedRoomDecorIds ?? []),
     [player.unlockedRoomDecorIds],
@@ -100,6 +133,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     tick: number;
   } | null>(null);
   const [careNotice, setCareNotice] = useState<string | null>(null);
+  const [roomNotice, setRoomNotice] = useState<string | null>(null);
+  const [cozyLights, setCozyLights] = useState(false);
+  const [partyMode, setPartyMode] = useState(false);
+  const [burstParticles, setBurstParticles] = useState<StageParticle[]>([]);
   const [activeQuiz, setActiveQuiz] = useState<CritterPopQuiz | null>(null);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
@@ -108,6 +145,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const careLockRef = useRef(false);
   const quizLockRef = useRef(false);
   const lockTimerRef = useRef<number | null>(null);
+  const partyTimerRef = useRef<number | null>(null);
+  const roomNoticeTimerRef = useRef<number | null>(null);
+  const particleTimersRef = useRef<Set<number>>(new Set());
+  const particleIdRef = useRef(1);
   const quizSeedRef = useRef(1);
 
   useEffect(() => {
@@ -115,11 +156,22 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   }, [showZhuyin]);
 
   useEffect(() => {
+    const particleTimers = particleTimersRef.current;
     return () => {
       if (lockTimerRef.current !== null) {
         window.clearTimeout(lockTimerRef.current);
         lockTimerRef.current = null;
       }
+      if (partyTimerRef.current !== null) {
+        window.clearTimeout(partyTimerRef.current);
+        partyTimerRef.current = null;
+      }
+      if (roomNoticeTimerRef.current !== null) {
+        window.clearTimeout(roomNoticeTimerRef.current);
+        roomNoticeTimerRef.current = null;
+      }
+      particleTimers.forEach((timerId) => window.clearTimeout(timerId));
+      particleTimers.clear();
       audioService.stopSpeech();
     };
   }, []);
@@ -129,9 +181,140 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     [player.vault],
   );
 
-  const placedCount = room.slots.filter(Boolean).length;
-  const activeTheme =
-    CRITTER_ROOM_THEMES.find((t) => t.id === room.themeId) ?? CRITTER_ROOM_THEMES[0];
+  const placedCount = activeSlots.filter(Boolean).length;
+
+  const showTimedRoomNotice = (message: string) => {
+    setRoomNotice(message);
+    if (roomNoticeTimerRef.current !== null) {
+      window.clearTimeout(roomNoticeTimerRef.current);
+    }
+    roomNoticeTimerRef.current = window.setTimeout(() => {
+      setRoomNotice(null);
+      roomNoticeTimerRef.current = null;
+    }, 4200);
+  };
+
+  const spawnStageParticles = (
+    points: Array<{ emoji: string; leftPct: number; topPct: number; delayMs?: number }>,
+  ) => {
+    const created: StageParticle[] = points.map((pt) => {
+      const nextId = particleIdRef.current;
+      particleIdRef.current += 1;
+      return {
+        id: nextId,
+        emoji: pt.emoji,
+        leftPct: Math.max(8, Math.min(92, pt.leftPct)),
+        topPct: Math.max(12, Math.min(86, pt.topPct)),
+        delayMs: pt.delayMs ?? 0,
+      };
+    });
+    const createdIds = new Set(created.map((p) => p.id));
+    const maxDelayMs = created.reduce((max, p) => Math.max(max, p.delayMs), 0);
+    setBurstParticles((prev) => [...prev, ...created].slice(-24));
+
+    const timerId = window.setTimeout(() => {
+      setBurstParticles((prev) => prev.filter((p) => !createdIds.has(p.id)));
+      particleTimersRef.current.delete(timerId);
+    }, 1450 + maxDelayMs);
+    particleTimersRef.current.add(timerId);
+  };
+
+  const spawnSlotBurst = (slotIndex: number, emojis: string[]) => {
+    const pos = ROOM_SLOT_POSITIONS[slotIndex];
+    if (!pos) return;
+    spawnStageParticles(
+      emojis.map((emoji, idx) => ({
+        emoji,
+        leftPct: pos.leftPct + (idx - (emojis.length - 1) / 2) * 5.5,
+        topPct: pos.topPct - 8 - (idx % 2) * 5,
+        delayMs: idx * 70,
+      })),
+    );
+  };
+
+  const handleSwitchTheme = (themeId: CritterRoomThemeId) => {
+    if (themeId !== activeTheme.id) {
+      setPickingSlot(null);
+      setSelectedBuddy(null);
+      setActiveQuiz(null);
+      setQuizSelected(null);
+      setQuizFeedback(null);
+      setCareNotice(null);
+      setRoomNotice(null);
+      setBurstParticles([]);
+      quizLockRef.current = false;
+    }
+    onUpdateRoomTheme(themeId);
+    audioService.playToken();
+  };
+
+  const handleToggleCozyLights = () => {
+    const next = !cozyLights;
+    setCozyLights(next);
+    showTimedRoomNotice(
+      next
+        ? '🌙 夜燈模式開啟！小屋變得暖呼呼的好療癒～'
+        : '☀️ 日間明亮模式！陽光灑進小屋囉！',
+    );
+    audioService.playToken();
+  };
+
+  const handleStartParty = () => {
+    setPartyMode(true);
+    if (partyTimerRef.current !== null) {
+      window.clearTimeout(partyTimerRef.current);
+    }
+    partyTimerRef.current = window.setTimeout(() => {
+      setPartyMode(false);
+      partyTimerRef.current = null;
+    }, 4500);
+
+    const occupiedPositions = ROOM_SLOT_POSITIONS.filter((pos) => Boolean(activeSlots[pos.slotIndex]));
+    if (occupiedPositions.length > 0) {
+      spawnStageParticles(
+        occupiedPositions.map((pos, idx) => ({
+          emoji: PARTY_EMOJIS[idx % PARTY_EMOJIS.length],
+          leftPct: pos.leftPct,
+          topPct: pos.topPct - 11,
+          delayMs: idx * 65,
+        })),
+      );
+    } else {
+      spawnStageParticles(
+        PARTY_EMOJIS.map((emoji, idx) => ({
+          emoji,
+          leftPct: 22 + idx * 11,
+          topPct: 40 + (idx % 2) * 14,
+          delayMs: idx * 60,
+        })),
+      );
+    }
+    showTimedRoomNotice('🎉 派對開舞！小屋夥伴都跟著音樂開心搖擺起來啦！');
+    audioService.playChest();
+  };
+
+  const handleTriggerMagicToy = () => {
+    const toy = activeMagicToy;
+    const spots = [
+      { leftPct: 36, topPct: 28 },
+      { leftPct: 50, topPct: 22 },
+      { leftPct: 64, topPct: 28 },
+      { leftPct: 43, topPct: 42 },
+      { leftPct: 57, topPct: 42 },
+      { leftPct: 28, topPct: 38 },
+      { leftPct: 72, topPct: 38 },
+    ];
+    spawnStageParticles(
+      spots.map((spot, idx) => ({
+        emoji: toy.particles[idx % toy.particles.length],
+        leftPct: spot.leftPct,
+        topPct: spot.topPct,
+        delayMs: idx * 65,
+      })),
+    );
+    showTimedRoomNotice(`${toy.emoji} ${toy.cheerLine}`);
+    audioService.playCorrect(2);
+  };
 
   const releaseCareLockSoon = () => {
     if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current);
@@ -158,25 +341,28 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       line,
       tick: nextTick,
     });
+    spawnSlotBurst(slotIndex, ['💖', '✨']);
     audioService.playCorrect(1);
   };
 
   const handleSelectCritter = (collectibleId: string) => {
     if (pickingSlot === null) return;
-    onPlaceRoomCritter(pickingSlot, collectibleId);
+    const targetSlot = pickingSlot;
+    onPlaceRoomCritter(targetSlot, collectibleId);
     const item = getCollectibleById(collectibleId);
     setActiveQuiz(null);
     setQuizSelected(null);
     setQuizFeedback(null);
     setCareNotice(null);
     setSelectedBuddy({
-      slotIndex: pickingSlot,
+      slotIndex: targetSlot,
       collectibleId,
       name: item?.name ?? collectibleId,
-      line: 'Home sweet home! 搬進新房間好開心！',
+      line: 'Home sweet home! 搬進這間小屋好開心！',
       tick: (selectedBuddy?.tick ?? 0) + 1,
     });
     setPickingSlot(null);
+    spawnSlotBurst(targetSlot, ['🎉', '✨', '💖']);
     audioService.playChest();
   };
 
@@ -185,6 +371,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     careLockRef.current = true;
     const res = onPetCritter(selectedBuddy.collectibleId);
     if (res && res.ok) {
+      spawnSlotBurst(selectedBuddy.slotIndex, ['💖', '💛', '✨']);
       if (res.leveledUp) {
         audioService.playChest();
         setCareNotice(
@@ -207,6 +394,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     careLockRef.current = true;
     const res = onFeedCritterTreat(selectedBuddy.collectibleId, treat.id);
     if (res && res.ok) {
+      spawnSlotBurst(selectedBuddy.slotIndex, [treat.emoji, '😋', '✨']);
       if (res.leveledUp) {
         audioService.playChest();
         setCareNotice(
@@ -240,6 +428,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     const res = onAnswerRoomPopQuiz?.(selectedBuddy.collectibleId, isCorrect) ?? null;
 
     if (isCorrect) {
+      spawnSlotBurst(selectedBuddy.slotIndex, ['🌟', '🎉', '💖']);
       audioService.playCorrect(3);
       const tokenText =
         res && res.tokensAwarded > 0
@@ -259,16 +448,16 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header + Daily Room Care Status + Theme Switcher */}
+      {/* Header + Daily Room Care Status + 8 Independent Rooms Switcher */}
       <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
               <Home className="h-5 w-5 text-[#DB2777]" />
-              <span>🏠 My Critter Room 我的盲盒小屋 2.0</span>
+              <span>My Critter Room 我的盲盒小屋 3.0</span>
             </h2>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              點選小屋夥伴可以 <strong className="text-[#DB2777]">摸摸頭、餵每日免費點心、玩雙語隨堂小考</strong> 提升親密度 Lv.1→Lv.5！
+              8 間主題小屋各有獨立的 <strong className="text-[#DB2777]">8 個夥伴與 6 件擺飾</strong>！點夥伴可摸摸頭、餵點心、玩小考，還能開夜燈、開派對、點窗戶施放魔法！
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -281,23 +470,21 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               今日獎勵 {dailyStatus.tokensEarnedToday}/{dailyStatus.dailyTokenCap}
             </span>
             <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-3 py-1 text-xs font-extrabold text-[#BE185D] tabular-nums">
-              {placedCount} / {CRITTER_ROOM_SLOT_COUNT} Placed
+              本房 {placedCount}/{CRITTER_ROOM_SLOT_COUNT}
             </span>
           </div>
         </div>
 
-        {/* 8 Free Dreamy Room Themes */}
+        {/* 8 Free Dreamy Room Themes — each with independent buddy count */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {CRITTER_ROOM_THEMES.map((theme) => {
             const isSelected = theme.id === activeTheme.id;
+            const stats = roomOccupancyByTheme[theme.id];
             return (
               <button
                 key={theme.id}
                 type="button"
-                onClick={() => {
-                  onUpdateRoomTheme(theme.id);
-                  audioService.playToken();
-                }}
+                onClick={() => handleSwitchTheme(theme.id)}
                 className={`qv-btn min-h-[44px] rounded-2xl border-2 px-3 py-2 text-left transition-all ${
                   isSelected
                     ? 'border-[#1C1917] shadow-[0_3px_0_#1C1917]'
@@ -305,10 +492,22 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 }`}
                 style={isSelected ? { backgroundColor: theme.badgeBg } : undefined}
               >
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base">{theme.emoji}</span>
-                  <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
-                    {theme.zhName}
+                <div className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-base shrink-0">{theme.emoji}</span>
+                    <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
+                      {theme.zhName}
+                    </span>
+                  </span>
+                  <span
+                    data-testid={`room-theme-count-${theme.id}`}
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      stats.placed > 0
+                        ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#BE185D]'
+                        : 'bg-white/80 border border-[#E5DFD3] text-[#78716C]'
+                    }`}
+                  >
+                    {stats.placed}/{CRITTER_ROOM_SLOT_COUNT}
                   </span>
                 </div>
                 <p className="text-[10px] font-bold text-[#78716C] truncate">{theme.name}</p>
@@ -508,13 +707,89 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
       )}
 
+      {/* Room Interactive Controls Bar: Cozy Night Lights, Party Dance, Theme Magic Toy */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="room-lights-toggle"
+            aria-pressed={cozyLights}
+            onClick={handleToggleCozyLights}
+            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+              cozyLights
+                ? 'border-[#1C1917] bg-[#312E81] text-[#FEF08A] shadow-[0_2px_0_#1C1917]'
+                : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:bg-[#EEF2FF]'
+            }`}
+          >
+            {cozyLights ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5 text-[#4F46E5]" />}
+            <span>{cozyLights ? '日間明亮' : '夜燈模式'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="room-party-btn"
+            aria-pressed={partyMode}
+            onClick={handleStartParty}
+            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+              partyMode
+                ? 'border-[#1C1917] bg-[#EC4899] text-white shadow-[0_2px_0_#1C1917]'
+                : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
+            }`}
+          >
+            <Music className="h-3.5 w-3.5" />
+            <span>{partyMode ? '派對熱舞中！' : '派對開舞'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="room-magic-btn"
+            onClick={handleTriggerMagicToy}
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309] hover:bg-[#FEF3C7]"
+          >
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>
+              {activeMagicToy.emoji} {activeMagicToy.zhLabel}
+            </span>
+          </button>
+        </div>
+
+        <span className="text-[11px] font-bold text-[#78716C]">
+          ✨ 也可以直接點小屋中央窗戶玩魔法！
+        </span>
+      </div>
+
+      {roomNotice && (
+        <div
+          data-testid="room-interactive-notice"
+          className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#92400E]"
+        >
+          {roomNotice}
+        </div>
+      )}
+
       {/* Interactive Room Stage */}
       <div className="relative overflow-hidden rounded-3xl border-3 border-[#1C1917] shadow-[0_6px_0_#1C1917] aspect-[16/10] sm:aspect-[16/9] select-none">
-        <CritterRoomBackdrop themeId={activeTheme.id} decorIds={activeDecorIds} />
+        <CritterRoomBackdrop
+          themeId={activeTheme.id}
+          decorIds={activeDecorIds}
+          cozyLights={cozyLights}
+          partyMode={partyMode}
+        />
+
+        {/* Clickable Center Window Hotspot (strictly z-[5] below z-10 critter slots so slots are never blocked) */}
+        <button
+          type="button"
+          data-testid="room-window-hotspot"
+          onClick={handleTriggerMagicToy}
+          aria-label={`${activeMagicToy.zhLabel} (${activeMagicToy.label})`}
+          title={`點窗戶試試：${activeMagicToy.zhLabel}`}
+          style={{ left: '50%', top: '26%', width: '16%', height: '24%' }}
+          className="absolute -translate-x-1/2 -translate-y-1/2 z-[5] rounded-full bg-transparent hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 transition-colors cursor-pointer"
+        />
 
         {/* 8 Interactive Placement Slots */}
         {ROOM_SLOT_POSITIONS.map((pos) => {
-          const cid = room.slots[pos.slotIndex] ?? null;
+          const cid = activeSlots[pos.slotIndex] ?? null;
           const item = cid ? getCollectibleById(cid) : null;
           const isShiny = Boolean(cid && (player.vault[cid] ?? 0) > 0 && player.shinyVault?.[cid]);
           const isBouncing = selectedBuddy?.slotIndex === pos.slotIndex;
@@ -554,19 +829,24 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             >
               {cid && item ? (
                 <div
-                  className={`relative rounded-2xl p-1 ${
-                    isShiny
-                      ? 'bg-[#FFFBEB]/85 ring-2 ring-[#F59E0B] shadow-[0_0_16px_rgba(251,191,36,0.65)]'
-                      : 'bg-white/55 backdrop-blur-[1px]'
-                  }`}
+                  className={partyMode ? 'qv-critter-party' : 'qv-critter-idle'}
+                  style={{ animationDelay: `${(pos.slotIndex % 4) * 0.35}s` }}
                 >
-                  <CollectibleArt id={cid} size={58} shiny={isShiny} />
-                  {isShiny && (
-                    <Sparkles className="absolute -right-1 -top-1 h-4 w-4 text-[#F59E0B] fill-[#FDE047]" />
-                  )}
-                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#1C1917] bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D] whitespace-nowrap">
-                    ♥Lv.{buddyLvl}
-                  </span>
+                  <div
+                    className={`relative rounded-2xl p-1 ${
+                      isShiny
+                        ? 'bg-[#FFFBEB]/90 ring-2 ring-[#F59E0B] shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                        : 'bg-white/60 backdrop-blur-[1px] shadow-[0_4px_10px_rgba(28,25,23,0.12)]'
+                    }`}
+                  >
+                    <CollectibleArt id={cid} size={58} shiny={isShiny} />
+                    {isShiny && (
+                      <Sparkles className="absolute -right-1 -top-1 h-4 w-4 text-[#F59E0B] fill-[#FDE047]" />
+                    )}
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#1C1917] bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D] whitespace-nowrap">
+                      ♥Lv.{buddyLvl}
+                    </span>
+                  </div>
                 </div>
               ) : (
                 <div
@@ -582,6 +862,29 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             </button>
           );
         })}
+
+        {/* Floating Emoji Particle Bursts Layer */}
+        {burstParticles.length > 0 && (
+          <div
+            data-testid="room-particle-layer"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+          >
+            {burstParticles.map((particle) => (
+              <span
+                key={particle.id}
+                className="qv-particle-pop absolute -translate-x-1/2 -translate-y-1/2 text-xl sm:text-2xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]"
+                style={{
+                  left: `${particle.leftPct}%`,
+                  top: `${particle.topPct}%`,
+                  animationDelay: `${particle.delayMs}ms`,
+                }}
+              >
+                {particle.emoji}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Tap-to-Place Critter Drawer */}
@@ -590,10 +893,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-                Choose a Critter for Spot #{pickingSlot + 1} 選擇要放入的盲盒夥伴
+                Choose a Critter for {activeTheme.zhName} Spot #{pickingSlot + 1} 選擇要放入的盲盒夥伴
               </h3>
               <p className="text-xs font-semibold text-[#78716C]">
-                Tap any owned critter below to place or move it here.
+                點擊下方已擁有的夥伴放進這間小屋；同一隻夥伴也可以同時住進其他主題小屋喔！
               </p>
             </div>
             <button
@@ -614,7 +917,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-64 overflow-y-auto pr-1">
               {ownedItems.map((item) => {
                 const isShiny = Boolean(player.shinyVault?.[item.id]);
-                const alreadyInSlot = room.slots.indexOf(item.id);
+                const alreadyInSlot = activeSlots.indexOf(item.id);
                 const lvl = getFriendshipProgress(player.critterFriendship?.[item.id]?.xp ?? 0).level;
                 return (
                   <button
@@ -651,7 +954,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
       )}
 
-      {/* Furniture & Decor Stickers Drawer (16 items, max 6 active) */}
+      {/* Furniture & Decor Stickers Drawer (16 items, max 6 active per room) */}
       <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -659,7 +962,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               ✨ Room Decor 小屋擺飾貼紙（{ROOM_DECOR_ITEMS.length} 件）
             </h3>
             <p className="text-xs font-semibold text-[#78716C]">
-              Tap to place or remove up to {CRITTER_ROOM_MAX_DECOR} cute stickers in your room (including 4 Adventure Map exclusive designs!).
+              正在佈置「{activeTheme.zhName}」的專屬擺飾（每間小屋可獨立放最多 {CRITTER_ROOM_MAX_DECOR} 件，含 4 件尋寶限定動態貼紙！）
             </p>
           </div>
           <span className="rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-0.5 text-xs font-extrabold text-[#4338CA] tabular-nums">

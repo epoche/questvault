@@ -139,10 +139,152 @@ button, a, [role="button"] {
   transform: translateY(3px);
 }
 
+/* Critter Room 3.0 — Living World Ambient, Decor, Critter Idle & Party Animations */
+@keyframes qv-room-sway {
+  0%, 100% { transform: rotate(-4.5deg); }
+  50% { transform: rotate(4.5deg); }
+}
+.qv-room-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: qv-room-sway 4.2s ease-in-out infinite;
+}
+
+@keyframes qv-room-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.84); }
+  50% { opacity: 1; transform: scale(1.16); }
+}
+.qv-room-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-room-twinkle 2.8s ease-in-out infinite;
+}
+
+@keyframes qv-room-drift {
+  0%, 100% { transform: translateX(-10px); }
+  50% { transform: translateX(12px); }
+}
+.qv-room-drift {
+  animation: qv-room-drift 7.5s ease-in-out infinite;
+}
+
+@keyframes qv-room-wave {
+  0%, 100% { transform: translateX(-14px) translateY(0px); }
+  50% { transform: translateX(14px) translateY(-3px); }
+}
+.qv-room-wave {
+  animation: qv-room-wave 5.4s ease-in-out infinite;
+}
+
+@keyframes qv-room-bubble {
+  0% { transform: translateY(14px) scale(0.85); opacity: 0; }
+  20% { opacity: 0.85; }
+  85% { opacity: 0.7; }
+  100% { transform: translateY(-28px) scale(1.08); opacity: 0; }
+}
+.qv-room-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-room-bubble 4.6s ease-in-out infinite;
+}
+
+@keyframes qv-room-petal {
+  0% { transform: translate(0px, -16px) rotate(0deg); opacity: 0; }
+  18% { opacity: 0.95; }
+  55% { transform: translate(12px, 14px) rotate(130deg); opacity: 0.85; }
+  100% { transform: translate(-8px, 44px) rotate(260deg); opacity: 0; }
+}
+.qv-room-petal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-room-petal 5.6s ease-in-out infinite;
+}
+
+@keyframes qv-room-steam {
+  0% { transform: translateY(4px) scaleY(0.85); opacity: 0; }
+  35% { opacity: 0.85; }
+  100% { transform: translateY(-13px) scaleY(1.15); opacity: 0; }
+}
+.qv-room-steam {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: qv-room-steam 2.6s ease-out infinite;
+}
+
+@keyframes qv-room-shoot {
+  0%, 72% { transform: translate(-26px, -14px) scale(0.5); opacity: 0; }
+  78% { opacity: 1; }
+  92% { transform: translate(34px, 18px) scale(1.05); opacity: 0.9; }
+  100% { transform: translate(42px, 22px) scale(0.4); opacity: 0; }
+}
+.qv-room-shoot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-room-shoot 5.8s ease-out infinite;
+}
+
+@keyframes qv-room-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.qv-room-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qv-room-spin 11s linear infinite;
+}
+
+@keyframes qv-room-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.qv-room-glow {
+  animation: qv-room-glow 3.4s ease-in-out infinite;
+}
+
+@keyframes qv-critter-idle {
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(1.03, 0.98); }
+}
+.qv-critter-idle {
+  animation: qv-critter-idle 2.9s ease-in-out infinite;
+}
+
+@keyframes qv-critter-party {
+  0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+  25% { transform: translateY(-11px) rotate(-8deg) scale(1.08); }
+  50% { transform: translateY(-2px) rotate(0deg) scale(0.96); }
+  75% { transform: translateY(-11px) rotate(8deg) scale(1.08); }
+}
+.qv-critter-party {
+  animation: qv-critter-party 0.68s ease-in-out infinite;
+}
+
+@keyframes qv-particle-pop {
+  0% { transform: translateY(6px) scale(0.45); opacity: 0; }
+  20% { transform: translateY(-10px) scale(1.15); opacity: 1; }
+  100% { transform: translateY(-54px) scale(0.92); opacity: 0; }
+}
+.qv-particle-pop {
+  animation: qv-particle-pop 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qv-chroma-bg,
   .qv-float,
-  .qv-hop {
+  .qv-hop,
+  .qv-room-sway,
+  .qv-room-twinkle,
+  .qv-room-drift,
+  .qv-room-wave,
+  .qv-room-bubble,
+  .qv-room-petal,
+  .qv-room-steam,
+  .qv-room-shoot,
+  .qv-room-spin,
+  .qv-room-glow,
+  .qv-critter-idle,
+  .qv-critter-party,
+  .qv-particle-pop {
     animation: none;
   }
   .qv-btn,

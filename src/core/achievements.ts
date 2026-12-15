@@ -167,13 +167,23 @@ function getBestTowerScore(state: PlayerState): number {
 }
 
 function getRoomDesignerProgress(state: PlayerState): number {
-  const placedCritters = new Set(
-    (state.critterRoom?.slots ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0),
-  ).size;
-  const placedDecor = new Set(
-    (state.critterRoom?.decorIds ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0),
-  ).size;
-  return Math.min(4, placedCritters) + Math.min(3, placedDecor);
+  const placedCritters = new Set<string>();
+  const placedDecor = new Set<string>();
+  const addLayout = (slots?: readonly (string | null)[], decorIds?: readonly string[]) => {
+    for (const id of slots ?? []) {
+      if (typeof id === 'string' && id.length > 0) placedCritters.add(id);
+    }
+    for (const id of decorIds ?? []) {
+      if (typeof id === 'string' && id.length > 0) placedDecor.add(id);
+    }
+  };
+  addLayout(state.critterRoom?.slots, state.critterRoom?.decorIds);
+  if (state.critterRoom?.rooms) {
+    for (const layout of Object.values(state.critterRoom.rooms)) {
+      if (layout) addLayout(layout.slots, layout.decorIds);
+    }
+  }
+  return Math.min(4, placedCritters.size) + Math.min(3, placedDecor.size);
 }
 
 export const ACHIEVEMENTS: AchievementDefinition[] = [

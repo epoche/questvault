@@ -97,6 +97,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const [vaultSection, setVaultSection] = useState<'collection' | 'room' | 'achievements'>('collection');
   const [categoryFilter, setCategoryFilter] = useState<'all' | PackCategory>('all');
   const [filter, setFilter] = useState<PackFilter>('all');
+  const [ownedOnly, setOwnedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [studioBanner, setStudioBanner] = useState<string | null>(null);
   const claimableAchievements = getClaimableAchievementCount(player);
@@ -123,7 +124,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
       !player.shinyVault?.[item.id],
   ).length;
 
-  const baseItems =
+  const rawCategoryItems =
     filter === 'shiny'
       ? COLLECTIBLES.filter((item) => Boolean(player.shinyVault?.[item.id]))
       : filter === 'owned'
@@ -143,6 +144,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   ? COLLECTIBLES
                   : COLLECTIBLES.filter((item) => categoryPacks.some((p) => p.id === item.packId))
                 : COLLECTIBLES.filter((item) => item.packId === filter);
+
+  const baseItems =
+    ownedOnly && filter !== 'unowned'
+      ? rawCategoryItems.filter((item) => (player.vault[item.id] ?? 0) > 0)
+      : rawCategoryItems;
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const visibleItems = trimmedQuery
@@ -270,7 +276,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
         />
       ) : (
         <>
-          {/* 🔍 Formless Live Vault Search & Quick Filters */}
+          {/* 🔍 Formless Live Vault Search & Prominent Composable Owned-Only Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <div className="relative flex-1 min-w-0">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
@@ -293,9 +299,31 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 </button>
               )}
             </div>
-            <span className="shrink-0 text-xs font-extrabold text-[#78716C] tabular-nums">
-              顯示 {visibleItems.length} / {COLLECTIBLES.length} 隻
-            </span>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="vault-owned-only-toggle"
+                aria-pressed={ownedOnly}
+                onClick={() => {
+                  const next = !ownedOnly;
+                  setOwnedOnly(next);
+                  if (next && filter === 'unowned') {
+                    setFilter('all');
+                  }
+                }}
+                className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
+                  ownedOnly
+                    ? 'border-[#1C1917] bg-[#059669] text-white shadow-[0_3px_0_#1C1917]'
+                    : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                }`}
+              >
+                <Check className="h-4 w-4 stroke-[3]" />
+                <span>只看已擁有 Owned ({totalDiscovered})</span>
+              </button>
+              <span className="text-xs font-extrabold text-[#78716C] tabular-nums">
+                顯示 {visibleItems.length} / {COLLECTIBLES.length} 隻
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -318,18 +346,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
           ))}
           <button
             type="button"
-            onClick={() => setFilter('owned')}
-            className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'owned'
-                ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5DFD3] bg-white text-[#047857]'
-            }`}
-          >
-            <span>Owned ({totalDiscovered})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('unowned')}
+            onClick={() => {
+              setOwnedOnly(false);
+              setFilter('unowned');
+            }}
             className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
               filter === 'unowned'
                 ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
@@ -558,32 +578,37 @@ export const VaultView: React.FC<VaultViewProps> = ({
               ? `找不到符合「${searchQuery.trim()}」的盲盒夥伴`
               : filter === 'unowned'
                 ? 'Amazing! You collected every single character!'
-                : filter === 'owned'
-                  ? '還沒有收集到任何夥伴喔！'
-                  : filter === 'favorites'
-                    ? '尚未釘選任何最愛夥伴！'
-                    : filter === 'craftable'
-                      ? '目前沒有可 3→1 合成閃卡的重複夥伴'
-                      : 'No Shiny Foils Crafted Yet!'}
+                : filter === 'favorites'
+                  ? '尚未釘選任何最愛夥伴！'
+                  : filter === 'craftable'
+                    ? '目前沒有可 3→1 合成閃卡的重複夥伴'
+                    : filter === 'shiny'
+                      ? 'No Shiny Foils Crafted Yet!'
+                      : ownedOnly || filter === 'owned'
+                        ? '這個分類還沒有收集到夥伴喔！'
+                        : '找不到符合條件的盲盒夥伴'}
           </h2>
           <p className="text-sm font-medium text-[#57534E]">
             {trimmedQuery
               ? '試試搜尋別的關鍵字，或點下方按鈕回到全部收藏！'
               : filter === 'unowned'
                 ? 'Your entire QuestVault collection is 100% complete!'
-                : filter === 'owned'
-                  ? '快去完成任務賺取 Tokens，再到 Packs 抽盲盒收集第一位夥伴吧！'
-                  : filter === 'favorites'
-                    ? '點選任何已擁有卡片右上角的 ★ 就能放上最愛展示架喔！'
-                    : filter === 'craftable'
-                      ? '集滿 3 隻相同夥伴，就能在這裡一鍵合成金色閃卡（3 → 1）！'
-                      : 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'}
+                : filter === 'favorites'
+                  ? '點選任何已擁有卡片右上角的 ★ 就能放上最愛展示架喔！'
+                  : filter === 'craftable'
+                    ? '集滿 3 隻相同夥伴，就能在這裡一鍵合成金色閃卡（3 → 1）！'
+                    : filter === 'shiny'
+                      ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
+                      : ownedOnly || filter === 'owned'
+                        ? '可以關閉「只看已擁有」查看全部圖鑑，或去 Packs 抽盲盒收集這個主題的新夥伴吧！'
+                        : '點下方按鈕即可回到全部收藏圖鑑！'}
           </p>
-          {(trimmedQuery || isSpecialFilter) && (
+          {(trimmedQuery || isSpecialFilter || ownedOnly) && (
             <button
               type="button"
               onClick={() => {
                 setSearchQuery('');
+                setOwnedOnly(false);
                 setFilter('all');
                 setCategoryFilter('all');
               }}

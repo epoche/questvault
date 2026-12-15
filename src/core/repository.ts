@@ -13,6 +13,7 @@ import {
 } from './roomCatalog';
 import type {
   AdventureMilestoneDays,
+  CritterRoomLayout,
   CritterRoomThemeId,
   PackId,
   PlayerState,
@@ -276,21 +277,6 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       VALID_CRITTER_ROOM_THEME_IDS.has(rawTheme as CritterRoomThemeId)
         ? (rawTheme as CritterRoomThemeId)
         : 'strawberry-cafe';
-    const rawSlots = Array.isArray(obj.critterRoom.slots) ? obj.critterRoom.slots : [];
-    const usedIds = new Set<string>();
-    const slots: (string | null)[] = Array.from({ length: 8 }, (_, idx) => {
-      const val = rawSlots[idx];
-      if (
-        typeof val === 'string' &&
-        !usedIds.has(val) &&
-        (sanitizedVault[val] ?? 0) > 0 &&
-        Boolean(getCollectibleById(val))
-      ) {
-        usedIds.add(val);
-        return val;
-      }
-      return null;
-    });
     const rawUnlockedDecor = Array.isArray(obj.unlockedRoomDecorIds)
       ? obj.unlockedRoomDecorIds.filter(
           (id): id is string =>
@@ -299,21 +285,64 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         )
       : [];
     const unlockedExclusiveSet = new Set(rawUnlockedDecor);
-    const rawDecorIds = Array.isArray(obj.critterRoom.decorIds) ? obj.critterRoom.decorIds : [];
-    const sanitizedDecorIds = Array.from(
-      new Set(
-        rawDecorIds.filter(
-          (id): id is string =>
-            typeof id === 'string' &&
-            VALID_ROOM_DECOR_IDS.has(id) &&
-            (!ADVENTURE_EXCLUSIVE_DECOR_IDS.has(id) || unlockedExclusiveSet.has(id)),
+
+    const sanitizeLayout = (
+      rawSlotsInput: unknown,
+      rawDecorInput: unknown,
+    ): CritterRoomLayout => {
+      const rawSlots = Array.isArray(rawSlotsInput) ? rawSlotsInput : [];
+      const usedIds = new Set<string>();
+      const slots: (string | null)[] = Array.from({ length: 8 }, (_, idx) => {
+        const val = rawSlots[idx];
+        if (
+          typeof val === 'string' &&
+          !usedIds.has(val) &&
+          (sanitizedVault[val] ?? 0) > 0 &&
+          Boolean(getCollectibleById(val))
+        ) {
+          usedIds.add(val);
+          return val;
+        }
+        return null;
+      });
+      const rawDecorIds = Array.isArray(rawDecorInput) ? rawDecorInput : [];
+      const decorIds = Array.from(
+        new Set(
+          rawDecorIds.filter(
+            (id): id is string =>
+              typeof id === 'string' &&
+              VALID_ROOM_DECOR_IDS.has(id) &&
+              (!ADVENTURE_EXCLUSIVE_DECOR_IDS.has(id) || unlockedExclusiveSet.has(id)),
+          ),
         ),
-      ),
-    ).slice(0, CRITTER_ROOM_MAX_DECOR);
+      ).slice(0, CRITTER_ROOM_MAX_DECOR);
+      return {
+        slots,
+        ...(decorIds.length > 0 ? { decorIds } : {}),
+      };
+    };
+
+    const topLevelLayout = sanitizeLayout(obj.critterRoom.slots, obj.critterRoom.decorIds);
+    const sanitizedRooms: Partial<Record<CritterRoomThemeId, CritterRoomLayout>> = {};
+    const hasRoomsMap = isRecord(obj.critterRoom.rooms);
+    if (hasRoomsMap) {
+      for (const [rKey, rVal] of Object.entries(obj.critterRoom.rooms as Record<string, unknown>)) {
+        if (VALID_CRITTER_ROOM_THEME_IDS.has(rKey as CritterRoomThemeId) && isRecord(rVal)) {
+          sanitizedRooms[rKey as CritterRoomThemeId] = sanitizeLayout(rVal.slots, rVal.decorIds);
+        }
+      }
+    }
+
+    const activeLayout = sanitizedRooms[themeId] ?? topLevelLayout;
+    sanitizedRooms[themeId] = activeLayout;
+
     sanitizedCritterRoom = {
       themeId,
-      slots,
-      ...(sanitizedDecorIds.length > 0 ? { decorIds: sanitizedDecorIds } : {}),
+      slots: [...activeLayout.slots],
+      ...(activeLayout.decorIds && activeLayout.decorIds.length > 0
+        ? { decorIds: [...activeLayout.decorIds] }
+        : {}),
+      rooms: sanitizedRooms,
     };
   }
 

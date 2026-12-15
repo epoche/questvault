@@ -113,11 +113,28 @@ def main() -> int:
                     page.get_by_role("button", name="Vault").first.click()
                     page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
 
-                    # Phase 9B Critter Room 2.0 check
+                    # Vault composable Owned Only filter check
+                    owned_toggle = page.locator("[data-testid='vault-owned-only-toggle']")
+                    owned_toggle.wait_for(timeout=5000)
+                    owned_toggle.click()
+                    if owned_toggle.get_attribute("aria-pressed") != "true":
+                        errors.append("[ipad] Vault Owned Only toggle did not activate")
+                    owned_toggle.click()
+
+                    # Critter Room 3.0 check (per-room counters + Night Lights + Party Dance + Magic Toy)
                     page.get_by_role("button", name="盲盒小屋").click()
                     page.wait_for_selector("text=點心 3/3", timeout=10000)
                     page.wait_for_selector("text=今日獎勵 0/25", timeout=10000)
                     page.wait_for_selector("text=小屋擺飾貼紙（16 件）", timeout=10000)
+                    page.wait_for_selector("[data-testid='room-theme-count-strawberry-cafe']", timeout=5000)
+                    page.locator("[data-testid='room-lights-toggle']").click()
+                    if page.locator("[data-testid='room-lights-toggle']").get_attribute("aria-pressed") != "true":
+                        errors.append("[ipad] Critter Room Cozy Night Lights did not toggle ON")
+                    page.locator("[data-testid='room-magic-btn']").click()
+                    page.wait_for_selector("[data-testid='room-interactive-notice']", timeout=5000)
+                    page.locator("[data-testid='room-party-btn']").click()
+                    page.get_by_role("button", name="櫻花和室茶屋").click()
+                    page.wait_for_selector("text=櫻花吹雪", timeout=5000)
 
                     page.get_by_role("button", name="Progress").first.click()
                     page.wait_for_selector("text=Vault Backup", timeout=10000)

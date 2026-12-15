@@ -191,11 +191,20 @@ export type CritterRoomThemeId =
   | 'coral-pearl-palace'
   | 'winter-cocoa-igloo';
 
+export interface CritterRoomLayout {
+  slots: (string | null)[];
+  /** Up to 6 free cute furniture/decor sticker IDs placed in this specific room theme */
+  decorIds?: string[];
+}
+
 export interface CritterRoomState {
   themeId: CritterRoomThemeId;
+  /** Active theme's 8 slots (mirrored from rooms[themeId] for backward compatibility) */
   slots: (string | null)[];
-  /** Up to 6 free cute furniture/decor sticker IDs placed in My Critter Room */
+  /** Up to 6 free cute furniture/decor sticker IDs placed in the active room (mirrored from rooms[themeId]) */
   decorIds?: string[];
+  /** Independent 8-slot + decor layout saved per room theme */
+  rooms?: Partial<Record<CritterRoomThemeId, CritterRoomLayout>>;
 }
 
 export interface WeeklyGoalConfig {
