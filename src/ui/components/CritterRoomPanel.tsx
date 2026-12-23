@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Coins,
   Cookie,
@@ -10,6 +11,7 @@ import {
   Moon,
   Music,
   Plus,
+  Search,
   Sparkles,
   Sun,
   Trash2,
@@ -32,10 +34,16 @@ import { getLocalDateKey } from '../../core/date';
 import {
   CRITTER_ROOM_MAX_DECOR,
   CRITTER_ROOM_SLOT_COUNT,
+  getCritterRoomAssignments,
   getCritterRoomLayoutForTheme,
 } from '../../core/economy';
-import { COLLECTIBLES, getCollectibleById } from '../../core/packs';
-import type { CritterRoomThemeId, PlayerState } from '../../core/types';
+import {
+  COLLECTIBLES,
+  getCollectibleById,
+  RARITY_CONFIGS,
+  RARITY_ORDER,
+} from '../../core/packs';
+import type { CritterRoomThemeId, PlayerState, Rarity } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import {
   CRITTER_ROOM_THEMES,
@@ -82,6 +90,17 @@ const CHEER_LINES = [
 ];
 
 const PARTY_EMOJIS = ['🎵', '🎶', '✨', '🎉', '💖', '⭐'];
+const PICKER_RARITY_RANK: Record<Rarity, number> = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
+  chroma: 5,
+};
+const PICKER_INDEX_BY_ID = new Map<string, number>(
+  COLLECTIBLES.map((item, idx) => [item.id, idx]),
+);
 
 export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   player,
@@ -105,6 +124,15 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const activeDecorIds = activeLayout.decorIds ?? [];
   const activeMagicToy = ROOM_MAGIC_TOYS[activeTheme.id];
 
+  const themeById = useMemo(
+    () => new Map(CRITTER_ROOM_THEMES.map((t) => [t.id, t])),
+    [],
+  );
+  const roomAssignments = useMemo(
+    () => getCritterRoomAssignments(player.critterRoom),
+    [player.critterRoom],
+  );
+
   const roomOccupancyByTheme = useMemo(() => {
     const map = {} as Record<CritterRoomThemeId, { placed: number; decor: number }>;
     for (const theme of CRITTER_ROOM_THEMES) {
@@ -125,6 +153,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const dailyStatus = useMemo(() => getDailyRoomStatus(player, todayKey), [player, todayKey]);
 
   const [pickingSlot, setPickingSlot] = useState<number | null>(null);
+  const [pickerUnhousedOnly, setPickerUnhousedOnly] = useState(false);
+  const [pickerRarities, setPickerRarities] = useState<Rarity[]>([]);
+  const [pickerSearch, setPickerSearch] = useState('');
   const [selectedBuddy, setSelectedBuddy] = useState<{
     slotIndex: number;
     collectibleId: string;
@@ -181,6 +212,73 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     [player.vault],
   );
 
+  const unhousedOwnedCount = useMemo(
+    () => ownedItems.filter((item) => !roomAssignments.has(item.id)).length,
+    [ownedItems, roomAssignments],
+  );
+
+  const togglePickerRarity = (rarity: Rarity) => {
+    setPickerRarities((prev) =>
+      prev.includes(rarity) ? prev.filter((r) => r !== rarity) : [...prev, rarity],
+    );
+  };
+
+  const { pickerItems, pickerRarityCounts } = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    const preRarity = ownedItems.filter((item) => {
+      if (pickerUnhousedOnly && roomAssignments.has(item.id)) return false;
+      if (q) {
+        const rarityLabel = RARITY_CONFIGS[item.rarity].label.toLowerCase();
+        if (!item.name.toLowerCase().includes(q) && !rarityLabel.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const counts: Record<Rarity, number> = {
+      common: 0,
+      uncommon: 0,
+      rare: 0,
+      epic: 0,
+      legendary: 0,
+      chroma: 0,
+    };
+    for (const item of preRarity) {
+      counts[item.rarity] += 1;
+    }
+
+    const filtered =
+      pickerRarities.length > 0
+        ? preRarity.filter((item) => pickerRarities.includes(item.rarity))
+        : preRarity;
+
+    const getGroup = (id: string) => {
+      const assign = roomAssignments.get(id);
+      if (!assign) return 0; // Unhoused first
+      if (assign.themeId === activeTheme.id) return 1; // Current room second
+      return 2; // Living in another room third
+    };
+
+    const sorted = [...filtered].sort((a, b) => {
+      const groupDiff = getGroup(a.id) - getGroup(b.id);
+      if (groupDiff !== 0) return groupDiff;
+      const rankDiff = PICKER_RARITY_RANK[b.rarity] - PICKER_RARITY_RANK[a.rarity];
+      if (rankDiff !== 0) return rankDiff;
+      const shinyDiff = (player.shinyVault?.[b.id] ? 1 : 0) - (player.shinyVault?.[a.id] ? 1 : 0);
+      if (shinyDiff !== 0) return shinyDiff;
+      return (PICKER_INDEX_BY_ID.get(a.id) ?? 0) - (PICKER_INDEX_BY_ID.get(b.id) ?? 0);
+    });
+
+    return { pickerItems: sorted, pickerRarityCounts: counts };
+  }, [
+    ownedItems,
+    pickerUnhousedOnly,
+    pickerSearch,
+    pickerRarities,
+    roomAssignments,
+    activeTheme.id,
+    player.shinyVault,
+  ]);
+
   const placedCount = activeSlots.filter(Boolean).length;
 
   const showTimedRoomNotice = (message: string) => {
@@ -235,6 +333,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const handleSwitchTheme = (themeId: CritterRoomThemeId) => {
     if (themeId !== activeTheme.id) {
       setPickingSlot(null);
+      setPickerSearch('');
+      setPickerRarities([]);
+      setPickerUnhousedOnly(false);
       setSelectedBuddy(null);
       setActiveQuiz(null);
       setQuizSelected(null);
@@ -348,8 +449,23 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const handleSelectCritter = (collectibleId: string) => {
     if (pickingSlot === null) return;
     const targetSlot = pickingSlot;
+    const prevAssign = roomAssignments.get(collectibleId);
     onPlaceRoomCritter(targetSlot, collectibleId);
     const item = getCollectibleById(collectibleId);
+    const displayName = item?.name ?? collectibleId;
+
+    let buddyLine = 'Home sweet home! 搬進這間小屋好開心！';
+    if (prevAssign && prevAssign.themeId !== activeTheme.id) {
+      const fromTheme = themeById.get(prevAssign.themeId);
+      const fromLabel = fromTheme ? `${fromTheme.emoji} ${fromTheme.zhName}` : prevAssign.themeId;
+      showTimedRoomNotice(
+        `🚚 ${displayName} 已從「${fromLabel}」搬家來到「${activeTheme.emoji} ${activeTheme.zhName}」囉！`,
+      );
+      buddyLine = 'Moving day! 搬到新小屋好興奮！';
+    } else if (prevAssign && prevAssign.themeId === activeTheme.id) {
+      buddyLine = 'New spot! 換到這個新位子視野真好！';
+    }
+
     setActiveQuiz(null);
     setQuizSelected(null);
     setQuizFeedback(null);
@@ -357,8 +473,8 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     setSelectedBuddy({
       slotIndex: targetSlot,
       collectibleId,
-      name: item?.name ?? collectibleId,
-      line: 'Home sweet home! 搬進這間小屋好開心！',
+      name: displayName,
+      line: buddyLine,
       tick: (selectedBuddy?.tick ?? 0) + 1,
     });
     setPickingSlot(null);
@@ -896,7 +1012,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 Choose a Critter for {activeTheme.zhName} Spot #{pickingSlot + 1} 選擇要放入的盲盒夥伴
               </h3>
               <p className="text-xs font-semibold text-[#78716C]">
-                點擊下方已擁有的夥伴放進這間小屋；同一隻夥伴也可以同時住進其他主題小屋喔！
+                每隻夥伴一次只能住 1 間小屋；未入住的排最前面，點選住在別間房的夥伴可直接搬家過來！
               </p>
             </div>
             <button
@@ -914,42 +1030,193 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               You haven’t collected any critters yet! Open Mystery Packs in the Market first 🎁
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-64 overflow-y-auto pr-1">
-              {ownedItems.map((item) => {
-                const isShiny = Boolean(player.shinyVault?.[item.id]);
-                const alreadyInSlot = activeSlots.indexOf(item.id);
-                const lvl = getFriendshipProgress(player.critterFriendship?.[item.id]?.xp ?? 0).level;
-                return (
+            <>
+              {/* Picker Filter Bar: Search + Unhoused-Only Toggle + Multi-Select Rarity Pills */}
+              <div className="space-y-2 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] p-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#78716C]" />
+                    <input
+                      type="text"
+                      data-testid="room-picker-search"
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      aria-label="Search owned critters for room"
+                      placeholder="搜尋已擁有的夥伴名稱或稀有度..."
+                      className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-xs font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+                    />
+                    {pickerSearch && (
+                      <button
+                        type="button"
+                        aria-label="Clear room picker search"
+                        onClick={() => setPickerSearch('')}
+                        className="qv-btn absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => handleSelectCritter(item.id)}
-                    className={`qv-btn rounded-2xl border-2 p-2.5 text-center ${
-                      isShiny
-                        ? 'border-[#F59E0B] bg-[#FFFBEB]'
-                        : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                    data-testid="room-picker-unhoused-toggle"
+                    aria-pressed={pickerUnhousedOnly}
+                    onClick={() => setPickerUnhousedOnly((prev) => !prev)}
+                    className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all shrink-0 ${
+                      pickerUnhousedOnly
+                        ? 'border-[#1C1917] bg-[#059669] text-white shadow-[0_2px_0_#1C1917]'
+                        : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
                     }`}
                   >
-                    <div className="mx-auto flex justify-center">
-                      <CollectibleArt id={item.id} size={48} shiny={isShiny} />
-                    </div>
-                    <p className="mt-1 truncate text-xs font-extrabold text-[#1C1917]">
-                      {item.name}
-                    </p>
-                    <div className="mt-0.5 flex items-center justify-center gap-1">
-                      <span className="rounded-full bg-[#FDF2F8] px-1.5 py-0.5 text-[10px] font-extrabold text-[#BE185D]">
-                        ♥Lv.{lvl}
-                      </span>
-                      {alreadyInSlot !== -1 && (
-                        <span className="rounded-full bg-[#EEF2FF] px-1.5 py-0.5 text-[10px] font-extrabold text-[#4338CA]">
-                          #{alreadyInSlot + 1}
-                        </span>
-                      )}
-                    </div>
+                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                    <span>只看未入住 ({unhousedOwnedCount})</span>
                   </button>
-                );
-              })}
-            </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-extrabold text-[#78716C]">稀有度：</span>
+                  {RARITY_ORDER.map((r) => {
+                    const cfg = RARITY_CONFIGS[r];
+                    const isSelected = pickerRarities.includes(r);
+                    const isChroma = r === 'chroma';
+                    const countInPicker = pickerRarityCounts[r];
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        data-testid={`room-picker-rarity-${r}`}
+                        aria-pressed={isSelected}
+                        onClick={() => togglePickerRarity(r)}
+                        className={`qv-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold border-2 transition-all ${
+                          isSelected
+                            ? `border-[#1C1917] text-white ${isChroma ? 'qv-chroma-bg' : ''}`
+                            : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPicker === 0 ? 'opacity-50' : ''}`
+                        }`}
+                        style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                      >
+                        {!isSelected && (
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
+                            style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                          />
+                        )}
+                        <span>{cfg.label}</span>
+                        <span className={`tabular-nums text-[10px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
+                          ({countInPicker})
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {(pickerRarities.length > 0 || pickerUnhousedOnly || pickerSearch) && (
+                    <button
+                      type="button"
+                      data-testid="room-picker-reset"
+                      onClick={() => {
+                        setPickerRarities([]);
+                        setPickerUnhousedOnly(false);
+                        setPickerSearch('');
+                      }}
+                      className="qv-btn inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                      <span>重設</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {pickerItems.length === 0 ? (
+                <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center space-y-2">
+                  <p className="text-xs sm:text-sm font-bold text-[#78716C]">
+                    目前篩選條件下沒有符合的已擁有夥伴喔！
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerRarities([]);
+                      setPickerUnhousedOnly(false);
+                      setPickerSearch('');
+                    }}
+                    className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917]"
+                  >
+                    顯示全部 {ownedItems.length} 隻已擁有夥伴
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                  {pickerItems.map((item) => {
+                    const isShiny = Boolean(player.shinyVault?.[item.id]);
+                    const assign = roomAssignments.get(item.id);
+                    const inThisRoomSlot =
+                      assign && assign.themeId === activeTheme.id ? assign.slotIndex : -1;
+                    const otherRoomTheme =
+                      assign && assign.themeId !== activeTheme.id
+                        ? themeById.get(assign.themeId)
+                        : undefined;
+                    const lvl = getFriendshipProgress(player.critterFriendship?.[item.id]?.xp ?? 0).level;
+                    const rarityCfg = RARITY_CONFIGS[item.rarity];
+                    const isChroma = item.rarity === 'chroma';
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        title={
+                          otherRoomTheme
+                            ? `目前住在 ${otherRoomTheme.zhName}，點選可直接搬家到 ${activeTheme.zhName}`
+                            : undefined
+                        }
+                        onClick={() => handleSelectCritter(item.id)}
+                        className={`qv-btn rounded-2xl border-2 p-2.5 text-center transition-all ${
+                          isShiny
+                            ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                            : otherRoomTheme
+                              ? 'border-[#FDE68A] bg-[#FFFDF5]'
+                              : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 mb-1">
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold text-white ${
+                              isChroma ? 'qv-chroma-bg' : ''
+                            }`}
+                            style={!isChroma ? { backgroundColor: rarityCfg.colorHex } : undefined}
+                          >
+                            {rarityCfg.label}
+                          </span>
+                          <span className="rounded-full bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D]">
+                            ♥Lv.{lvl}
+                          </span>
+                        </div>
+                        <div className="mx-auto flex justify-center">
+                          <CollectibleArt id={item.id} size={46} shiny={isShiny} />
+                        </div>
+                        <p className="mt-1 truncate text-xs font-extrabold text-[#1C1917]">
+                          {item.name}
+                        </p>
+                        <div className="mt-1 flex items-center justify-center">
+                          {inThisRoomSlot !== -1 ? (
+                            <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[9px] font-extrabold text-[#4338CA]">
+                              本房 #{inThisRoomSlot + 1}
+                            </span>
+                          ) : otherRoomTheme ? (
+                            <span
+                              data-testid={`picker-resident-badge-${item.id}`}
+                              className="max-w-full truncate rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0.5 text-[9px] font-extrabold text-[#C2410C]"
+                            >
+                              {otherRoomTheme.emoji} 住{otherRoomTheme.zhName}
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[9px] font-extrabold text-[#047857]">
+                              未入住
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

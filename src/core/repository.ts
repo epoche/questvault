@@ -8,6 +8,7 @@ import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs
 import {
   ADVENTURE_EXCLUSIVE_DECOR_IDS,
   CRITTER_ROOM_MAX_DECOR,
+  CRITTER_ROOM_THEMES,
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
@@ -286,21 +287,22 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       : [];
     const unlockedExclusiveSet = new Set(rawUnlockedDecor);
 
+    const globallyUsedCritters = new Set<string>();
+
     const sanitizeLayout = (
       rawSlotsInput: unknown,
       rawDecorInput: unknown,
     ): CritterRoomLayout => {
       const rawSlots = Array.isArray(rawSlotsInput) ? rawSlotsInput : [];
-      const usedIds = new Set<string>();
       const slots: (string | null)[] = Array.from({ length: 8 }, (_, idx) => {
         const val = rawSlots[idx];
         if (
           typeof val === 'string' &&
-          !usedIds.has(val) &&
+          !globallyUsedCritters.has(val) &&
           (sanitizedVault[val] ?? 0) > 0 &&
           Boolean(getCollectibleById(val))
         ) {
-          usedIds.add(val);
+          globallyUsedCritters.add(val);
           return val;
         }
         return null;
@@ -322,19 +324,28 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       };
     };
 
-    const topLevelLayout = sanitizeLayout(obj.critterRoom.slots, obj.critterRoom.decorIds);
+    const rawRooms = isRecord(obj.critterRoom.rooms)
+      ? (obj.critterRoom.rooms as Record<string, unknown>)
+      : null;
     const sanitizedRooms: Partial<Record<CritterRoomThemeId, CritterRoomLayout>> = {};
-    const hasRoomsMap = isRecord(obj.critterRoom.rooms);
-    if (hasRoomsMap) {
-      for (const [rKey, rVal] of Object.entries(obj.critterRoom.rooms as Record<string, unknown>)) {
-        if (VALID_CRITTER_ROOM_THEME_IDS.has(rKey as CritterRoomThemeId) && isRecord(rVal)) {
-          sanitizedRooms[rKey as CritterRoomThemeId] = sanitizeLayout(rVal.slots, rVal.decorIds);
+
+    // Sanitize active room FIRST so any pre-upgrade cross-room duplicates keep the currently viewed room intact
+    const rawActiveRoom = rawRooms && isRecord(rawRooms[themeId]) ? rawRooms[themeId] : null;
+    const activeLayout = rawActiveRoom
+      ? sanitizeLayout(rawActiveRoom.slots, rawActiveRoom.decorIds)
+      : sanitizeLayout(obj.critterRoom.slots, obj.critterRoom.decorIds);
+    sanitizedRooms[themeId] = activeLayout;
+
+    // Sanitize remaining rooms in deterministic canonical order, deduplicating critters globally across all 8 rooms
+    if (rawRooms) {
+      for (const theme of CRITTER_ROOM_THEMES) {
+        if (theme.id === themeId) continue;
+        const rVal = rawRooms[theme.id];
+        if (isRecord(rVal)) {
+          sanitizedRooms[theme.id] = sanitizeLayout(rVal.slots, rVal.decorIds);
         }
       }
     }
-
-    const activeLayout = sanitizedRooms[themeId] ?? topLevelLayout;
-    sanitizedRooms[themeId] = activeLayout;
 
     sanitizedCritterRoom = {
       themeId,

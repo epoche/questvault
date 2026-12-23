@@ -22,6 +22,7 @@ import {
 import {
   ADVENTURE_EXCLUSIVE_DECOR_IDS,
   CRITTER_ROOM_MAX_DECOR,
+  CRITTER_ROOM_THEMES,
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
@@ -937,6 +938,41 @@ function cloneSavedRooms(
   return next;
 }
 
+export interface CritterRoomAssignment {
+  themeId: CritterRoomThemeId;
+  slotIndex: number;
+}
+
+/**
+ * Maps each placed collectibleId to its single room + slot across all 8 Critter Rooms.
+ * Active room is scanned first so any legacy duplicate resolves deterministically.
+ */
+export function getCritterRoomAssignments(
+  room: CritterRoomState | undefined,
+): Map<string, CritterRoomAssignment> {
+  const map = new Map<string, CritterRoomAssignment>();
+  if (!room) return map;
+
+  const activeTheme: CritterRoomThemeId = VALID_CRITTER_ROOM_THEME_IDS.has(room.themeId)
+    ? room.themeId
+    : 'strawberry-cafe';
+  const orderedThemes: CritterRoomThemeId[] = [
+    activeTheme,
+    ...CRITTER_ROOM_THEMES.map((t) => t.id).filter((id) => id !== activeTheme),
+  ];
+
+  for (const themeId of orderedThemes) {
+    const layout = getCritterRoomLayoutForTheme(room, themeId);
+    for (let slotIndex = 0; slotIndex < layout.slots.length; slotIndex += 1) {
+      const cid = layout.slots[slotIndex];
+      if (cid && !map.has(cid)) {
+        map.set(cid, { themeId, slotIndex });
+      }
+    }
+  }
+  return map;
+}
+
 export function updateCritterRoomTheme(
   state: PlayerState,
   themeId: CritterRoomThemeId,
@@ -974,16 +1010,27 @@ export function placeCritterInRoomSlot(
       return state;
     }
   }
-  const prevTheme: CritterRoomThemeId = state.critterRoom?.themeId ?? 'strawberry-cafe';
+  const rawTheme = state.critterRoom?.themeId;
+  const prevTheme: CritterRoomThemeId =
+    rawTheme && VALID_CRITTER_ROOM_THEME_IDS.has(rawTheme) ? rawTheme : 'strawberry-cafe';
   const nextRooms = cloneSavedRooms(state.critterRoom);
   const currentLayout = getCritterRoomLayoutForTheme(state.critterRoom, prevTheme);
   const nextSlots = [...currentLayout.slots];
   const prevDecorIds = currentLayout.decorIds ?? [];
 
-  // If moving an already-placed critter to a new slot inside THIS room, vacate its previous slot cleanly
+  // Strict global uniqueness: each collectible can appear in at most ONE room across all 8 themes.
+  // Placing a critter automatically moves it out of any previous slot in THIS room or ANY OTHER room.
   if (collectibleId !== null) {
     for (let i = 0; i < nextSlots.length; i += 1) {
       if (nextSlots[i] === collectibleId) nextSlots[i] = null;
+    }
+    for (const [otherThemeKey, otherLayout] of Object.entries(nextRooms)) {
+      const otherTheme = otherThemeKey as CritterRoomThemeId;
+      if (otherTheme === prevTheme || !otherLayout) continue;
+      if (otherLayout.slots.includes(collectibleId)) {
+        const cleanedSlots = otherLayout.slots.map((id) => (id === collectibleId ? null : id));
+        nextRooms[otherTheme] = toStoredRoomLayout(cleanedSlots, otherLayout.decorIds ?? []);
+      }
     }
   }
   nextSlots[slotIndex] = collectibleId;

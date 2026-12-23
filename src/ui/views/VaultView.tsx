@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpDown,
   Check,
   Coins,
   Crown,
@@ -18,6 +19,7 @@ import { getClaimableAchievementCount } from '../../core/achievements';
 import {
   FUSE_COPIES_REQUIRED,
   FUSE_NEXT_RARITY,
+  getCritterRoomAssignments,
   getExtraDuplicateCountByRarity,
   MAX_FAVORITE_COLLECTIBLES,
   SHINY_CRAFT_COPIES_REQUIRED,
@@ -31,7 +33,9 @@ import {
   MYSTERY_PACKS,
   PACK_CATEGORIES,
   RARITY_CONFIGS,
+  RARITY_ORDER,
 } from '../../core/packs';
+import { CRITTER_ROOM_THEMES } from '../../core/roomCatalog';
 import type {
   Collectible,
   CritterRoomThemeId,
@@ -72,8 +76,20 @@ interface VaultViewProps {
 }
 
 type PackFilter = 'all' | 'owned' | 'shiny' | 'unowned' | 'favorites' | 'craftable' | PackId;
+type VaultSortMode = 'default' | 'rarity-desc' | 'count-desc';
 
 const FUSE_SOURCE_RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
+const RARITY_RANK: Record<Rarity, number> = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
+  chroma: 5,
+};
+const COLLECTIBLE_INDEX_BY_ID = new Map<string, number>(
+  COLLECTIBLES.map((item, idx) => [item.id, idx]),
+);
 
 export const VaultView: React.FC<VaultViewProps> = ({
   player,
@@ -98,6 +114,8 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<'all' | PackCategory>('all');
   const [filter, setFilter] = useState<PackFilter>('all');
   const [ownedOnly, setOwnedOnly] = useState(false);
+  const [selectedRarities, setSelectedRarities] = useState<Rarity[]>([]);
+  const [sortMode, setSortMode] = useState<VaultSortMode>('default');
   const [searchQuery, setSearchQuery] = useState('');
   const [studioBanner, setStudioBanner] = useState<string | null>(null);
   const claimableAchievements = getClaimableAchievementCount(player);
@@ -112,6 +130,20 @@ export const VaultView: React.FC<VaultViewProps> = ({
     () => new Map(MYSTERY_PACKS.map((p) => [p.id, p.name.toLowerCase()])),
     [],
   );
+  const themeById = useMemo(
+    () => new Map(CRITTER_ROOM_THEMES.map((t) => [t.id, t])),
+    [],
+  );
+  const roomAssignments = useMemo(
+    () => getCritterRoomAssignments(player.critterRoom),
+    [player.critterRoom],
+  );
+
+  const toggleRarityFilter = (rarity: Rarity) => {
+    setSelectedRarities((prev) =>
+      prev.includes(rarity) ? prev.filter((r) => r !== rarity) : [...prev, rarity],
+    );
+  };
 
   const categoryPacks =
     categoryFilter === 'all'
@@ -151,7 +183,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
       : rawCategoryItems;
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
-  const visibleItems = trimmedQuery
+  const searchedItems = trimmedQuery
     ? baseItems.filter((item) => {
         const packName = packNameById.get(item.packId) ?? '';
         const rarityLabel = RARITY_CONFIGS[item.rarity].label.toLowerCase();
@@ -163,6 +195,45 @@ export const VaultView: React.FC<VaultViewProps> = ({
         );
       })
     : baseItems;
+
+  const rarityCounts: Record<Rarity, number> = {
+    common: 0,
+    uncommon: 0,
+    rare: 0,
+    epic: 0,
+    legendary: 0,
+    chroma: 0,
+  };
+  for (const item of searchedItems) {
+    rarityCounts[item.rarity] += 1;
+  }
+
+  const rarityFilteredItems =
+    selectedRarities.length > 0
+      ? searchedItems.filter((item) => selectedRarities.includes(item.rarity))
+      : searchedItems;
+
+  const visibleItems =
+    sortMode === 'default'
+      ? rarityFilteredItems
+      : [...rarityFilteredItems].sort((a, b) => {
+          if (sortMode === 'rarity-desc') {
+            const rankDiff = RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity];
+            if (rankDiff !== 0) return rankDiff;
+            const ownedDiff =
+              ((player.vault[b.id] ?? 0) > 0 ? 1 : 0) - ((player.vault[a.id] ?? 0) > 0 ? 1 : 0);
+            if (ownedDiff !== 0) return ownedDiff;
+            const shinyDiff =
+              (player.shinyVault?.[b.id] ? 1 : 0) - (player.shinyVault?.[a.id] ? 1 : 0);
+            if (shinyDiff !== 0) return shinyDiff;
+          } else {
+            const countDiff = (player.vault[b.id] ?? 0) - (player.vault[a.id] ?? 0);
+            if (countDiff !== 0) return countDiff;
+            const rankDiff = RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity];
+            if (rankDiff !== 0) return rankDiff;
+          }
+          return (COLLECTIBLE_INDEX_BY_ID.get(a.id) ?? 0) - (COLLECTIBLE_INDEX_BY_ID.get(b.id) ?? 0);
+        });
 
   const totalDiscovered = COLLECTIBLES.filter((c) => (player.vault[c.id] ?? 0) > 0).length;
   const totalShiny = COLLECTIBLES.filter((c) => Boolean(player.shinyVault?.[c.id])).length;
@@ -397,6 +468,87 @@ export const VaultView: React.FC<VaultViewProps> = ({
           </button>
         </div>
 
+        {/* Multi-Select Colored Rarity Filter Pills + Sort Switcher */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">稀有度：</span>
+            {RARITY_ORDER.map((r) => {
+              const cfg = RARITY_CONFIGS[r];
+              const isSelected = selectedRarities.includes(r);
+              const isChroma = r === 'chroma';
+              const countInPool = rarityCounts[r];
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  data-testid={`vault-rarity-filter-${r}`}
+                  aria-pressed={isSelected}
+                  onClick={() => toggleRarityFilter(r)}
+                  className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold border-2 transition-all ${
+                    isSelected
+                      ? `border-[#1C1917] text-white shadow-[0_2px_0_#1C1917] ${isChroma ? 'qv-chroma-bg' : ''}`
+                      : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPool === 0 ? 'opacity-55' : ''}`
+                  }`}
+                  style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                >
+                  {isSelected ? (
+                    <Check className="h-3 w-3 stroke-[3]" />
+                  ) : (
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
+                      style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                    />
+                  )}
+                  <span>{cfg.label}</span>
+                  <span className={`tabular-nums text-[11px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
+                    ({countInPool})
+                  </span>
+                </button>
+              );
+            })}
+            {selectedRarities.length > 0 && (
+              <button
+                type="button"
+                data-testid="vault-rarity-clear"
+                onClick={() => setSelectedRarities([])}
+                className="qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+              >
+                <X className="h-3 w-3" />
+                <span>清除稀有度</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#78716C]">
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span>排序：</span>
+            </span>
+            {(
+              [
+                { id: 'default', label: '預設順序', testId: 'vault-sort-default' },
+                { id: 'rarity-desc', label: '稀有度 高→低', testId: 'vault-sort-rarity' },
+                { id: 'count-desc', label: '數量 多→少', testId: 'vault-sort-count' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={opt.testId}
+                aria-pressed={sortMode === opt.id}
+                onClick={() => setSortMode(opt.id)}
+                className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                  sortMode === opt.id
+                    ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                    : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
       {/* ⭐ My Favorite 6-Slot Showcase Shelf */}
       <section className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 border-2 border-[#E7E2D8]">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -574,41 +726,46 @@ export const VaultView: React.FC<VaultViewProps> = ({
         <div className="qv-surface rounded-3xl p-8 text-center space-y-2.5">
           <Sparkles className="mx-auto h-8 w-8 text-[#D97706]" />
           <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-            {trimmedQuery
-              ? `找不到符合「${searchQuery.trim()}」的盲盒夥伴`
-              : filter === 'unowned'
-                ? 'Amazing! You collected every single character!'
-                : filter === 'favorites'
-                  ? '尚未釘選任何最愛夥伴！'
-                  : filter === 'craftable'
-                    ? '目前沒有可 3→1 合成閃卡的重複夥伴'
-                    : filter === 'shiny'
-                      ? 'No Shiny Foils Crafted Yet!'
-                      : ownedOnly || filter === 'owned'
-                        ? '這個分類還沒有收集到夥伴喔！'
-                        : '找不到符合條件的盲盒夥伴'}
+            {selectedRarities.length > 0 && searchedItems.length > 0
+              ? '這個稀有度條件下沒有符合的夥伴喔！'
+              : trimmedQuery
+                ? `找不到符合「${searchQuery.trim()}」的盲盒夥伴`
+                : filter === 'unowned'
+                  ? 'Amazing! You collected every single character!'
+                  : filter === 'favorites'
+                    ? '尚未釘選任何最愛夥伴！'
+                    : filter === 'craftable'
+                      ? '目前沒有可 3→1 合成閃卡的重複夥伴'
+                      : filter === 'shiny'
+                        ? 'No Shiny Foils Crafted Yet!'
+                        : ownedOnly || filter === 'owned'
+                          ? '這個分類還沒有收集到夥伴喔！'
+                          : '找不到符合條件的盲盒夥伴'}
           </h2>
           <p className="text-sm font-medium text-[#57534E]">
-            {trimmedQuery
-              ? '試試搜尋別的關鍵字，或點下方按鈕回到全部收藏！'
-              : filter === 'unowned'
-                ? 'Your entire QuestVault collection is 100% complete!'
-                : filter === 'favorites'
-                  ? '點選任何已擁有卡片右上角的 ★ 就能放上最愛展示架喔！'
-                  : filter === 'craftable'
-                    ? '集滿 3 隻相同夥伴，就能在這裡一鍵合成金色閃卡（3 → 1）！'
-                    : filter === 'shiny'
-                      ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
-                      : ownedOnly || filter === 'owned'
-                        ? '可以關閉「只看已擁有」查看全部圖鑑，或去 Packs 抽盲盒收集這個主題的新夥伴吧！'
-                        : '點下方按鈕即可回到全部收藏圖鑑！'}
+            {selectedRarities.length > 0 && searchedItems.length > 0
+              ? '可以取消部分稀有度篩選，或點下方按鈕回到全部收藏圖鑑！'
+              : trimmedQuery
+                ? '試試搜尋別的關鍵字，或點下方按鈕回到全部收藏！'
+                : filter === 'unowned'
+                  ? 'Your entire QuestVault collection is 100% complete!'
+                  : filter === 'favorites'
+                    ? '點選任何已擁有卡片右上角的 ★ 就能放上最愛展示架喔！'
+                    : filter === 'craftable'
+                      ? '集滿 3 隻相同夥伴，就能在這裡一鍵合成金色閃卡（3 → 1）！'
+                      : filter === 'shiny'
+                        ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
+                        : ownedOnly || filter === 'owned'
+                          ? '可以關閉「只看已擁有」查看全部圖鑑，或去 Packs 抽盲盒收集這個主題的新夥伴吧！'
+                          : '點下方按鈕即可回到全部收藏圖鑑！'}
           </p>
-          {(trimmedQuery || isSpecialFilter || ownedOnly) && (
+          {(trimmedQuery || isSpecialFilter || ownedOnly || selectedRarities.length > 0) && (
             <button
               type="button"
               onClick={() => {
                 setSearchQuery('');
                 setOwnedOnly(false);
+                setSelectedRarities([]);
                 setFilter('all');
                 setCategoryFilter('all');
               }}
@@ -633,10 +790,13 @@ export const VaultView: React.FC<VaultViewProps> = ({
             const meltDust = STAR_DUST_MELT_VALUE[item.rarity];
             const wishCost = STAR_DUST_WISH_COST[item.rarity];
             const canWish = !owned && starDust >= wishCost;
+            const roomAssign = owned ? roomAssignments.get(item.id) : undefined;
+            const residentTheme = roomAssign ? themeById.get(roomAssign.themeId) : undefined;
 
             return (
               <div
                 key={item.id}
+                data-testid={`vault-card-${item.id}`}
                 className={`qv-surface rounded-3xl p-4 flex flex-col items-center text-center justify-between gap-3 ${
                   !owned ? 'opacity-90 bg-[#F7F4ED]' : isShiny ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF5]' : ''
                 }`}
@@ -686,11 +846,24 @@ export const VaultView: React.FC<VaultViewProps> = ({
 
                 <CollectibleArt id={item.id} size={92} silhouette={!owned} shiny={isShiny} />
 
-                <div>
+                <div className="w-full space-y-1">
                   <h3 className="font-display text-base font-extrabold text-[#1C1917]">
                     {owned ? (isShiny ? `✨ ${item.name}` : item.name) : '???'}
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#57534E] leading-snug min-h-[2rem]">
+                  {residentTheme && (
+                    <div className="flex justify-center">
+                      <span
+                        data-testid={`vault-room-badge-${item.id}`}
+                        className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#F9A8D4] bg-[#FDF2F8] px-2 py-0.5 text-[10px] font-extrabold text-[#BE185D]"
+                      >
+                        <Home className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">
+                          住在 {residentTheme.emoji} {residentTheme.zhName}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                  <p className="text-xs text-[#57534E] leading-snug min-h-[2rem]">
                     {owned
                       ? item.tagline
                       : `Found in ${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}`}

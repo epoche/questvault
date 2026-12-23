@@ -113,13 +113,19 @@ def main() -> int:
                     page.get_by_role("button", name="Vault").first.click()
                     page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
 
-                    # Vault composable Owned Only filter check
+                    # Vault composable Owned Only + Multi-Select Rarity + Sort check
                     owned_toggle = page.locator("[data-testid='vault-owned-only-toggle']")
                     owned_toggle.wait_for(timeout=5000)
                     owned_toggle.click()
                     if owned_toggle.get_attribute("aria-pressed") != "true":
                         errors.append("[ipad] Vault Owned Only toggle did not activate")
                     owned_toggle.click()
+                    chroma_filter = page.locator("[data-testid='vault-rarity-filter-chroma']")
+                    chroma_filter.click()
+                    if chroma_filter.get_attribute("aria-pressed") != "true":
+                        errors.append("[ipad] Vault Chroma rarity filter did not activate")
+                    page.locator("[data-testid='vault-sort-rarity']").click()
+                    page.locator("[data-testid='vault-rarity-clear']").click()
 
                     # Critter Room 3.0 check (per-room counters + Night Lights + Party Dance + Magic Toy)
                     page.get_by_role("button", name="盲盒小屋").click()

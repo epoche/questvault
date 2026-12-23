@@ -3,6 +3,7 @@ import {
   craftShinyCollectible,
   CRITTER_ROOM_MAX_DECOR,
   createInitialPlayerState,
+  getCritterRoomAssignments,
   getCritterRoomLayoutForTheme,
   openMysteryPack,
   placeCritterInRoomSlot,
@@ -114,9 +115,11 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
     }
 
     const ownedId = 'nightmarket-pearl-boba';
+    const thirdOwnedId = COLLECTIBLES[1].id;
     let state: PlayerState = {
       ...createInitialPlayerState('Mia'),
-      vault: { 'critter-sprout-bunny': 1, [ownedId]: 1 },
+      // Even with ×3 copies of ownedId, strict global rule allows each collectible in only ONE room at a time!
+      vault: { 'critter-sprout-bunny': 1, [ownedId]: 3, [thirdOwnedId]: 2 },
     };
 
     // Switch across the 4 brand-new themes
@@ -155,24 +158,35 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
     expect(savedWinter.slots[0]).toBe(ownedId);
     expect(savedWinter.decorIds).toEqual(winterDecorSnapshot);
 
-    // Place buddies & decor inside sakura-teahouse (including reusing ownedId in a second room!)
+    // Placing ownedId inside sakura-teahouse AUTOMATICALLY moves it out of winter-cocoa-igloo (strict 1-room rule!)
     state = placeCritterInRoomSlot(state, 1, 'critter-sprout-bunny');
     state = placeCritterInRoomSlot(state, 3, ownedId);
+    expect(getCritterRoomLayoutForTheme(state.critterRoom, 'winter-cocoa-igloo').slots[0]).toBeNull();
+    // Winter decor stays untouched even after critter moves out
+    expect(getCritterRoomLayoutForTheme(state.critterRoom, 'winter-cocoa-igloo').decorIds).toEqual(
+      winterDecorSnapshot,
+    );
+
+    // Toggle decor in sakura-teahouse (decor remains reusable across rooms!)
     state = toggleCritterRoomDecor(state, ROOM_DECOR_ITEMS[0].id);
     state = toggleCritterRoomDecor(state, ROOM_DECOR_ITEMS[1].id);
     expect(state.critterRoom?.decorIds).toHaveLength(2);
-
-    // Toggling an active decor off removes it cleanly only in the active room
     state = toggleCritterRoomDecor(state, ROOM_DECOR_ITEMS[0].id);
     expect(state.critterRoom?.decorIds).toEqual([ROOM_DECOR_ITEMS[1].id]);
 
-    // Switching back to winter-cocoa-igloo restores winter's exact buddies + 6 stickers
+    // Switch back to winter-cocoa-igloo and place distinct critter thirdOwnedId
     state = updateCritterRoomTheme(state, 'winter-cocoa-igloo');
-    expect(state.critterRoom?.slots[0]).toBe(ownedId);
-    expect(state.critterRoom?.slots[1]).toBeNull();
+    expect(state.critterRoom?.slots[0]).toBeNull();
     expect(state.critterRoom?.decorIds).toEqual(winterDecorSnapshot);
+    state = placeCritterInRoomSlot(state, 0, thirdOwnedId);
 
-    // Switching back to sakura-teahouse restores sakura's independent buddies + 1 sticker
+    // Verify global assignment helper maps each critter to its single room + slot
+    const assignments = getCritterRoomAssignments(state.critterRoom);
+    expect(assignments.get(thirdOwnedId)).toEqual({ themeId: 'winter-cocoa-igloo', slotIndex: 0 });
+    expect(assignments.get('critter-sprout-bunny')).toEqual({ themeId: 'sakura-teahouse', slotIndex: 1 });
+    expect(assignments.get(ownedId)).toEqual({ themeId: 'sakura-teahouse', slotIndex: 3 });
+
+    // Switching back to sakura-teahouse restores sakura's buddies + 1 sticker
     state = updateCritterRoomTheme(state, 'sakura-teahouse');
     expect(state.critterRoom?.slots[1]).toBe('critter-sprout-bunny');
     expect(state.critterRoom?.slots[3]).toBe(ownedId);
@@ -191,7 +205,7 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
       restored.state.critterRoom,
       'winter-cocoa-igloo',
     );
-    expect(restoredWinter.slots[0]).toBe(ownedId);
+    expect(restoredWinter.slots[0]).toBe(thirdOwnedId);
     expect(restoredWinter.decorIds).toEqual(winterDecorSnapshot);
 
     // True legacy v1 JSON without decorIds and without rooms map restores cleanly
@@ -211,10 +225,10 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
     if (!restoredNoRoom.ok) return;
     expect(restoredNoRoom.state.critterRoom).toBeUndefined();
 
-    // Tampered payload with duplicates, >6 items, invalid IDs, invalid theme & tampered rooms falls back cleanly
+    // Tampered / legacy cross-room duplicate payload deduplicates globally (active room wins!)
     const tampered = JSON.parse(json);
     tampered.critterRoom = {
-      themeId: 'invalid-room',
+      themeId: 'invalid-room', // falls back to strawberry-cafe
       slots: [ownedId, null, null, null, null, null, null, null],
       decorIds: [
         'decor-boba-lamp',
@@ -225,7 +239,8 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
       rooms: {
         'bad-theme': { slots: [ownedId], decorIds: ['decor-boba-lamp'] },
         'starlight-attic': {
-          slots: [ownedId, ownedId, 'unowned-fake-id'],
+          // ownedId duplicates active room -> stripped; thirdOwnedId is unique -> kept!
+          slots: [ownedId, thirdOwnedId, 'unowned-fake-id'],
           decorIds: ['decor-bad', 'decor-boba-lamp', 'decor-boba-lamp'],
         },
       },
@@ -234,6 +249,7 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
     expect(sanitized.ok).toBe(true);
     if (!sanitized.ok) return;
     expect(sanitized.state.critterRoom?.themeId).toBe('strawberry-cafe');
+    expect(sanitized.state.critterRoom?.slots[0]).toBe(ownedId);
     expect(sanitized.state.critterRoom?.decorIds).toHaveLength(CRITTER_ROOM_MAX_DECOR);
     expect(sanitized.state.critterRoom?.decorIds).not.toContain('decor-bad');
     expect((sanitized.state.critterRoom?.rooms as Record<string, unknown>)?.['bad-theme']).toBeUndefined();
@@ -241,8 +257,8 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
       sanitized.state.critterRoom,
       'starlight-attic',
     );
-    expect(sanitizedAttic.slots[0]).toBe(ownedId);
-    expect(sanitizedAttic.slots[1]).toBeNull();
+    expect(sanitizedAttic.slots[0]).toBeNull(); // cross-room duplicate stripped!
+    expect(sanitizedAttic.slots[1]).toBe(thirdOwnedId); // distinct critter preserved!
     expect(sanitizedAttic.slots[2]).toBeNull();
     expect(sanitizedAttic.decorIds).toEqual(['decor-boba-lamp']);
   });

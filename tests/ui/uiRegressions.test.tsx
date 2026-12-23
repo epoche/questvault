@@ -1690,29 +1690,42 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(clobbered).toHaveLength(0);
   });
 
-  it('supports CritterRoomPanel 3.0 independent per-room counters, Cozy Night Lights, Party Dance, and Theme Magic Toy', () => {
+  it('supports CritterRoomPanel 3.0 independent per-room counters, global 1-room move notice, picker filters, Cozy Night Lights, Party Dance, and Theme Magic Toy', () => {
     vi.useFakeTimers();
 
-    const itemA = COLLECTIBLES[0];
-    const itemB = COLLECTIBLES[1];
+    const commonItem = COLLECTIBLES.find((c) => c.rarity === 'common')!;
+    const rareItem = COLLECTIBLES.find((c) => c.rarity === 'rare')!;
+    const legendaryItem = COLLECTIBLES.find((c) => c.rarity === 'legendary')!;
+    const chromaItem = COLLECTIBLES.find((c) => c.rarity === 'chroma')!;
     let state = createInitialPlayerState('Chloe');
-    state = { ...state, vault: { [itemA.id]: 1, [itemB.id]: 1 } };
-    // Put 1 critter in strawberry-cafe and 2 critters in sakura-teahouse
-    state = placeCritterInRoomSlot(state, 0, itemA.id);
+    state = {
+      ...state,
+      vault: {
+        [commonItem.id]: 1,
+        [rareItem.id]: 1,
+        [legendaryItem.id]: 1,
+        [chromaItem.id]: 1,
+      },
+    };
+    // Put 1 distinct critter in strawberry-cafe and 2 distinct critters in sakura-teahouse (chromaItem stays unhoused)
+    state = placeCritterInRoomSlot(state, 0, commonItem.id);
     state = updateCritterRoomTheme(state, 'sakura-teahouse');
-    state = placeCritterInRoomSlot(state, 1, itemA.id);
-    state = placeCritterInRoomSlot(state, 2, itemB.id);
+    state = placeCritterInRoomSlot(state, 1, rareItem.id);
+    state = placeCritterInRoomSlot(state, 2, legendaryItem.id);
     state = updateCritterRoomTheme(state, 'strawberry-cafe');
 
     const onUpdateRoomTheme = vi.fn((themeId) => {
       state = updateCritterRoomTheme(state, themeId);
+    });
+    const onPlaceRoomCritter = vi.fn((slotIndex: number, cid: string | null) => {
+      state = placeCritterInRoomSlot(state, slotIndex, cid);
     });
 
     const { container, rerender, unmount } = render(
       <CritterRoomPanel
         player={state}
         onUpdateRoomTheme={onUpdateRoomTheme}
-        onPlaceRoomCritter={vi.fn()}
+        onPlaceRoomCritter={onPlaceRoomCritter}
         onToggleRoomDecor={vi.fn()}
       />,
     );
@@ -1722,6 +1735,39 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByTestId('room-theme-count-strawberry-cafe').textContent).toBe('1/8');
     expect(screen.getByTestId('room-theme-count-sakura-teahouse').textContent).toBe('2/8');
     expect(screen.getByTestId('room-theme-count-starlight-attic').textContent).toBe('0/8');
+
+    // Open picker for slot 2 in strawberry-cafe -> test picker unhoused toggle, rarity filter, and cross-room move!
+    fireEvent.click(screen.getByLabelText('Place critter in slot 2'));
+    // Legendary critter currently in sakura-teahouse displays its room badge
+    expect(screen.getByTestId(`picker-resident-badge-${legendaryItem.id}`).textContent).toContain(
+      '櫻花和室茶屋',
+    );
+    // Turning "只看未入住" ON hides housed critters and leaves only chromaItem
+    const unhousedToggle = screen.getByTestId('room-picker-unhoused-toggle');
+    fireEvent.click(unhousedToggle);
+    expect(unhousedToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId(`picker-resident-badge-${legendaryItem.id}`)).toBeNull();
+    expect(screen.getByText(chromaItem.name)).toBeTruthy();
+
+    // Reset unhoused toggle, filter by Legendary rarity, then move legendaryItem directly from sakura-teahouse!
+    fireEvent.click(unhousedToggle);
+    fireEvent.click(screen.getByTestId('room-picker-rarity-legendary'));
+    expect(screen.queryByText(chromaItem.name)).toBeNull();
+    fireEvent.click(screen.getByText(legendaryItem.name));
+    expect(onPlaceRoomCritter).toHaveBeenCalledWith(1, legendaryItem.id);
+    expect(screen.getByTestId('room-interactive-notice').textContent).toContain('搬家來到');
+
+    // Rerender with updated state -> strawberry-cafe now 2/8, sakura-teahouse dropped to 1/8!
+    rerender(
+      <CritterRoomPanel
+        player={state}
+        onUpdateRoomTheme={onUpdateRoomTheme}
+        onPlaceRoomCritter={onPlaceRoomCritter}
+        onToggleRoomDecor={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('room-theme-count-strawberry-cafe').textContent).toBe('2/8');
+    expect(screen.getByTestId('room-theme-count-sakura-teahouse').textContent).toBe('1/8');
 
     // Cozy Night Lights toggle
     const lightsBtn = screen.getByTestId('room-lights-toggle');
@@ -1749,19 +1795,19 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
     expect(partyBtn.getAttribute('aria-pressed')).toBe('false');
 
-    // Switch room to sakura-teahouse and rerender -> displays sakura's 2 critters & Sakura Flurry toy
+    // Switch room to sakura-teahouse and rerender -> displays sakura's remaining critter (rareItem) & Sakura Flurry toy
     fireEvent.click(screen.getByRole('button', { name: /櫻花和室茶屋/ }));
     expect(onUpdateRoomTheme).toHaveBeenCalledWith('sakura-teahouse');
     rerender(
       <CritterRoomPanel
         player={state}
         onUpdateRoomTheme={onUpdateRoomTheme}
-        onPlaceRoomCritter={vi.fn()}
+        onPlaceRoomCritter={onPlaceRoomCritter}
         onToggleRoomDecor={vi.fn()}
       />,
     );
     expect(screen.getByTestId('room-magic-btn').textContent).toContain('櫻花吹雪');
-    expect(screen.getByLabelText(new RegExp(itemB.name, 'i'))).toBeTruthy();
+    expect(screen.getByLabelText(new RegExp(rareItem.name, 'i'))).toBeTruthy();
 
     // Unmount with active timers should clean up cleanly with zero errors
     fireEvent.click(screen.getByTestId('room-party-btn'));
@@ -1771,16 +1817,29 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
   });
 
-  it('supports VaultView composable "只看已擁有 Owned" toggle across categories, Wish List sync, and empty-state reset', () => {
+  it('supports VaultView composable "只看已擁有 Owned", multi-select rarity filter, sort switcher, and room residency badges', () => {
     const foodPack = MYSTERY_PACKS.find((p) => p.category === 'food')!;
-    const ownedFoodItem = COLLECTIBLES.find((c) => c.packId === foodPack.id)!;
+    const ownedFoodCommon = COLLECTIBLES.find(
+      (c) => c.packId === foodPack.id && c.rarity === 'common',
+    )!;
+    const ownedLegendary = COLLECTIBLES.find((c) => c.rarity === 'legendary')!;
+    const ownedChroma = COLLECTIBLES.find((c) => c.rarity === 'chroma')!;
     const ownedFirstItem = COLLECTIBLES[0];
 
-    const player = createInitialPlayerState('Chloe');
-    player.vault[ownedFirstItem.id] = 1;
-    player.vault[ownedFoodItem.id] = 1;
+    let player = createInitialPlayerState('Chloe');
+    player = {
+      ...player,
+      vault: {
+        [ownedFirstItem.id]: 5,
+        [ownedFoodCommon.id]: 2,
+        [ownedLegendary.id]: 1,
+        [ownedChroma.id]: 1,
+      },
+    };
+    player = updateCritterRoomTheme(player, 'sakura-teahouse');
+    player = placeCritterInRoomSlot(player, 0, ownedChroma.id);
 
-    render(
+    const { container } = render(
       <VaultView
         player={player}
         onEquipAvatar={vi.fn()}
@@ -1796,26 +1855,63 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     const ownedToggle = screen.getByTestId('vault-owned-only-toggle');
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
     expect(ownedToggle.textContent).toContain('只看已擁有');
-    // Unowned silhouettes ('???') are initially visible
     expect(screen.getAllByText('???').length).toBeGreaterThan(100);
 
     // Turning Owned Only ON hides ALL unowned silhouettes ('???') across the entire vault
     fireEvent.click(ownedToggle);
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getAllByText(ownedFirstItem.name).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(ownedFoodItem.name).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(ownedFoodCommon.name).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryAllByText('???')).toHaveLength(0);
 
-    // Composes with Category filter (Food & Café -> still shows ONLY ownedFoodItem, zero '???' silhouettes)
+    // Room residency badge appears on housed owned card (ownedChroma) and NOT on unhoused card
+    expect(screen.getByTestId(`vault-room-badge-${ownedChroma.id}`).textContent).toContain(
+      '櫻花和室茶屋',
+    );
+    expect(screen.queryByTestId(`vault-room-badge-${ownedLegendary.id}`)).toBeNull();
+
+    // Multi-select Rarity filter: select Legendary + Chroma together while Owned Only is ON!
+    const legBtn = screen.getByTestId('vault-rarity-filter-legendary');
+    const chromaBtn = screen.getByTestId('vault-rarity-filter-chroma');
+    fireEvent.click(legBtn);
+    fireEvent.click(chromaBtn);
+    expect(legBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(chromaBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId(`vault-card-${ownedLegendary.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`vault-card-${ownedChroma.id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`vault-card-${ownedFoodCommon.id}`)).toBeNull();
+
+    // Sort by Rarity High->Low puts Chroma strictly before Legendary
+    fireEvent.click(screen.getByTestId('vault-sort-rarity'));
+    const sortedRarityCards = Array.from(
+      container.querySelectorAll('[data-testid^="vault-card-"]'),
+    ).map((el) => el.getAttribute('data-testid'));
+    expect(sortedRarityCards).toEqual([
+      `vault-card-${ownedChroma.id}`,
+      `vault-card-${ownedLegendary.id}`,
+    ]);
+
+    // Clear rarity filter and test Sort by Count High->Low (ownedFirstItem has ×5 -> first!)
+    fireEvent.click(screen.getByTestId('vault-rarity-clear'));
+    fireEvent.click(screen.getByTestId('vault-sort-count'));
+    const sortedCountCards = Array.from(
+      container.querySelectorAll('[data-testid^="vault-card-"]'),
+    ).map((el) => el.getAttribute('data-testid'));
+    expect(sortedCountCards[0]).toBe(`vault-card-${ownedFirstItem.id}`);
+
+    // Filtering to an owned-only rarity with 0 matches shows rarity empty-state copy
+    fireEvent.click(screen.getByTestId('vault-rarity-filter-epic'));
+    expect(screen.getByText(/這個稀有度條件下沒有符合的夥伴喔/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('vault-rarity-clear'));
+
+    // Composes with Category filter (Food & Café -> still shows ONLY ownedFoodCommon, zero '???' silhouettes)
     fireEvent.click(screen.getByRole('button', { name: /Food & Café/i }));
-    expect(screen.getAllByText(ownedFoodItem.name).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(ownedFoodCommon.name).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryAllByText('???')).toHaveLength(0);
 
-    // Switching to a category with 0 owned items shows empty state + reset button turns ownedOnly OFF
+    // Switching to a category with 0 owned items shows empty state + special Shiny filter keeps its dedicated empty state
     fireEvent.click(screen.getByRole('button', { name: /Holidays/i }));
     expect(screen.getByText(/可以關閉「只看已擁有」/)).toBeTruthy();
-
-    // Special empty filters (Shiny / Favorites) still display their dedicated empty state even while ownedOnly is ON
     fireEvent.click(screen.getByRole('button', { name: /Shiny \(0\)/i }));
     expect(screen.getByText(/No Shiny Foils Crafted Yet!/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /顯示全部/ }));
