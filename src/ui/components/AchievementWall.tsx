@@ -7,6 +7,7 @@ import {
   type AchievementProgress,
 } from '../../core/achievements';
 import type { PlayerState } from '../../core/types';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 
 interface AchievementWallProps {
   player: PlayerState;
@@ -26,6 +27,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
   player,
   onClaimAchievement,
 }) => {
+  const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const [cat, setCat] = useState<'all' | AchievementCategory>('all');
   const [banner, setBanner] = useState<string | null>(null);
   const claimingRef = useRef(false);
@@ -53,7 +55,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
           : `+${item.def.rewardAmount} 星塵 Star Dust`;
       setBanner(`🎉 已領取「${item.def.zhTitle}」成就獎勵：${rewardText}！`);
     }
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       claimingRef.current = false;
     }, 0);
   };

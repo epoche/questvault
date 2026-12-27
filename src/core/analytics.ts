@@ -5,11 +5,18 @@ import type {
   WordMasteryRecord,
 } from './types';
 import { BUILTIN_CHAPTER_SERIES, isSeriesFullyCompleted } from '../subjects/chinese/chapterStories';
+import { BUILTIN_LOOK_ALIKE_SETS } from '../subjects/chinese/lookAlikeSets';
+import { BUILTIN_MEASURE_IDIOM_SETS } from '../subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
+import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
 import type { ChineseTargetWord, ChineseWordSet } from '../subjects/chinese/types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
+import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
+import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
+import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../subjects/english/readingQuests';
+import { ENGLISH_ROOT_FAMILIES } from '../subjects/english/rootFamilies';
 import { ENGLISH_SPELLING_SETS } from '../subjects/english/spellingSets';
 import type { TargetWord, WordSet } from '../subjects/english/types';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
@@ -25,6 +32,7 @@ import {
   SPATIAL_MODULES,
   type LogicModuleMeta,
 } from '../subjects/logic/logicTypes';
+import { BAR_MODEL_UNITS } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS } from '../subjects/math/clockMeasureEngine';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import { countTotalCompletedQuests } from './achievements';
@@ -37,12 +45,23 @@ const VALID_EN_CORE_IDS = new Set<string>([
   ...ENGLISH_READING_QUESTS.map((r) => r.id),
 ]);
 const VALID_EN_SPELLING_IDS = new Set<string>(ENGLISH_SPELLING_SETS.map((s) => s.id));
+const VALID_EN_ROOT_IDS = new Set<string>(ENGLISH_ROOT_FAMILIES.map((r) => r.id));
+const VALID_EN_GRAMMAR_IDS = new Set<string>(ENGLISH_GRAMMAR_SETS.map((g) => g.id));
+const VALID_EN_FIGURATIVE_IDS = new Set<string>(BUILTIN_FIGURATIVE_SETS.map((f) => f.id));
+const VALID_EN_CHAPTER_EP_IDS = new Set<string>(
+  BUILTIN_ENGLISH_CHAPTER_SERIES.flatMap((sr) => sr.episodes.map((ep) => ep.id)),
+);
 const VALID_MATH_CORE_IDS = new Set<string>(BUILTIN_MATH_SETS.map((m) => m.id));
+const VALID_MATH_BAR_IDS = new Set<string>(BAR_MODEL_UNITS.map((u) => u.id));
+const VALID_MATH_CLOCK_IDS = new Set<string>(CLOCK_MEASURE_UNITS.map((u) => u.id));
 const VALID_ZH_CORE_IDS = new Set<string>([
   ...BUILTIN_CHINESE_SETS.map((s) => s.id),
   ...CHINESE_READING_QUESTS.map((r) => r.id),
 ]);
 const VALID_RADICAL_IDS = new Set<string>(BUILTIN_RADICAL_FAMILIES.map((r) => r.id));
+const VALID_MEASURE_IDIOM_IDS = new Set<string>(BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id));
+const VALID_SENTENCE_PATTERN_IDS = new Set<string>(BUILTIN_SENTENCE_PATTERN_SETS.map((s) => s.id));
+const VALID_LOOK_ALIKE_IDS = new Set<string>(BUILTIN_LOOK_ALIKE_SETS.map((s) => s.id));
 const VALID_ZH_CHAPTER_EP_IDS = new Set<string>(
   BUILTIN_CHAPTER_SERIES.flatMap((sr) => sr.episodes.map((ep) => ep.id)),
 );
@@ -744,37 +763,50 @@ export function compute14DayTrend(
   const completedEnCore = countUniqueIds(player.completedQuestSetIds, VALID_EN_CORE_IDS);
   const enDone =
     completedEnCore +
-    countUniqueIds(player.completedEnglishRootIds) +
-    countUniqueIds(player.completedGrammarIds) +
+    countUniqueIds(player.completedEnglishRootIds, VALID_EN_ROOT_IDS) +
+    countUniqueIds(player.completedGrammarIds, VALID_EN_GRAMMAR_IDS) +
     countUniqueIds(player.completedSpellingIds, VALID_EN_SPELLING_IDS) +
-    countUniqueIds(player.completedFigurativeIds) +
-    countUniqueIds(player.completedEnglishChapterIds);
-  // Dynamic English total: Word Sets + Reading + 16 Roots + 16 Grammar + Built-in Spelling Bee + 12 Figurative + 20 Chapters
+    countUniqueIds(player.completedFigurativeIds, VALID_EN_FIGURATIVE_IDS) +
+    countUniqueIds(player.completedEnglishChapterIds, VALID_EN_CHAPTER_EP_IDS);
+  // Fully dynamic English total derived from live catalogs (zero hardcoded magic numbers)
   const enTotal = Math.max(
     1,
-    VALID_EN_CORE_IDS.size + 16 + 16 + ENGLISH_SPELLING_SETS.length + 12 + 20,
+    VALID_EN_CORE_IDS.size +
+      VALID_EN_ROOT_IDS.size +
+      VALID_EN_GRAMMAR_IDS.size +
+      VALID_EN_SPELLING_IDS.size +
+      VALID_EN_FIGURATIVE_IDS.size +
+      VALID_EN_CHAPTER_EP_IDS.size,
   );
 
   const completedMathCore = countUniqueIds(player.completedQuestSetIds, VALID_MATH_CORE_IDS);
   const mathDone =
     completedMathCore +
-    countUniqueIds(player.completedBarModelIds) +
-    countUniqueIds(player.completedClockMeasureIds);
-  // Core Math Units + 8 Bar Model Labs + dynamic Clock & Measure Units
-  const mathTotal = Math.max(1, VALID_MATH_CORE_IDS.size + 8 + CLOCK_MEASURE_UNITS.length);
+    countUniqueIds(player.completedBarModelIds, VALID_MATH_BAR_IDS) +
+    countUniqueIds(player.completedClockMeasureIds, VALID_MATH_CLOCK_IDS);
+  // Fully dynamic Math total derived from live catalogs
+  const mathTotal = Math.max(
+    1,
+    VALID_MATH_CORE_IDS.size + VALID_MATH_BAR_IDS.size + VALID_MATH_CLOCK_IDS.size,
+  );
 
   const completedZhCore = countUniqueIds(player.completedQuestSetIds, VALID_ZH_CORE_IDS);
   const zhDone =
     completedZhCore +
     countUniqueIds(player.completedRadicalIds, VALID_RADICAL_IDS) +
-    countUniqueIds(player.completedMeasureIds) +
-    countUniqueIds(player.completedSentencePatternIds) +
-    countUniqueIds(player.completedLookAlikeIds) +
+    countUniqueIds(player.completedMeasureIds, VALID_MEASURE_IDIOM_IDS) +
+    countUniqueIds(player.completedSentencePatternIds, VALID_SENTENCE_PATTERN_IDS) +
+    countUniqueIds(player.completedLookAlikeIds, VALID_LOOK_ALIKE_IDS) +
     countUniqueIds(player.completedChapterEpisodeIds, VALID_ZH_CHAPTER_EP_IDS);
-  // 80 Word Sets + 8 Reading Quests + 24 Radicals + 24 Measure/Idiom + 16 Sentence Patterns + 16 Look-Alike + 40 Chapter Episodes = 208
+  // Fully dynamic Chinese total derived from live catalogs
   const zhTotal = Math.max(
     1,
-    VALID_ZH_CORE_IDS.size + VALID_RADICAL_IDS.size + 24 + 16 + 16 + VALID_ZH_CHAPTER_EP_IDS.size,
+    VALID_ZH_CORE_IDS.size +
+      VALID_RADICAL_IDS.size +
+      VALID_MEASURE_IDIOM_IDS.size +
+      VALID_SENTENCE_PATTERN_IDS.size +
+      VALID_LOOK_ALIKE_IDS.size +
+      VALID_ZH_CHAPTER_EP_IDS.size,
   );
 
   const logicOverview = computeLogicLabOverview(player);

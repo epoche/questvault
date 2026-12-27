@@ -21,11 +21,8 @@ import {
   awardBlitzSessionRewards,
   awardBossSessionRewards,
   awardCafeSessionRewards,
-  awardExploreUnitRewards,
   awardFishingSessionRewards,
-  awardLogicModuleRewards,
   awardMathFluencyRewards,
-  awardMixedWarmupCompletion,
   awardSpellOffRewards,
   awardTowerSessionRewards,
   CHAPTER_SERIES_CHEST_BONUS,
@@ -39,10 +36,6 @@ import {
   EN_CHAPTER_SERIES_CHEST_BONUS,
   equipCollectibleAvatar,
   fuseFiveDuplicatesUp,
-  getQuestRewardPolicy,
-  type QuestRewardPolicy,
-  getTodayArcadeTokensEarned,
-  getTodaySpellOffTokensEarned,
   meltDuplicateForStarDust,
   openMysteryPack,
   openMysteryPackMulti,
@@ -57,11 +50,15 @@ import {
   updateCritterRoomTheme,
   wishUnlockWithStarDust,
 } from './core/economy';
-import { mergeCaughtFishIds } from './core/fishingEngine';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/clinicCount';
+import {
+  applyArcadeClosedLoop,
+  applyExploreUnitCompletion,
+  applyLogicModuleCompletion,
+  applyMixedWarmupCompletion,
+} from './core/playerActions';
 import { completeQuestRun } from './core/questCompletion';
-import type { ReadingQuestSet } from './core/readingTypes';
 import {
   createLocalStorageRepository,
   exportPlayerStateJson,
@@ -84,43 +81,25 @@ import type {
 } from './core/types';
 import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
-import type { LookAlikeHanziSet } from './subjects/chinese/lookAlikeTypes';
-import type { MeasureIdiomSet } from './subjects/chinese/measureIdiomSets';
-import type { RadicalFamily } from './subjects/chinese/radicalFamilies';
-import type { SentencePatternSet } from './subjects/chinese/sentencePatternTypes';
-import type { ChineseWordSet } from './subjects/chinese/types';
 import { customRecordToWordSet } from './subjects/english/customParser';
 import type { EnglishChapterSeries } from './subjects/english/englishChapterStories';
-import type { FigurativeQuestSet } from './subjects/english/figurativeTypes';
-import type {
-  EnglishRootFamily,
-  GrammarRepairSet,
-} from './subjects/english/rootsGrammarTypes';
 import {
   applySpellingWordOutcomes,
   awardCappedSpellingDiagnosticTokens,
   calculateDiagnosticRawSessionTokens,
-  getTodaySpellingDiagnosticTokensEarned,
   isDynamicSpellingDrillSetId,
   recordSpellingDiagnosticSessionFromItems,
   setSpellingPreferredSessionSize,
   setSpellingWordFlag,
-  SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP,
   SPELLING_FOCUS_REVIEW_SET_ID,
-  type SpellingDiagnosticMode,
   type SpellingDiagnosticRewardResult,
 } from './subjects/english/spellingStateHelpers';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from './subjects/english/spellingOrigins';
 import {
   customSpellingRecordToSet,
   type SpellingItem,
-  type SpellingSet,
 } from './subjects/english/spellingTypes';
-import type { WordSet } from './subjects/english/types';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
-import type { BarModelUnitMeta } from './subjects/math/barModelEngine';
-import type { ClockMeasureUnitMeta } from './subjects/math/clockMeasureEngine';
-import type { MathQuestSet } from './subjects/math/types';
 import {
   PackOpeningModal,
   type MultiPackPullViewData,
@@ -128,6 +107,11 @@ import {
 } from './ui/components/PackOpeningModal';
 import { type NavTab, TopBar } from './ui/components/TopBar';
 import { useDialogA11y } from './ui/hooks/useDialogA11y';
+import {
+  SessionRouter,
+  type ActiveSession,
+  type SessionRouterHandlers,
+} from './ui/SessionRouter';
 import { HomeView } from './ui/views/HomeView';
 
 import type { BarModelCompletionPayload } from './ui/views/BarModelQuestView';
@@ -140,7 +124,6 @@ import type { ChineseCompletionPayload } from './ui/views/ChineseRunView';
 import type { ClockMeasureCompletionPayload } from './ui/views/ClockMeasureQuestView';
 import type { EnglishChapterEpisodeCompletionPayload } from './ui/views/EnglishChapterSeriesView';
 import type { EnglishRootCompletionPayload } from './ui/views/EnglishRootQuestView';
-import type { ExploreDomain } from './subjects/explore/exploreTypes';
 import type { ExploreUnitCompletionPayload } from './ui/views/ExploreLabView';
 import type { FactFluencyCompletionPayload } from './ui/views/FactFluencyView';
 import type { FigurativeCompletionPayload } from './ui/views/FigurativeLabView';
@@ -156,7 +139,6 @@ import type { SentencePatternCompletionPayload } from './ui/views/SentencePatter
 import type {
   SpellingBeeCompletionPayload,
   SpellingBeeCompletionResult,
-  SpellingBeeMode,
 } from './ui/views/SpellingBeeView';
 import type { SpellingDiagnosticCompleteInput } from './ui/views/SpellingDiagnosticView';
 import type {
@@ -165,114 +147,11 @@ import type {
 } from './ui/views/SpellOffView';
 import type { TowerDefenseCompletionPayload } from './ui/views/TowerDefenseView';
 
-// Lazy-loaded secondary views so Vite code-splitting keeps first paint fast
-// (vite-plugin-singlefile automatically inlines these for npm run build:single)
-const BarModelQuestView = lazy(() =>
-  import('./ui/views/BarModelQuestView').then((m) => ({ default: m.BarModelQuestView })),
-);
-const ClockMeasureQuestView = lazy(() =>
-  import('./ui/views/ClockMeasureQuestView').then((m) => ({ default: m.ClockMeasureQuestView })),
-);
-const BlitzView = lazy(() =>
-  import('./ui/views/BlitzView').then((m) => ({ default: m.BlitzView })),
-);
-const BossBattleView = lazy(() =>
-  import('./ui/views/BossBattleView').then((m) => ({ default: m.BossBattleView })),
-);
-const CafeGameView = lazy(() =>
-  import('./ui/views/CafeGameView').then((m) => ({ default: m.CafeGameView })),
-);
-const ChapterSeriesView = lazy(() =>
-  import('./ui/views/ChapterSeriesView').then((m) => ({ default: m.ChapterSeriesView })),
-);
-const ChineseListeningView = lazy(() =>
-  import('./ui/views/ChineseListeningView').then((m) => ({ default: m.ChineseListeningView })),
-);
-const ChinesePlacementView = lazy(() =>
-  import('./ui/views/ChinesePlacementView').then((m) => ({ default: m.ChinesePlacementView })),
-);
-const ChineseRunView = lazy(() =>
-  import('./ui/views/ChineseRunView').then((m) => ({ default: m.ChineseRunView })),
-);
-const EnglishChapterSeriesView = lazy(() =>
-  import('./ui/views/EnglishChapterSeriesView').then((m) => ({
-    default: m.EnglishChapterSeriesView,
-  })),
-);
-const EnglishRootQuestView = lazy(() =>
-  import('./ui/views/EnglishRootQuestView').then((m) => ({ default: m.EnglishRootQuestView })),
-);
-const ExploreLabView = lazy(() =>
-  import('./ui/views/ExploreLabView').then((m) => ({ default: m.ExploreLabView })),
-);
-const FactFluencyView = lazy(() =>
-  import('./ui/views/FactFluencyView').then((m) => ({ default: m.FactFluencyView })),
-);
-const FigurativeLabView = lazy(() =>
-  import('./ui/views/FigurativeLabView').then((m) => ({ default: m.FigurativeLabView })),
-);
-const FishingGameView = lazy(() =>
-  import('./ui/views/FishingGameView').then((m) => ({ default: m.FishingGameView })),
-);
-const GrammarRepairView = lazy(() =>
-  import('./ui/views/GrammarRepairView').then((m) => ({ default: m.GrammarRepairView })),
-);
-const LogicLabView = lazy(() =>
-  import('./ui/views/LogicLabView').then((m) => ({ default: m.LogicLabView })),
-);
-const LookAlikeHanziView = lazy(() =>
-  import('./ui/views/LookAlikeHanziView').then((m) => ({ default: m.LookAlikeHanziView })),
-);
+export type { ActiveSession };
+
+// Lazy-loaded top-level tabs and modals kept outside SessionRouter
 const MarketView = lazy(() =>
   import('./ui/views/MarketView').then((m) => ({ default: m.MarketView })),
-);
-const MathPlacementView = lazy(() =>
-  import('./ui/views/MathPlacementView').then((m) => ({ default: m.MathPlacementView })),
-);
-const MathRunView = lazy(() =>
-  import('./ui/views/MathRunView').then((m) => ({ default: m.MathRunView })),
-);
-const MeasureIdiomQuestView = lazy(() =>
-  import('./ui/views/MeasureIdiomQuestView').then((m) => ({ default: m.MeasureIdiomQuestView })),
-);
-const MixedWarmupView = lazy(() =>
-  import('./ui/views/MixedWarmupView').then((m) => ({ default: m.MixedWarmupView })),
-);
-const ParentView = lazy(() =>
-  import('./ui/views/ParentView').then((m) => ({ default: m.ParentView })),
-);
-const PlacementView = lazy(() =>
-  import('./ui/views/PlacementView').then((m) => ({ default: m.PlacementView })),
-);
-const RadicalQuestView = lazy(() =>
-  import('./ui/views/RadicalQuestView').then((m) => ({ default: m.RadicalQuestView })),
-);
-const ReadingRunView = lazy(() =>
-  import('./ui/views/ReadingRunView').then((m) => ({ default: m.ReadingRunView })),
-);
-const RunView = lazy(() =>
-  import('./ui/views/RunView').then((m) => ({ default: m.RunView })),
-);
-const SentencePatternView = lazy(() =>
-  import('./ui/views/SentencePatternView').then((m) => ({ default: m.SentencePatternView })),
-);
-const SpellingBeeView = lazy(() =>
-  import('./ui/views/SpellingBeeView').then((m) => ({ default: m.SpellingBeeView })),
-);
-const SpellingDiagnosticView = lazy(() =>
-  import('./ui/views/SpellingDiagnosticView').then((m) => ({ default: m.SpellingDiagnosticView })),
-);
-const SpellingHubView = lazy(() =>
-  import('./ui/views/SpellingHubView').then((m) => ({ default: m.SpellingHubView })),
-);
-const SpellingStudyListView = lazy(() =>
-  import('./ui/views/SpellingStudyListView').then((m) => ({ default: m.SpellingStudyListView })),
-);
-const SpellOffView = lazy(() =>
-  import('./ui/views/SpellOffView').then((m) => ({ default: m.SpellOffView })),
-);
-const TowerDefenseView = lazy(() =>
-  import('./ui/views/TowerDefenseView').then((m) => ({ default: m.TowerDefenseView })),
 );
 const VaultView = lazy(() =>
   import('./ui/views/VaultView').then((m) => ({ default: m.VaultView })),
@@ -286,101 +165,6 @@ const CustomSpellingModal = lazy(() =>
 const CustomWordSetDrawer = lazy(() =>
   import('./ui/components/CustomWordSetDrawer').then((m) => ({ default: m.CustomWordSetDrawer })),
 );
-
-/** Single discriminated union guarantees mutually exclusive active sessions (zero stuck-mode bugs). */
-export type ActiveSession =
-  | { kind: 'parent' }
-  | { kind: 'reading'; set: ReadingQuestSet }
-  | { kind: 'zh-chapter'; series: ChapterSeries }
-  | { kind: 'logic-lab'; initialModuleId?: LogicModuleId }
-  | { kind: 'explore-lab'; initialDomain?: ExploreDomain; initialUnitId?: string }
-  | { kind: 'mixed-warmup'; mode: MixedWarmupMode }
-  | { kind: 'tower'; subjectId: SubjectId }
-  | { kind: 'boss'; subjectId: SubjectId }
-  | { kind: 'fishing'; subjectId: SubjectId }
-  | { kind: 'cafe'; subjectId: SubjectId }
-  | { kind: 'blitz'; subjectId: SubjectId }
-  | { kind: 'placement'; subjectId: SubjectId }
-  | { kind: 'english-run'; set: WordSet }
-  | { kind: 'math-run'; set: MathQuestSet }
-  | { kind: 'chinese-run'; set: ChineseWordSet }
-  | { kind: 'radical'; family: RadicalFamily }
-  | { kind: 'measure'; set: MeasureIdiomSet }
-  | { kind: 'english-root'; family: EnglishRootFamily }
-  | { kind: 'grammar'; set: GrammarRepairSet }
-  | { kind: 'spelling-hub' }
-  | {
-      kind: 'spelling';
-      set: SpellingSet;
-      initialMode?: SpellingBeeMode;
-      initialStudyWarmup?: boolean;
-      returnTo?: 'home' | 'spelling-hub' | 'spelling-study-list';
-      runInstance?: number;
-    }
-  | { kind: 'spelling-study-list'; returnTo?: 'home' | 'spelling-hub' }
-  | {
-      kind: 'spelling-diagnostic';
-      initialLevel?: SpellingBeeLevel;
-      initialMode?: SpellingDiagnosticMode;
-      returnTo?: 'home' | 'spelling-hub';
-    }
-  | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
-  | { kind: 'en-chapter'; series: EnglishChapterSeries }
-  | { kind: 'math-fluency' }
-  | { kind: 'bar-model'; unit: BarModelUnitMeta }
-  | { kind: 'clock-measure'; unit: ClockMeasureUnitMeta }
-  | { kind: 'sentence-pattern'; set: SentencePatternSet }
-  | { kind: 'look-alike'; set: LookAlikeHanziSet }
-  | { kind: 'figurative'; set: FigurativeQuestSet }
-  | { kind: 'zh-listening' };
-
-function getSessionKey(session: ActiveSession): string {
-  switch (session.kind) {
-    case 'parent':
-    case 'math-fluency':
-    case 'zh-listening':
-    case 'spell-off':
-    case 'spelling-hub':
-    case 'spelling-study-list':
-      return session.kind;
-    case 'logic-lab':
-      return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
-    case 'spelling-diagnostic':
-      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}`;
-    case 'explore-lab':
-      return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
-    case 'mixed-warmup':
-      return `${session.kind}:${session.mode}`;
-    case 'tower':
-    case 'boss':
-    case 'fishing':
-    case 'cafe':
-    case 'blitz':
-    case 'placement':
-      return `${session.kind}:${session.subjectId}`;
-    case 'spelling':
-      return `${session.kind}:${session.set.id}:${session.runInstance ?? 0}`;
-    case 'reading':
-    case 'english-run':
-    case 'math-run':
-    case 'chinese-run':
-    case 'measure':
-    case 'grammar':
-    case 'sentence-pattern':
-    case 'look-alike':
-    case 'figurative':
-      return `${session.kind}:${session.set.id}`;
-    case 'zh-chapter':
-    case 'en-chapter':
-      return `${session.kind}:${session.series.id}`;
-    case 'radical':
-    case 'english-root':
-      return `${session.kind}:${session.family.id}`;
-    case 'bar-model':
-    case 'clock-measure':
-      return `${session.kind}:${session.unit.id}`;
-  }
-}
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="mx-auto max-w-xl py-16 text-center space-y-3">
@@ -693,55 +477,6 @@ export const App: React.FC = () => {
     audioService.playChest();
   };
 
-  const finalizeArcadeClosedLoop = (
-    state: PlayerState,
-    subjectId: SubjectId,
-    questSetId: string,
-    questSetTitle: string,
-    correctCount: number,
-    attemptsCount: number,
-    bestStreak: number,
-    tokensEarned: number,
-    wordOutcomes?: { word: string; correct: boolean; tier: DifficultyTier }[],
-  ): PlayerState => {
-    const nowIso = new Date().toISOString();
-    let nextMastery = state.wordMastery;
-    if (wordOutcomes && wordOutcomes.length > 0) {
-      for (const o of wordOutcomes) {
-        nextMastery = recordWordOutcome(nextMastery, {
-          word: o.word,
-          subjectId,
-          tier: o.tier,
-          outcome: o.correct ? 'clean' : 'missed',
-          nowIso,
-        });
-      }
-    }
-    const accuracyPct =
-      attemptsCount > 0 ? Math.round((correctCount / attemptsCount) * 100) : 0;
-    const nextHistory =
-      attemptsCount > 0
-        ? [
-            {
-              id: `${questSetId}-${Date.now().toString(36)}`,
-              subjectId,
-              questSetId,
-              questSetTitle,
-              tokensEarned,
-              maxCombo: bestStreak,
-              accuracyPct,
-              completedAt: nowIso,
-            },
-            ...state.runHistory,
-          ].slice(0, MAX_RUN_HISTORY)
-        : state.runHistory;
-    return {
-      ...state,
-      wordMastery: nextMastery,
-      runHistory: nextHistory,
-    };
-  };
-
   const handleCompleteBlitz = (payload: BlitzCompletionPayload) => {
     const res = awardBlitzSessionRewards(
       playerRef.current,
@@ -750,17 +485,16 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    const closed = finalizeArcadeClosedLoop(
-      res.state,
-      payload.subjectId,
-      `arcade-blitz-${payload.subjectId}`,
-      'Arcade: Endless Blitz',
-      payload.correctCount,
-      payload.attemptsCount,
-      payload.bestStreak,
-      res.tokensAwarded,
-      payload.wordOutcomes,
-    );
+    const closed = applyArcadeClosedLoop(res.state, {
+      subjectId: payload.subjectId,
+      questSetId: `arcade-blitz-${payload.subjectId}`,
+      questSetTitle: 'Arcade: Endless Blitz',
+      correctCount: payload.correctCount,
+      attemptsCount: payload.attemptsCount,
+      bestStreak: payload.bestStreak,
+      tokensEarned: res.tokensAwarded,
+      wordOutcomes: payload.wordOutcomes,
+    });
     commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
@@ -773,17 +507,16 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    const closed = finalizeArcadeClosedLoop(
-      res.state,
-      payload.subjectId,
-      `arcade-cafe-${payload.subjectId}`,
-      'Arcade: Boba Café',
-      payload.correctCount,
-      payload.attemptsCount,
-      payload.bestStreak,
-      res.tokensAwarded,
-      payload.wordOutcomes,
-    );
+    const closed = applyArcadeClosedLoop(res.state, {
+      subjectId: payload.subjectId,
+      questSetId: `arcade-cafe-${payload.subjectId}`,
+      questSetTitle: 'Arcade: Boba Café',
+      correctCount: payload.correctCount,
+      attemptsCount: payload.attemptsCount,
+      bestStreak: payload.bestStreak,
+      tokensEarned: res.tokensAwarded,
+      wordOutcomes: payload.wordOutcomes,
+    });
     commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
@@ -796,21 +529,18 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    const closed = finalizeArcadeClosedLoop(
-      res.state,
-      payload.subjectId,
-      `arcade-fishing-${payload.subjectId}`,
-      'Arcade: Star Sea Fishing',
-      payload.correctCount,
-      payload.attemptsCount,
-      payload.bestStreak,
-      res.tokensAwarded,
-      payload.wordOutcomes,
-    );
-    const { merged } = mergeCaughtFishIds(closed.caughtFishIds, payload.caughtSpeciesIds ?? []);
-    const withAquarium: PlayerState =
-      merged.length > 0 ? { ...closed, caughtFishIds: merged } : closed;
-    commitPlayer(() => withAquarium);
+    const closed = applyArcadeClosedLoop(res.state, {
+      subjectId: payload.subjectId,
+      questSetId: `arcade-fishing-${payload.subjectId}`,
+      questSetTitle: 'Arcade: Star Sea Fishing',
+      correctCount: payload.correctCount,
+      attemptsCount: payload.attemptsCount,
+      bestStreak: payload.bestStreak,
+      tokensEarned: res.tokensAwarded,
+      wordOutcomes: payload.wordOutcomes,
+      caughtSpeciesIds: payload.caughtSpeciesIds,
+    });
+    commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -822,17 +552,16 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    const closed = finalizeArcadeClosedLoop(
-      res.state,
-      payload.subjectId,
-      `arcade-boss-${payload.subjectId}`,
-      'Arcade: Boss Battle',
-      payload.correctCount,
-      payload.attemptsCount,
-      payload.bestStreak,
-      res.tokensAwarded,
-      payload.wordOutcomes,
-    );
+    const closed = applyArcadeClosedLoop(res.state, {
+      subjectId: payload.subjectId,
+      questSetId: `arcade-boss-${payload.subjectId}`,
+      questSetTitle: 'Arcade: Boss Battle',
+      correctCount: payload.correctCount,
+      attemptsCount: payload.attemptsCount,
+      bestStreak: payload.bestStreak,
+      tokensEarned: res.tokensAwarded,
+      wordOutcomes: payload.wordOutcomes,
+    });
     commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
@@ -846,17 +575,16 @@ export const App: React.FC = () => {
       getLocalDateKey(),
     );
     const tdAttempts = Math.max(payload.correctCount, payload.wordOutcomes?.length ?? 0);
-    const closed = finalizeArcadeClosedLoop(
-      res.state,
-      payload.subjectId,
-      `arcade-tower-${payload.subjectId}`,
-      'Arcade: Tower Defense',
-      payload.correctCount,
-      tdAttempts,
-      payload.wavesCleared,
-      res.tokensAwarded,
-      payload.wordOutcomes,
-    );
+    const closed = applyArcadeClosedLoop(res.state, {
+      subjectId: payload.subjectId,
+      questSetId: `arcade-tower-${payload.subjectId}`,
+      questSetTitle: 'Arcade: Tower Defense',
+      correctCount: payload.correctCount,
+      attemptsCount: tdAttempts,
+      bestStreak: payload.wavesCleared,
+      tokensEarned: res.tokensAwarded,
+      wordOutcomes: payload.wordOutcomes,
+    });
     commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
@@ -905,83 +633,20 @@ export const App: React.FC = () => {
     correctCount: number,
     totalQuestions: number,
   ) => {
-    const todayKeyNow = getLocalDateKey();
-    const res = awardLogicModuleRewards(
+    const res = applyLogicModuleCompletion(
       playerRef.current,
       moduleId,
       correctCount,
       totalQuestions,
-      todayKeyNow,
+      getLocalDateKey(),
     );
-    const logicPassed = totalQuestions > 0 && correctCount / totalQuestions >= 0.6;
-    const accuracyPct =
-      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-    const withHistory: PlayerState = {
-      ...res.state,
-      runHistory: [
-        {
-          id: `logic-${moduleId}-${Date.now().toString(36)}`,
-          subjectId: 'math' as const,
-          questSetId: `logic-${moduleId}`,
-          questSetTitle: `Logic & Spatial: ${moduleId}`,
-          tokensEarned: res.tokensAwarded,
-          maxCombo: correctCount,
-          accuracyPct,
-          completedAt: new Date().toISOString(),
-        },
-        ...res.state.runHistory,
-      ].slice(0, MAX_RUN_HISTORY),
-    };
-    const nextState = logicPassed
-      ? recordAdventureStamp(withHistory, todayKeyNow, 'logic')
-      : withHistory;
-    commitPlayer(() => nextState);
+    commitPlayer(() => res.state);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
   const handleCompleteExploreUnit = (payload: ExploreUnitCompletionPayload) => {
-    const todayKeyNow = getLocalDateKey();
-    // Completing Stage 1 Mastery Queue guarantees all 4 sprint items are mastered (>= 4/6 = 66% >= 50%).
-    const masteredCount = Math.max(payload.firstTryCorrect, Math.ceil(payload.totalQuestions * 0.5));
-    const res = awardExploreUnitRewards(
-      playerRef.current,
-      payload.unitId,
-      masteredCount,
-      payload.totalQuestions,
-      todayKeyNow,
-    );
-    const nowIso = new Date().toISOString();
-    let updatedMastery = res.state.wordMastery;
-    for (const outcome of payload.outcomes) {
-      updatedMastery = recordWordOutcome(updatedMastery, {
-        word: `explore:${payload.unitId}:${outcome.questionId}`,
-        subjectId: 'chinese',
-        tier: payload.tier,
-        outcome: outcome.correct ? 'clean' : 'missed',
-        nowIso,
-      });
-    }
-    const accuracyPct = Math.round(
-      (payload.firstTryCorrect / Math.max(1, payload.totalQuestions)) * 100,
-    );
-    const summary = {
-      id: `explore-${Date.now()}`,
-      subjectId: 'chinese' as const,
-      questSetId: payload.unitId,
-      questSetTitle: `${payload.domain === 'science' ? '自然' : '社會'}：${payload.unitTitle}`,
-      tokensEarned: res.tokensAwarded,
-      maxCombo: payload.firstTryCorrect,
-      accuracyPct,
-      completedAt: nowIso,
-    };
-    const withHistory: PlayerState = {
-      ...res.state,
-      wordMastery: updatedMastery,
-      runHistory: [summary, ...res.state.runHistory].slice(0, MAX_RUN_HISTORY),
-    };
-    const withDaily = recordDailySubjectCompletion(withHistory, 'chinese', todayKeyNow);
-    const stamped = recordAdventureStamp(withDaily, todayKeyNow, 'explore');
-    commitPlayer(() => stamped);
+    const res = applyExploreUnitCompletion(playerRef.current, payload, getLocalDateKey());
+    commitPlayer(() => res.state);
     return {
       tokensAwarded: res.tokensAwarded,
       isFirstClear: res.isFirstClear,
@@ -993,40 +658,14 @@ export const App: React.FC = () => {
     mode: MixedWarmupMode,
     outcomes: MixedWarmupOutcomeInput[],
   ) => {
-    const todayKeyNow = getLocalDateKey();
-    const res = awardMixedWarmupCompletion(
+    const res = applyMixedWarmupCompletion(
       playerRef.current,
       mode,
       outcomes,
-      todayKeyNow,
+      activeSubjectId,
+      getLocalDateKey(),
     );
-    const correctCount = outcomes.filter((o) => o.correct).length;
-    const accuracyPct =
-      outcomes.length > 0 ? Math.round((correctCount / outcomes.length) * 100) : 0;
-    const withHistory: PlayerState =
-      outcomes.length > 0
-        ? {
-            ...res.state,
-            runHistory: [
-              {
-                id: `mixed-${mode}-${Date.now().toString(36)}`,
-                subjectId: activeSubjectId,
-                questSetId: `mixed-${mode}`,
-                questSetTitle:
-                  mode === 'mistake-clinic' ? 'Mistake Clinic' : '5-Min Daily Warm-Up',
-                tokensEarned: res.tokensAwarded,
-                maxCombo: correctCount,
-                accuracyPct,
-                completedAt: new Date().toISOString(),
-              },
-              ...res.state.runHistory,
-            ].slice(0, MAX_RUN_HISTORY),
-          }
-        : res.state;
-    const nextState = res.passed
-      ? recordAdventureStamp(withHistory, todayKeyNow, 'warmup')
-      : withHistory;
-    commitPlayer(() => nextState);
+    commitPlayer(() => res.state);
     return {
       tokensAwarded: res.tokensAwarded,
       healedCount: res.healedCount,
@@ -1870,761 +1509,91 @@ export const App: React.FC = () => {
     player.subjectPlacementCompleted?.[subj] ??
     (subj === 'english' ? player.placementCompleted : false);
 
-  const renderActiveSession = (active: ActiveSession): React.ReactNode => {
-    const key = getSessionKey(active);
-    const isAvatarShiny = Boolean(player.shinyVault?.[player.equippedCollectibleId]);
-
-    switch (active.kind) {
-      case 'parent':
-        return (
-          <ParentView
-            key={key}
-            player={player}
-            onExit={clearActiveSession}
-            onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
-            onStartChineseRun={(set) => setSession({ kind: 'chinese-run', set })}
-            onStartSpellingSet={(set, initialMode) =>
-              setSession({ kind: 'spelling', set, initialMode })
-            }
-            onOpenCustomImporter={(subj) => setImporterSubject(subj)}
-            onDeleteCustomSet={handleDeleteCustomSet}
-            onOpenCustomSpellingImporter={() => setCustomSpellingOpen(true)}
-            onDeleteCustomSpellingSet={handleDeleteCustomSpellingSet}
-            onSetParentPin={(pin) =>
-              commitPlayer((prev) => {
-                const next: PlayerState = { ...prev };
-                if (pin && /^\d{4}$/.test(pin)) {
-                  next.parentPinHash = hashParentPin(pin);
-                } else {
-                  delete next.parentPinHash;
-                }
-                return next;
-              })
-            }
-            onUpdateWeeklyGoal={(goal) =>
-              commitPlayer((prev) => ({ ...prev, weeklyGoal: goal }))
-            }
-            onUpdateWeeklyFocusTracks={(tracks) =>
-              commitPlayer((prev) => {
-                const cleaned = sanitizeFocusTracks(tracks);
-                return {
-                  ...prev,
-                  weeklyFocusTracks: cleaned.length > 0 ? cleaned : undefined,
-                };
-              })
-            }
-            onRedeemWeeklyReward={(weekKey) =>
-              commitPlayer((prev) => ({
-                ...prev,
-                weeklyGoal: {
-                  enTarget: prev.weeklyGoal?.enTarget ?? 0,
-                  zhTarget: prev.weeklyGoal?.zhTarget ?? 0,
-                  mathTarget: prev.weeklyGoal?.mathTarget ?? 0,
-                  rewardText: prev.weeklyGoal?.rewardText ?? '',
-                  redeemedWeekKey: weekKey,
-                },
-              }))
-            }
-            onRecordBackup={() =>
-              commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() }))
-            }
-            onImportState={handleImportState}
-            onChangeSpeechRateMode={(mode) =>
-              commitPlayer((prev) => ({
-                ...prev,
-                speechRateMode: mode === 'slow' ? 'slow' : 'normal',
-              }))
-            }
-          />
-        );
-      case 'reading':
-        return (
-          <ReadingRunView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: active.set.subjectId,
-              todayKey,
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onExit={clearActiveSession}
-            onCompleteReading={handleCompleteReadingRun}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'zh-chapter':
-        return (
-          <ChapterSeriesView
-            key={key}
-            series={active.series}
-            completedEpisodeIds={player.completedChapterEpisodeIds ?? []}
-            claimedSeriesIds={player.claimedChapterSeriesIds ?? []}
-            showZhuyin={showZhuyin}
-            getEpisodeRewardPolicy={(episodeId) =>
-              getQuestRewardPolicy(player, {
-                questSetId: episodeId,
-                kind: 'static',
-                subjectId: 'chinese',
-                todayKey,
-                completedIds: player.completedChapterEpisodeIds ?? [],
-              })
-            }
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteEpisode={handleCompleteChapterEpisode}
-            onClaimSeriesChest={handleClaimChapterSeriesChest}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'logic-lab':
-        return (
-          <LogicLabView
-            key={key}
-            player={player}
-            initialLang={activeSubjectId === 'chinese' ? 'zh' : 'en'}
-            initialModuleId={active.initialModuleId}
-            onCompleteModule={handleCompleteLogicModule}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-            onActiveRunChange={setLabRunActive}
-          />
-        );
-      case 'explore-lab':
-        return (
-          <ExploreLabView
-            key={key}
-            player={player}
-            todayKey={todayKey}
-            showZhuyin={showZhuyin}
-            initialTier={getSubjectTier('chinese')}
-            initialDomain={active.initialDomain ?? 'science'}
-            initialUnitId={active.initialUnitId}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteUnit={handleCompleteExploreUnit}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-            onActiveRunChange={setLabRunActive}
-          />
-        );
-      case 'mixed-warmup':
-        return (
-          <MixedWarmupView
-            key={key}
-            mode={active.mode}
-            player={player}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onComplete={handleCompleteMixedWarmup}
-            onSwitchMode={(nextMode) => setSession({ kind: 'mixed-warmup', mode: nextMode })}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'tower':
-        return (
-          <TowerDefenseView
-            key={key}
-            subjectId={active.subjectId}
-            activeTier={getSubjectTier(active.subjectId)}
-            vault={player.vault}
-            shinyVault={player.shinyVault}
-            favoriteCollectibleIds={player.favoriteCollectibleIds}
-            critterFriendship={player.critterFriendship}
-            wordMastery={player.wordMastery}
-            highScore={player.towerHighScores?.[active.subjectId] ?? 0}
-            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteTowerDefense={handleCompleteTowerDefense}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'boss':
-        return (
-          <BossBattleView
-            key={key}
-            subjectId={active.subjectId}
-            activeTier={getSubjectTier(active.subjectId)}
-            vault={player.vault}
-            shinyVault={player.shinyVault}
-            favoriteCollectibleIds={player.favoriteCollectibleIds}
-            critterFriendship={player.critterFriendship}
-            wordMastery={player.wordMastery}
-            highScore={player.bossHighScores?.[active.subjectId] ?? 0}
-            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteBossBattle={handleCompleteBossBattle}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'fishing':
-        return (
-          <FishingGameView
-            key={key}
-            subjectId={active.subjectId}
-            activeTier={getSubjectTier(active.subjectId)}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            vault={player.vault}
-            shinyVault={player.shinyVault}
-            favoriteCollectibleIds={player.favoriteCollectibleIds}
-            caughtFishIds={player.caughtFishIds}
-            wordMastery={player.wordMastery}
-            highScoreLbs={player.fishingHighScores?.[active.subjectId] ?? 0}
-            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteFishing={handleCompleteFishing}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'cafe':
-        return (
-          <CafeGameView
-            key={key}
-            subjectId={active.subjectId}
-            activeTier={getSubjectTier(active.subjectId)}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            vault={player.vault}
-            shinyVault={player.shinyVault}
-            favoriteCollectibleIds={player.favoriteCollectibleIds}
-            wordMastery={player.wordMastery}
-            highScore={player.cafeHighScores?.[active.subjectId] ?? 0}
-            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteCafe={handleCompleteCafe}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'blitz':
-        return (
-          <BlitzView
-            key={key}
-            subjectId={active.subjectId}
-            activeTier={getSubjectTier(active.subjectId)}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            highScore={player.blitzHighScores?.[active.subjectId] ?? 0}
-            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
-            dailyTokensEarnedSoFar={blitzDailyEarned}
-            wordMastery={player.wordMastery}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteBlitz={handleCompleteBlitz}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'placement':
-        if (active.subjectId === 'english') {
-          return (
-            <PlacementView
-              key={key}
-              equippedCollectibleId={player.equippedCollectibleId}
-              alreadyCompleted={getSubjectPlacementCompleted('english')}
-              onExit={clearActiveSession}
-              onComplete={(tier) => handleCompletePlacement('english', tier)}
-              onGoToMarket={goToMarket}
-            />
-          );
+  const sessionHandlers: SessionRouterHandlers = {
+    clearActiveSession,
+    setSession,
+    goToMarket,
+    setImporterSubject,
+    setCustomSpellingOpen,
+    setLabRunActive,
+    onToggleZhuyin: handleToggleZhuyin,
+    onDeleteCustomSet: handleDeleteCustomSet,
+    onDeleteCustomSpellingSet: handleDeleteCustomSpellingSet,
+    onSetParentPin: (pin) =>
+      commitPlayer((prev) => {
+        const next: PlayerState = { ...prev };
+        if (pin && /^\d{4}$/.test(pin)) {
+          next.parentPinHash = hashParentPin(pin);
+        } else {
+          delete next.parentPinHash;
         }
-        if (active.subjectId === 'math') {
-          return (
-            <MathPlacementView
-              key={key}
-              equippedCollectibleId={player.equippedCollectibleId}
-              alreadyCompleted={getSubjectPlacementCompleted('math')}
-              onExit={clearActiveSession}
-              onComplete={(tier) => handleCompletePlacement('math', tier)}
-              onGoToMarket={goToMarket}
-            />
-          );
-        }
-        return (
-          <ChinesePlacementView
-            key={key}
-            equippedCollectibleId={player.equippedCollectibleId}
-            alreadyCompleted={getSubjectPlacementCompleted('chinese')}
-            showZhuyin={showZhuyin}
-            onToggleZhuyin={handleToggleZhuyin}
-            onExit={clearActiveSession}
-            onComplete={(tier) => handleCompletePlacement('chinese', tier)}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'english-run':
-        return (
-          <RunView
-            key={key}
-            wordSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            currentTotalTokens={player.tokens}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              words: active.set.words.map((w) => w.word),
-            })}
-            onExit={clearActiveSession}
-            onRecordPartialMastery={(outs) => handleRecordPartialMastery('english', outs)}
-            onCompleteRun={handleCompleteEnglishRun}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'math-run':
-        return (
-          <MathRunView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            currentTotalTokens={player.tokens}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'math',
-              subjectId: 'math',
-              todayKey,
-            })}
-            onExit={clearActiveSession}
-            onRecordPartialMastery={(outs) => handleRecordPartialMastery('math', outs)}
-            onCompleteRun={handleCompleteMathRun}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'chinese-run':
-        return (
-          <ChineseRunView
-            key={key}
-            wordSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            currentTotalTokens={player.tokens}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-              words: active.set.words.map((w) => w.word),
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onExit={clearActiveSession}
-            onRecordPartialMastery={(outs) => handleRecordPartialMastery('chinese', outs)}
-            onCompleteRun={handleCompleteChineseRun}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'radical':
-        return (
-          <RadicalQuestView
-            key={key}
-            family={active.family}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.family.id,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-              completedIds: player.completedRadicalIds ?? [],
-              words: active.family.items.map((it) => it.char),
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onCompleteRadical={handleCompleteRadical}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'measure':
-        return (
-          <MeasureIdiomQuestView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-              completedIds: player.completedMeasureIds ?? [],
-              words: active.set.questions.map((q) => q.targetAnswer),
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onComplete={handleCompleteMeasureIdiom}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'english-root':
-        return (
-          <EnglishRootQuestView
-            key={key}
-            family={active.family}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.family.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              completedIds: player.completedEnglishRootIds ?? [],
-              words: active.family.items.map((it) => it.word),
-            })}
-            onComplete={handleCompleteEnglishRoot}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'grammar':
-        return (
-          <GrammarRepairView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              completedIds: player.completedGrammarIds ?? [],
-              words: active.set.questions.map((q) => q.targetAnswer),
-            })}
-            onComplete={handleCompleteGrammarRepair}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'spelling-hub':
-        return (
-          <SpellingHubView
-            key={key}
-            player={player}
-            activeTier={player.activeTier}
-            onStartSpellingSet={(set, initialMode) =>
-              setSession({
-                kind: 'spelling',
-                set,
-                initialMode,
-                returnTo: 'spelling-hub',
-              })
-            }
-            onOpenStudyList={() =>
-              setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
-            }
-            onOpenDiagnostic={(initialLevel = 'one-bee', initialMode = 'sweep') =>
-              setSession({
-                kind: 'spelling-diagnostic',
-                initialLevel,
-                initialMode,
-                returnTo: 'spelling-hub',
-              })
-            }
-            onStartFocusReview={(lvl) => handleStartSpellingFocusReview(lvl, 'spelling-hub')}
-            onStartSpellOff={() =>
-              setSession({ kind: 'spell-off', returnTo: 'spelling-hub' })
-            }
-            onOpenCustomImporter={() => setCustomSpellingOpen(true)}
-            onDeleteCustomSet={handleDeleteCustomSpellingSet}
-            onExit={clearActiveSession}
-          />
-        );
-      case 'spelling-diagnostic': {
-        const handleExitDiagnostic =
-          active.returnTo === 'spelling-hub'
-            ? () => setSession({ kind: 'spelling-hub' })
-            : clearActiveSession;
-        return (
-          <SpellingDiagnosticView
-            key={key}
-            player={player}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            initialLevel={active.initialLevel}
-            initialMode={active.initialMode}
-            onChangePreferredSessionSize={handleSetSpellingPreferredSessionSize}
-            onCompleteSession={handleCompleteSpellingDiagnostic}
-            onStartWeakDrill={handleStartWeakDrillFromDiagnostic}
-            onExit={handleExitDiagnostic}
-            onGoToMarket={goToMarket}
-          />
-        );
-      }
-      case 'spelling': {
-        const isDynamicDrill = isDynamicSpellingDrillSetId(active.set.id);
-        const isAlreadyCompleted =
-          !isDynamicDrill && (player.completedSpellingIds ?? []).includes(active.set.id);
-        const startWithStudyWarmup =
-          active.initialStudyWarmup ??
-          (!isDynamicDrill && active.initialMode !== 'stage' && !isAlreadyCompleted);
-        const handleExitSpelling =
-          active.returnTo === 'spelling-study-list'
-            ? () => setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
-            : active.returnTo === 'spelling-hub'
-              ? () => setSession({ kind: 'spelling-hub' })
-              : clearActiveSession;
-        const remainingDiagCap = Math.max(
-          0,
-          SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP -
-            getTodaySpellingDiagnosticTokensEarned(player, todayKey),
-        );
-        const spellingPolicy: QuestRewardPolicy = isDynamicDrill
-          ? {
-              multiplier: remainingDiagCap > 0 ? 1 : 0,
-              tier: remainingDiagCap > 0 ? 'full-special' : 'practice-0',
-              todayCount: 0,
-              isAlreadyCompleted: false,
-              dueWordCount: active.set.items.length,
-              badgeLabel:
-                remainingDiagCap > 0
-                  ? `Drill Cap: ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} left today`
-                  : 'Practice Mode (Daily 60-Token Drill Cap Reached)',
-              zhBadgeLabel:
-                remainingDiagCap > 0
-                  ? `今日分級測驗＆複習還有 ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} 代幣額度`
-                  : '今日分級測驗＆複習 60 代幣上限已領滿，可安心純練習！',
-            }
-          : getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              completedIds: player.completedSpellingIds ?? [],
-              words: active.set.items.map((it) => it.word),
-            });
-        return (
-          <SpellingBeeView
-            key={key}
-            questSet={active.set}
-            initialMode={active.initialMode ?? 'practice'}
-            initialStudyWarmup={startWithStudyWarmup}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={spellingPolicy}
-            onComplete={handleCompleteSpelling}
-            onExit={handleExitSpelling}
-            onGoToMarket={goToMarket}
-          />
-        );
-      }
-      case 'spelling-study-list': {
-        const handleExitStudyList =
-          active.returnTo === 'spelling-hub'
-            ? () => setSession({ kind: 'spelling-hub' })
-            : clearActiveSession;
-        return (
-          <SpellingStudyListView
-            key={key}
-            completedSpellingIds={player.completedSpellingIds ?? []}
-            wordMastery={player.wordMastery}
-            customSpellingSets={player.customSpellingSets ?? []}
-            spellingWordFlags={player.spellingWordFlags}
-            spellingVerifiedWords={player.spellingVerifiedWords}
-            onSetWordFlag={handleSetSpellingWordFlag}
-            onStartFocusReview={(lvl) =>
-              handleStartSpellingFocusReview(lvl, 'spelling-study-list')
-            }
-            onStartSpotCheck={(lvl) => handleStartSpellingSpotCheck(lvl, 'spelling-study-list')}
-            onPracticeSet={(set, mode, startWithStudy = false) =>
-              setSession({
-                kind: 'spelling',
-                set,
-                initialMode: mode,
-                initialStudyWarmup: startWithStudy,
-                returnTo: active.returnTo ?? 'spelling-hub',
-              })
-            }
-            onExit={handleExitStudyList}
-          />
-        );
-      }
-      case 'spell-off': {
-        const handleExitSpellOff =
-          active.returnTo === 'spelling-hub'
-            ? () => setSession({ kind: 'spelling-hub' })
-            : clearActiveSession;
-        return (
-          <SpellOffView
-            key={key}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            bestScore={player.bestSpellOffScore ?? 0}
-            todayTokensEarned={getTodaySpellOffTokensEarned(player, todayKey)}
-            onFinish={handleCompleteSpellOff}
-            onExit={handleExitSpellOff}
-            onGoToMarket={goToMarket}
-          />
-        );
-      }
-      case 'en-chapter':
-        return (
-          <EnglishChapterSeriesView
-            key={key}
-            series={active.series}
-            completedEpisodeIds={player.completedEnglishChapterIds ?? []}
-            claimedSeriesIds={player.claimedEnglishChapterSeriesIds ?? []}
-            getEpisodeRewardPolicy={(episodeId) =>
-              getQuestRewardPolicy(player, {
-                questSetId: episodeId,
-                kind: 'static',
-                subjectId: 'english',
-                todayKey,
-                completedIds: player.completedEnglishChapterIds ?? [],
-              })
-            }
-            onCompleteEpisode={handleCompleteEnglishChapterEpisode}
-            onClaimSeriesChest={handleClaimEnglishChapterChest}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'math-fluency':
-        return (
-          <FactFluencyView
-            key={key}
-            factMastery={player.mathFactMastery}
-            fluencyTokensToday={mathFluencyDailyEarned}
-            onComplete={handleCompleteMathFluency}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'bar-model':
-        return (
-          <BarModelQuestView
-            key={key}
-            unit={active.unit}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.unit.id,
-              kind: 'math',
-              subjectId: 'math',
-              todayKey,
-              completedIds: player.completedBarModelIds ?? [],
-            })}
-            onComplete={handleCompleteBarModel}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'clock-measure':
-        return (
-          <ClockMeasureQuestView
-            key={key}
-            unit={active.unit}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.unit.id,
-              kind: 'math',
-              subjectId: 'math',
-              todayKey,
-              completedIds: player.completedClockMeasureIds ?? [],
-            })}
-            onComplete={handleCompleteClockMeasure}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'sentence-pattern':
-        return (
-          <SentencePatternView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-              completedIds: player.completedSentencePatternIds ?? [],
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onComplete={handleCompleteSentencePattern}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'look-alike':
-        return (
-          <LookAlikeHanziView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-              completedIds: player.completedLookAlikeIds ?? [],
-              words: active.set.questions.map((q) => q.targetChar),
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onComplete={handleCompleteLookAlike}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'figurative':
-        return (
-          <FigurativeLabView
-            key={key}
-            questSet={active.set}
-            equippedCollectibleId={player.equippedCollectibleId}
-            isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              completedIds: player.completedFigurativeIds ?? [],
-              words: active.set.questions.map(
-                (q) => q.highlightPhrase?.trim() || q.choices[q.correctIndex],
-              ),
-            })}
-            onComplete={handleCompleteFigurative}
-            onExit={clearActiveSession}
-            onGoToMarket={goToMarket}
-          />
-        );
-      case 'zh-listening': {
-        const zhTier = getSubjectTier('chinese');
-        return (
-          <ChineseListeningView
-            key={`${key}:${zhTier}`}
-            tier={zhTier}
-            showZhuyin={showZhuyin}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: `zh-listening-t${zhTier}`,
-              kind: 'static',
-              subjectId: 'chinese',
-              todayKey,
-            })}
-            onToggleZhuyin={handleToggleZhuyin}
-            onExit={clearActiveSession}
-            onComplete={handleCompleteChineseListening}
-          />
-        );
-      }
-    }
+        return next;
+      }),
+    onUpdateWeeklyGoal: (goal) => commitPlayer((prev) => ({ ...prev, weeklyGoal: goal })),
+    onUpdateWeeklyFocusTracks: (tracks) =>
+      commitPlayer((prev) => {
+        const cleaned = sanitizeFocusTracks(tracks);
+        return {
+          ...prev,
+          weeklyFocusTracks: cleaned.length > 0 ? cleaned : undefined,
+        };
+      }),
+    onRedeemWeeklyReward: (weekKey) =>
+      commitPlayer((prev) => ({
+        ...prev,
+        weeklyGoal: {
+          enTarget: prev.weeklyGoal?.enTarget ?? 0,
+          zhTarget: prev.weeklyGoal?.zhTarget ?? 0,
+          mathTarget: prev.weeklyGoal?.mathTarget ?? 0,
+          rewardText: prev.weeklyGoal?.rewardText ?? '',
+          redeemedWeekKey: weekKey,
+        },
+      })),
+    onRecordBackup: () =>
+      commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
+    onImportState: handleImportState,
+    onChangeSpeechRateMode: (mode) =>
+      commitPlayer((prev) => ({
+        ...prev,
+        speechRateMode: mode === 'slow' ? 'slow' : 'normal',
+      })),
+    onCompleteReadingRun: handleCompleteReadingRun,
+    onCompleteChapterEpisode: handleCompleteChapterEpisode,
+    onClaimChapterSeriesChest: handleClaimChapterSeriesChest,
+    onCompleteLogicModule: handleCompleteLogicModule,
+    onCompleteExploreUnit: handleCompleteExploreUnit,
+    onCompleteMixedWarmup: handleCompleteMixedWarmup,
+    onCompleteTowerDefense: handleCompleteTowerDefense,
+    onCompleteBossBattle: handleCompleteBossBattle,
+    onCompleteFishing: handleCompleteFishing,
+    onCompleteCafe: handleCompleteCafe,
+    onCompleteBlitz: handleCompleteBlitz,
+    onCompletePlacement: handleCompletePlacement,
+    onRecordPartialMastery: handleRecordPartialMastery,
+    onCompleteEnglishRun: handleCompleteEnglishRun,
+    onCompleteMathRun: handleCompleteMathRun,
+    onCompleteChineseRun: handleCompleteChineseRun,
+    onCompleteRadical: handleCompleteRadical,
+    onCompleteMeasureIdiom: handleCompleteMeasureIdiom,
+    onCompleteEnglishRoot: handleCompleteEnglishRoot,
+    onCompleteGrammarRepair: handleCompleteGrammarRepair,
+    onSetSpellingWordFlag: handleSetSpellingWordFlag,
+    onSetSpellingPreferredSessionSize: handleSetSpellingPreferredSessionSize,
+    onCompleteSpellingDiagnostic: handleCompleteSpellingDiagnostic,
+    onStartWeakDrillFromDiagnostic: handleStartWeakDrillFromDiagnostic,
+    onStartSpellingFocusReview: handleStartSpellingFocusReview,
+    onStartSpellingSpotCheck: handleStartSpellingSpotCheck,
+    onCompleteSpelling: handleCompleteSpelling,
+    onCompleteSpellOff: handleCompleteSpellOff,
+    onCompleteEnglishChapterEpisode: handleCompleteEnglishChapterEpisode,
+    onClaimEnglishChapterChest: handleClaimEnglishChapterChest,
+    onCompleteMathFluency: handleCompleteMathFluency,
+    onCompleteBarModel: handleCompleteBarModel,
+    onCompleteClockMeasure: handleCompleteClockMeasure,
+    onCompleteSentencePattern: handleCompleteSentencePattern,
+    onCompleteLookAlike: handleCompleteLookAlike,
+    onCompleteFigurative: handleCompleteFigurative,
+    onCompleteChineseListening: handleCompleteChineseListening,
   };
 
   return (
@@ -2695,7 +1664,18 @@ export const App: React.FC = () => {
         >
           <Suspense fallback={<ViewLoadingFallback />}>
             {session ? (
-              renderActiveSession(session)
+              <SessionRouter
+                active={session}
+                player={player}
+                activeSubjectId={activeSubjectId}
+                todayKey={todayKey}
+                showZhuyin={showZhuyin}
+                blitzDailyEarned={blitzDailyEarned}
+                mathFluencyDailyEarned={mathFluencyDailyEarned}
+                getSubjectTier={getSubjectTier}
+                getSubjectPlacementCompleted={getSubjectPlacementCompleted}
+                handlers={sessionHandlers}
+              />
             ) : activeTab === 'quests' ? (
               <HomeView
                 player={player}

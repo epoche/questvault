@@ -530,6 +530,51 @@ function renderCharacter(id: string, uid = 'base'): React.ReactNode {
   }
 }
 
+type CollectibleSvgRenderer = (id: string, uid: string) => React.ReactNode;
+
+const PACK_RENDERER_BY_PACK_ID: ReadonlyMap<string, CollectibleSvgRenderer> = (() => {
+  const map = new Map<string, CollectibleSvgRenderer>();
+  for (const packId of Object.keys(PHASE8_ENVELOPE_THEMES)) {
+    map.set(packId, renderPhase8Collectible);
+  }
+  for (const packId of Object.keys(PHASE6_ENVELOPE_THEMES)) {
+    map.set(packId, renderPhase6Collectible);
+  }
+  for (const packId of Object.keys(PHASE2D_ENVELOPE_THEMES)) {
+    map.set(packId, renderPhase2DCollectible);
+  }
+  return map;
+})();
+
+const ORDERED_COLLECTIBLE_RENDERERS: readonly CollectibleSvgRenderer[] = [
+  renderPhase8Collectible,
+  renderPhase6Collectible,
+  renderPhase2DCollectible,
+  renderPhase2Collectible,
+  renderPhase1Collectible,
+  renderExtraCollectible,
+  renderCharacter,
+];
+
+function renderRegisteredCollectible(
+  id: string,
+  uid: string,
+  packId?: PackId,
+): React.ReactNode {
+  if (packId) {
+    const direct = PACK_RENDERER_BY_PACK_ID.get(packId);
+    if (direct) {
+      const node = direct(id, uid);
+      if (node !== null && node !== undefined) return node;
+    }
+  }
+  for (const renderer of ORDERED_COLLECTIBLE_RENDERERS) {
+    const node = renderer(id, uid);
+    if (node !== null && node !== undefined) return node;
+  }
+  return null;
+}
+
 export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   id,
   size = 88,
@@ -575,7 +620,7 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
             </linearGradient>
           </defs>
         )}
-        {renderPhase8Collectible(id, uid) ?? renderPhase6Collectible(id, uid) ?? renderPhase2DCollectible(id, uid) ?? renderPhase2Collectible(id, uid) ?? renderPhase1Collectible(id, uid) ?? renderExtraCollectible(id, uid) ?? renderCharacter(id, uid)}
+        {renderRegisteredCollectible(id, uid, item?.packId)}
         {showShiny && (
           <g>
             <rect x="0" y="0" width="100" height="100" fill={`url(#${foilGradId})`} />

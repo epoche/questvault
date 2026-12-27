@@ -110,6 +110,14 @@ def main() -> int:
                     page.get_by_role("button", name="Packs").first.click()
                     page.wait_for_selector("text=Pack Market", timeout=10000)
 
+                    # Wave 4 E2E: Open a real 25-Token Mystery Pack (starter player has 25 Tokens), wait for reveal, and close
+                    open_pack_btn = page.locator("main button", has_text="Open · 25").first
+                    open_pack_btn.wait_for(timeout=5000)
+                    open_pack_btn.click()
+                    page.wait_for_selector("[role='dialog'] h2", timeout=5000)
+                    page.keyboard.press("Escape")
+                    page.locator("[role='dialog']").wait_for(state="detached", timeout=5000)
+
                     page.get_by_role("button", name="Vault").first.click()
                     page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
 
@@ -163,7 +171,7 @@ def main() -> int:
                     page.get_by_role("button", name="Quests").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
-                    # Math early exit + Clock & Measure Lab (10 units) + Grade 2/5 smoke check
+                    # Math early exit + Clock & Measure Lab (10 units) + real interactive quiz tap + Grade 2/5 smoke check
                     page.get_by_role("button", name="Math").first.click()
                     page.wait_for_selector("text=Math Quests", timeout=10000)
                     page.get_by_role("button", name="Clock & Measure (10)").click()
@@ -171,6 +179,11 @@ def main() -> int:
                     page.wait_for_selector("text=24-Hour & Multi-Hour Time", timeout=10000)
                     page.locator("main button", has_text="Read the Clock").first.click()
                     page.wait_for_selector("svg[aria-label*='Analog clock']", timeout=10000)
+                    # Wave 4 E2E: Tap a real interactive choice button inside Read the Clock quiz
+                    clock_choice = page.locator("main button.qv-arcade-btn").first
+                    if clock_choice.is_visible():
+                        clock_choice.click()
+                        page.wait_for_timeout(350)
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
@@ -311,6 +324,19 @@ def main() -> int:
                     page.get_by_role("button", name="探索館大廳").click()
                     page.get_by_role("button", name="返回首頁").click()
                     page.locator("h1").first.wait_for(timeout=10000)
+
+                elif label == "mobile":
+                    # Wave 4 E2E: Real mobile (390x844) bottom-nav tap verification & zero horizontal overflow
+                    page.locator("nav button", has_text="Packs").last.click()
+                    page.wait_for_selector("text=Pack Market", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[mobile] Horizontal overflow detected on MarketView")
+                    page.locator("nav button", has_text="Vault").last.click()
+                    page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[mobile] Horizontal overflow detected on VaultView")
+                    page.locator("nav button", has_text="Quests").last.click()
+                    page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
                 if page_errs:
                     errors.append(f"[{label}] page/console errors: {page_errs}")

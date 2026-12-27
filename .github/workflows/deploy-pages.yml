@@ -47,7 +47,9 @@ jobs:
         run: npm test
 
       - name: Verify offline single-file HTML build
-        run: npm run build:single
+        run: |
+          npm run build:single
+          cp dist/index.html /tmp/qv-single.html
 
       - name: Build production bundle & verify < 500 kB chunks
         run: |
@@ -66,6 +68,17 @@ jobs:
             }
             console.log(`Verified ${files.length} JS chunks, max=${maxFile} (${(max / 1024).toFixed(2)} kB < 500 kB)`);
           '
+
+      - name: Setup Python & Playwright E2E smoke gate (multi-viewport + offline sandbox)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Playwright multi-viewport & offline sandbox E2E gate
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install chromium --with-deps
+          python3 e2e/smoke.py --dist dist --single /tmp/qv-single.html
 
       - name: Setup Pages
         if: github.event_name != 'pull_request'
