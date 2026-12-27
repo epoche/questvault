@@ -1,5 +1,7 @@
-const CACHE_NAME = 'questvault-pwa-v3';
-const MAX_HASHED_ASSET_ENTRIES = 160;
+const CACHE_NAME = '__QV_CACHE_NAME__'.startsWith('__QV_')
+  ? 'questvault-pwa-dev'
+  : '__QV_CACHE_NAME__';
+const MAX_HASHED_ASSET_ENTRIES = 300;
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +9,9 @@ const CORE_ASSETS = [
   './icon.svg',
   './apple-touch-icon.png',
   './icon-192.png',
+  './icon-512.png',
 ];
+const PRECACHE_ASSETS = /*__QV_PRECACHE_ASSETS__*/ [];
 
 async function pruneAssetCache(cache) {
   try {
@@ -22,11 +26,30 @@ async function pruneAssetCache(cache) {
   }
 }
 
+async function precacheBatched(cache, urls) {
+  const BATCH_SIZE = 10;
+  for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+    const slice = urls.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      slice.map((u) =>
+        cache.add(u).catch(() => {
+          // Best-effort per chunk so one transient error never blocks core SW install
+        }),
+      ),
+    );
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      .then(async (cache) => {
+        await cache.addAll(CORE_ASSETS);
+        if (Array.isArray(PRECACHE_ASSETS) && PRECACHE_ASSETS.length > 0) {
+          await precacheBatched(cache, PRECACHE_ASSETS);
+        }
+      })
       .then(() => self.skipWaiting()),
   );
 });

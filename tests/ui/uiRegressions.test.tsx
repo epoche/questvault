@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MotionConfig } from 'motion/react';
+import { MotionConfig, MotionGlobalConfig } from 'motion/react';
 import { exportPlayerStateJson } from '../../src/core/repository';
 import {
   createInitialPlayerState,
@@ -56,6 +56,8 @@ import { SpellOffView } from '../../src/ui/views/SpellOffView';
 import { SpellingStudyListView } from '../../src/ui/views/SpellingStudyListView';
 import { ParentView } from '../../src/ui/views/ParentView';
 import { CustomSpellingModal } from '../../src/ui/components/CustomSpellingModal';
+import { AppErrorBoundary } from '../../src/ui/components/AppErrorBoundary';
+import { App } from '../../src/App';
 import {
   getSpellingItemsByBeeLevel,
   recordSpellingDiagnosticSession,
@@ -323,7 +325,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
     expect(onImportState).not.toHaveBeenCalled();
 
-    // 2. Valid exported JSON -> calls onImportState with restored displayName
+    // 2. Valid exported JSON -> opens 2-step confirmation diff preview before calling onImportState
     const backupPlayer = createInitialPlayerState('Mia');
     backupPlayer.tokens = 180;
     const validJson = exportPlayerStateJson(backupPlayer);
@@ -331,8 +333,24 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     Object.defineProperty(goodFile, 'text', { value: async () => validJson });
     fireEvent.change(fileInput, { target: { files: [goodFile] } });
     await vi.waitFor(() => {
-      expect(onImportState).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('json-restore-confirm-box')).toBeTruthy();
     });
+    expect(onImportState).not.toHaveBeenCalled();
+
+    // Cancel aborts restore cleanly
+    fireEvent.click(screen.getByTestId('json-restore-cancel-btn'));
+    expect(screen.queryByTestId('json-restore-confirm-box')).toBeNull();
+    expect(onImportState).not.toHaveBeenCalled();
+
+    // Re-select and Confirm triggers onImportState with restored displayName & tokens
+    const goodFile2 = new File([validJson], 'backup2.json', { type: 'application/json' });
+    Object.defineProperty(goodFile2, 'text', { value: async () => validJson });
+    fireEvent.change(fileInput, { target: { files: [goodFile2] } });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('json-restore-confirm-btn')).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId('json-restore-confirm-btn'));
+    expect(onImportState).toHaveBeenCalledTimes(1);
     expect(onImportState.mock.calls[0][0].displayName).toBe('Mia');
     expect(onImportState.mock.calls[0][0].tokens).toBe(180);
   });
@@ -553,12 +571,26 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
     expect(onImportState).not.toHaveBeenCalled();
 
-    // Paste valid generated code -> restores player cleanly & clears stale generated code box
+    // Paste valid generated code -> opens 2-step diff confirmation box first
     fireEvent.change(pasteBox, { target: { value: validCode } });
-    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /預覽並檢查短碼|立即驗證並還原進度/ }));
     await vi.waitFor(() => {
-      expect(onImportState).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
     });
+    expect(onImportState).not.toHaveBeenCalled();
+
+    // Cancel aborts without importing
+    fireEvent.click(screen.getByTestId('sync-restore-cancel-btn'));
+    expect(screen.queryByTestId('sync-restore-confirm-box')).toBeNull();
+    expect(onImportState).not.toHaveBeenCalled();
+
+    // Re-preview and Confirm -> restores player cleanly & clears stale generated code box
+    fireEvent.click(screen.getByRole('button', { name: /預覽並檢查短碼|立即驗證並還原進度/ }));
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sync-restore-confirm-btn')).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId('sync-restore-confirm-btn'));
+    expect(onImportState).toHaveBeenCalledTimes(1);
     expect(onImportState.mock.calls[0][0].displayName).toBe('Mia');
     expect(onImportState.mock.calls[0][0].tokens).toBe(320);
     expect(screen.queryByLabelText('Generated QuestVault sync code')).toBeNull();
@@ -2289,6 +2321,350 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(sweepModeBtnText).toContain('練到 100%');
     expect(sweepModeBtnText).not.toContain('拿金盃');
     unmountCrownDiag();
+  });
+
+  it('Wave 1: AppErrorBoundary catches render & ChunkLoadError crashes with bilingual recovery actions', () => {
+    const ThrowingChunkChild = () => {
+      throw new Error('Failed to fetch dynamically imported module: ./assets/VaultView.js');
+    };
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { container } = render(
+        <AppErrorBoundary>
+          <ThrowingChunkChild />
+        </AppErrorBoundary>,
+      );
+      expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(screen.getByText(/離線或頁面載入中斷/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: /重新載入/ })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /匯出存檔備份/ })).toBeTruthy();
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('Wave 1: ExploreSocialSvg and MathVisual hide answers until revealed (anti-spoiler)', () => {
+    // 1. ExploreSocialSvg legend & disaster-kit
+    const { rerender, container } = render(
+      <ExploreSocialSvg
+        spec={{ kind: 'compass-map', mode: 'legend', caption: '解讀地圖符號的工具' }}
+        revealed={false}
+      />,
+    );
+    expect(container.textContent).not.toContain('圖例');
+    expect(container.textContent).not.toContain('醫院');
+    rerender(
+      <ExploreSocialSvg
+        spec={{ kind: 'compass-map', mode: 'legend', caption: '解讀地圖符號的工具' }}
+        revealed
+      />,
+    );
+    expect(container.textContent).toContain('醫院');
+
+    rerender(
+      <ExploreSocialSvg
+        spec={{ kind: 'civic-diagram', mode: 'disaster-kit', caption: '地震自保與防災包' }}
+        revealed={false}
+      />,
+    );
+    expect(container.textContent).not.toContain('💧');
+    expect(container.textContent).not.toContain('🔦');
+    expect(container.textContent).not.toContain('🩹');
+    rerender(
+      <ExploreSocialSvg
+        spec={{ kind: 'civic-diagram', mode: 'disaster-kit', caption: '地震自保與防災包' }}
+        revealed
+      />,
+    );
+    expect(container.textContent).toContain('💧');
+    expect(container.textContent).toContain('🔦');
+    expect(container.textContent).toContain('🩹');
+
+    // 2. MathVisual aria-labels gate answer values behind revealed
+    const { unmount: unmountFrac } = render(
+      <MathVisual spec={{ kind: 'fraction-bar', numerator: 3, denominator: 4 }} />,
+    );
+    const hiddenFrac = screen.getByRole('img', { name: 'Fraction bar diagram' });
+    expect(hiddenFrac.getAttribute('aria-label')).not.toContain('3 out of 4');
+    unmountFrac();
+
+    const { unmount: unmountFracRev } = render(
+      <MathVisual spec={{ kind: 'fraction-bar', numerator: 3, denominator: 4 }} revealed />,
+    );
+    expect(screen.getByRole('img', { name: /3 out of 4/ })).toBeTruthy();
+    unmountFracRev();
+
+    const { unmount: unmountArea } = render(
+      <MathVisual spec={{ kind: 'area-grid', width: 6, height: 4, showMissing: 'width' }} />,
+    );
+    expect(screen.getByRole('img', { name: 'Rectangle dimensions diagram' })).toBeTruthy();
+    unmountArea();
+
+    const { unmount: unmountLine } = render(
+      <MathVisual
+        spec={{ kind: 'number-line-round', low: 100, mid: 150, high: 200, value: 173 }}
+      />,
+    );
+    const hiddenLine = screen.getByRole('img', { name: 'Number line from 100 to 200' });
+    expect(hiddenLine.getAttribute('aria-label')).not.toContain('173');
+    unmountLine();
+
+    // perimeter-rect with unknownSide hides spec.height until revealed
+    const { unmount: unmountPerim } = render(
+      <MathVisual
+        spec={{ kind: 'perimeter-rect', width: 9, height: 6, unit: 'm', unknownSide: true }}
+      />,
+    );
+    const hiddenPerim = screen.getByRole('img', { name: 'Rectangle with width 9 m and unknown height' });
+    expect(hiddenPerim.getAttribute('aria-label')).not.toContain('6');
+    unmountPerim();
+
+    const { unmount: unmountPerimRev } = render(
+      <MathVisual
+        spec={{ kind: 'perimeter-rect', width: 9, height: 6, unit: 'm', unknownSide: true }}
+        revealed
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Rectangle 9 by 6 m' })).toBeTruthy();
+    unmountPerimRev();
+  });
+
+  it('Wave 1: TopBar displays dynamic Grade 2-5 / 小二-小五 and ParentView shows /10 Clock & Measure + G2-G5 badges', () => {
+    const basePlayer = createInitialPlayerState('Chloe');
+    const g5Player = {
+      ...basePlayer,
+      subjectTiers: { english: 4 as const, math: 2 as const, chinese: 1 as const },
+    };
+    const { rerender, unmount } = render(
+      <TopBar
+        player={g5Player}
+        activeTab="quests"
+        activeSubjectId="english"
+        onSelectTab={vi.fn()}
+        onSelectSubject={vi.fn()}
+        onToggleMute={vi.fn()}
+        onRenamePlayer={vi.fn()}
+        onOpenParent={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Grade 5/)).toBeTruthy();
+
+    rerender(
+      <TopBar
+        player={g5Player}
+        activeTab="quests"
+        activeSubjectId="chinese"
+        onSelectTab={vi.fn()}
+        onSelectSubject={vi.fn()}
+        onToggleMute={vi.fn()}
+        onRenamePlayer={vi.fn()}
+        onOpenParent={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/小二/)).toBeTruthy();
+    unmount();
+
+    // ParentView shows /10 (CLOCK_MEASURE_UNITS.length) and G2..G5 instead of /8 or T1..T4
+    const parentPlayer = {
+      ...basePlayer,
+      parentPinHash: hashParentPin('1357'),
+      wordMastery: recordWordOutcome(basePlayer.wordMastery, {
+        word: 'courage',
+        subjectId: 'english',
+        tier: 3,
+        outcome: 'missed',
+      }),
+    };
+    const { container } = render(
+      <ParentView
+        player={parentPlayer}
+        onExit={vi.fn()}
+        onStartEnglishRun={vi.fn()}
+        onStartChineseRun={vi.fn()}
+        onOpenCustomImporter={vi.fn()}
+        onDeleteCustomSet={vi.fn()}
+        onSetParentPin={vi.fn()}
+        onUpdateWeeklyGoal={vi.fn()}
+        onUpdateWeeklyFocusTracks={vi.fn()}
+        onRedeemWeeklyReward={vi.fn()}
+        onRecordBackup={vi.fn()}
+        onImportState={vi.fn()}
+        onChangeSpeechRateMode={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('家長 4 位數 PIN 碼'), { target: { value: '1357' } });
+    fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
+
+    expect(container.textContent).toContain(`0/${CLOCK_MEASURE_UNITS.length}`);
+    expect(container.textContent).toContain('G4');
+    expect(container.textContent).not.toContain('T3');
+  });
+
+  it('Wave 1: App guards mid-quiz TopBar navigation with ConfirmLeaveModal (Stay vs Leave), leaves passive LogicLab lobby unguarded, and lets storageWarning be dismissed', async () => {
+    window.localStorage.clear();
+    const prevSkip = MotionGlobalConfig.skipAnimations;
+    MotionGlobalConfig.skipAnimations = true;
+    try {
+      const { container, unmount } = render(
+        <MotionConfig reducedMotion="always" transition={{ duration: 0 }}>
+          <App />
+        </MotionConfig>,
+      );
+
+      // 1. Passive LogicLab lobby stays UNGUARDED when tapping TopBar Packs
+      fireEvent.click(screen.getByRole('button', { name: /Logic & Spatial/i }));
+      await vi.waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1, name: /邏輯與空間|Logic/i })).toBeTruthy();
+      });
+      fireEvent.click(screen.getAllByRole('button', { name: /Packs/i })[0]);
+      expect(screen.queryByTestId('confirm-leave-session-modal')).toBeNull();
+      await vi.waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1, name: /Market|Pack/i })).toBeTruthy();
+      });
+
+      // Return to Quests and launch an actual quest run
+      fireEvent.click(screen.getAllByRole('button', { name: /Quests/i })[0]);
+      const firstQuestBtn = await vi.waitFor(() => {
+        const btn = Array.from(container.querySelectorAll('main button')).find((el) =>
+          /Art Studio Words|Ocean Explorers|Nature/.test(el.textContent ?? ''),
+        );
+        if (!btn) throw new Error('Quest card button not ready');
+        return btn;
+      });
+      fireEvent.click(firstQuestBtn);
+
+      // Wait for RunView to mount (shows Exit button)
+      await vi.waitFor(() => {
+        expect(screen.getByRole('button', { name: /Exit/i })).toBeTruthy();
+      });
+
+      // 2. Click Packs in TopBar -> should NOT leave immediately; opens confirm-leave-session-modal
+      fireEvent.click(screen.getAllByRole('button', { name: /Packs/i })[0]);
+      expect(screen.getByTestId('confirm-leave-session-modal')).toBeTruthy();
+
+      // Clicking Stay keeps the active quiz mounted
+      fireEvent.click(screen.getByTestId('confirm-leave-stay-btn'));
+      expect(screen.queryByTestId('confirm-leave-session-modal')).toBeNull();
+      expect(screen.getByRole('button', { name: /Exit/i })).toBeTruthy();
+
+      // Click Packs again and click Leave -> navigates cleanly to MarketView
+      fireEvent.click(screen.getAllByRole('button', { name: /Packs/i })[0]);
+      fireEvent.click(screen.getByTestId('confirm-leave-proceed-btn'));
+      await vi.waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1, name: /Market|Pack/i })).toBeTruthy();
+      });
+
+      // 3. Storage quota warning can be dismissed cleanly without re-triggering save loop
+      const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      try {
+        fireEvent.click(screen.getByRole('button', { name: /Mute audio|Unmute audio/i }));
+        await vi.waitFor(() => {
+          expect(screen.getByTestId('storage-warning-banner')).toBeTruthy();
+        });
+        const callsAfterFail = setItemSpy.mock.calls.length;
+        fireEvent.click(screen.getByRole('button', { name: '知道了' }));
+        expect(screen.queryByTestId('storage-warning-banner')).toBeNull();
+        // Dismissing banner must NOT trigger another save attempt
+        expect(setItemSpy.mock.calls.length).toBe(callsAfterFail);
+      } finally {
+        setItemSpy.mockRestore();
+      }
+      unmount();
+    } finally {
+      MotionGlobalConfig.skipAnimations = prevSkip;
+    }
+  });
+
+  it('Wave 1 Pass-2: AppErrorBoundary scrubs PIN on export & preserves local PIN on rollback, and DeviceVoiceSyncPanel clears stale pendingRestore on edit/collapse', async () => {
+    // 1. AppErrorBoundary PIN scrub + rollback preservation
+    const pinHash = hashParentPin('2468');
+    const curState = { ...createInitialPlayerState('Chloe'), parentPinHash: pinHash, tokens: 99 };
+    const oldRollback = { ...createInitialPlayerState('Chloe'), tokens: 555 };
+    window.localStorage.setItem('questvault.player.v1', JSON.stringify(curState));
+    window.localStorage.setItem('questvault.player.backup.prev', JSON.stringify(oldRollback));
+
+    const capturedBlobs: Blob[] = [];
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlobs.push(blob);
+      return 'blob:mock';
+    }) as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+
+    const ThrowingChild = () => {
+      throw new Error('Boom render crash');
+    };
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { unmount } = render(
+        <AppErrorBoundary>
+          <ThrowingChild />
+        </AppErrorBoundary>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /匯出存檔備份/ }));
+      expect(capturedBlobs).toHaveLength(1);
+      const exportedText = await capturedBlobs[0].text();
+      expect(exportedText).not.toContain(pinHash);
+      expect(exportedText).not.toContain('parentPinHash');
+
+      // Rollback restore writes old tokens (555) while preserving current device's parentPinHash
+      fireEvent.click(screen.getByRole('button', { name: /回復上一份自動備份/ }));
+      const restoredRaw = window.localStorage.getItem('questvault.player.v1') ?? '';
+      const restoredObj = JSON.parse(restoredRaw) as { tokens: number; parentPinHash?: string };
+      expect(restoredObj.tokens).toBe(555);
+      expect(restoredObj.parentPinHash).toBe(pinHash);
+      unmount();
+    } finally {
+      errSpy.mockRestore();
+      URL.createObjectURL = origCreateObjectUrl;
+      URL.revokeObjectURL = origRevokeObjectUrl;
+      window.localStorage.clear();
+    }
+
+    // 2. DeviceVoiceSyncPanel clears stale pendingRestore on textarea edit and box collapse
+    const p1 = createInitialPlayerState('Mia');
+    p1.tokens = 250;
+    const { unmount: unmountSync } = render(
+      <DeviceVoiceSyncPanel
+        player={p1}
+        onImportState={vi.fn()}
+        onRecordBackup={vi.fn()}
+        onChangeSpeechRateMode={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /產生／複製同步短碼/ }));
+    const codeBox = (await vi.waitFor(() =>
+      screen.getByLabelText('Generated QuestVault sync code'),
+    )) as HTMLTextAreaElement;
+    const code = codeBox.value;
+
+    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼還原/ }));
+    const pasteBox = screen.getByLabelText('Paste QuestVault sync code') as HTMLTextAreaElement;
+    fireEvent.change(pasteBox, { target: { value: code } });
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
+    });
+
+    // Editing textarea must immediately invalidate pendingRestore preview
+    fireEvent.change(pasteBox, { target: { value: `${code}x` } });
+    expect(screen.queryByTestId('sync-restore-confirm-box')).toBeNull();
+
+    // Re-validate then collapse & reopen -> pendingRestore must be cleared
+    fireEvent.change(pasteBox, { target: { value: code } });
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /收合貼上區/ }));
+    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼還原/ }));
+    expect(screen.queryByTestId('sync-restore-confirm-box')).toBeNull();
+    unmountSync();
   });
 });
 

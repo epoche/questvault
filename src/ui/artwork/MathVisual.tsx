@@ -4,9 +4,14 @@ import type { MathVisualSpec } from '../../subjects/math/types';
 interface MathVisualProps {
   spec: MathVisualSpec;
   className?: string;
+  revealed?: boolean;
 }
 
-export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) => {
+export const MathVisual: React.FC<MathVisualProps> = ({
+  spec,
+  className = '',
+  revealed = false,
+}) => {
   const uid = useId().replace(/:/g, '');
   switch (spec.kind) {
     case 'array': {
@@ -64,7 +69,11 @@ export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) 
           viewBox="0 0 320 74"
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
-          aria-label={`Fraction bar ${spec.numerator} out of ${spec.denominator}`}
+          aria-label={
+            revealed
+              ? `Fraction bar ${spec.numerator} out of ${spec.denominator}`
+              : 'Fraction bar diagram'
+          }
         >
           <rect
             x="20"
@@ -209,7 +218,11 @@ export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) 
             viewBox={`0 0 280 ${oy + rectH + 34}`}
             className={`mx-auto max-h-40 w-auto ${className}`}
             role="img"
-            aria-label={`Rectangle with area ${spec.width * spec.height} square ${unit}`}
+            aria-label={
+              revealed
+                ? `Rectangle with area ${spec.width * spec.height} square ${unit}`
+                : 'Rectangle dimensions diagram'
+            }
           >
             <text x="140" y="17" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1D4ED8">
               {spec.showMissing === 'width' ? '?' : `${spec.width} ${unit}`}
@@ -416,7 +429,11 @@ export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) 
           viewBox={`0 0 280 ${oy + h + 28}`}
           className={`mx-auto max-h-36 w-auto ${className}`}
           role="img"
-          aria-label={`${isSquare ? 'Square' : 'Rectangle'} ${spec.width} by ${spec.height} ${unit}`}
+          aria-label={
+            spec.unknownSide && !revealed
+              ? `Rectangle with width ${spec.width} ${unit} and unknown height`
+              : `${isSquare ? 'Square' : 'Rectangle'} ${spec.width} by ${spec.height} ${unit}`
+          }
         >
           <rect
             x={ox}
@@ -786,7 +803,11 @@ export const MathVisual: React.FC<MathVisualProps> = ({ spec, className = '' }) 
           viewBox="0 0 320 82"
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
-          aria-label={`Number line from ${spec.low} to ${spec.high} showing ${spec.value}`}
+          aria-label={
+            revealed
+              ? `Number line from ${spec.low} to ${spec.high} showing ${spec.value}`
+              : `Number line from ${spec.low} to ${spec.high}`
+          }
         >
           <line x1={x1} y1="46" x2={x2} y2="46" stroke="#1C1917" strokeWidth="3" strokeLinecap="round" />
           <line x1={x1} y1="38" x2={x1} y2="54" stroke="#1C1917" strokeWidth="2.5" />

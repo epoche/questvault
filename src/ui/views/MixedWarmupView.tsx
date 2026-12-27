@@ -152,11 +152,9 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
     ];
 
     if (isRight) {
-      setCorrectCount((c) => {
-        const next = c + 1;
-        audioService.playCorrect(next);
-        return next;
-      });
+      const nextCorrect = correctCount + 1;
+      setCorrectCount(nextCorrect);
+      audioService.playCorrect(nextCorrect);
     } else {
       audioService.playNudge();
     }
@@ -448,7 +446,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
         {/* Math Visual */}
         {current.mathVisual && (!current.revealMathVisualOnFeedback || answered) && (
           <div className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center">
-            <MathVisual spec={current.mathVisual} />
+            <MathVisual spec={current.mathVisual} revealed={answered} />
           </div>
         )}
 

@@ -239,14 +239,12 @@ export const RunView: React.FC<RunViewProps> = ({
         canContinue: false,
       });
 
+      const isLastSprint = sprintQueue.length <= 1;
       scheduleTimeout(() => {
         answeringRef.current = false;
         setFeedback(null);
-        setSprintQueue((prev) => {
-          const rest = prev.slice(1);
-          if (rest.length === 0) setStage('upgrade');
-          return rest;
-        });
+        setSprintQueue((prev) => prev.slice(1));
+        if (isLastSprint) setStage('upgrade');
       }, 720);
     } else {
       // Missed: lock answer buttons, teach word = plainBridge, require explicit "Got It, Next" tap, move to back of Mastery Queue!
@@ -302,14 +300,12 @@ export const RunView: React.FC<RunViewProps> = ({
         canContinue: false,
       });
 
+      const isLastUpgrade = upgradeQueue.length <= 1;
       scheduleTimeout(() => {
         answeringRef.current = false;
         setFeedback(null);
-        setUpgradeQueue((prev) => {
-          const rest = prev.slice(1);
-          if (rest.length === 0) setStage('forge');
-          return rest;
-        });
+        setUpgradeQueue((prev) => prev.slice(1));
+        if (isLastUpgrade) setStage('forge');
       }, 850);
     } else {
       setCombo(0);

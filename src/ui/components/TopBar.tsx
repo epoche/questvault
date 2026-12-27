@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import { getClaimableAchievementCount } from '../../core/achievements';
 import { COLLECTIBLES, MIN_PACK_COST } from '../../core/packs';
-import { getSubjectById, SUBJECTS } from '../../core/registry';
-import type { PlayerState, SubjectId } from '../../core/types';
+import { formatSubjectGradeTag, getSubjectById, SUBJECTS } from '../../core/registry';
+import type { DifficultyTier, PlayerState, SubjectId } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 
 export type NavTab = 'quests' | 'market' | 'vault' | 'writing';
@@ -56,6 +56,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [draftName, setDraftName] = useState(player.displayName);
 
   const activeSubject = getSubjectById(activeSubjectId);
+  const activeSubjectTier: DifficultyTier =
+    player.subjectTiers?.[activeSubjectId] ?? player.activeTier ?? 3;
+  const activeGradeLabel = formatSubjectGradeTag(activeSubjectId, activeSubjectTier);
   const claimableAchievements = getClaimableAchievementCount(player);
 
   useEffect(() => {
@@ -155,7 +158,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       >
                         <span>{activeSubject.shortLabel}</span>
                         <span className="hidden lg:inline text-[#57534E] font-semibold">
-                          · {activeSubject.gradeTag}
+                          · {activeGradeLabel}
                         </span>
                         <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#57534E]" />
                       </button>

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,6 +37,7 @@ interface LogicLabViewProps {
   ) => { tokensAwarded: number; remainingDailyCap: number };
   onExit: () => void;
   onGoToMarket: () => void;
+  onActiveRunChange?: (active: boolean) => void;
 }
 
 export const LogicLabView: React.FC<LogicLabViewProps> = ({
@@ -44,6 +45,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
   onCompleteModule,
   onExit,
   onGoToMarket,
+  onActiveRunChange,
 }) => {
   const [lang, setLang] = useState<'zh' | 'en'>('zh');
   const [activeModule, setActiveModule] = useState<LogicModuleMeta | null>(null);
@@ -62,6 +64,19 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
   const answeringRef = useRef(false);
   const settledRef = useRef(false);
   const correctCountRef = useRef(0);
+
+  const onActiveRunChangeRef = useRef(onActiveRunChange);
+  onActiveRunChangeRef.current = onActiveRunChange;
+
+  useEffect(() => {
+    onActiveRunChangeRef.current?.(Boolean(activeModule && !sessionSummary));
+  }, [activeModule, sessionSummary]);
+
+  useEffect(() => {
+    return () => {
+      onActiveRunChangeRef.current?.(false);
+    };
+  }, []);
 
   const isZh = lang === 'zh';
   const todayKey = getLocalDateKey();

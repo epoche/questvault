@@ -74,6 +74,7 @@ import {
   type SpellingSet,
 } from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
+import { CLOCK_MEASURE_UNITS } from '../../subjects/math/clockMeasureEngine';
 import {
   classifyHeatmapCell,
   getFactHeatmapKey,
@@ -844,7 +845,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               }}
               placeholder="例如：週末喝一杯珍珠奶茶"
               aria-label="本週真實獎勵內容"
-              className="flex-1 rounded-xl border-2 border-[#1C1917] bg-white px-3.5 py-2 text-sm font-bold text-[#1C1917] focus:outline-none"
+              className="flex-1 rounded-xl border-2 border-[#1C1917] bg-white px-3.5 py-2 text-base font-bold text-[#1C1917] focus:outline-none"
             />
             <button
               type="button"
@@ -975,7 +976,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
             </div>
             <div className="mt-0.5 text-[11px] font-semibold text-[#0F766E] tabular-nums">
               數學圖解 {(player.completedBarModelIds ?? []).length}/8 · 時鐘度量衡{' '}
-              {(player.completedClockMeasureIds ?? []).length}/8 · 12×12 心算精熟{' '}
+              {(player.completedClockMeasureIds ?? []).length}/{CLOCK_MEASURE_UNITS.length} · 12×12 心算精熟{' '}
               {(() => {
                 let m = 0;
                 for (let a = 2; a <= 12; a += 1) {
@@ -1406,7 +1407,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
                       {item.word}
                     </span>
                     <span className="rounded-full bg-white border border-[#E5DFD3] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]">
-                      {item.subjectId === 'chinese' ? '中文' : item.subjectId === 'math' ? 'Math' : 'EN'} · T{item.tier}
+                      {item.subjectId === 'chinese' ? '中文' : item.subjectId === 'math' ? 'Math' : 'EN'} · G{item.tier + 1}
                     </span>
                   </div>
                   <div className="text-[11px] font-semibold text-[#57534E] tabular-nums">

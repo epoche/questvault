@@ -221,7 +221,7 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     });
     expect(quokkaOldEnglish).toHaveLength(0);
 
-    // Searching by origin keyword ("Greek") matches all 63 built-in Greek words (not just ruleTag mentions)
+    // Searching by origin keyword ("Greek") matches all 60 built-in Greek words (after fixing squirrel/camel/butter origins)
     const greekByFilter = filterStudyListEntries(entries, {
       level: 'all',
       origin: 'greek',
@@ -234,7 +234,7 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
       status: 'all',
       query: 'Greek',
     }).filter((e) => !e.isCustom);
-    expect(greekByFilter).toHaveLength(63);
-    expect(greekBySearch.length).toBeGreaterThanOrEqual(63);
+    expect(greekByFilter).toHaveLength(60);
+    expect(greekBySearch.length).toBeGreaterThanOrEqual(60);
   });
 });

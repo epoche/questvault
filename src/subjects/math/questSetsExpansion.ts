@@ -377,7 +377,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
         explanation: 'Top/bottom are parallel (1st pair) and left/right are parallel (2nd pair) → 2 pairs!',
         wordProblemPrompt: 'Which quadrilateral ALWAYS has 4 right angles and 4 equal sides?',
         wordProblemAnswer: 'Square',
-        wordProblemDistractors: ['Trapezoid', 'Triangle', 'Pentagon'],
+        wordProblemDistractors: ['Rectangle', 'Rhombus', 'Trapezoid'],
         wordProblemStepHint: 'A square has 4 equal sides AND 4 square 90° corners.',
       },
     ],

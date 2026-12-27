@@ -85,6 +85,7 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
   const [backupNotice, setBackupNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(
     null,
   );
+  const [pendingJsonRestore, setPendingJsonRestore] = useState<PlayerState | null>(null);
 
   useEffect(() => {
     setSelectedSubject(activeSubjectId);
@@ -183,18 +184,32 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    const res = importPlayerStateJson(text);
-    if (!res.ok) {
-      setBackupNotice({ tone: 'err', text: res.error });
-    } else {
-      onImportState(res.state);
-      setBackupNotice({
-        tone: 'ok',
-        text: `Restored ${res.state.displayName}'s Vault (${res.state.tokens} Tokens)!`,
-      });
+    try {
+      const text = await file.text();
+      const res = importPlayerStateJson(text);
+      if (!res.ok) {
+        setPendingJsonRestore(null);
+        setBackupNotice({ tone: 'err', text: res.error });
+      } else {
+        setBackupNotice(null);
+        setPendingJsonRestore(res.state);
+      }
+    } catch {
+      setPendingJsonRestore(null);
+      setBackupNotice({ tone: 'err', text: 'Could not read that JSON backup file.' });
     }
     e.target.value = '';
+  };
+
+  const handleConfirmJsonRestore = () => {
+    if (!pendingJsonRestore) return;
+    const incoming = pendingJsonRestore;
+    onImportState(incoming);
+    setPendingJsonRestore(null);
+    setBackupNotice({
+      tone: 'ok',
+      text: `Restored ${incoming.displayName}'s Vault (${incoming.tokens} Tokens)! Local Parent PIN kept safe.`,
+    });
   };
 
   const isZh = selectedSubject === 'chinese';
@@ -504,6 +519,53 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
           />
         </div>
       </section>
+
+      {pendingJsonRestore && (
+        <section
+          data-testid="json-restore-confirm-box"
+          className="rounded-3xl border-2 border-[#D97706] bg-[#FFFBEB] p-4 sm:p-5 space-y-3"
+        >
+          <p className="text-sm font-extrabold text-[#92400E]">
+            {isZh
+              ? '⚠️ 確認要用這份備份檔覆蓋目前進度？（系統會先保留一份自動備份，且本機家長 PIN 碼不會被清空）'
+              : '⚠️ Replace current progress with this backup? (An automatic rollback copy is saved and your Parent PIN stays protected.)'}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+            <div className="rounded-2xl border border-[#FDE68A] bg-white p-3 text-[#57534E]">
+              <div className="text-[#92400E]">{isZh ? '目前本機' : 'Current Device'}</div>
+              <div>
+                {player.displayName} · {player.tokens} Tokens · {Object.keys(player.vault).length}{' '}
+                Vault
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#6EE7B7] bg-[#ECFDF5] p-3 text-[#065F46]">
+              <div className="text-[#047857]">{isZh ? '備份檔內容' : 'Incoming Backup'}</div>
+              <div>
+                {pendingJsonRestore.displayName} · {pendingJsonRestore.tokens} Tokens ·{' '}
+                {Object.keys(pendingJsonRestore.vault).length} Vault
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="json-restore-confirm-btn"
+              onClick={handleConfirmJsonRestore}
+              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+            >
+              <span>{isZh ? '確認覆蓋還原' : 'Confirm Restore'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="json-restore-cancel-btn"
+              onClick={() => setPendingJsonRestore(null)}
+              className="qv-btn min-h-[42px] rounded-2xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#57534E]"
+            >
+              {isZh ? '取消' : 'Cancel'}
+            </button>
+          </div>
+        </section>
+      )}
 
       {backupNotice && (
         <div

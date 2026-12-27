@@ -22,15 +22,21 @@ import type {
 } from './types';
 
 export const STORAGE_KEY = 'questvault.player.v1';
+export const ROLLBACK_STORAGE_KEY = 'questvault.player.backup.prev';
+export const MAX_RUN_HISTORY = 200;
 
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 
+export type SaveResult =
+  | { ok: true; compacted?: boolean }
+  | { ok: false; error: string };
+
 export interface PlayerRepository {
   load(): PlayerState;
-  save(state: PlayerState): void;
+  save(state: PlayerState): SaveResult;
 }
 
 function sanitizePlayerState(raw: unknown): PlayerState | null {
@@ -40,9 +46,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     return null;
   }
 
-  const base = createInitialPlayerState(
-    typeof obj.displayName === 'string' ? obj.displayName : 'Player',
-  );
+  const rawName = typeof obj.displayName === 'string' ? obj.displayName.trim().slice(0, 32) : '';
+  const base = createInitialPlayerState(rawName || 'Player');
 
   const sanitizedVault: Record<string, number> = { [STARTER_COLLECTIBLE_ID]: 1 };
   for (const [id, count] of Object.entries(obj.vault as Record<string, unknown>)) {
@@ -643,7 +648,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               completedAt,
             };
           })
-          .slice(0, 50) as PlayerState['runHistory'])
+          .slice(0, MAX_RUN_HISTORY) as PlayerState['runHistory'])
       : [],
     writingLog: Array.isArray(obj.writingLog)
       ? (obj.writingLog
@@ -664,7 +669,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             targetWords: Array.isArray(w.targetWords)
               ? w.targetWords.filter((tw: unknown): tw is string => typeof tw === 'string')
               : [],
-            sentence: w.sentence as string,
+            sentence: (w.sentence as string).slice(0, 400),
             createdAt:
               typeof w.createdAt === 'string' && Number.isFinite(Date.parse(w.createdAt))
                 ? w.createdAt
@@ -672,20 +677,71 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           }))
           .slice(0, 100) as PlayerState['writingLog'])
       : [],
-    customWordSets: Array.isArray(obj.customWordSets)
-      ? (obj.customWordSets
-          .filter(
-            (c) =>
-              isRecord(c) &&
-              typeof c.id === 'string' &&
-              typeof c.title === 'string' &&
-              Array.isArray(c.words) &&
-              (c.subjectId === undefined ||
-                c.subjectId === 'english' ||
-                c.subjectId === 'chinese'),
-          )
-          .slice(0, 50) as PlayerState['customWordSets'])
-      : [],
+    customWordSets: (() => {
+      const sanitizedSets: PlayerState['customWordSets'] = [];
+      if (!Array.isArray(obj.customWordSets)) return sanitizedSets;
+      const seenIds = new Set<string>();
+      for (const rawSet of obj.customWordSets) {
+        if (sanitizedSets.length >= 50) break;
+        if (
+          !isRecord(rawSet) ||
+          typeof rawSet.id !== 'string' ||
+          typeof rawSet.title !== 'string' ||
+          !Array.isArray(rawSet.words) ||
+          (rawSet.subjectId !== undefined &&
+            rawSet.subjectId !== 'english' &&
+            rawSet.subjectId !== 'chinese')
+        ) {
+          continue;
+        }
+        const cleanId = rawSet.id.trim().slice(0, 80);
+        const cleanTitle = rawSet.title.trim().slice(0, 80);
+        if (!cleanId || !cleanTitle || seenIds.has(cleanId)) continue;
+
+        const cleanWords: PlayerState['customWordSets'][number]['words'] = [];
+        for (const rawItem of rawSet.words) {
+          if (cleanWords.length >= 50) break;
+          if (!isRecord(rawItem) || typeof rawItem.word !== 'string') continue;
+          const cleanWord = rawItem.word.trim().slice(0, 60);
+          if (!cleanWord) continue;
+          const cleanDef =
+            typeof rawItem.definition === 'string'
+              ? rawItem.definition.trim().slice(0, 200)
+              : '';
+          const entry: PlayerState['customWordSets'][number]['words'][number] = {
+            word: cleanWord,
+            definition: cleanDef || cleanWord,
+          };
+          if (typeof rawItem.zhuyin === 'string' && rawItem.zhuyin.trim()) {
+            entry.zhuyin = rawItem.zhuyin.trim().slice(0, 120);
+          }
+          if (typeof rawItem.englishBridge === 'string' && rawItem.englishBridge.trim()) {
+            entry.englishBridge = rawItem.englishBridge.trim().slice(0, 120);
+          }
+          if (typeof rawItem.partOfSpeech === 'string' && rawItem.partOfSpeech.trim()) {
+            entry.partOfSpeech = rawItem.partOfSpeech.trim().slice(0, 32);
+          }
+          if (typeof rawItem.example === 'string' && rawItem.example.trim()) {
+            entry.example = rawItem.example.trim().slice(0, 240);
+          }
+          cleanWords.push(entry);
+        }
+        if (cleanWords.length === 0) continue;
+
+        seenIds.add(cleanId);
+        sanitizedSets.push({
+          id: cleanId,
+          subjectId: rawSet.subjectId === 'chinese' ? 'chinese' : 'english',
+          title: cleanTitle,
+          createdAt:
+            typeof rawSet.createdAt === 'string' && rawSet.createdAt.trim()
+              ? rawSet.createdAt.trim().slice(0, 40)
+              : new Date(0).toISOString(),
+          words: cleanWords,
+        });
+      }
+      return sanitizedSets;
+    })(),
     ...(() => {
       const sanitizedCustomSpelling: NonNullable<PlayerState['customSpellingSets']> = [];
       if (Array.isArray(obj.customSpellingSets)) {
@@ -1096,6 +1152,30 @@ export function exportPlayerStateJson(state: PlayerState): string {
   return JSON.stringify(exportable, null, 2);
 }
 
+export function exportPlayerStateCompactJson(state: PlayerState): string {
+  // Compact single-line export without PIN hash for serverless QV1 sync codes
+  const { parentPinHash: _omittedPinHash, ...exportable } = state;
+  void _omittedPinHash;
+  return JSON.stringify(exportable);
+}
+
+/**
+ * Preserves the destination device's existing Parent PIN hash when restoring a portable
+ * backup, sync code, or rollback snapshot — and strips any untrusted PIN hash from incoming
+ * payloads so an un-gated restore can never overwrite or plant a Parent PIN.
+ */
+export function mergePreservedLocalSecurity(
+  current: PlayerState,
+  incoming: PlayerState,
+): PlayerState {
+  const { parentPinHash: _incomingPinHash, ...cleanIncoming } = incoming;
+  void _incomingPinHash;
+  if (current.parentPinHash) {
+    return { ...cleanIncoming, parentPinHash: current.parentPinHash };
+  }
+  return cleanIncoming;
+}
+
 export function importPlayerStateJson(
   rawJson: string,
 ): { ok: true; state: PlayerState } | { ok: false; error: string } {
@@ -1124,6 +1204,35 @@ function resolveDefaultStorage(): KeyValueStorage | null {
   }
 }
 
+export function saveRollbackSnapshot(
+  state: PlayerState,
+  storage?: KeyValueStorage | null,
+): boolean {
+  const resolved = storage !== undefined ? storage : resolveDefaultStorage();
+  if (!resolved) return false;
+  try {
+    resolved.setItem(ROLLBACK_STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadRollbackSnapshot(
+  storage?: KeyValueStorage | null,
+): PlayerState | null {
+  const resolved = storage !== undefined ? storage : resolveDefaultStorage();
+  if (!resolved) return null;
+  try {
+    const raw = resolved.getItem(ROLLBACK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = importPlayerStateJson(raw);
+    return parsed.ok ? parsed.state : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createLocalStorageRepository(
   storage?: KeyValueStorage | null,
 ): PlayerRepository {
@@ -1143,11 +1252,14 @@ export function createLocalStorageRepository(
         return memoryFallback ?? createInitialPlayerState();
       }
     },
-    save(state: PlayerState): void {
+    save(state: PlayerState): SaveResult {
       memoryFallback = state;
-      if (!resolvedStorage) return;
+      if (!resolvedStorage) {
+        return { ok: true };
+      }
       try {
         resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return { ok: true };
       } catch {
         // Fallback when localStorage approaches quota: trim older logs and retry once
         try {
@@ -1157,8 +1269,13 @@ export function createLocalStorageRepository(
             writingLog: state.writingLog.slice(0, 30),
           };
           resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+          return { ok: true, compacted: true };
         } catch {
-          // Ignore unrecoverable storage quota or sandbox errors cleanly
+          return {
+            ok: false,
+            error:
+              '瀏覽器儲存空間不足或處於無痕模式，目前進度尚未寫入本機，建議立即匯出備份檔。',
+          };
         }
       }
     },

@@ -135,13 +135,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
   const waveTimerRef = useRef<number | null>(null);
 
   const cancelSpeech = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    } catch {
-      // Sandbox safe no-op
-    }
+    audioService.stopSpeech();
   }, []);
 
   const clearTimers = useCallback(() => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialPlayerState } from '../src/core/economy';
 import { getMasteryKey } from '../src/core/mastery';
 import { completeQuestRun } from '../src/core/questCompletion';
+import { MAX_RUN_HISTORY } from '../src/core/repository';
 import { calculateListeningTokens } from '../src/ui/views/ChineseListeningView';
 
 describe('Unified Quest Completion Pipeline (completeQuestRun & Plan A Anti-Farm)', () => {
@@ -154,9 +155,10 @@ describe('Unified Quest Completion Pipeline (completeQuestRun & Plan A Anti-Farm
     expect(replay.state.tokens).toBe(first.state.tokens);
   });
 
-  it('caps runHistory at 50, writingLog at 100, and guards against NaN/negative raw tokens', () => {
+  it(`caps runHistory at ${MAX_RUN_HISTORY}, writingLog at 100, and guards against NaN/negative raw tokens`, () => {
     let state = createInitialPlayerState('Chloe');
-    for (let i = 0; i < 55; i++) {
+    const totalRuns = MAX_RUN_HISTORY + 5;
+    for (let i = 0; i < totalRuns; i++) {
       state = completeQuestRun(state, {
         subjectId: 'math',
         kind: 'math',
@@ -168,8 +170,8 @@ describe('Unified Quest Completion Pipeline (completeQuestRun & Plan A Anti-Farm
         todayKey: '2026-11-24',
       }).state;
     }
-    expect(state.runHistory).toHaveLength(50);
+    expect(state.runHistory).toHaveLength(MAX_RUN_HISTORY);
     expect(Number.isFinite(state.tokens)).toBe(true);
-    expect(state.tokens).toBe(25 + 54 * 10);
+    expect(state.tokens).toBe(25 + (totalRuns - 1) * 10);
   });
 });

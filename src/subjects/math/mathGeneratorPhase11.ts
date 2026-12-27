@@ -1463,7 +1463,7 @@ export function generatePhase11MathItem(
       const fy = sy + dy;
       return {
         ...base,
-        sprintPrompt: 'What ordered pair (x, y) names the star on the coordinate grid?',
+        sprintPrompt: 'What ordered pair (x, y) names point A on the coordinate grid?',
         sprintVisual: { kind: 'coord-grid', maxCoord: 6, point: [x, y], showCoords: false },
         correctAnswer: `(${x}, ${y})`,
         distractors: uniqueDistractors(

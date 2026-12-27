@@ -357,7 +357,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search Vault collectibles"
                 placeholder="搜尋角色名稱、主題卡包或稀有度（例如 Fox、Origami、Chroma）..."
-                className="w-full min-h-[42px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-10 py-2 text-xs sm:text-sm font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+                className="w-full min-h-[42px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-10 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
               />
               {searchQuery && (
                 <button

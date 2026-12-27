@@ -1536,6 +1536,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
                 <input
                   type="text"
                   autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   disabled={Boolean(wrongFeedback) || Boolean(correctBanner)}

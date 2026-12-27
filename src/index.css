@@ -42,9 +42,13 @@ h1, h2, h3, .font-display {
   color: #1e3a8a;
 }
 
-input, textarea, select {
-  font-size: 16px;
-  caret-color: var(--qv-cobalt);
+@layer base {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+    caret-color: var(--qv-cobalt);
+  }
 }
 
 button, a, [role="button"] {

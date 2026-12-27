@@ -98,11 +98,7 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
   useEffect(() => {
     return () => {
       clearTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearTimer]);
 

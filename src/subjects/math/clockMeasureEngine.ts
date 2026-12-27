@@ -447,7 +447,7 @@ function genClockBasic(idx: number, rng: () => number, allowInteractive: boolean
     skillKey: `Clock: Read ${timeStr}`,
     inputKind: 'mcq',
     prompt: 'What time does the clock show?',
-    zhHint: '先看紅色短針在哪兩個數字之間（選較小的數字），再 5 分 5 分數藍色長針！',
+    zhHint: '先看紅色短針順時針剛經過哪個數字（例如 12 和 1 之間是 12 點），再 5 分 5 分數藍色長針！',
     visual: { kind: 'analog-clock', hour, minute },
     choices: buildUniqueChoices(timeStr, distractors, rng),
     correctChoice: timeStr,

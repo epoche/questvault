@@ -312,7 +312,7 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
                   <rect x={it.x} y={it.y} width="134" height="46" rx="12" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
                   <text x={it.x + 28} y={it.y + 30} textAnchor="middle" fontSize="20" fill="#DC2626">{it.sym}</text>
                   <text x={it.x + 86} y={it.y + 28} textAnchor="middle" fontSize="12" fontWeight="900" fill="#1E293B">
-                    {revealed ? it.label : '圖例 = ?'}
+                    {revealed ? it.label : '? = ?'}
                   </text>
                 </g>
               ))}
@@ -534,7 +534,9 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
               ].map((it, idx) => (
                 <g key={idx}>
                   <rect x={it.x - 44} y="42" width="88" height="84" rx="14" fill="#FFFFFF" stroke="#DC2626" strokeWidth="2" />
-                  <text x={it.x} y="80" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="80" textAnchor="middle" fontSize="26">
+                    {revealed ? it.icon : '❓'}
+                  </text>
                   <text x={it.x} y="110" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#991B1B">
                     {revealed ? it.label : '防災物品 ?'}
                   </text>

@@ -70,6 +70,7 @@ interface ExploreLabViewProps {
   onCompleteUnit: (payload: ExploreUnitCompletionPayload) => ExploreUnitRewardResult;
   onExit: () => void;
   onGoToMarket?: () => void;
+  onActiveRunChange?: (active: boolean) => void;
 }
 
 const CHOICE_PALETTE = [
@@ -132,6 +133,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
   onCompleteUnit,
   onExit,
   onGoToMarket,
+  onActiveRunChange,
 }) => {
   const initialUnit = useMemo(
     () => (initialUnitId ? ALL_EXPLORE_UNITS.find((u) => u.id === initialUnitId) ?? null : null),
@@ -168,10 +170,19 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
     }
   }, [selectedOrigIdx, stage, detectiveIdx, sprintQueue]);
 
+  const onActiveRunChangeRef = useRef(onActiveRunChange);
+  onActiveRunChangeRef.current = onActiveRunChange;
+
+  // Notify parent when an active explore quiz run is in progress (lobby & summary stay unguarded)
+  useEffect(() => {
+    onActiveRunChangeRef.current?.(Boolean(activeUnit && stage !== 'summary'));
+  }, [activeUnit, stage]);
+
   // Stop speech whenever leaving or unmounting
   useEffect(() => {
     return () => {
       audioService.stopSpeech();
+      onActiveRunChangeRef.current?.(false);
     };
   }, []);
 

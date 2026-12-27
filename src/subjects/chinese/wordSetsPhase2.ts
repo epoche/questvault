@@ -385,7 +385,7 @@ export const PHASE2_CHINESE_SETS: ChineseWordSet[] = [
         plainBridge: '寫錯可以用橡皮擦擦掉的石墨筆',
         contextSentence: '筆尖寫鈍了，我用削筆機把___削得尖尖的。',
         sprintSentence: '畫素描草圖時先用___輕輕打稿，之後再塗上水彩顏色。',
-        upgradeBefore: '我打開文具盒，拿出最喜歡的彩虹條紋',
+        upgradeBefore: '我打開筆袋，拿出最喜歡的彩虹條紋',
         upgradePlainSpan: '寫字木頭筆',
         upgradeAfter: '開始寫日記。',
       },

@@ -113,11 +113,7 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
   useEffect(() => {
     return () => {
       clearPendingTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearPendingTimer]);
 
@@ -200,16 +196,14 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
         setBuildCorrectBanner(
           `✨ 拼字成功！${currentBuildQ.item.radical} ＋ ${currentBuildQ.item.component} ＝ ${currentBuildQ.item.char}（${currentBuildQ.item.sampleWord}）`,
         );
+        const isLastBuild = buildQueue.length <= 1;
         timerRef.current = window.setTimeout(() => {
           timerRef.current = null;
           setBuildCorrectBanner(null);
-          setBuildQueue((prev) => {
-            const next = prev.slice(1);
-            if (next.length === 0) {
-              setStage('sprint');
-            }
-            return next;
-          });
+          setBuildQueue((prev) => prev.slice(1));
+          if (isLastBuild) {
+            setStage('sprint');
+          }
           answeringRef.current = false;
         }, 720);
       } else {

@@ -1043,7 +1043,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                       onChange={(e) => setPickerSearch(e.target.value)}
                       aria-label="Search owned critters for room"
                       placeholder="搜尋已擁有的夥伴名稱或稀有度..."
-                      className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-xs font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+                      className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
                     />
                     {pickerSearch && (
                       <button

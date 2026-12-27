@@ -1033,7 +1033,7 @@ export const SPELLING_SETS_PHASE13B_G4: SpellingSet[] = [
         word: 'tortilla',
         partOfSpeech: 'noun',
         languageOfOrigin: 'spanish',
-        syllables: 'tor-ti-lla',
+        syllables: 'tor-til-la',
         ruleTag: 'Spanish ll says /y/',
         trickyPart: 'lla',
         definition: 'A thin, round flatbread made from cornmeal or wheat flour used for tacos and wraps.',

@@ -132,6 +132,7 @@ export function countTotalCompletedQuests(state: PlayerState): number {
     (state.completedLookAlikeIds?.length ?? 0) +
     (state.completedFigurativeIds?.length ?? 0) +
     (state.completedChapterEpisodeIds?.length ?? 0) +
+    (state.completedExploreUnitIds?.length ?? 0) +
     countClearedAllLogicModules(state)
   );
 }

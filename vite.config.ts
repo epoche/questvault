@@ -1,16 +1,44 @@
-import { defineConfig } from 'vitest/config';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const isSingleFile = process.env.SINGLE_FILE === '1';
 
+function questvaultPwaPrecachePlugin(): Plugin {
+  return {
+    name: 'questvault-pwa-precache',
+    apply: 'build',
+    closeBundle() {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      const swPath = path.join(distDir, 'sw.js');
+      const assetsDir = path.join(distDir, 'assets');
+      if (!fs.existsSync(swPath) || !fs.existsSync(assetsDir)) return;
+      const assets = fs
+        .readdirSync(assetsDir)
+        .filter((f) => f.endsWith('.js') || f.endsWith('.css'))
+        .sort()
+        .map((f) => `./assets/${f}`);
+      const hash = createHash('sha256').update(assets.join('\n')).digest('hex').slice(0, 10);
+      const cacheName = `questvault-pwa-${hash}`;
+      const rawSw = fs.readFileSync(swPath, 'utf-8');
+      const patched = rawSw
+        .replace(/__QV_CACHE_NAME__/g, cacheName)
+        .replace('/*__QV_PRECACHE_ASSETS__*/ []', JSON.stringify(assets));
+      fs.writeFileSync(swPath, patched, 'utf-8');
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   plugins: [
     react(),
     tailwindcss(),
-    ...(isSingleFile ? [viteSingleFile()] : []),
+    ...(isSingleFile ? [viteSingleFile()] : [questvaultPwaPrecachePlugin()]),
   ],
   ...(!isSingleFile
     ? {

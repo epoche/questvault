@@ -1,4 +1,4 @@
-import { exportPlayerStateJson, importPlayerStateJson } from './repository';
+import { exportPlayerStateCompactJson, importPlayerStateJson } from './repository';
 import type { PlayerState } from './types';
 
 export const SYNC_CODE_GZIP_PREFIX = 'QV1Z';
@@ -121,19 +121,27 @@ export async function encodeSyncCode(
   state: PlayerState,
   options?: { forceRaw?: boolean },
 ): Promise<string> {
-  // Compact JSON (exportPlayerStateJson strips parentPinHash cleanly)
-  const prettyJson = exportPlayerStateJson(state);
-  const compactJson = JSON.stringify(JSON.parse(prettyJson));
+  // Compact JSON (exportPlayerStateCompactJson strips parentPinHash cleanly without double parse)
+  const compactJson = exportPlayerStateCompactJson(state);
   const checksum = computeFnv1aHex(compactJson);
   const utf8Bytes = new TextEncoder().encode(compactJson);
 
+  let code: string;
   if (!options?.forceRaw) {
     const compressed = await gzipBytes(utf8Bytes);
     if (compressed && compressed.byteLength < utf8Bytes.byteLength) {
-      return `${SYNC_CODE_GZIP_PREFIX}:${checksum}:${bytesToBase64Url(compressed)}`;
+      code = `${SYNC_CODE_GZIP_PREFIX}:${checksum}:${bytesToBase64Url(compressed)}`;
+    } else {
+      code = `${SYNC_CODE_RAW_PREFIX}:${checksum}:${bytesToBase64Url(utf8Bytes)}`;
     }
+  } else {
+    code = `${SYNC_CODE_RAW_PREFIX}:${checksum}:${bytesToBase64Url(utf8Bytes)}`;
   }
-  return `${SYNC_CODE_RAW_PREFIX}:${checksum}:${bytesToBase64Url(utf8Bytes)}`;
+
+  if (code.length > MAX_SYNC_CODE_LENGTH) {
+    throw new Error('SYNC_CODE_TOO_LARGE');
+  }
+  return code;
 }
 
 export type SyncCodeDecodeResult =

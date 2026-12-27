@@ -135,18 +135,12 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
   }, [highScore, onCompleteBlitz, subjectId]);
 
   useEffect(() => {
-    if (phase !== 'playing' || wrongFeedback) return;
+    if (phase !== 'playing' || wrongFeedback || secondsLeft <= 0) return;
     const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [phase, wrongFeedback]);
+  }, [phase, wrongFeedback, secondsLeft <= 0]);
 
   useEffect(() => {
     if (phase === 'playing' && secondsLeft === 0) {

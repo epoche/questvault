@@ -684,10 +684,10 @@ export const SOCIAL_UNITS_G2_G3: ExploreUnit[] = [
       },
       {
         title: '養成記帳與儲蓄習慣',
-        titleZhuyin: 'ㄧㄤˇ ㄔㄥˊ ㄐㄧˋ ㄓㄤˋ ㄩˇ ㄔㄨˇ ㄒㄩˋ ㄒㄧˊ ㄍㄨㄢˋ',
+        titleZhuyin: 'ㄧㄤˇ ㄔㄥˊ ㄐㄧˋ ㄓㄤˋ ㄩˇ ㄔㄨˊ ㄒㄩˋ ㄒㄧˊ ㄍㄨㄢˋ',
         englishTerm: 'Saving & Budgeting',
         keyPoint: '把零用錢分成「日常花費」「儲蓄」與「分享」，記帳能幫我們了解錢花去哪裡。',
-        keyPointZhuyin: 'ㄅㄚˇ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ ㄈㄣ ㄔㄥˊ ㄖˋ ㄔㄤˊ ㄏㄨㄚ ㄈㄟˋ ㄔㄨˇ ㄒㄩˋ ㄩˇ ㄈㄣ ㄒㄧㄤˇ ㄐㄧˋ ㄓㄤˋ ㄋㄥˊ ㄅㄤ ㄨㄛˇ ˙ㄇㄣ ㄌㄧㄠˇ ㄐㄧㄝˇ ㄑㄧㄢˊ ㄏㄨㄚ ㄑㄩˋ ㄋㄚˇ ㄌㄧˇ',
+        keyPointZhuyin: 'ㄅㄚˇ ㄌㄧㄥˊ ㄩㄥˋ ㄑㄧㄢˊ ㄈㄣ ㄔㄥˊ ㄖˋ ㄔㄤˊ ㄏㄨㄚ ㄈㄟˋ ㄔㄨˊ ㄒㄩˋ ㄩˇ ㄈㄣ ㄒㄧㄤˇ ㄐㄧˋ ㄓㄤˋ ㄋㄥˊ ㄅㄤ ㄨㄛˇ ˙ㄇㄣ ㄌㄧㄠˇ ㄐㄧㄝˇ ㄑㄧㄢˊ ㄏㄨㄚ ㄑㄩˋ ㄋㄚˇ ㄌㄧˇ',
         visual: { kind: 'civic-diagram', mode: 'needs-wants', caption: '零用錢聰明規劃' },
       },
     ],

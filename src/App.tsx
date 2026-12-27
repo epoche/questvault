@@ -55,7 +55,13 @@ import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/mixedWarmupEngine';
 import { completeQuestRun } from './core/questCompletion';
 import type { ReadingQuestSet } from './core/readingTypes';
-import { createLocalStorageRepository } from './core/repository';
+import {
+  createLocalStorageRepository,
+  exportPlayerStateJson,
+  MAX_RUN_HISTORY,
+  mergePreservedLocalSecurity,
+  saveRollbackSnapshot,
+} from './core/repository';
 import type {
   Collectible,
   CritterRoomThemeId,
@@ -376,7 +382,7 @@ function getSessionKey(session: ActiveSession): string {
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="mx-auto max-w-xl py-16 text-center space-y-3">
-    <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#E7E2D8] border-t-[#2563EB]" />
+    <div className="mx-auto h-10 w-10 animate-spin motion-reduce:animate-none rounded-full border-4 border-[#E7E2D8] border-t-[#2563EB]" />
     <p className="font-display text-sm font-extrabold text-[#57534E]">Loading quest…</p>
   </div>
 );
@@ -405,6 +411,12 @@ export const App: React.FC = () => {
   const [activePull, setActivePull] = useState<PackPullViewData | null>(null);
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [labRunActive, setLabRunActive] = useState(false);
+  const [pendingNavAction, setPendingNavAction] = useState<{
+    destinationLabel: string;
+    run: () => void;
+  } | null>(null);
 
   // Live local date key that automatically rolls over after midnight / iPad PWA wake
   const [todayKey, setTodayKey] = useState<string>(() => getLocalDateKey());
@@ -435,13 +447,39 @@ export const App: React.FC = () => {
     (activeSubjectId === 'english' ? player.placementCompleted : false);
   const showZhuyin = Boolean(player.showZhuyin);
   const inActiveSession = session !== null;
+  const isProtectedQuizSession =
+    session !== null &&
+    session.kind !== 'parent' &&
+    session.kind !== 'spelling-hub' &&
+    session.kind !== 'spelling-study-list' &&
+    ((session.kind !== 'explore-lab' && session.kind !== 'logic-lab') || labRunActive);
+
+  useEffect(() => {
+    if (session?.kind !== 'explore-lab' && session?.kind !== 'logic-lab') {
+      setLabRunActive(false);
+    }
+  }, [session?.kind]);
+
+  useEffect(() => {
+    if (!pendingNavAction) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingNavAction(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pendingNavAction]);
 
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
     }
-    repository.save(player);
+    const saveRes = repository.save(player);
+    if (!saveRes.ok) {
+      setStorageWarning(saveRes.error);
+    } else {
+      setStorageWarning((prev) => (prev ? null : prev));
+    }
   }, [player, repository]);
 
   useEffect(() => {
@@ -458,11 +496,47 @@ export const App: React.FC = () => {
 
   const clearActiveSession = useCallback(() => {
     audioService.stopSpeech();
+    setPendingNavAction(null);
     setSession(null);
+  }, []);
+
+  const runGuardedNavigation = useCallback(
+    (destinationLabel: string, action: () => void) => {
+      if (isProtectedQuizSession) {
+        setPendingNavAction({ destinationLabel, run: action });
+        return;
+      }
+      action();
+    },
+    [isProtectedQuizSession],
+  );
+
+  const handleImportState = useCallback(
+    (incomingState: PlayerState) => {
+      saveRollbackSnapshot(playerRef.current);
+      commitPlayer((prev) => mergePreservedLocalSecurity(prev, incomingState));
+    },
+    [commitPlayer],
+  );
+
+  const handleEmergencyExport = useCallback(() => {
+    try {
+      const json = exportPlayerStateJson(playerRef.current);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `questvault-emergency-backup.json`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // Ignore restricted sandbox downloads
+    }
   }, []);
 
   const goToMarket = useCallback(() => {
     audioService.stopSpeech();
+    setPendingNavAction(null);
     setSession(null);
     setActiveTab('market');
   }, []);
@@ -728,7 +802,7 @@ export const App: React.FC = () => {
     const withHistory: PlayerState = {
       ...res.state,
       wordMastery: updatedMastery,
-      runHistory: [summary, ...res.state.runHistory].slice(0, 50),
+      runHistory: [summary, ...res.state.runHistory].slice(0, MAX_RUN_HISTORY),
     };
     const stamped = recordAdventureStamp(withHistory, todayKeyNow, 'explore');
     commitPlayer(() => stamped);
@@ -1077,6 +1151,12 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'en-gram',
           wordsInSet,
+          wordOutcomes: payload.wordOutcomes.map((out) => ({
+            word: out.word,
+            subjectId: 'english',
+            tier: payload.tier,
+            outcome: out.firstTryCorrect ? 'clean' : 'missed',
+          })),
         }).state,
     );
   };
@@ -1130,7 +1210,7 @@ export const App: React.FC = () => {
     let nextState: PlayerState = {
       ...diagRes.state,
       wordMastery: nextMastery,
-      runHistory: [summary, ...diagRes.state.runHistory].slice(0, 120),
+      runHistory: [summary, ...diagRes.state.runHistory].slice(0, MAX_RUN_HISTORY),
     };
     if (diagRes.accuracyPct >= 60 || diagRes.correctCount >= 5) {
       nextState = recordDailySubjectCompletion(nextState, 'english', today);
@@ -1250,7 +1330,7 @@ export const App: React.FC = () => {
       let nextState: PlayerState = {
         ...cappedRes.state,
         wordMastery: nextMastery,
-        runHistory: [summary, ...cappedRes.state.runHistory].slice(0, 120),
+        runHistory: [summary, ...cappedRes.state.runHistory].slice(0, MAX_RUN_HISTORY),
       };
       if (payload.accuracyPct >= 60) {
         nextState = recordDailySubjectCompletion(nextState, 'english', today);
@@ -1336,7 +1416,7 @@ export const App: React.FC = () => {
               tokensEarned: awarded.tokensAwarded,
             },
             ...nextState.runHistory,
-          ].slice(0, 120),
+          ].slice(0, MAX_RUN_HISTORY),
         };
       }
       return nextState;
@@ -1412,7 +1492,7 @@ export const App: React.FC = () => {
     };
     const withHistory: PlayerState = {
       ...res.state,
-      runHistory: [summary, ...res.state.runHistory].slice(0, 50),
+      runHistory: [summary, ...res.state.runHistory].slice(0, MAX_RUN_HISTORY),
     };
     const finalState =
       acc >= 50
@@ -1516,6 +1596,13 @@ export const App: React.FC = () => {
           maxCombo: payload.correctCount,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'en-fig',
+          wordsInSet: payload.wordOutcomes.map((out) => out.word),
+          wordOutcomes: payload.wordOutcomes.map((out) => ({
+            word: out.word,
+            subjectId: 'english',
+            tier: out.tier,
+            outcome: out.outcome,
+          })),
         }).state,
     );
   };
@@ -1612,7 +1699,7 @@ export const App: React.FC = () => {
             onRecordBackup={() =>
               commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() }))
             }
-            onImportState={(nextState) => commitPlayer(() => nextState)}
+            onImportState={handleImportState}
             onChangeSpeechRateMode={(mode) =>
               commitPlayer((prev) => ({
                 ...prev,
@@ -1672,6 +1759,7 @@ export const App: React.FC = () => {
             onCompleteModule={handleCompleteLogicModule}
             onExit={clearActiveSession}
             onGoToMarket={goToMarket}
+            onActiveRunChange={setLabRunActive}
           />
         );
       case 'explore-lab':
@@ -1688,6 +1776,7 @@ export const App: React.FC = () => {
             onCompleteUnit={handleCompleteExploreUnit}
             onExit={clearActiveSession}
             onGoToMarket={goToMarket}
+            onActiveRunChange={setLabRunActive}
           />
         );
       case 'mixed-warmup':
@@ -2268,6 +2357,9 @@ export const App: React.FC = () => {
               subjectId: 'english',
               todayKey,
               completedIds: player.completedFigurativeIds ?? [],
+              words: active.set.questions.map(
+                (q) => q.highlightPhrase?.trim() || q.choices[q.correctIndex],
+              ),
             })}
             onComplete={handleCompleteFigurative}
             onExit={clearActiveSession}
@@ -2305,17 +2397,57 @@ export const App: React.FC = () => {
           activeSubjectId={activeSubjectId}
           hideMobileNav={inActiveSession}
           onSelectTab={(tab) => {
-            clearActiveSession();
-            setActiveTab(tab);
+            const tabLabels: Record<NavTab, string> = {
+              quests: '首頁關卡',
+              market: '盲盒商店',
+              vault: 'Vault 圖鑑',
+              writing: '學習進度',
+            };
+            runGuardedNavigation(tabLabels[tab], () => {
+              clearActiveSession();
+              setActiveTab(tab);
+            });
           }}
-          onSelectSubject={handleSelectSubject}
+          onSelectSubject={(subj) =>
+            runGuardedNavigation('切換學科', () => handleSelectSubject(subj))
+          }
           onToggleMute={() => commitPlayer((prev) => ({ ...prev, muted: !prev.muted }))}
           onRenamePlayer={(displayName) => commitPlayer((prev) => ({ ...prev, displayName }))}
-          onOpenParent={() => {
-            audioService.stopSpeech();
-            setSession({ kind: 'parent' });
-          }}
+          onOpenParent={() =>
+            runGuardedNavigation('家長檢視室', () => {
+              audioService.stopSpeech();
+              setSession({ kind: 'parent' });
+            })
+          }
         />
+
+        {storageWarning && (
+          <div
+            role="alert"
+            data-testid="storage-warning-banner"
+            className="border-b-2 border-[#FCA5A5] bg-[#FFF1F2] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#9F1239]"
+          >
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+              <span>⚠️ {storageWarning}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleEmergencyExport}
+                  className="qv-btn min-h-[36px] rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917]"
+                >
+                  匯出備份檔
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStorageWarning(null)}
+                  className="qv-btn min-h-[36px] rounded-xl border border-[#FECDD3] bg-white/80 px-2.5 py-1 text-xs font-bold text-[#9F1239]"
+                >
+                  知道了
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <main
           className={`mx-auto w-full max-w-5xl flex-1 px-4 pt-5 sm:px-6 sm:pt-6 ${
@@ -2420,7 +2552,7 @@ export const App: React.FC = () => {
                 onSelectSubject={(subj) =>
                   commitPlayer((prev) => ({ ...prev, activeSubjectId: subj }))
                 }
-                onImportState={(nextState) => commitPlayer(() => nextState)}
+                onImportState={handleImportState}
                 onRecordBackup={() =>
                   commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() }))
                 }
@@ -2464,6 +2596,53 @@ export const App: React.FC = () => {
           onClose={() => setCustomSpellingOpen(false)}
           onSaveAndPlay={handleSaveCustomSpellingSet}
         />
+
+        {pendingNavAction && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm leaving active quest"
+            data-testid="confirm-leave-session-modal"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4"
+            onClick={() => setPendingNavAction(null)}
+          >
+            <div
+              className="qv-surface w-full max-w-sm rounded-3xl border-2 border-[#1C1917] bg-white p-6 space-y-4 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="space-y-1.5">
+                <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
+                  Leave this quest? 要先離開目前關卡嗎？
+                </h2>
+                <p className="text-sm font-semibold text-[#57534E] leading-relaxed">
+                  你正在挑戰中，現在前往「{pendingNavAction.destinationLabel}」會遺失這一回合尚未結算的進度喔！
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-end gap-2.5">
+                <button
+                  type="button"
+                  data-testid="confirm-leave-stay-btn"
+                  onClick={() => setPendingNavAction(null)}
+                  className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 font-display text-sm font-extrabold text-white"
+                >
+                  繼續挑戰 Keep Playing
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-leave-proceed-btn"
+                  onClick={() => {
+                    const action = pendingNavAction.run;
+                    setPendingNavAction(null);
+                    action();
+                  }}
+                  className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 font-display text-sm font-extrabold text-[#BE123C]"
+                >
+                  離開 Leave
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </MotionConfig>
   );

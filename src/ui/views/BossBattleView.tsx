@@ -135,11 +135,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
   useEffect(() => {
     return () => {
       clearPendingTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearPendingTimer]);
 

@@ -251,14 +251,12 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
         canContinue: false,
       });
 
+      const isLastSprint = sprintQueue.length <= 1;
       scheduleTimeout(() => {
         answeringRef.current = false;
         setFeedback(null);
-        setSprintQueue((prev) => {
-          const rest = prev.slice(1);
-          if (rest.length === 0) setStage('challenge');
-          return rest;
-        });
+        setSprintQueue((prev) => prev.slice(1));
+        if (isLastSprint) setStage('challenge');
       }, 720);
     } else {
       setCombo(0);
@@ -496,7 +494,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               </h1>
 
               <div className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF7F2] p-4">
-                <MathVisual spec={currentConcept.visual} />
+                <MathVisual spec={currentConcept.visual} revealed />
               </div>
 
               <span className="inline-block rounded-2xl bg-[#FEF3C7] border-2 border-[#F59E0B] px-5 py-2 font-display text-lg sm:text-xl font-extrabold text-[#92400E] tabular-nums">
@@ -577,7 +575,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 if (!sprintVisualToShow) return null;
                 return (
                   <div className="rounded-xl bg-white border border-[#E7E2D8] p-3">
-                    <MathVisual spec={sprintVisualToShow} />
+                    <MathVisual spec={sprintVisualToShow} revealed={Boolean(feedback)} />
                   </div>
                 );
               })()}
@@ -701,7 +699,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
               {currentChallenge.question.visual && (
                 <div className="rounded-xl bg-white border border-[#BFDBFE] p-3">
-                  <MathVisual spec={currentChallenge.question.visual} />
+                  <MathVisual spec={currentChallenge.question.visual} revealed={Boolean(feedback)} />
                 </div>
               )}
 

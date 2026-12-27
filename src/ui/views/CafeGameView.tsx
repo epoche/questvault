@@ -138,11 +138,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     return () => {
       if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, []);
 

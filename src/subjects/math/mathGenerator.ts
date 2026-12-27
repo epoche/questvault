@@ -47,6 +47,47 @@ function uniqueDistractors(
   return [out[0], out[1], out[2]];
 }
 
+function normalizeFractionKey(s: string): string {
+  const m = s.trim().match(/^(\d+)\s*\/\s*(\d+)(.*)$/);
+  if (!m) return s.trim();
+  const num = Number(m[1]);
+  const den = Number(m[2]);
+  if (!den) return s.trim();
+  const g = gcd(num, den);
+  return `${num / g}/${den / g}${m[3].trim()}`;
+}
+
+function uniqueFractionDistractors(
+  correct: string,
+  candidates: string[],
+  fallback: (attempt: number) => string,
+): [string, string, string] {
+  const out: string[] = [];
+  const seen = new Set<string>([correct.trim(), normalizeFractionKey(correct)]);
+  for (const c of candidates) {
+    if (!c) continue;
+    const key = normalizeFractionKey(c);
+    if (seen.has(c.trim()) || seen.has(key)) continue;
+    seen.add(c.trim());
+    seen.add(key);
+    out.push(c);
+    if (out.length === 3) break;
+  }
+  let attempt = 1;
+  while (out.length < 3 && attempt < 60) {
+    const f = fallback(attempt);
+    attempt += 1;
+    if (!f) continue;
+    const key = normalizeFractionKey(f);
+    if (!seen.has(f.trim()) && !seen.has(key)) {
+      seen.add(f.trim());
+      seen.add(key);
+      out.push(f);
+    }
+  }
+  return [out[0], out[1], out[2]];
+}
+
 function formatTime12(totalMinutes: number): string {
   const wrapped = ((totalMinutes % 720) + 720) % 720;
   const h24 = Math.floor(wrapped / 60);
@@ -1136,7 +1177,7 @@ export function generateDynamicMathItem(
         sprintVisual: { kind: 'fraction-op', aNum: a, bNum: b, denominator: den, op: '+' },
         revealVisualOnFeedback: true,
         correctAnswer: `${sum}/${den}`,
-        distractors: uniqueDistractors(
+        distractors: uniqueFractionDistractors(
           `${sum}/${den}`,
           [`${sum}/${den * 2}`, `${Math.max(1, sum - 1)}/${den}`, `${Math.abs(a - b) || 1}/${den}`],
           (k) => `${sum + k}/${den}`,
@@ -1746,7 +1787,7 @@ export function generateDynamicMathItem(
         sprintVisual: { kind: 'line-plot', title: 'Craft Sticks (feet)', marks },
         revealVisualOnFeedback: false,
         correctAnswer: `${ans} ft`,
-        distractors: uniqueDistractors(
+        distractors: uniqueFractionDistractors(
           `${ans} ft`,
           [`${sumNum}/${den * numMarks} ft`, `${sumNum + 1}/${den} ft`, `${Math.max(1, sumNum - 1)}/${den} ft`],
           (k) => `${sumNum + k + 1}/${den} ft`,

@@ -7,6 +7,7 @@ import {
   type QuestRewardPolicy,
 } from './economy';
 import { recordWordOutcome, type WordOutcomeInput } from './mastery';
+import { MAX_RUN_HISTORY } from './repository';
 import type { PlayerState, RunSummary, SubjectId, WritingEntry } from './types';
 
 export type QuestCompletionListField =
@@ -141,7 +142,7 @@ export function completeQuestRun(
     ...nextFieldPatch,
     tokens: prev.tokens + awardedTokens,
     wordMastery: nextMastery,
-    runHistory: [runSummary, ...prev.runHistory].slice(0, 50),
+    runHistory: [runSummary, ...prev.runHistory].slice(0, MAX_RUN_HISTORY),
     writingLog: nextWritingLog,
     ...(input.isBossRematch
       ? {

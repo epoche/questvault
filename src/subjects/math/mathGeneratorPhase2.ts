@@ -238,15 +238,15 @@ export function generatePhase2MathItem(
           (k) => String(ans + k * 4),
         ),
         explanation: `The rule is ×${mult} each step: ${seq[3]} × ${mult} = ${ans}!`,
-        wordProblemPrompt: `Every time ${name} folds a craft strip, the sections double: ${wSeq.join(', ')}. How many sections after the 5th fold?`,
+        wordProblemPrompt: `${name} doubles a star sticker pile each day from Day 1 to Day 4: ${wSeq.join(', ')}. How many stickers on Day 5?`,
         wordProblemVisual: undefined,
-        wordProblemAnswer: `${wAns} sections`,
+        wordProblemAnswer: `${wAns} stickers`,
         wordProblemDistractors: uniqueDistractors(
-          `${wAns} sections`,
-          [`${wSeq[3] + wSeq[2]} sections`, `${wSeq[3] + 2} sections`, `${wAns * 2} sections`],
-          (k) => `${wAns + k * 4} sections`,
+          `${wAns} stickers`,
+          [`${wSeq[3] + wSeq[2]} stickers`, `${wSeq[3] + 2} stickers`, `${wAns * 2} stickers`],
+          (k) => `${wAns + k * 4} stickers`,
         ),
-        wordProblemStepHint: `Double the 4th term: ${wSeq[3]} × 2 = ${wAns} sections.`,
+        wordProblemStepHint: `Double Day 4's count: ${wSeq[3]} × 2 = ${wAns} stickers.`,
       };
     }
 

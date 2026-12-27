@@ -125,7 +125,7 @@ export const CustomSpellingModal: React.FC<CustomSpellingModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="例如：Week 15 Spelling Quiz"
-              className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2.5 text-sm font-bold text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+              className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2.5 text-base font-bold text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
             />
           </div>
 
@@ -158,7 +158,7 @@ export const CustomSpellingModal: React.FC<CustomSpellingModalProps> = ({
                 setErrorMsg(null);
               }}
               placeholder={`necessary, definitely, rhythm, calendar\n或每行：\nknight - a brave warrior in armor`}
-              className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-white p-3.5 text-sm font-semibold text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+              className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-white p-3.5 text-base font-semibold text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
             />
           </div>
 

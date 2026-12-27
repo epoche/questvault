@@ -328,7 +328,7 @@ export const SPELLING_SETS_PHASE13C_G5: SpellingSet[] = [
         word: 'colonel',
         partOfSpeech: 'noun',
         languageOfOrigin: 'italian',
-        syllables: 'colo-nel',
+        syllables: 'col-o-nel',
         ruleTag: 'Spelled l-o, said /r/',
         trickyPart: 'olo',
         definition:

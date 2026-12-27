@@ -374,7 +374,7 @@ export const SCIENCE_UNITS_G2_G3: ExploreUnit[] = [
     domain: 'science',
     tier: 1,
     title: '四季天氣小主播',
-    titleZhuyin: 'ㄙˋ ㄐㄧˋ ㄊㄧㄢ ㄑㄧˋ ㄒㄧㄠˇ ㄓㄨˇ ㄅㄛ',
+    titleZhuyin: 'ㄙˋ ㄐㄧˋ ㄊㄧㄢ ㄑㄧˋ ㄒㄧㄠˇ ㄓㄨˇ ㄅㄛˋ',
     englishTag: 'Seasons & Weather',
     shortTag: '四季天氣',
     emoji: '🌤️',

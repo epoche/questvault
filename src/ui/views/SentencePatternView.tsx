@@ -81,13 +81,7 @@ function safeSpeakZh(text: string): void {
 }
 
 function safeCancelSpeech(): void {
-  try {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {
-    // Sandbox safe no-op
-  }
+  audioService.stopSpeech();
 }
 
 export const SentencePatternView: React.FC<SentencePatternViewProps> = ({

@@ -148,11 +148,13 @@ describe('Phase 10A — 14-Day Learning Trend & PWA v3 Cache Guard', () => {
     }
   });
 
-  it('keeps public/sw.js upgraded to questvault-pwa-v3 with 160-entry cache cap and prefix-scoped cleanup', () => {
+  it('keeps public/sw.js upgraded with build-time precache manifest, 300-entry cache cap, and prefix-scoped cleanup', () => {
     const swPath = path.resolve(process.cwd(), 'public/sw.js');
     const sw = fs.readFileSync(swPath, 'utf8');
-    expect(sw).toContain("const CACHE_NAME = 'questvault-pwa-v3';");
-    expect(sw).toContain('const MAX_HASHED_ASSET_ENTRIES = 160;');
+    expect(sw).toContain("const CACHE_NAME = '__QV_CACHE_NAME__'");
+    expect(sw).toContain('const PRECACHE_ASSETS = /*__QV_PRECACHE_ASSETS__*/ [];');
+    expect(sw).toContain('const MAX_HASHED_ASSET_ENTRIES = 300;');
+    expect(sw).toContain("'./icon-512.png'");
     expect(sw).toContain("k.startsWith('questvault-pwa-') && k !== CACHE_NAME");
   });
 });

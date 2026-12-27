@@ -569,7 +569,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="搜尋英文單字、中文意思、字源或單元（例如 pneumonia、肺炎、Greek）..."
-                  className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2.5 text-sm font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
+                  className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
                 />
                 {searchQuery && (
                   <button

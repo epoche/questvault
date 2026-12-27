@@ -34,6 +34,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [showRestoreBox, setShowRestoreBox] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
+  const [pendingRestore, setPendingRestore] = useState<PlayerState | null>(null);
   const [syncNotice, setSyncNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
@@ -59,16 +60,25 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
           return;
         }
         const names = await window.caches.keys();
-        const qvCacheName = names.find((n) => n.startsWith('questvault-pwa-'));
-        if (!qvCacheName) {
+        const qvCacheNames = names.filter((n) => n.startsWith('questvault-pwa-'));
+        if (qvCacheNames.length === 0) {
           if (mountedRef.current) setOfflineStatus('warming');
           return;
         }
+        const qvCacheName = qvCacheNames[qvCacheNames.length - 1];
         const cache = await window.caches.open(qvCacheName);
         const keys = await cache.keys();
         if (!mountedRef.current) return;
+        const appBundleCount = keys.filter((req) => {
+          try {
+            return new URL(req.url).pathname.includes('/assets/');
+          } catch {
+            return false;
+          }
+        }).length;
         setCachedAssetCount(keys.length);
-        setOfflineStatus(reg.active && keys.length > 0 ? 'ready' : 'warming');
+        // Only advertise offline readiness when actual JS/CSS app chunks are cached (not just shell icons)
+        setOfflineStatus(reg.active && appBundleCount >= 10 ? 'ready' : 'warming');
       } catch {
         // Strict sandbox / blocked caches API: stay safely in standalone fallback
         if (mountedRef.current) setOfflineStatus('standalone');
@@ -102,17 +112,24 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
       }
       if (!mountedRef.current) return;
       setCopiedCode(clipboardOk);
+      const lineLimitHint =
+        code.length > 9500
+          ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議優先改用 JSON 備份檔透過 AirDrop／檔案傳送。）'
+          : '';
       setSyncNotice({
         tone: 'ok',
         text: clipboardOk
-          ? `✅ 已產生並複製跨裝置同步短碼（${code.length} 字元）！可透過 Line / AirDrop / 備忘錄貼到另一台 iPad 或電腦還原。`
-          : `✅ 已產生跨裝置同步短碼（${code.length} 字元）！請直接選取下方文字框複製。`,
+          ? `✅ 已產生並複製跨裝置同步短碼（${code.length} 字元）！可貼到備忘錄、AirDrop 或另一台裝置還原。${lineLimitHint}`
+          : `✅ 已產生跨裝置同步短碼（${code.length} 字元）！請直接選取下方文字框複製。${lineLimitHint}`,
       });
-    } catch {
+    } catch (err) {
       if (!mountedRef.current) return;
+      const tooLarge = err instanceof Error && err.message === 'SYNC_CODE_TOO_LARGE';
       setSyncNotice({
         tone: 'err',
-        text: '產生同步短碼時發生異常，請改用 JSON 備份檔匯出。',
+        text: tooLarge
+          ? '目前學習紀錄較豐富，同步短碼超過安全長度上限；請改用「匯出 JSON 備份檔」跨裝置傳送（100% 完整保留）。'
+          : '產生同步短碼時發生異常，請改用 JSON 備份檔匯出。',
       });
     } finally {
       busyRef.current = false;
@@ -123,6 +140,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
     if (busyRef.current || !onImportState) return;
     busyRef.current = true;
     setSyncNotice(null);
+    setPendingRestore(null);
     try {
       const res = await decodeSyncCode(pasteInput);
       if (!mountedRef.current) return;
@@ -130,15 +148,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
         setSyncNotice({ tone: 'err', text: res.error });
         return;
       }
-      onImportState(res.state);
-      setGeneratedCode(null);
-      setCopiedCode(false);
-      setPasteInput('');
-      setShowRestoreBox(false);
-      setSyncNotice({
-        tone: 'ok',
-        text: `🎉 同步還原成功！已載入「${res.state.displayName}」的進度（${res.state.tokens} Tokens）！`,
-      });
+      setPendingRestore(res.state);
     } catch {
       if (!mountedRef.current) return;
       setSyncNotice({
@@ -148,6 +158,21 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
     } finally {
       busyRef.current = false;
     }
+  };
+
+  const handleConfirmPendingRestore = () => {
+    if (!pendingRestore || !onImportState) return;
+    const incoming = pendingRestore;
+    onImportState(incoming);
+    setPendingRestore(null);
+    setGeneratedCode(null);
+    setCopiedCode(false);
+    setPasteInput('');
+    setShowRestoreBox(false);
+    setSyncNotice({
+      tone: 'ok',
+      text: `🎉 同步還原成功！已載入「${incoming.displayName}」的進度（${incoming.tokens} Tokens，本機家長 PIN 已自動保留）。`,
+    });
   };
 
   const handleRateChange = (nextMode: SpeechRateMode) => {
@@ -259,6 +284,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
               type="button"
               onClick={() => {
                 setShowRestoreBox((v) => !v);
+                setPendingRestore(null);
                 setSyncNotice(null);
               }}
               className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
@@ -304,10 +330,13 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
               id={pasteInputId}
               aria-label="Paste QuestVault sync code"
               value={pasteInput}
-              onChange={(e) => setPasteInput(e.target.value)}
+              onChange={(e) => {
+                setPasteInput(e.target.value);
+                setPendingRestore(null);
+              }}
               placeholder="在此貼上 QV1Z:... 或 QV1R:... 同步短碼"
               rows={3}
-              className="w-full rounded-xl border border-[#6EE7B7] bg-white p-2.5 font-mono text-xs text-[#1C1917]"
+              className="w-full rounded-xl border border-[#6EE7B7] bg-white p-2.5 font-mono text-base text-[#1C1917]"
             />
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -322,6 +351,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
                 type="button"
                 onClick={() => {
                   setPasteInput('');
+                  setPendingRestore(null);
                   setShowRestoreBox(false);
                 }}
                 className="qv-btn min-h-[40px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
@@ -329,6 +359,52 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
                 取消
               </button>
             </div>
+
+            {pendingRestore && (
+              <div
+                data-testid="sync-restore-confirm-box"
+                className="mt-2 rounded-2xl border-2 border-[#D97706] bg-[#FFFBEB] p-3.5 space-y-2.5"
+              >
+                <p className="text-xs font-extrabold text-[#92400E]">
+                  ⚠️ 確認覆蓋本機進度？系統會先自動保留一份還原點，且本機家長 PIN 碼不會被清空：
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-bold">
+                  <div className="rounded-xl border border-[#FDE68A] bg-white p-2.5 text-[#57534E]">
+                    <div className="text-[#92400E]">目前本機</div>
+                    <div>
+                      {player.displayName} · {player.tokens} Tokens · 盲盒{' '}
+                      {Object.keys(player.vault).length} 隻
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#6EE7B7] bg-[#ECFDF5] p-2.5 text-[#065F46]">
+                    <div className="text-[#047857]">即將載入的同步進度</div>
+                    <div>
+                      {pendingRestore.displayName} · {pendingRestore.tokens} Tokens · 盲盒{' '}
+                      {Object.keys(pendingRestore.vault).length} 隻
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="sync-restore-confirm-btn"
+                    onClick={handleConfirmPendingRestore}
+                    className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>確認覆蓋還原</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sync-restore-cancel-btn"
+                    onClick={() => setPendingRestore(null)}
+                    className="qv-btn min-h-[40px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
+                  >
+                    取消不還原
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

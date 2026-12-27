@@ -116,7 +116,7 @@ export const BUILTIN_CHINESE_SETS: ChineseWordSet[] = [
         englishBridge: 'warm & cozy',
         plainBridge: '暖暖的很舒服',
         contextSentence: '冬天的早晨，喝一口熱可可讓人覺得好___。',
-        sprintSentence: '午后___的陽光照在窗台，小貓舒服地打起呼嚕。',
+        sprintSentence: '午後___的陽光照在窗台，小貓舒服地打起呼嚕。',
         upgradeBefore: '圍上毛線圍巾後，脖子變得好',
         upgradePlainSpan: '暖呼呼',
         upgradeAfter: '。',

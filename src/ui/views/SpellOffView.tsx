@@ -786,6 +786,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
             <input
               type="text"
               autoComplete="off"
+              autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
               disabled={Boolean(feedback)}

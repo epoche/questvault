@@ -109,11 +109,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
   useEffect(() => {
     return () => {
       clearPendingTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearPendingTimer]);
 

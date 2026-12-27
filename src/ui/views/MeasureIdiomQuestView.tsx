@@ -92,11 +92,7 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
   useEffect(() => {
     return () => {
       clearTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearTimer]);
 

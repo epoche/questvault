@@ -93,11 +93,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
   useEffect(() => {
     return () => {
       clearTimer();
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Ignore sandbox speech errors
-      }
+      audioService.stopSpeech();
     };
   }, [clearTimer]);
 
@@ -114,11 +110,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
 
   const closeEpisode = useCallback(() => {
     clearTimer();
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // Ignore sandbox speech errors
-    }
+    audioService.stopSpeech();
     answeringRef.current = false;
     advancingRef.current = false;
     setActiveEpisode(null);

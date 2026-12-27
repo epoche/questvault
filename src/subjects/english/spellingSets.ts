@@ -115,7 +115,7 @@ const BASE_ENGLISH_SPELLING_SETS: SpellingSet[] = [
         id: 'sp-07',
         word: 'squirrel',
         partOfSpeech: 'noun',
-        languageOfOrigin: 'greek',
+        languageOfOrigin: 'french',
         syllables: 'squir-rel',
         ruleTag: 'Double r + qu',
         trickyPart: 'rr',

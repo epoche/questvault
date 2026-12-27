@@ -15,6 +15,7 @@ import { getCollectibleById, getCollectiblesByPack, getPackById, MYSTERY_PACKS }
 import {
   createLocalStorageRepository,
   importPlayerStateJson,
+  MAX_RUN_HISTORY,
   type KeyValueStorage,
 } from '../src/core/repository';
 
@@ -123,7 +124,7 @@ describe('Core Edge Cases & Regression Safety Net (audio, economy, repository, a
       runHistory: [
         // Missing completedAt, invalid subjectId, NaN accuracyPct -> must NOT crash analytics!
         { id: 'bad-1', tokensEarned: 15, accuracyPct: 'oops' },
-        ...Array.from({ length: 65 }, (_, i) => ({
+        ...Array.from({ length: 215 }, (_, i) => ({
           id: `r-${i}`,
           subjectId: 'english',
           questSetId: `q-${i}`,
@@ -144,7 +145,7 @@ describe('Core Edge Cases & Regression Safety Net (audio, economy, repository, a
     expect(imported.ok).toBe(true);
     if (!imported.ok) return;
     expect(imported.state.completedQuestSetIds).toEqual(['en-1', 'math-1']);
-    expect(imported.state.runHistory).toHaveLength(50);
+    expect(imported.state.runHistory).toHaveLength(MAX_RUN_HISTORY);
     expect(imported.state.writingLog).toHaveLength(100);
     // Must not throw when ParentView computes weekly snapshot & report text
     expect(() => computeWeeklySnapshot(imported.state)).not.toThrow();
