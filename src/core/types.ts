@@ -243,6 +243,24 @@ export interface RoomDailyActivity {
   quizzesCorrect: number;
 }
 
+export type SpellingWordFlag = 'need-review' | 'self-known';
+
+export type SpellingDiagnosticSessionSize = 10 | 15 | 20 | 25 | 30;
+
+export interface SpellingVerifiedRecord {
+  attempts: number;
+  verified: boolean;
+  consecutiveCorrect: number;
+  lastTestedAt: string;
+}
+
+export interface SpellingDiagnosticRecord {
+  bestQuickPct: number;
+  quickAttempts: number;
+  lastQuickAt?: string;
+  claimedTier?: 'trophy' | 'crown';
+}
+
 export interface PlayerState {
   version: 1;
   displayName: string;
@@ -296,6 +314,11 @@ export interface PlayerState {
   customSpellingSets?: CustomSpellingSetRecord[];
   spellOffDailyTokens?: BlitzDailyTokens;
   bestSpellOffScore?: number;
+  spellingWordFlags?: Record<string, SpellingWordFlag>;
+  spellingVerifiedWords?: Record<string, SpellingVerifiedRecord>;
+  spellingDiagnostics?: Partial<Record<'one-bee' | 'two-bee' | 'three-bee', SpellingDiagnosticRecord>>;
+  spellingDiagnosticDailyTokens?: BlitzDailyTokens;
+  spellingPreferredSessionSize?: SpellingDiagnosticSessionSize;
   lastBossRematchDate?: string;
   subjectBossRematchDate?: Partial<Record<SubjectId, string>>;
   dailyQuest?: DailyQuestProgress;

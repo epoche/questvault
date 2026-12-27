@@ -36,6 +36,7 @@ import {
   equipCollectibleAvatar,
   fuseFiveDuplicatesUp,
   getQuestRewardPolicy,
+  type QuestRewardPolicy,
   getTodayArcadeTokensEarned,
   getTodaySpellOffTokensEarned,
   meltDuplicateForStarDust,
@@ -64,6 +65,7 @@ import type {
   PackId,
   PlayerState,
   Rarity,
+  SpellingWordFlag,
   SubjectId,
 } from './core/types';
 import {
@@ -88,6 +90,19 @@ import type {
   EnglishRootFamily,
   GrammarRepairSet,
 } from './subjects/english/rootsGrammarTypes';
+import {
+  applySpellingWordOutcomes,
+  awardCappedSpellingDiagnosticTokens,
+  buildNeedReviewFocusSet,
+  buildSelfKnownSpotCheckSet,
+  calculateDiagnosticRawSessionTokens,
+  getTodaySpellingDiagnosticTokensEarned,
+  isDynamicSpellingDrillSetId,
+  setSpellingWordFlag,
+  SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP,
+  SPELLING_FOCUS_REVIEW_SET_ID,
+} from './subjects/english/spellingDiagnosticEngine';
+import type { SpellingBeeLevel } from './subjects/english/spellingOrigins';
 import { getAllSpellingItems, getSpellingItemLookup } from './subjects/english/spellingSets';
 import {
   customSpellingRecordToSet,
@@ -133,6 +148,7 @@ import type { RunCompletionPayload } from './ui/views/RunView';
 import type { SentencePatternCompletionPayload } from './ui/views/SentencePatternView';
 import type {
   SpellingBeeCompletionPayload,
+  SpellingBeeCompletionResult,
   SpellingBeeMode,
 } from './ui/views/SpellingBeeView';
 import type {
@@ -281,7 +297,8 @@ export type ActiveSession =
       set: SpellingSet;
       initialMode?: SpellingBeeMode;
       initialStudyWarmup?: boolean;
-      returnTo?: 'home' | 'spelling-hub';
+      returnTo?: 'home' | 'spelling-hub' | 'spelling-study-list';
+      runInstance?: number;
     }
   | { kind: 'spelling-study-list'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
@@ -315,13 +332,14 @@ function getSessionKey(session: ActiveSession): string {
     case 'blitz':
     case 'placement':
       return `${session.kind}:${session.subjectId}`;
+    case 'spelling':
+      return `${session.kind}:${session.set.id}:${session.runInstance ?? 0}`;
     case 'reading':
     case 'english-run':
     case 'math-run':
     case 'chinese-run':
     case 'measure':
     case 'grammar':
-    case 'spelling':
     case 'sentence-pattern':
     case 'look-alike':
     case 'figurative':
@@ -1045,28 +1063,135 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleCompleteSpelling = (payload: SpellingBeeCompletionPayload) => {
-    commitPlayer(
-      (prev) =>
-        completeQuestRun(prev, {
+  const handleSetSpellingWordFlag = (word: string, flag: SpellingWordFlag | null) => {
+    commitPlayer((prev) => setSpellingWordFlag(prev, word, flag));
+  };
+
+  const handleStartSpellingFocusReview = (
+    levelFilter: 'all' | SpellingBeeLevel,
+    returnTo: 'spelling-hub' | 'spelling-study-list' = 'spelling-study-list',
+  ) => {
+    const focusSet = buildNeedReviewFocusSet(playerRef.current, levelFilter, 8, Date.now());
+    if (!focusSet) return;
+    audioService.stopSpeech();
+    setSession({
+      kind: 'spelling',
+      set: focusSet,
+      initialMode: 'practice',
+      initialStudyWarmup: false,
+      returnTo,
+      runInstance: Date.now(),
+    });
+  };
+
+  const handleStartSpellingSpotCheck = (
+    levelFilter: 'all' | SpellingBeeLevel,
+    returnTo: 'spelling-hub' | 'spelling-study-list' = 'spelling-study-list',
+  ) => {
+    const spotSet = buildSelfKnownSpotCheckSet(playerRef.current, levelFilter, 10, Date.now());
+    if (!spotSet) return;
+    audioService.stopSpeech();
+    setSession({
+      kind: 'spelling',
+      set: spotSet,
+      initialMode: 'stage',
+      initialStudyWarmup: false,
+      returnTo,
+      runInstance: Date.now(),
+    });
+  };
+
+  const handleCompleteSpelling = (
+    payload: SpellingBeeCompletionPayload,
+  ): SpellingBeeCompletionResult => {
+    const today = getLocalDateKey();
+    const nowIso = new Date().toISOString();
+
+    if (isDynamicSpellingDrillSetId(payload.setId)) {
+      const source =
+        payload.setId === SPELLING_FOCUS_REVIEW_SET_ID ? 'review-focus' : 'spot-check';
+      const outcomeRes = applySpellingWordOutcomes(
+        playerRef.current,
+        payload.wordOutcomes,
+        source,
+        nowIso,
+      );
+      const firstTryCorrectCount = payload.wordOutcomes.filter((w) => w.firstTryCorrect).length;
+      const drillRawTokens = calculateDiagnosticRawSessionTokens(
+        firstTryCorrectCount,
+        payload.wordOutcomes.length,
+      );
+      const cappedRes = awardCappedSpellingDiagnosticTokens(
+        outcomeRes.state,
+        drillRawTokens,
+        today,
+      );
+      let nextMastery = cappedRes.state.wordMastery;
+      for (const out of payload.wordOutcomes) {
+        nextMastery = recordWordOutcome(nextMastery, {
+          word: out.word,
           subjectId: 'english',
-          questSetId: payload.setId,
-          questSetTitle: `Spelling Bee: ${payload.setTitle}`,
-          completionField: 'completedSpellingIds',
-          rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
-          accuracyPct: payload.accuracyPct,
-          maxCombo: payload.wordOutcomes.filter((w) => w.firstTryCorrect).length,
-          todayKey: getLocalDateKey(),
-          runIdPrefix: 'en-spell',
-          wordsInSet: payload.wordOutcomes.map((w) => w.word),
-          wordOutcomes: payload.wordOutcomes.map((out) => ({
-            word: out.word,
-            subjectId: 'english',
-            tier: payload.tier,
-            outcome: out.firstTryCorrect ? 'clean' : 'missed',
-          })),
-        }).state,
+          tier: payload.tier,
+          outcome: out.firstTryCorrect ? 'clean' : 'missed',
+          nowIso,
+        });
+      }
+      const summary = {
+        id: `en-spell-drill-${Date.now().toString(36)}`,
+        subjectId: 'english' as const,
+        questSetId: payload.setId,
+        questSetTitle: `Spelling Bee: ${payload.setTitle}`,
+        completedAt: nowIso,
+        accuracyPct: payload.accuracyPct,
+        maxCombo: payload.wordOutcomes.filter((w) => w.firstTryCorrect).length,
+        tokensEarned: cappedRes.tokensAwarded,
+      };
+      let nextState: PlayerState = {
+        ...cappedRes.state,
+        wordMastery: nextMastery,
+        runHistory: [summary, ...cappedRes.state.runHistory].slice(0, 120),
+      };
+      if (payload.accuracyPct >= 60) {
+        nextState = recordDailySubjectCompletion(nextState, 'english', today);
+        nextState = recordAdventureStamp(nextState, today, 'english');
+      }
+      commitPlayer(() => nextState);
+      return {
+        tokensAwarded: cappedRes.tokensAwarded,
+        graduatedWords: outcomeRes.graduatedWords,
+      };
+    }
+
+    const questRes = completeQuestRun(playerRef.current, {
+      subjectId: 'english',
+      questSetId: payload.setId,
+      questSetTitle: `Spelling Bee: ${payload.setTitle}`,
+      completionField: 'completedSpellingIds',
+      rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
+      accuracyPct: payload.accuracyPct,
+      maxCombo: payload.wordOutcomes.filter((w) => w.firstTryCorrect).length,
+      todayKey: today,
+      nowIso,
+      runIdPrefix: 'en-spell',
+      wordsInSet: payload.wordOutcomes.map((w) => w.word),
+      wordOutcomes: payload.wordOutcomes.map((out) => ({
+        word: out.word,
+        subjectId: 'english',
+        tier: payload.tier,
+        outcome: out.firstTryCorrect ? 'clean' : 'missed',
+      })),
+    });
+    const outcomeRes = applySpellingWordOutcomes(
+      questRes.state,
+      payload.wordOutcomes,
+      'standard',
+      nowIso,
     );
+    commitPlayer(() => outcomeRes.state);
+    return {
+      tokensAwarded: questRes.awardedTokens,
+      graduatedWords: outcomeRes.graduatedWords,
+    };
   };
 
   const handleCompleteSpellOff = (
@@ -1779,13 +1904,47 @@ export const App: React.FC = () => {
           />
         );
       case 'spelling': {
-        const isAlreadyCompleted = (player.completedSpellingIds ?? []).includes(active.set.id);
+        const isDynamicDrill = isDynamicSpellingDrillSetId(active.set.id);
+        const isAlreadyCompleted =
+          !isDynamicDrill && (player.completedSpellingIds ?? []).includes(active.set.id);
         const startWithStudyWarmup =
-          active.initialStudyWarmup ?? (active.initialMode !== 'stage' && !isAlreadyCompleted);
+          active.initialStudyWarmup ??
+          (!isDynamicDrill && active.initialMode !== 'stage' && !isAlreadyCompleted);
         const handleExitSpelling =
-          active.returnTo === 'spelling-hub'
-            ? () => setSession({ kind: 'spelling-hub' })
-            : clearActiveSession;
+          active.returnTo === 'spelling-study-list'
+            ? () => setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
+            : active.returnTo === 'spelling-hub'
+              ? () => setSession({ kind: 'spelling-hub' })
+              : clearActiveSession;
+        const remainingDiagCap = Math.max(
+          0,
+          SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP -
+            getTodaySpellingDiagnosticTokensEarned(player, todayKey),
+        );
+        const spellingPolicy: QuestRewardPolicy = isDynamicDrill
+          ? {
+              multiplier: remainingDiagCap > 0 ? 1 : 0,
+              tier: remainingDiagCap > 0 ? 'full-special' : 'practice-0',
+              todayCount: 0,
+              isAlreadyCompleted: false,
+              dueWordCount: active.set.items.length,
+              badgeLabel:
+                remainingDiagCap > 0
+                  ? `Drill Cap: ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} left today`
+                  : 'Practice Mode (Daily 60-Token Drill Cap Reached)',
+              zhBadgeLabel:
+                remainingDiagCap > 0
+                  ? `今日診斷＆弱字特訓尚餘 ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} 代幣額度`
+                  : '今日診斷＆弱字特訓 60 代幣額度已領滿，可安心純練習！',
+            }
+          : getQuestRewardPolicy(player, {
+              questSetId: active.set.id,
+              kind: 'static',
+              subjectId: 'english',
+              todayKey,
+              completedIds: player.completedSpellingIds ?? [],
+              words: active.set.items.map((it) => it.word),
+            });
         return (
           <SpellingBeeView
             key={key}
@@ -1795,14 +1954,7 @@ export const App: React.FC = () => {
             vocabPoolItems={getAllSpellingItems()}
             equippedCollectibleId={player.equippedCollectibleId}
             isAvatarShiny={isAvatarShiny}
-            rewardPolicy={getQuestRewardPolicy(player, {
-              questSetId: active.set.id,
-              kind: 'static',
-              subjectId: 'english',
-              todayKey,
-              completedIds: player.completedSpellingIds ?? [],
-              words: active.set.items.map((it) => it.word),
-            })}
+            rewardPolicy={spellingPolicy}
             onComplete={handleCompleteSpelling}
             onExit={handleExitSpelling}
             onGoToMarket={goToMarket}
@@ -1820,6 +1972,13 @@ export const App: React.FC = () => {
             completedSpellingIds={player.completedSpellingIds ?? []}
             wordMastery={player.wordMastery}
             customSpellingSets={player.customSpellingSets ?? []}
+            spellingWordFlags={player.spellingWordFlags}
+            spellingVerifiedWords={player.spellingVerifiedWords}
+            onSetWordFlag={handleSetSpellingWordFlag}
+            onStartFocusReview={(lvl) =>
+              handleStartSpellingFocusReview(lvl, 'spelling-study-list')
+            }
+            onStartSpotCheck={(lvl) => handleStartSpellingSpotCheck(lvl, 'spelling-study-list')}
             onPracticeSet={(set, mode, startWithStudy = false) =>
               setSession({
                 kind: 'spelling',

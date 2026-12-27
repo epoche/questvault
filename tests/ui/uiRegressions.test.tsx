@@ -1924,7 +1924,131 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getAllByText('???').length).toBeGreaterThan(100);
   }, 15_000);
+
+  it('Phase 14A: renders bilingual Taiwan ZH meanings, zh-TW TTS, 3-state flagging, 5-state mastery filter, Quick Triage mode, and Focus/Spot-Check launches in SpellingStudyListView', () => {
+    const speakSpy = vi.spyOn(audioService, 'speak').mockImplementation(() => true);
+    const stopSpy = vi.spyOn(audioService, 'stopSpeech').mockImplementation(() => {});
+
+    const onSetWordFlag = vi.fn();
+    const onStartFocusReview = vi.fn();
+    const onStartSpotCheck = vi.fn();
+
+    const { container, unmount } = render(
+      <SpellingStudyListView
+        completedSpellingIds={[]}
+        wordMastery={{}}
+        customSpellingSets={[]}
+        spellingWordFlags={{ knight: 'need-review', castle: 'self-known' }}
+        spellingVerifiedWords={{
+          knight: {
+            attempts: 2,
+            verified: false,
+            consecutiveCorrect: 1,
+            lastTestedAt: '2026-12-27T00:00:00Z',
+          },
+          thumb: {
+            attempts: 1,
+            verified: true,
+            consecutiveCorrect: 1,
+            lastTestedAt: '2026-12-27T00:00:00Z',
+          },
+        }}
+        onSetWordFlag={onSetWordFlag}
+        onStartFocusReview={onStartFocusReview}
+        onStartSpotCheck={onStartSpotCheck}
+        onPracticeSet={vi.fn()}
+        onExit={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+    // First word card (#1 knight) shows Taiwan Traditional Chinese meaning + graduation streak 1/2
+    expect(screen.getByTestId('study-list-zh-0').textContent).toContain('騎士');
+    expect(screen.getByTestId('study-list-item-0').textContent).toContain('複習中 1/2');
+
+    // Clicking zh-TW speaker triggers zh-TW TTS
+    fireEvent.click(screen.getByLabelText('Speak Chinese meaning 1'));
+    expect(speakSpy).toHaveBeenCalledWith('騎士', 'zh-TW', 0.92);
+
+    // 5-state mastery filters narrow list accurately
+    fireEvent.click(screen.getByTestId('study-filter-need-review'));
+    expect(container.textContent).toContain('Showing 1 word');
+    fireEvent.click(screen.getByTestId('study-filter-self-known'));
+    expect(container.textContent).toContain('Showing 1 word');
+    expect(container.textContent).toContain('castle');
+    fireEvent.click(screen.getByTestId('study-filter-verified'));
+    expect(container.textContent).toContain('Showing 1 word');
+    expect(container.textContent).toContain('thumb');
+
+    // Verified word cannot be downgraded via "我會了" button (disabled)
+    const verifiedKnownBtn = screen.getByTestId('study-flag-known-0') as HTMLButtonElement;
+    expect(verifiedKnownBtn.disabled).toBe(true);
+
+    // Reset filter to all & test flagging toggle + Focus Review / Spot-Check callbacks
+    fireEvent.click(screen.getByTestId('study-filter-all'));
+    fireEvent.click(screen.getByTestId('study-flag-review-0'));
+    // knight is already need-review -> clicking toggles to null
+    expect(onSetWordFlag).toHaveBeenCalledWith('knight', null);
+
+    fireEvent.click(screen.getByTestId('study-start-focus-review'));
+    expect(onStartFocusReview).toHaveBeenCalledWith('all');
+    fireEvent.click(screen.getByTestId('study-start-spotcheck'));
+    expect(onStartSpotCheck).toHaveBeenCalledWith('all');
+
+    // Chinese search works!
+    const searchInput = screen.getByLabelText('Search spelling words, definitions, or sets');
+    fireEvent.change(searchInput, { target: { value: '騎士' } });
+    expect(container.textContent).toContain('Showing 1 word');
+
+    // Quick Triage Flashcard Mode: open, mark review, reach completion summary, and close cleanly
+    fireEvent.click(screen.getByTestId('study-quick-triage-btn'));
+    expect(screen.getByTestId('study-quick-triage-panel')).toBeTruthy();
+    expect(screen.getByTestId('triage-current-word').textContent).toContain('knight');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    onSetWordFlag.mockClear();
+    fireEvent.click(screen.getByTestId('triage-mark-review'));
+    expect(onSetWordFlag).toHaveBeenCalledWith('knight', 'need-review');
+    expect(screen.getByTestId('study-quick-triage-panel').textContent).toContain('本輪已篩完 1 個單字');
+    fireEvent.click(screen.getByRole('button', { name: /返回單字列表/ }));
+    expect(screen.queryByTestId('study-quick-triage-panel')).toBeNull();
+
+    stopSpy.mockClear();
+    unmount();
+    expect(stopSpy).toHaveBeenCalled();
+
+    // Quick Triage deduplicates words shared with parent weekly lists & shows Weekly badge on custom words
+    const { unmount: unmountCustom } = render(
+      <SpellingStudyListView
+        completedSpellingIds={[]}
+        wordMastery={{}}
+        customSpellingSets={[
+          {
+            id: 'custom-week-14a',
+            title: 'Week 10 Custom',
+            createdAt: '2026-12-27T00:00:00Z',
+            words: [{ word: 'knight' }, { word: 'quokka' }, { word: 'wombat' }],
+          },
+        ]}
+        onSetWordFlag={vi.fn()}
+        onPracticeSet={vi.fn()}
+        onExit={vi.fn()}
+      />,
+    );
+    // 450 built-in + 2 unique custom (knight deduplicated!) = 452 triage candidates (not 453)
+    expect(screen.getByTestId('study-quick-triage-btn').textContent).toContain('(452)');
+    // Filtering to Weekly Lists shows Weekly badge inside Quick Triage card
+    fireEvent.click(screen.getByRole('button', { name: /Weekly Lists \(3\)/ }));
+    fireEvent.click(screen.getByTestId('study-quick-triage-btn'));
+    expect(screen.getByTestId('study-quick-triage-panel').textContent).toContain('📋 Weekly');
+    unmountCustom();
+
+    speakSpy.mockRestore();
+    stopSpy.mockRestore();
+  });
 });
+
 
 
 

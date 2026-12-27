@@ -40,6 +40,9 @@ export default defineConfig({
                 ) {
                   return 'subject-english-phase8';
                 }
+                if (id.includes('/src/subjects/english/spellingZhMeanings')) {
+                  return 'subject-english-spelling-zh';
+                }
                 if (id.includes('/src/subjects/english/spellingSetsPhase13B')) {
                   return 'subject-english-spelling-p13b';
                 }
@@ -50,6 +53,7 @@ export default defineConfig({
                   id.includes('/src/subjects/english/spellingSets') ||
                   id.includes('/src/subjects/english/spellingTypes') ||
                   id.includes('/src/subjects/english/spellingOrigins') ||
+                  id.includes('/src/subjects/english/spellingDiagnosticEngine') ||
                   id.includes('/src/subjects/english/englishChapter')
                 ) {
                   return 'subject-english-phase5';
@@ -129,7 +133,10 @@ export default defineConfig({
                 ) {
                   return 'artwork-explore';
                 }
-                if (id.includes('/src/ui/artwork/SpellingStageSvg')) {
+                if (
+                  id.includes('/src/ui/artwork/SpellingStageSvg') ||
+                  id.includes('/src/ui/artwork/SpellingDiagnosticSvg')
+                ) {
                   return 'artwork-spelling';
                 }
                 if (id.includes('/src/ui/artwork/ClockMeasureSvg')) {

@@ -751,6 +751,112 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           ? Math.floor(obj.bestSpellOffScore)
           : undefined;
 
+      // Phase 14: Spelling Bee self-marking flags, verified words, diagnostic records & daily cap
+      const SPELLING_WORD_KEY_RE = /^[a-z]{2,24}$/;
+      const sanitizedWordFlags: Record<string, 'need-review' | 'self-known'> = {};
+      if (isRecord(obj.spellingWordFlags)) {
+        for (const [rawKey, rawFlag] of Object.entries(obj.spellingWordFlags)) {
+          const cleanKey = rawKey.trim().toLowerCase();
+          if (
+            SPELLING_WORD_KEY_RE.test(cleanKey) &&
+            (rawFlag === 'need-review' || rawFlag === 'self-known')
+          ) {
+            sanitizedWordFlags[cleanKey] = rawFlag;
+          }
+        }
+      }
+
+      const sanitizedVerifiedWords: NonNullable<PlayerState['spellingVerifiedWords']> = {};
+      if (isRecord(obj.spellingVerifiedWords)) {
+        for (const [rawKey, rawRec] of Object.entries(obj.spellingVerifiedWords)) {
+          const cleanKey = rawKey.trim().toLowerCase();
+          if (!SPELLING_WORD_KEY_RE.test(cleanKey) || !isRecord(rawRec)) continue;
+          const attempts =
+            typeof rawRec.attempts === 'number' && Number.isFinite(rawRec.attempts) && rawRec.attempts >= 0
+              ? Math.floor(rawRec.attempts)
+              : 0;
+          const rawStreak =
+            typeof rawRec.consecutiveCorrect === 'number' &&
+            Number.isFinite(rawRec.consecutiveCorrect) &&
+            rawRec.consecutiveCorrect >= 0
+              ? Math.floor(rawRec.consecutiveCorrect)
+              : 0;
+          const isNeedReview = sanitizedWordFlags[cleanKey] === 'need-review';
+          const verified = rawRec.verified === true && !isNeedReview;
+          const consecutiveCorrect = isNeedReview
+            ? rawRec.verified === true
+              ? 0
+              : Math.min(rawStreak, 1)
+            : rawStreak;
+          const lastTestedAt =
+            typeof rawRec.lastTestedAt === 'string' && Number.isFinite(Date.parse(rawRec.lastTestedAt))
+              ? rawRec.lastTestedAt
+              : new Date(0).toISOString();
+          if (attempts > 0 || verified) {
+            sanitizedVerifiedWords[cleanKey] = {
+              attempts: Math.max(attempts, verified ? 1 : 0),
+              verified,
+              consecutiveCorrect,
+              lastTestedAt,
+            };
+          }
+        }
+      }
+
+      const VALID_BEE_LEVELS = ['one-bee', 'two-bee', 'three-bee'] as const;
+      const sanitizedDiagnostics: NonNullable<PlayerState['spellingDiagnostics']> = {};
+      if (isRecord(obj.spellingDiagnostics)) {
+        for (const lvl of VALID_BEE_LEVELS) {
+          const rawDiag = obj.spellingDiagnostics[lvl];
+          if (!isRecord(rawDiag)) continue;
+          const bestQuickPct =
+            typeof rawDiag.bestQuickPct === 'number' && Number.isFinite(rawDiag.bestQuickPct)
+              ? Math.max(0, Math.min(100, Math.round(rawDiag.bestQuickPct)))
+              : 0;
+          const quickAttempts =
+            typeof rawDiag.quickAttempts === 'number' &&
+            Number.isFinite(rawDiag.quickAttempts) &&
+            rawDiag.quickAttempts >= 0
+              ? Math.floor(rawDiag.quickAttempts)
+              : 0;
+          const claimedTier =
+            rawDiag.claimedTier === 'trophy' || rawDiag.claimedTier === 'crown'
+              ? rawDiag.claimedTier
+              : undefined;
+          const lastQuickAt =
+            typeof rawDiag.lastQuickAt === 'string' && Number.isFinite(Date.parse(rawDiag.lastQuickAt))
+              ? rawDiag.lastQuickAt
+              : undefined;
+          sanitizedDiagnostics[lvl] = {
+            bestQuickPct,
+            quickAttempts,
+            ...(lastQuickAt ? { lastQuickAt } : {}),
+            ...(claimedTier ? { claimedTier } : {}),
+          };
+        }
+      }
+
+      const sddt = obj.spellingDiagnosticDailyTokens;
+      const sanitizedDiagDaily =
+        isRecord(sddt) &&
+        typeof sddt.dateKey === 'string' &&
+        DATE_KEY_RE.test(sddt.dateKey) &&
+        typeof sddt.earned === 'number' &&
+        Number.isFinite(sddt.earned) &&
+        sddt.earned >= 0
+          ? { dateKey: sddt.dateKey, earned: Math.floor(sddt.earned) }
+          : undefined;
+
+      const rawPrefSize = obj.spellingPreferredSessionSize;
+      const sanitizedPrefSize =
+        rawPrefSize === 10 ||
+        rawPrefSize === 15 ||
+        rawPrefSize === 20 ||
+        rawPrefSize === 25 ||
+        rawPrefSize === 30
+          ? rawPrefSize
+          : undefined;
+
       return {
         ...(sanitizedCustomSpelling.length > 0
           ? { customSpellingSets: sanitizedCustomSpelling }
@@ -758,6 +864,19 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         ...(sanitizedSpellOffDaily ? { spellOffDailyTokens: sanitizedSpellOffDaily } : {}),
         ...(sanitizedBestSpellOff !== undefined
           ? { bestSpellOffScore: sanitizedBestSpellOff }
+          : {}),
+        ...(Object.keys(sanitizedWordFlags).length > 0
+          ? { spellingWordFlags: sanitizedWordFlags }
+          : {}),
+        ...(Object.keys(sanitizedVerifiedWords).length > 0
+          ? { spellingVerifiedWords: sanitizedVerifiedWords }
+          : {}),
+        ...(Object.keys(sanitizedDiagnostics).length > 0
+          ? { spellingDiagnostics: sanitizedDiagnostics }
+          : {}),
+        ...(sanitizedDiagDaily ? { spellingDiagnosticDailyTokens: sanitizedDiagDaily } : {}),
+        ...(sanitizedPrefSize !== undefined
+          ? { spellingPreferredSessionSize: sanitizedPrefSize }
           : {}),
       };
     })(),

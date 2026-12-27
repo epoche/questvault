@@ -57,6 +57,11 @@ export interface SpellingBeeCompletionPayload {
   wordOutcomes: { word: string; firstTryCorrect: boolean }[];
 }
 
+export interface SpellingBeeCompletionResult {
+  tokensAwarded?: number;
+  graduatedWords?: string[];
+}
+
 interface SpellingBeeViewProps {
   questSet: SpellingSet;
   equippedCollectibleId: string;
@@ -66,7 +71,7 @@ interface SpellingBeeViewProps {
   /** When true (default for uncompleted sets), displays the 5-word Study Warm-Up flashcards before testing. */
   initialStudyWarmup?: boolean;
   vocabPoolItems?: readonly SpellingItem[];
-  onComplete: (payload: SpellingBeeCompletionPayload) => void;
+  onComplete: (payload: SpellingBeeCompletionPayload) => void | SpellingBeeCompletionResult;
   onExit: () => void;
   onGoToMarket: () => void;
 }
@@ -137,6 +142,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   const [finished, setFinished] = useState(false);
   const [finalAwardedTokens, setFinalAwardedTokens] = useState(0);
   const [finalAccuracy, setFinalAccuracy] = useState(100);
+  const [finalGraduatedWords, setFinalGraduatedWords] = useState<string[]>([]);
 
   const submittingRef = useRef(false);
   const advancingRef = useRef(false);
@@ -423,16 +429,14 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
 
       const total = questSet.items.length;
       const rawTokens = calculateSpellingRunTokens(finalFirstTry, total);
-      const awarded = applyQuestRewardMultiplier(rawTokens, policyMult);
+      const defaultAwarded = applyQuestRewardMultiplier(rawTokens, policyMult);
       const acc = Math.round((finalFirstTry / Math.max(1, total)) * 100);
-      setFinalAwardedTokens(awarded);
-      setFinalAccuracy(acc);
 
-      onComplete({
+      const completionResult = onComplete({
         setId: questSet.id,
         setTitle: questSet.title,
         tier: questSet.tier,
-        tokensEarned: awarded,
+        tokensEarned: defaultAwarded,
         rawTokensEarned: rawTokens,
         accuracyPct: acc,
         wordOutcomes: questSet.items.map((it) => ({
@@ -440,6 +444,13 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
           firstTryCorrect: !finalMissedMap[it.id],
         })),
       });
+      const awarded =
+        typeof completionResult?.tokensAwarded === 'number'
+          ? completionResult.tokensAwarded
+          : defaultAwarded;
+      setFinalAwardedTokens(awarded);
+      setFinalAccuracy(acc);
+      setFinalGraduatedWords(completionResult?.graduatedWords ?? []);
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
       setFinished(true);
@@ -623,6 +634,18 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
               </p>
             </div>
           </div>
+
+          {finalGraduatedWords.length > 0 && (
+            <div
+              data-testid="spelling-graduated-banner"
+              className="rounded-2xl border-2 border-[#34D399] bg-[#ECFDF5] px-4 py-3 text-left space-y-1"
+            >
+              <p className="text-xs font-extrabold text-[#065F46]">
+                🎓 太棒了！以下 {finalGraduatedWords.length} 個不熟單字正式畢業成「✅ 實戰已會」：
+              </p>
+              <p className="text-xs font-bold text-[#047857]">{finalGraduatedWords.join(' · ')}</p>
+            </div>
+          )}
 
           <div className="rounded-2xl border border-[#E5DFD3] bg-[#FAF8F4] p-3.5 text-left space-y-1.5">
             <p className="text-xs font-extrabold text-[#57534E]">Words Spelled This Round:</p>

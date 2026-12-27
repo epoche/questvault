@@ -202,6 +202,15 @@ def main() -> int:
                     page.locator("h1", has_text="Spelling Bee Study List").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingStudyList expected 1 h1, got {page.locator('h1').count()}")
+                    # Phase 14A: Verify Taiwan Traditional Chinese meaning, flagging & Quick Triage flashcard mode
+                    page.wait_for_selector("[data-testid='study-list-zh-0']", timeout=5000)
+                    page.locator("[data-testid='study-flag-review-0']").click()
+                    page.locator("[data-testid='study-start-focus-review']").wait_for(timeout=5000)
+                    page.locator("[data-testid='study-quick-triage-btn']").click()
+                    page.wait_for_selector("[data-testid='study-quick-triage-panel']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] Quick Triage expected 1 h1, got {page.locator('h1').count()}")
+                    page.locator("[data-testid='study-quick-triage-btn']").click()
                     page.get_by_role("button", name="🦉 Greek").click()
                     page.wait_for_selector("[data-testid='study-origin-guide']", timeout=5000)
                     page.get_by_label("Search spelling words, definitions, or sets").fill("pneumonia")
