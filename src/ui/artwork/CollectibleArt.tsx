@@ -10,8 +10,8 @@ import {
   buildTopSerratedPath,
   FoilCrimpFlutes,
   getPackFoilTier,
+  getPackTextureUrl,
   PACK_TIER_SPECS,
-  PackCategoryPattern,
 } from './packFoilDetails';
 import { renderPhase1Collectible } from './phase1Collectibles';
 import { renderPhase2Collectible } from './phase2Collectibles';
@@ -24,8 +24,10 @@ interface CollectibleArtProps {
   size?: number;
   silhouette?: boolean;
   shiny?: boolean;
-  /** 'card' (default) renders inside its pastel tile frame; 'figurine' renders frameless with grounded shadow for dioramas. */
+  /** 'card' (default) renders inside its pastel tile frame; 'figurine' renders as a die-cut acrylic standee on a wooden pedestal for dioramas. */
   variant?: 'card' | 'figurine';
+  /** Harmonizes figurine lighting with Critter Room daylight or cozy night lamps. */
+  ambientMood?: 'day' | 'night';
   className?: string;
 }
 
@@ -591,6 +593,7 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   silhouette = false,
   shiny = false,
   variant = 'card',
+  ambientMood = 'day',
   className = '',
 }) => {
   const rawUid = React.useId();
@@ -602,39 +605,86 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   const isFigurine = variant === 'figurine';
 
   if (isFigurine) {
+    const isNight = ambientMood === 'night';
+    const baseW = Math.round(size * 0.78);
+    const baseH = Math.max(9, Math.round(size * 0.17));
+    const standeeFilter = silhouette
+      ? 'brightness(0)'
+      : isNight
+        ? showShiny
+          ? 'drop-shadow(0 0 1.4px rgba(255, 250, 235, 0.92)) drop-shadow(0 3px 4px rgba(15, 23, 42, 0.45)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.65)) brightness(0.86) sepia(0.2) saturate(0.95)'
+          : 'drop-shadow(0 0 1.4px rgba(255, 248, 230, 0.88)) drop-shadow(0 3px 4px rgba(15, 23, 42, 0.48)) brightness(0.82) sepia(0.24) saturate(0.92)'
+        : showShiny
+          ? 'drop-shadow(0 0 1.6px rgba(255, 253, 248, 0.98)) drop-shadow(0 0 1px rgba(255, 253, 248, 0.96)) drop-shadow(0 3px 3px rgba(74, 52, 38, 0.28)) drop-shadow(0 0 7px rgba(245, 158, 11, 0.58)) saturate(0.96) sepia(0.05)'
+          : 'drop-shadow(0 0 1.6px rgba(255, 253, 248, 0.98)) drop-shadow(0 0 1px rgba(255, 253, 248, 0.96)) drop-shadow(0 3px 3px rgba(74, 52, 38, 0.26)) saturate(0.94) sepia(0.06)';
+
     return (
       <div
         data-variant="figurine"
+        data-ambient-mood={ambientMood}
         style={{ width: size, height: size }}
         className={`relative inline-flex items-end justify-center shrink-0 select-none ${className}`}
       >
-        {/* Grounded contact shadow anchoring the figurine onto shelves, tables, cushions, and rugs */}
+        {/* Grounded ambient occlusion shadow beneath the wooden standee pedestal */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full"
+          className="pointer-events-none absolute bottom-[0%] left-1/2 -translate-x-1/2 rounded-full"
           style={{
-            width: Math.round(size * 0.72),
+            width: Math.round(size * 0.86),
             height: Math.max(8, Math.round(size * 0.16)),
             background: showShiny
-              ? 'radial-gradient(ellipse at center, rgba(217, 119, 6, 0.42) 0%, rgba(28, 25, 23, 0.22) 55%, rgba(28, 25, 23, 0) 80%)'
-              : 'radial-gradient(ellipse at center, rgba(28, 25, 23, 0.34) 0%, rgba(28, 25, 23, 0.14) 55%, rgba(28, 25, 23, 0) 80%)',
+              ? 'radial-gradient(ellipse at center, rgba(217, 119, 6, 0.44) 0%, rgba(74, 52, 38, 0.24) 55%, rgba(74, 52, 38, 0) 80%)'
+              : isNight
+                ? 'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.56) 0%, rgba(251, 191, 36, 0.14) 58%, rgba(15, 23, 42, 0) 82%)'
+                : 'radial-gradient(ellipse at center, rgba(74, 52, 38, 0.34) 0%, rgba(74, 52, 38, 0.14) 55%, rgba(74, 52, 38, 0) 80%)',
           }}
         />
+        {/* Sculpted honey-oak circular wooden standee base anchoring 2D mascot into 2.5D watercolor diorama */}
+        {!silhouette && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full border transition-[filter] duration-500"
+            style={{
+              width: baseW,
+              height: baseH,
+              borderColor: isNight ? '#573B26' : '#855836',
+              background: showShiny
+                ? 'linear-gradient(180deg, #FDE68A 0%, #D97706 58%, #92400E 100%)'
+                : 'linear-gradient(180deg, #E8C59E 0%, #C49060 55%, #9B673D 100%)',
+              boxShadow: isNight
+                ? 'inset 0 1px 1px rgba(254, 240, 138, 0.45), 0 2px 3px rgba(15, 23, 42, 0.45)'
+                : 'inset 0 1px 1px rgba(255, 251, 235, 0.65), 0 1.5px 2px rgba(74, 52, 38, 0.28)',
+              filter: isNight ? 'brightness(0.84) sepia(0.18)' : undefined,
+            }}
+          />
+        )}
         <svg
           viewBox="0 0 100 100"
-          width={size}
-          height={size}
+          width={Math.round(size * 0.94)}
+          height={Math.round(size * 0.94)}
           style={{
-            filter: silhouette
-              ? 'brightness(0)'
-              : showShiny
-                ? 'drop-shadow(0 4px 4px rgba(28, 25, 23, 0.28)) drop-shadow(0 0 7px rgba(245, 158, 11, 0.65))'
-                : 'drop-shadow(0 4px 4px rgba(28, 25, 23, 0.26))',
+            filter: standeeFilter,
+            marginBottom: Math.max(3, Math.round(size * 0.06)),
           }}
-          className={silhouette ? 'opacity-22 relative z-[1]' : 'relative z-[1]'}
+          className={
+            silhouette
+              ? 'opacity-22 relative z-[1]'
+              : 'relative z-[1] transition-[filter] duration-500'
+          }
           aria-hidden="true"
         >
           {renderRegisteredCollectible(id, uid, item?.packId)}
+          {/* Subtle acrylic die-cut top-left specular gleam */}
+          {!silhouette && (
+            <path
+              d="M 28 34 Q 36 22 50 24"
+              fill="none"
+              stroke="#FFFDF8"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              opacity={isNight ? '0.2' : '0.32'}
+            />
+          )}
           {showShiny && (
             <g>
               <polygon
@@ -785,15 +835,18 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
   const mascotTx = (spec.emblemCx - mascotSize / 2).toFixed(1);
   const mascotTy = (spec.emblemCy - mascotSize / 2).toFixed(1);
 
+  const category = packMeta?.category ?? 'classic';
+  const textureUrl = getPackTextureUrl(category);
   const showFoilOverlay = showDetail && !torn && (foilSheen || tier === 'deluxe');
 
   return (
     <div
       data-pack-tier={tier}
+      data-pack-texture={category}
       style={{ width: size, height: heightPx }}
       className={`relative inline-flex items-center justify-center select-none shrink-0 ${className}`}
     >
-      {/* Grounded contact shadow beneath the foil packet */}
+      {/* Grounded warm contact shadow beneath the foil packet */}
       <span
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full"
@@ -801,93 +854,99 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
           width: Math.round(size * 0.82),
           height: Math.max(6, Math.round(size * 0.11)),
           background:
-            'radial-gradient(ellipse at center, rgba(28, 25, 23, 0.28) 0%, rgba(28, 25, 23, 0.08) 60%, rgba(28, 25, 23, 0) 85%)',
+            'radial-gradient(ellipse at center, rgba(74, 52, 38, 0.28) 0%, rgba(74, 52, 38, 0.08) 60%, rgba(74, 52, 38, 0) 85%)',
         }}
       />
 
       <svg
         viewBox={`0 0 ${w} ${h}`}
         className="relative z-[1] w-full h-full overflow-visible"
-        style={{ filter: 'drop-shadow(0 5px 8px rgba(28, 25, 23, 0.18))' }}
+        style={{ filter: 'drop-shadow(0 5px 8px rgba(74, 52, 38, 0.18))' }}
         aria-hidden="true"
       >
         <defs>
-          {/* Base metallic vertical gradient of the pouch */}
+          {/* Warm pastel fallback base gradient before WebP texture decode */}
           <linearGradient id={id('body-base')} x1="0%" y1="0%" x2="10%" y2="100%">
-            <stop offset="0%" stopColor={p.top} />
-            <stop offset="22%" stopColor={p.main} />
-            <stop offset="82%" stopColor={p.main} />
-            <stop offset="100%" stopColor="#1C1917" stopOpacity="0.92" />
+            <stop offset="0%" stopColor={p.accent} />
+            <stop offset="55%" stopColor={p.top} stopOpacity="0.65" />
+            <stop offset="100%" stopColor={p.main} stopOpacity="0.45" />
           </linearGradient>
 
-          {/* 3D cylindrical puffed Mylar foil specular shading */}
+          {/* Per-pack signature watercolor edge glaze preserving painted motifs while distinguishing all 48 themes */}
+          <radialGradient id={id('pack-glaze')} cx="50%" cy="46%" r="66%">
+            <stop offset="0%" stopColor={p.accent} stopOpacity="0.06" />
+            <stop offset="56%" stopColor={p.top} stopOpacity="0.16" />
+            <stop offset="100%" stopColor={p.main} stopOpacity="0.34" />
+          </radialGradient>
+
+          {/* 3D cylindrical puffed pearlescent soft-touch foil shading (warm sepia shadows + ivory gloss) */}
           <linearGradient id={id('pillow-3d')} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#1C1917" stopOpacity="0.22" />
-            <stop offset="7%" stopColor="#FFFFFF" stopOpacity="0.46" />
-            <stop offset="16%" stopColor="#FFFFFF" stopOpacity="0.12" />
-            <stop offset="24%" stopColor="#FFFFFF" stopOpacity="0.24" />
-            <stop offset="40%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="72%" stopColor="#1C1917" stopOpacity="0" />
-            <stop offset="86%" stopColor="#1C1917" stopOpacity="0.16" />
-            <stop offset="93%" stopColor="#FFFFFF" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#1C1917" stopOpacity="0.24" />
+            <stop offset="0%" stopColor="#5C4033" stopOpacity="0.2" />
+            <stop offset="8%" stopColor="#FFFDF8" stopOpacity="0.48" />
+            <stop offset="18%" stopColor="#FFFDF8" stopOpacity="0.14" />
+            <stop offset="28%" stopColor="#FFFDF8" stopOpacity="0.22" />
+            <stop offset="44%" stopColor="#FFFDF8" stopOpacity="0" />
+            <stop offset="74%" stopColor="#5C4033" stopOpacity="0" />
+            <stop offset="88%" stopColor="#5C4033" stopOpacity="0.14" />
+            <stop offset="94%" stopColor="#FFFDF8" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#5C4033" stopOpacity="0.22" />
           </linearGradient>
 
           {/* Soft vertical pinch crease shadow next to top & bottom heat seals */}
           <linearGradient id={id('vertical-pinch')} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1C1917" stopOpacity="0.24" />
-            <stop offset="9%" stopColor="#FFFFFF" stopOpacity="0.16" />
-            <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="80%" stopColor="#1C1917" stopOpacity="0" />
-            <stop offset="93%" stopColor="#1C1917" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#1C1917" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="#5C4033" stopOpacity="0.18" />
+            <stop offset="9%" stopColor="#FFFDF8" stopOpacity="0.18" />
+            <stop offset="22%" stopColor="#FFFDF8" stopOpacity="0" />
+            <stop offset="80%" stopColor="#5C4033" stopOpacity="0" />
+            <stop offset="93%" stopColor="#5C4033" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#5C4033" stopOpacity="0.26" />
           </linearGradient>
 
-          {/* Diagonal glossy specular reflection band */}
+          {/* Diagonal pearlescent satin sheen band */}
           <linearGradient id={id('diag-gloss')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="34%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="46%" stopColor="#FFFFFF" stopOpacity="0.24" />
-            <stop offset="53%" stopColor="#FFFFFF" stopOpacity="0.06" />
-            <stop offset="68%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="0%" stopColor="#FFFDF8" stopOpacity="0" />
+            <stop offset="34%" stopColor="#FFFDF8" stopOpacity="0" />
+            <stop offset="46%" stopColor="#FFFDF8" stopOpacity="0.28" />
+            <stop offset="53%" stopColor="#FFFDF8" stopOpacity="0.08" />
+            <stop offset="68%" stopColor="#FFFDF8" stopOpacity="0" />
+            <stop offset="100%" stopColor="#FFFDF8" stopOpacity="0" />
           </linearGradient>
 
-          {/* Tier-specific metallic crimped foil seal gradient */}
+          {/* Tier-specific brushed metallic crimped foil seal gradient */}
           {spec.crimpKind === 'silver' ? (
             <linearGradient id={id('crimp-foil')} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#94A3B8" />
-              <stop offset="18%" stopColor="#F8FAFC" />
-              <stop offset="46%" stopColor="#CBD5E1" />
-              <stop offset="76%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#94A3B8" />
+              <stop offset="0%" stopColor="#CBD5E1" />
+              <stop offset="20%" stopColor="#FFFDF8" />
+              <stop offset="50%" stopColor="#D6D3D1" />
+              <stop offset="78%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#B8B2A8" />
             </linearGradient>
           ) : spec.crimpKind === 'gold' ? (
             <linearGradient id={id('crimp-foil')} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#B45309" />
-              <stop offset="18%" stopColor="#FEF08A" />
-              <stop offset="46%" stopColor="#F59E0B" />
-              <stop offset="74%" stopColor="#FFFBEB" />
-              <stop offset="100%" stopColor="#B45309" />
+              <stop offset="0%" stopColor="#B8874D" />
+              <stop offset="20%" stopColor="#FEF3C7" />
+              <stop offset="48%" stopColor="#E4B872" />
+              <stop offset="76%" stopColor="#FFFDF5" />
+              <stop offset="100%" stopColor="#AD7A42" />
             </linearGradient>
           ) : (
             <linearGradient id={id('crimp-foil')} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#EC4899" />
-              <stop offset="22%" stopColor="#FDE047" />
-              <stop offset="48%" stopColor="#67E8F9" />
-              <stop offset="74%" stopColor="#C084FC" />
-              <stop offset="100%" stopColor="#F472B6" />
+              <stop offset="0%" stopColor="#F9A8D4" />
+              <stop offset="24%" stopColor="#FDE68A" />
+              <stop offset="50%" stopColor="#A5F3FC" />
+              <stop offset="76%" stopColor="#DDD6FE" />
+              <stop offset="100%" stopColor="#FBCFE8" />
             </linearGradient>
           )}
 
-          {/* Gold trim gradient for Standard & Deluxe medallions */}
+          {/* Antique champagne-gold trim gradient for Standard & Deluxe medallions */}
           <linearGradient id={id('gold-trim')} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FEF08A" />
-            <stop offset="45%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#B45309" />
+            <stop offset="0%" stopColor="#FEF3C7" />
+            <stop offset="46%" stopColor="#E2B263" />
+            <stop offset="100%" stopColor="#A9743A" />
           </linearGradient>
 
-          {/* Clip to pouch body for clean category patterns & specular gloss */}
+          {/* Clip to pouch body for clean watercolor artwork & specular gloss */}
           <clipPath id={id('body-clip')}>
             <path d={bodyPath} />
           </clipPath>
@@ -921,76 +980,82 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
           <path
             d={bottomSealPath}
             fill={`url(#${id('crimp-foil')})`}
-            stroke="#1C1917"
-            strokeWidth="2.4"
+            stroke="#5C4033"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
           <FoilCrimpFlutes xStart={xL + 2} xEnd={xR - 2} y1={yBotSeal + 1} y2={h - 6.5} />
 
-          {/* Main foil pouch body fill */}
-          <path d={bodyPath} fill={p.main} />
-          <path d={bodyPath} fill={`url(#${id('body-base')})`} opacity="0.28" />
+          {/* Warm pastel fallback behind clipped watercolor artwork */}
+          <path d={bodyPath} fill={`url(#${id('body-base')})`} />
 
-          {/* Clipped category motifs + pillow 3D shading + diagonal specular gloss */}
+          {/* Clipped hand-painted watercolor category surface + per-pack glaze + 3D pearlescent foil shading */}
           <g clipPath={`url(#${id('body-clip')})`}>
-            <PackCategoryPattern
-              category={packMeta?.category ?? 'classic'}
-              w={w}
-              h={h}
-              tint={p.accent}
+            <image
+              href={textureUrl}
+              x={xL - 2}
+              y={yTear}
+              width={xR - xL + 4}
+              height={yBotSeal - yTear}
+              preserveAspectRatio="xMidYMid slice"
             />
 
-            {/* Deluxe inner double-line gold filigree border */}
+            {/* Per-pack subtle watercolor theme tint so all 48 packs stay immediately distinct */}
+            <path d={bodyPath} fill={`url(#${id('pack-glaze')})`} />
+
+            {/* Deluxe inner double-line antique-gold filigree border */}
             {tier === 'deluxe' && (
               <g fill="none">
                 <rect
-                  x={xL + 6}
-                  y={yTear + 6}
-                  width={xR - xL - 12}
-                  height={yBotSeal - yTear - 12}
+                  x={xL + 5.5}
+                  y={yTear + 5.5}
+                  width={xR - xL - 11}
+                  height={yBotSeal - yTear - 11}
                   rx="7"
                   stroke={`url(#${id('gold-trim')})`}
-                  strokeWidth="1.6"
-                  opacity="0.88"
+                  strokeWidth="1.5"
+                  opacity="0.92"
                 />
                 <rect
-                  x={xL + 9.5}
-                  y={yTear + 9.5}
-                  width={xR - xL - 19}
-                  height={yBotSeal - yTear - 19}
+                  x={xL + 8.5}
+                  y={yTear + 8.5}
+                  width={xR - xL - 17}
+                  height={yBotSeal - yTear - 17}
                   rx="4.5"
-                  stroke="#FEF08A"
-                  strokeWidth="0.7"
-                  opacity="0.55"
+                  stroke="#B8864B"
+                  strokeWidth="0.65"
+                  opacity="0.58"
                 />
-                {/* 4 corner gold diamonds */}
+                {/* 4 corner antique gold diamonds */}
                 {[
-                  [xL + 9.5, yTear + 9.5],
-                  [xR - 9.5, yTear + 9.5],
-                  [xL + 9.5, yBotSeal - 9.5],
-                  [xR - 9.5, yBotSeal - 9.5],
+                  [xL + 8.5, yTear + 8.5],
+                  [xR - 8.5, yTear + 8.5],
+                  [xL + 8.5, yBotSeal - 8.5],
+                  [xR - 8.5, yBotSeal - 8.5],
                 ].map(([dx, dy], idx) => (
                   <polygon
                     key={idx}
-                    points={`${dx},${dy - 3} ${dx + 3},${dy} ${dx},${dy + 3} ${dx - 3},${dy}`}
-                    fill="#FEF08A"
+                    points={`${dx},${dy - 2.8} ${dx + 2.8},${dy} ${dx},${dy + 2.8} ${dx - 2.8},${dy}`}
+                    fill="#E2B263"
+                    stroke="#5C4033"
+                    strokeWidth="0.5"
                   />
                 ))}
               </g>
             )}
 
-            {/* 3D puffed cylindrical foil highlight & crease depth */}
+            {/* 3D puffed pearlescent foil highlight & crease depth */}
             <path d={bodyPath} fill={`url(#${id('pillow-3d')})`} />
             <path d={bodyPath} fill={`url(#${id('vertical-pinch')})`} />
             <path d={bodyPath} fill={`url(#${id('diag-gloss')})`} />
           </g>
 
-          {/* Crisp ink outline around pouch body */}
+          {/* Warm cocoa storybook ink outline around pouch body */}
           <path
             d={bodyPath}
             fill="none"
-            stroke="#1C1917"
-            strokeWidth="2.6"
+            stroke="#5C4033"
+            strokeWidth="1.9"
             strokeLinejoin="round"
           />
 
@@ -1000,151 +1065,188 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
             y1={yBotSeal}
             x2={xR - 1}
             y2={yBotSeal}
-            stroke="#1C1917"
-            strokeWidth="1.8"
+            stroke="#5C4033"
+            strokeWidth="1.35"
+            strokeOpacity="0.85"
           />
           <line
             x1={xL + 2}
             y1={yBotSeal - 1.5}
             x2={xR - 2}
             y2={yBotSeal - 1.5}
-            stroke="#FFFFFF"
-            strokeOpacity="0.45"
+            stroke="#FFFDF8"
+            strokeOpacity="0.55"
             strokeWidth="1"
           />
 
-          {/* ── TIER-SPECIFIC MEDALLION EMBLEM + FEATURED MASCOT ── */}
+          {/* ── TIER-SPECIFIC STORYBOOK CREAM MEDALLION + FEATURED MASCOT ── */}
           {tier === 'mini' ? (
             <g>
               <circle
                 cx={spec.emblemCx}
                 cy={spec.emblemCy}
-                r="29.5"
-                fill="#FFFFFF"
-                fillOpacity="0.35"
+                r="29"
+                fill="#FFFDF8"
+                fillOpacity="0.65"
               />
               <circle
                 cx={spec.emblemCx}
                 cy={spec.emblemCy}
-                r="26.5"
+                r="26"
+                fill="#FFFDF7"
+                stroke="#6B4F3B"
+                strokeWidth="1.7"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="22.8"
                 fill={p.accent}
-                stroke="#1C1917"
-                strokeWidth="2.4"
-              />
-              <circle
-                cx={spec.emblemCx}
-                cy={spec.emblemCy}
-                r="23.5"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.2"
-                strokeOpacity="0.7"
+                fillOpacity="0.58"
+                stroke={p.main}
+                strokeWidth="0.9"
+                strokeOpacity="0.38"
+                strokeDasharray="2.5 2"
               />
             </g>
           ) : tier === 'standard' ? (
             <g>
-              {/* Scalloped golden emblem halo */}
-              <rect
-                x={spec.emblemCx - 32}
-                y={spec.emblemCy - 32}
-                width="64"
-                height="64"
-                rx="22"
-                fill={`url(#${id('gold-trim')})`}
-                stroke="#1C1917"
-                strokeWidth="2.4"
+              {/* Soft warm cream paper shadow halo */}
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy + 1.5}
+                r="31.5"
+                fill="#5C4033"
+                fillOpacity="0.12"
               />
-              <rect
-                x={spec.emblemCx - 28}
-                y={spec.emblemCy - 28}
-                width="56"
-                height="56"
-                rx="18"
+              {/* Antique champagne-gold scalloped storybook medallion */}
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="31"
+                fill={`url(#${id('gold-trim')})`}
+                stroke="#5C4033"
+                strokeWidth="1.65"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="27.2"
+                fill="#FFFDF7"
+                stroke="#FFF8E7"
+                strokeWidth="1.2"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="24.2"
                 fill={p.accent}
-                stroke="#FFFBEB"
-                strokeWidth="1.5"
+                fillOpacity="0.52"
+                stroke={p.main}
+                strokeWidth="0.8"
+                strokeOpacity="0.34"
               />
               {showDetail && (
-                <g fill="#FEF08A" stroke="#B45309" strokeWidth="0.8">
+                <g fill="#FEF08A" stroke="#855836" strokeWidth="0.7">
                   <polygon
-                    points={`${spec.emblemCx - 29},${spec.emblemCy - 33} ${spec.emblemCx - 27.6},${spec.emblemCy - 29.4} ${spec.emblemCx - 24},${spec.emblemCy - 28} ${spec.emblemCx - 27.6},${spec.emblemCy - 26.6} ${spec.emblemCx - 29},${spec.emblemCy - 23} ${spec.emblemCx - 30.4},${spec.emblemCy - 26.6} ${spec.emblemCx - 34},${spec.emblemCy - 28} ${spec.emblemCx - 30.4},${spec.emblemCy - 29.4}`}
+                    points={`${spec.emblemCx - 27},${spec.emblemCy - 29} ${spec.emblemCx - 25.8},${spec.emblemCy - 25.8} ${spec.emblemCx - 22.5},${spec.emblemCy - 24.5} ${spec.emblemCx - 25.8},${spec.emblemCy - 23.2} ${spec.emblemCx - 27},${spec.emblemCy - 20} ${spec.emblemCx - 28.2},${spec.emblemCy - 23.2} ${spec.emblemCx - 31.5},${spec.emblemCy - 24.5} ${spec.emblemCx - 28.2},${spec.emblemCy - 25.8}`}
                   />
                   <polygon
-                    points={`${spec.emblemCx + 29},${spec.emblemCy + 23} ${spec.emblemCx + 30.3},${spec.emblemCy + 26.2} ${spec.emblemCx + 33.5},${spec.emblemCy + 27.5} ${spec.emblemCx + 30.3},${spec.emblemCy + 28.8} ${spec.emblemCx + 29},${spec.emblemCy + 32} ${spec.emblemCx + 27.7},${spec.emblemCy + 28.8} ${spec.emblemCx + 24.5},${spec.emblemCy + 27.5} ${spec.emblemCx + 27.7},${spec.emblemCy + 26.2}`}
+                    points={`${spec.emblemCx + 27},${spec.emblemCy + 20} ${spec.emblemCx + 28.2},${spec.emblemCy + 23.2} ${spec.emblemCx + 31.2},${spec.emblemCy + 24.4} ${spec.emblemCx + 28.2},${spec.emblemCy + 25.6} ${spec.emblemCx + 27},${spec.emblemCy + 28.6} ${spec.emblemCx + 25.8},${spec.emblemCy + 25.6} ${spec.emblemCx + 22.8},${spec.emblemCy + 24.4} ${spec.emblemCx + 25.8},${spec.emblemCy + 23.2}`}
                   />
                 </g>
               )}
             </g>
           ) : (
             <g>
-              {/* Deluxe celestial double-ring halo medallion */}
+              {/* Deluxe celestial double-ring antique-gold filigree medallion */}
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy + 1.5}
+                r="32.5"
+                fill="#5C4033"
+                fillOpacity="0.14"
+              />
               <circle
                 cx={spec.emblemCx}
                 cy={spec.emblemCy}
-                r="35"
+                r="35.5"
                 fill="none"
-                stroke="#FEF08A"
-                strokeWidth="1.1"
-                strokeDasharray="3 3"
-                opacity="0.72"
+                stroke="#C59657"
+                strokeWidth="1.05"
+                strokeDasharray="2.5 2.5"
+                opacity="0.78"
               />
               <circle
                 cx={spec.emblemCx}
                 cy={spec.emblemCy}
                 r="31.5"
                 fill={`url(#${id('gold-trim')})`}
-                stroke="#1C1917"
-                strokeWidth="2.4"
+                stroke="#5C4033"
+                strokeWidth="1.7"
               />
               <circle
                 cx={spec.emblemCx}
                 cy={spec.emblemCy}
                 r="27.5"
+                fill="#FFFDF8"
+                stroke="#FFFBEB"
+                strokeWidth="1.2"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="24.5"
                 fill={p.accent}
-                stroke="#FFFFFF"
-                strokeWidth="1.4"
-              />
-              {/* Top & bottom cardinal gold stars */}
-              <polygon
-                points={`${spec.emblemCx},${spec.emblemCy - 39} ${spec.emblemCx + 2.2},${spec.emblemCy - 33.5} ${spec.emblemCx + 7.5},${spec.emblemCy - 31.5} ${spec.emblemCx + 2.2},${spec.emblemCy - 29.5} ${spec.emblemCx},${spec.emblemCy - 24} ${spec.emblemCx - 2.2},${spec.emblemCy - 29.5} ${spec.emblemCx - 7.5},${spec.emblemCy - 31.5} ${spec.emblemCx - 2.2},${spec.emblemCy - 33.5}`}
-                fill="#FEF08A"
-                stroke="#B45309"
+                fillOpacity="0.54"
+                stroke="#D4A359"
                 strokeWidth="0.9"
+                strokeOpacity="0.5"
+              />
+              {/* Top & bottom cardinal antique-gold stars */}
+              <polygon
+                points={`${spec.emblemCx},${spec.emblemCy - 38.5} ${spec.emblemCx + 2},${spec.emblemCy - 33.5} ${spec.emblemCx + 7},${spec.emblemCy - 31.5} ${spec.emblemCx + 2},${spec.emblemCy - 29.5} ${spec.emblemCx},${spec.emblemCy - 24.5} ${spec.emblemCx - 2},${spec.emblemCy - 29.5} ${spec.emblemCx - 7},${spec.emblemCy - 31.5} ${spec.emblemCx - 2},${spec.emblemCy - 33.5}`}
+                fill="#FEF08A"
+                stroke="#855836"
+                strokeWidth="0.8"
               />
               <polygon
-                points={`${spec.emblemCx},${spec.emblemCy + 25} ${spec.emblemCx + 1.8},${spec.emblemCy + 29.5} ${spec.emblemCx + 6.2},${spec.emblemCy + 31.2} ${spec.emblemCx + 1.8},${spec.emblemCy + 33} ${spec.emblemCx},${spec.emblemCy + 37.5} ${spec.emblemCx - 1.8},${spec.emblemCy + 33} ${spec.emblemCx - 6.2},${spec.emblemCy + 31.2} ${spec.emblemCx - 1.8},${spec.emblemCy + 29.5}`}
+                points={`${spec.emblemCx},${spec.emblemCy + 25} ${spec.emblemCx + 1.7},${spec.emblemCy + 29.3} ${spec.emblemCx + 5.8},${spec.emblemCy + 31} ${spec.emblemCx + 1.7},${spec.emblemCy + 32.7} ${spec.emblemCx},${spec.emblemCy + 37} ${spec.emblemCx - 1.7},${spec.emblemCy + 32.7} ${spec.emblemCx - 5.8},${spec.emblemCy + 31} ${spec.emblemCx - 1.7},${spec.emblemCy + 29.3}`}
                 fill="#FEF08A"
-                stroke="#B45309"
-                strokeWidth="0.85"
+                stroke="#855836"
+                strokeWidth="0.75"
               />
             </g>
           )}
 
-          {/* Featured Pack Mascot rendered via O(1) registry */}
-          <g transform={`translate(${mascotTx}, ${mascotTy}) scale(${mascotScale.toFixed(3)})`}>
+          {/* Featured Pack Mascot softly harmonized to printed watercolor sticker tone */}
+          <g
+            transform={`translate(${mascotTx}, ${mascotTy}) scale(${mascotScale.toFixed(3)})`}
+            style={{ filter: 'saturate(0.92) sepia(0.06)' }}
+          >
             {renderRegisteredCollectible(p.emblem, uid, packId)}
           </g>
 
-          {/* Subtle tier foil nameplate below emblem (only on medium/large pouches for razor clarity) */}
+          {/* Warm cocoa storybook tier ribbon nameplate below medallion */}
           {showDetail && (
             <g>
               <rect
                 x={w / 2 - 28}
-                y={yBotSeal - 18}
+                y={yBotSeal - 17.5}
                 width="56"
                 height="12.5"
                 rx="6.25"
-                fill="#1C1917"
-                fillOpacity="0.68"
-                stroke={tier === 'mini' ? '#E2E8F0' : '#FEF08A'}
+                fill="#5C4033"
+                fillOpacity="0.86"
+                stroke={tier === 'mini' ? '#E7E2D8' : '#FDE68A'}
                 strokeWidth="1"
               />
               <text
                 x={w / 2}
-                y={yBotSeal - 9.2}
+                y={yBotSeal - 8.8}
                 textAnchor="middle"
-                fill={tier === 'mini' ? '#F8FAFC' : '#FEF08A'}
-                fontSize="6.7"
+                fill={tier === 'mini' ? '#FFFDF8' : '#FEF3C7'}
+                fontSize="6.6"
                 fontWeight="800"
                 letterSpacing="0.9"
               >
@@ -1185,15 +1287,15 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
             <path
               d={topSealPath}
               fill={`url(#${id('crimp-foil')})`}
-              stroke="#1C1917"
-              strokeWidth="2.4"
+              stroke="#5C4033"
+              strokeWidth="1.8"
               strokeLinejoin="round"
             />
             <FoilCrimpFlutes xStart={xL + 2} xEnd={xR - 2} y1={7.5} y2={yTear - 1.5} />
             {/* Realistic tear-notch triangle on the left seal edge */}
             <polygon
               points={`${xL},${yTear - 4.5} ${xL + 4.2},${yTear - 2.2} ${xL},${yTear}`}
-              fill="#1C1917"
+              fill="#5C4033"
               opacity="0.72"
             />
             {/* Top specular sheen across the crimped foil strip */}
@@ -1202,8 +1304,8 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
               y1={yTear - 2}
               x2={xR - 2}
               y2={yTear - 2}
-              stroke="#FFFFFF"
-              strokeOpacity="0.52"
+              stroke="#FFFDF8"
+              strokeOpacity="0.58"
               strokeWidth="1.1"
             />
           </g>

@@ -6,8 +6,14 @@ import { audioService } from '../../src/core/audio';
 import { ROOM_TREATS } from '../../src/core/critterCare';
 import { createInitialPlayerState } from '../../src/core/economy';
 import { COLLECTIBLES, getCollectiblesByPack, MYSTERY_PACKS, PACK_COST } from '../../src/core/packs';
-import { PackEnvelopeArt } from '../../src/ui/artwork/CollectibleArt';
-import { ROOM_MAGIC_TOYS } from '../../src/ui/artwork/CritterRoomArt';
+import { CollectibleArt, PackEnvelopeArt } from '../../src/ui/artwork/CollectibleArt';
+import {
+  CritterRoomBackdrop,
+  getRoomDecorImageUrl,
+  ROOM_DECOR_ITEMS,
+  ROOM_MAGIC_TOYS,
+} from '../../src/ui/artwork/CritterRoomArt';
+import { getPackTextureUrl, VALID_PACK_TEXTURE_CATEGORIES } from '../../src/ui/artwork/packFoilDetails';
 import {
   hasMappedParticleToken,
   resolveVectorParticle,
@@ -830,5 +836,62 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
     );
     expect(reducedContainer.querySelector('[data-testid="pack-hero-card-frame"]')).toBeTruthy();
     expect(reducedContainer.querySelector('[data-burst-rarity]')).toBeNull();
+  });
+
+  it('Storybook Harmony: renders all 16 watercolor room decor WebPs, day/night acrylic standee ambientMood, and all 8 watercolor pack textures with isolated SVG IDs', () => {
+    // 1. All 16 ROOM_DECOR_ITEMS render transparent watercolor WebP <image> nodes cleanly
+    const allDecorIds = ROOM_DECOR_ITEMS.map((d) => d.id);
+    expect(allDecorIds).toHaveLength(16);
+    const { container: roomDay, rerender: rerenderRoom, unmount: unmountRoom } = render(
+      <CritterRoomBackdrop themeId="strawberry-cafe" decorIds={allDecorIds} cozyLights={false} />,
+    );
+    for (const id of allDecorIds) {
+      const prop = roomDay.querySelector(`[data-decor-prop="${id}"]`);
+      expect(prop).toBeTruthy();
+      const img = prop?.querySelector('image');
+      expect(img?.getAttribute('href')).toBe(getRoomDecorImageUrl(id));
+    }
+    // Switching to cozyLights=true updates night lighting without dropping any decor props
+    rerenderRoom(
+      <CritterRoomBackdrop themeId="strawberry-cafe" decorIds={allDecorIds} cozyLights={true} />,
+    );
+    expect(roomDay.querySelectorAll('[data-decor-prop]').length).toBe(16);
+    unmountRoom();
+
+    // 2. CollectibleArt variant='figurine' propagates ambientMood ('day' vs 'night')
+    const sampleCid = COLLECTIBLES[0].id;
+    const { container: standeeWrap, rerender: rerenderStandee, unmount: unmountStandee } = render(
+      <CollectibleArt id={sampleCid} size={62} variant="figurine" ambientMood="day" />,
+    );
+    expect(standeeWrap.querySelector('[data-variant="figurine"]')?.getAttribute('data-ambient-mood')).toBe('day');
+    rerenderStandee(
+      <CollectibleArt id={sampleCid} size={62} variant="figurine" ambientMood="night" />,
+    );
+    expect(standeeWrap.querySelector('[data-variant="figurine"]')?.getAttribute('data-ambient-mood')).toBe('night');
+    unmountStandee();
+
+    // 3. Every PackCategory maps to a watercolor WebP texture & dual PackEnvelopeArt instances isolate all SVG IDs
+    for (const cat of VALID_PACK_TEXTURE_CATEGORIES) {
+      const samplePack = MYSTERY_PACKS.find((p) => p.category === cat);
+      expect(samplePack).toBeTruthy();
+      const { container: packWrap, unmount: unmountPack } = render(
+        <PackEnvelopeArt packId={samplePack!.id} size={116} />,
+      );
+      expect(packWrap.querySelector(`[data-pack-texture="${cat}"]`)).toBeTruthy();
+      const texImg = packWrap.querySelector('image');
+      expect(texImg?.getAttribute('href')).toBe(getPackTextureUrl(cat));
+      unmountPack();
+    }
+
+    // Concurrent dual-instance ID uniqueness across 2 watercolor PackEnvelopeArt pouches
+    const { container: dualWrap } = render(
+      <div>
+        <PackEnvelopeArt packId="critter" size={116} />
+        <PackEnvelopeArt packId="boba" size={116} />
+      </div>,
+    );
+    const ids = Array.from(dualWrap.querySelectorAll('[id]')).map((el) => el.getAttribute('id'));
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

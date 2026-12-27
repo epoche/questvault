@@ -29,10 +29,12 @@ import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import type { PlayerState } from '../src/core/types';
 import {
   getRoomDecorPosition,
+  ROOM_DECOR_ART_META,
   ROOM_DIORAMA_META,
   ROOM_SLOT_POSITIONS,
   ROOM_SLOTS_BY_THEME,
 } from '../src/ui/artwork/CritterRoomArt';
+import { VALID_PACK_TEXTURE_CATEGORIES } from '../src/ui/artwork/packFoilDetails';
 import { renderPhase6Collectible } from '../src/ui/artwork/phase6Collectibles';
 
 const FORBIDDEN_IP_RE =
@@ -148,12 +150,29 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
         }
       }
 
+      const decorBoxes: Array<{ id: string; x0: number; y0: number; x1: number; y1: number }> = [];
       for (const decor of ROOM_DECOR_ITEMS) {
         const pos = getRoomDecorPosition(decor, theme.id);
+        const art = ROOM_DECOR_ART_META[decor.id];
+        expect(art, `Missing ROOM_DECOR_ART_META for ${decor.id}`).toBeDefined();
         expect(pos.x).toBeGreaterThanOrEqual(58);
         expect(pos.x).toBeLessThanOrEqual(740);
         expect(pos.y).toBeGreaterThanOrEqual(36);
         expect(pos.y).toBeLessThanOrEqual(420);
+
+        const x0 = pos.x - art.w / 2;
+        const x1 = pos.x + art.w / 2;
+        const y0 = pos.y - art.h / 2;
+        const shadowBottom = art.grounded
+          ? pos.y + Math.round(art.h * 0.46) + Math.max(4, Math.round(art.h * 0.09))
+          : pos.y + art.h / 2;
+        const y1 = Math.max(pos.y + art.h / 2, shadowBottom);
+        expect(x0, `Room ${theme.id} decor ${decor.id} clips left`).toBeGreaterThanOrEqual(0);
+        expect(x1, `Room ${theme.id} decor ${decor.id} clips right`).toBeLessThanOrEqual(800);
+        expect(y0, `Room ${theme.id} decor ${decor.id} clips top`).toBeGreaterThanOrEqual(0);
+        expect(y1, `Room ${theme.id} decor ${decor.id} clips bottom (${y1})`).toBeLessThanOrEqual(450);
+        decorBoxes.push({ id: decor.id, x0, y0, x1, y1: pos.y + art.h / 2 });
+
         for (const slot of slots) {
           const sx = (slot.leftPct / 100) * 800;
           const sy = (slot.topPct / 100) * 450;
@@ -165,6 +184,18 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
         }
       }
 
+      for (let i = 0; i < decorBoxes.length; i += 1) {
+        for (let j = i + 1; j < decorBoxes.length; j += 1) {
+          const a = decorBoxes[i];
+          const b = decorBoxes[j];
+          const overlaps = a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+          expect(
+            overlaps,
+            `Room ${theme.id} decor ${a.id} and ${b.id} bounding boxes overlap`,
+          ).toBe(false);
+        }
+      }
+
       const meta = ROOM_DIORAMA_META[theme.id];
       expect(meta.imageUrl).toBe(`./art/rooms/${theme.id}.webp`);
       const filePath = path.resolve(process.cwd(), 'public', 'art', 'rooms', `${theme.id}.webp`);
@@ -172,6 +203,24 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
       const sizeBytes = fs.statSync(filePath).size;
       expect(sizeBytes).toBeGreaterThan(20 * 1024);
       expect(sizeBytes).toBeLessThan(250 * 1024);
+    }
+
+    // Verify all 16 transparent watercolor decor WebP assets exist on disk and meet < 50 kB budget
+    for (const decor of ROOM_DECOR_ITEMS) {
+      const decorPath = path.resolve(process.cwd(), 'public', 'art', 'decor', `${decor.id}.webp`);
+      expect(fs.existsSync(decorPath), `Missing watercolor decor WebP: ${decorPath}`).toBe(true);
+      const sz = fs.statSync(decorPath).size;
+      expect(sz).toBeGreaterThan(2 * 1024);
+      expect(sz).toBeLessThan(50 * 1024);
+    }
+
+    // Verify all 8 watercolor pack foil WebP textures exist on disk and meet < 50 kB budget
+    for (const cat of VALID_PACK_TEXTURE_CATEGORIES) {
+      const packPath = path.resolve(process.cwd(), 'public', 'art', 'packs', `${cat}.webp`);
+      expect(fs.existsSync(packPath), `Missing watercolor pack texture WebP: ${packPath}`).toBe(true);
+      const sz = fs.statSync(packPath).size;
+      expect(sz).toBeGreaterThan(5 * 1024);
+      expect(sz).toBeLessThan(50 * 1024);
     }
 
     const ownedId = 'nightmarket-pearl-boba';

@@ -113,12 +113,12 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
   { id: 'decor-star-mobile', name: 'Starry Mobile', zhName: '星星吊飾', emoji: '⭐', x: 290, y: 52 },
   { id: 'decor-sakura-bonsai', name: 'Sakura Bonsai', zhName: '櫻花小盆栽', emoji: '🌸', x: 732, y: 166 },
   { id: 'decor-plush-cushion', name: 'Cloud Cushion', zhName: '雲朵抱枕', emoji: '☁️', x: 536, y: 420 },
-  { id: 'decor-mini-bookshelf', name: 'Storybook Shelf', zhName: '迷你繪本架', emoji: '📚', x: 66, y: 294 },
+  { id: 'decor-mini-bookshelf', name: 'Storybook Shelf', zhName: '迷你繪本架', emoji: '📚', x: 66, y: 282 },
   { id: 'decor-tea-set', name: 'Cozy Tea Set', zhName: '下午茶組', emoji: '🫖', x: 128, y: 182 },
   { id: 'decor-rainbow-banner', name: 'Rainbow Bunting', zhName: '彩虹掛旗', emoji: '🌈', x: 416, y: 46 },
   { id: 'decor-music-box', name: 'Star Music Box', zhName: '星星音樂盒', emoji: '🎵', x: 494, y: 162 },
   { id: 'decor-lantern-pair', name: 'Night Lanterns', zhName: '夜市小燈籠', emoji: '🏮', x: 566, y: 56 },
-  { id: 'decor-shell-fountain', name: 'Pearl Shell Lamp', zhName: '珍珠貝殼燈', emoji: '🐚', x: 66, y: 354 },
+  { id: 'decor-shell-fountain', name: 'Pearl Shell Lamp', zhName: '珍珠貝殼燈', emoji: '🐚', x: 66, y: 342 },
   { id: 'decor-cocoa-mug', name: 'Warm Cocoa Mug', zhName: '熱可可杯', emoji: '☕', x: 648, y: 162 },
   { id: 'decor-flower-garland', name: 'Flower Garland', zhName: '四季花環', emoji: '💐', x: 424, y: 128 },
   {
@@ -145,7 +145,7 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
     zhName: '迷你珍奶吧台',
     emoji: '🧋',
     x: 736,
-    y: 416,
+    y: 404,
     adventureReward: true,
   },
   {
@@ -154,7 +154,7 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
     zhName: '魔法星球儀',
     emoji: '🪐',
     x: 64,
-    y: 414,
+    y: 408,
     adventureReward: true,
   },
 ];

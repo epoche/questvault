@@ -88,6 +88,57 @@ jobs:
               }
             }
             console.log(`Verified ${expectedRooms.length} room WebP dioramas, max=${maxArtFile} (${(maxArt / 1024).toFixed(1)} kB < 250 kB)`);
+
+            const expectedDecors = [
+              "decor-boba-lamp.webp",
+              "decor-star-mobile.webp",
+              "decor-sakura-bonsai.webp",
+              "decor-plush-cushion.webp",
+              "decor-mini-bookshelf.webp",
+              "decor-tea-set.webp",
+              "decor-rainbow-banner.webp",
+              "decor-music-box.webp",
+              "decor-lantern-pair.webp",
+              "decor-shell-fountain.webp",
+              "decor-cocoa-mug.webp",
+              "decor-flower-garland.webp",
+              "decor-golden-trophy.webp",
+              "decor-starlight-string.webp",
+              "decor-boba-bar.webp",
+              "decor-magic-orrery.webp",
+            ];
+            let maxDecor = 0;
+            for (const f of expectedDecors) {
+              const full = "dist/art/decor/" + f;
+              if (!fs.existsSync(full)) {
+                console.error("ERROR: Missing watercolor decor WebP:", full);
+                process.exit(1);
+              }
+              const sz = fs.statSync(full).size;
+              if (sz > maxDecor) maxDecor = sz;
+              if (sz >= 50 * 1024) {
+                console.error("ERROR: Decor WebP exceeds 50 kB budget:", f, sz);
+                process.exit(1);
+              }
+            }
+            console.log(`Verified ${expectedDecors.length} watercolor decor WebPs, max=${(maxDecor / 1024).toFixed(1)} kB < 50 kB`);
+
+            const expectedPackCats = ["food", "pets", "squishy", "classic", "nature", "adventure", "holidays", "arts"];
+            let maxPack = 0;
+            for (const cat of expectedPackCats) {
+              const full = "dist/art/packs/" + cat + ".webp";
+              if (!fs.existsSync(full)) {
+                console.error("ERROR: Missing pack foil WebP texture:", full);
+                process.exit(1);
+              }
+              const sz = fs.statSync(full).size;
+              if (sz > maxPack) maxPack = sz;
+              if (sz >= 50 * 1024) {
+                console.error("ERROR: Pack WebP exceeds 50 kB budget:", cat, sz);
+                process.exit(1);
+              }
+            }
+            console.log(`Verified ${expectedPackCats.length} watercolor pack foil WebPs, max=${(maxPack / 1024).toFixed(1)} kB < 50 kB`);
           '
 
       - name: Setup Python & Playwright E2E smoke gate (multi-viewport + PWA art check)

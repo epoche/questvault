@@ -140,7 +140,7 @@ const ROOM_DECOR_POSITION_OVERRIDES: Partial<
   Record<CritterRoomThemeId, Record<string, { x: number; y: number }>>
 > = {
   'boba-beach': {
-    'decor-boba-bar': { x: 736, y: 240 },
+    'decor-boba-bar': { x: 736, y: 242 },
   },
 };
 
@@ -348,275 +348,106 @@ export const ROOM_MAGIC_TOYS: Record<CritterRoomThemeId, RoomMagicToyMeta> = {
   },
 };
 
-function renderDecorStickerSvg(id: string): React.ReactNode {
-  switch (id) {
-    case 'decor-boba-lamp':
-      return (
-        <g>
-          <circle cx="0" cy="-2" r="20" fill="#FDE047" opacity="0.26" className="qv-room-glow" />
-          <rect x="-12" y="16" width="24" height="7" rx="3.5" fill="#92400E" stroke="#1C1917" strokeWidth="2.2" />
-          <path d="M-11 16 L-14 -12 L14 -12 L11 16 Z" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2.2" strokeLinejoin="round" />
-          <rect x="-16" y="-16" width="32" height="6" rx="3" fill="#F472B6" stroke="#1C1917" strokeWidth="2" />
-          <rect x="-3" y="-26" width="6" height="10" rx="2" fill="#EC4899" stroke="#1C1917" strokeWidth="1.8" />
-          <circle cx="-5" cy="10" r="3" fill="#292524" />
-          <circle cx="3" cy="11" r="3" fill="#292524" />
-          <circle cx="7" cy="5" r="2.5" fill="#292524" />
-          <circle cx="0" cy="-2" r="9" fill="#FDE047" opacity="0.45" className="qv-room-twinkle" />
-        </g>
-      );
-    case 'decor-star-mobile':
-      return (
-        <g className="qv-room-sway">
-          <line x1="0" y1="-26" x2="0" y2="-6" stroke="#94A3B8" strokeWidth="2" />
-          <line x1="-20" y1="-6" x2="20" y2="-6" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
-          <line x1="-16" y1="-6" x2="-16" y2="8" stroke="#94A3B8" strokeWidth="1.6" />
-          <line x1="0" y1="-6" x2="0" y2="14" stroke="#94A3B8" strokeWidth="1.6" />
-          <line x1="16" y1="-6" x2="16" y2="8" stroke="#94A3B8" strokeWidth="1.6" />
-          <polygon
-            points="0,4 3,11 10,11 4.5,15.5 6.5,22 0,18 -6.5,22 -4.5,15.5 -10,11 -3,11"
-            fill="#FDE047"
-            stroke="#1C1917"
-            strokeWidth="1.8"
-            className="qv-room-twinkle"
+export interface RoomDecorArtMeta {
+  w: number;
+  h: number;
+  animClass?: string;
+  animDuration?: string;
+  glowRadius?: number;
+  glowKind?: 'warm' | 'rose';
+  grounded?: boolean;
+  steam?: boolean;
+}
+
+export const ROOM_DECOR_ART_META: Record<string, RoomDecorArtMeta> = {
+  'decor-boba-lamp': { w: 40, h: 74, glowRadius: 36, glowKind: 'warm', grounded: true },
+  'decor-star-mobile': { w: 62, h: 80, animClass: 'qv-room-sway' },
+  'decor-sakura-bonsai': { w: 66, h: 70, grounded: true },
+  'decor-plush-cushion': { w: 74, h: 52, animClass: 'qv-critter-idle', grounded: true },
+  'decor-mini-bookshelf': { w: 64, h: 56, grounded: true },
+  'decor-tea-set': { w: 74, h: 52, grounded: true, steam: true },
+  'decor-rainbow-banner': { w: 138, h: 58, animClass: 'qv-room-sway', animDuration: '5.5s' },
+  'decor-music-box': { w: 62, h: 56, glowRadius: 24, glowKind: 'warm', grounded: true },
+  'decor-lantern-pair': { w: 68, h: 78, animClass: 'qv-room-sway', animDuration: '4.6s', glowRadius: 44, glowKind: 'warm' },
+  'decor-shell-fountain': { w: 56, h: 60, glowRadius: 36, glowKind: 'rose', grounded: true },
+  'decor-cocoa-mug': { w: 54, h: 56, grounded: true, steam: true },
+  'decor-flower-garland': { w: 76, h: 78 },
+  'decor-golden-trophy': { w: 52, h: 76, glowRadius: 34, glowKind: 'warm', grounded: true },
+  'decor-starlight-string': { w: 132, h: 70, animClass: 'qv-room-sway', animDuration: '5.2s', glowRadius: 48, glowKind: 'warm' },
+  'decor-boba-bar': { w: 66, h: 74, grounded: true },
+  'decor-magic-orrery': { w: 54, h: 68, glowRadius: 32, glowKind: 'warm', grounded: true },
+};
+
+export function getRoomDecorImageUrl(decorId: string): string {
+  const safeId = Object.prototype.hasOwnProperty.call(ROOM_DECOR_ART_META, decorId)
+    ? decorId
+    : 'decor-boba-lamp';
+  return `./art/decor/${safeId}.webp`;
+}
+
+function renderWatercolorDecorProp(
+  decorId: string,
+  id: (suffix: string) => string,
+  cozyLights: boolean,
+): React.ReactNode {
+  const art = ROOM_DECOR_ART_META[decorId];
+  if (!art) return null;
+  const isLuminous = Boolean(art.glowRadius);
+  const glowFill = art.glowKind === 'rose' ? `url(#${id('rose-lamp')})` : `url(#${id('warm-lamp')})`;
+  const imgFilter = cozyLights
+    ? isLuminous
+      ? 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.42)) brightness(0.96) sepia(0.1)'
+      : 'drop-shadow(0 4px 5px rgba(15, 23, 42, 0.48)) brightness(0.84) sepia(0.2)'
+    : 'drop-shadow(0 3px 4px rgba(74, 52, 38, 0.28))';
+
+  return (
+    <g data-decor-prop={decorId}>
+      {art.grounded && (
+        <ellipse
+          cx="0"
+          cy={Math.round(art.h * 0.46)}
+          rx={Math.round(art.w * 0.38)}
+          ry={Math.max(4, Math.round(art.h * 0.09))}
+          fill="#4A3426"
+          opacity={cozyLights ? 0.36 : 0.22}
+        />
+      )}
+      <g
+        className={art.animClass}
+        style={art.animDuration ? { animationDuration: art.animDuration } : undefined}
+      >
+        {art.glowRadius && (
+          <circle
+            cx="0"
+            cy="0"
+            r={cozyLights ? Math.round(art.glowRadius * 1.25) : art.glowRadius}
+            fill={glowFill}
+            opacity={cozyLights ? 0.78 : 0.34}
+            className="qv-room-glow"
           />
-          <circle cx="-16" cy="12" r="5.5" fill="#93C5FD" stroke="#1C1917" strokeWidth="1.8" />
-          <circle cx="16" cy="12" r="5.5" fill="#F9A8D4" stroke="#1C1917" strokeWidth="1.8" />
-        </g>
-      );
-    case 'decor-sakura-bonsai':
-      return (
-        <g>
-          <path d="M-16 8 L16 8 L12 22 L-12 22 Z" fill="#C2410C" stroke="#1C1917" strokeWidth="2.2" strokeLinejoin="round" />
-          <path d="M0 8 Q-4 -4 -10 -10 M0 8 Q5 -2 10 -8" stroke="#78350F" strokeWidth="4.5" strokeLinecap="round" fill="none" />
-          <circle cx="-12" cy="-12" r="10" fill="#FBCFE8" stroke="#EC4899" strokeWidth="1.8" />
-          <circle cx="10" cy="-10" r="10" fill="#F9A8D4" stroke="#EC4899" strokeWidth="1.8" />
-          <circle cx="0" cy="-18" r="11" fill="#FCE7F3" stroke="#EC4899" strokeWidth="1.8" />
-          <circle cx="-4" cy="-16" r="2.5" fill="#F472B6" className="qv-room-twinkle" />
-          <circle cx="6" cy="-12" r="2.5" fill="#F472B6" className="qv-room-twinkle" style={{ animationDelay: '0.9s' }} />
-        </g>
-      );
-    case 'decor-plush-cushion':
-      return (
-        <g className="qv-critter-idle">
-          <circle cx="-16" cy="2" r="12" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.2" />
-          <circle cx="16" cy="2" r="12" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.2" />
-          <circle cx="0" cy="-6" r="15" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.2" />
-          <rect x="-18" y="-2" width="36" height="16" rx="8" fill="#FFFFFF" />
-          <path d="M-24 12 Q0 18 24 12" stroke="#1C1917" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-          <circle cx="-7" cy="2" r="2.2" fill="#1C1917" />
-          <circle cx="7" cy="2" r="2.2" fill="#1C1917" />
-          <ellipse cx="-13" cy="6" rx="3.2" ry="1.8" fill="#FDA4AF" />
-          <ellipse cx="13" cy="6" rx="3.2" ry="1.8" fill="#FDA4AF" />
-          <path d="M-3 6 Q0 9 3 6" stroke="#1C1917" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'decor-mini-bookshelf':
-      return (
-        <g>
-          <rect x="-24" y="-14" width="48" height="34" rx="5" fill="#D97706" stroke="#1C1917" strokeWidth="2.2" />
-          <rect x="-20" y="-10" width="40" height="26" rx="3" fill="#FEF3C7" />
-          <rect x="-17" y="-8" width="8" height="22" rx="1.5" fill="#EC4899" stroke="#1C1917" strokeWidth="1.5" />
-          <rect x="-8" y="-5" width="8" height="19" rx="1.5" fill="#3B82F6" stroke="#1C1917" strokeWidth="1.5" />
-          <rect x="1" y="-9" width="8" height="23" rx="1.5" fill="#10B981" stroke="#1C1917" strokeWidth="1.5" />
-          <rect x="10" y="-6" width="8" height="20" rx="1.5" fill="#F59E0B" stroke="#1C1917" strokeWidth="1.5" />
-        </g>
-      );
-    case 'decor-tea-set':
-      return (
-        <g>
-          <path d="M-10 -14 Q-13 -20 -9 -25" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" fill="none" className="qv-room-steam" />
-          <path d="M15 -2 Q12 -8 16 -13" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" fill="none" className="qv-room-steam" style={{ animationDelay: '0.8s' }} />
-          <ellipse cx="0" cy="14" rx="28" ry="6" fill="#FBCFE8" stroke="#1C1917" strokeWidth="2" />
-          <circle cx="-8" cy="2" r="11" fill="#F472B6" stroke="#1C1917" strokeWidth="2.2" />
-          <path d="M-19 2 Q-25 -3 -20 -8" stroke="#1C1917" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-          <path d="M3 0 Q9 -4 6 5" stroke="#1C1917" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-          <circle cx="-8" cy="-10" r="3.5" fill="#FDE047" stroke="#1C1917" strokeWidth="1.8" />
-          <rect x="9" y="2" width="12" height="10" rx="3" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2" />
-          <circle cx="15" cy="7" r="2.2" fill="#EC4899" />
-        </g>
-      );
-    case 'decor-rainbow-banner':
-      return (
-        <g className="qv-room-sway" style={{ animationDuration: '5.5s' }}>
-          <path d="M-64 -6 Q0 14 64 -6" stroke="#1C1917" strokeWidth="2.2" fill="none" />
-          {[
-            { x: -46, c: '#FB7185' },
-            { x: -23, c: '#FBBF24' },
-            { x: 0, c: '#34D399' },
-            { x: 23, c: '#38BDF8' },
-            { x: 46, c: '#A78BFA' },
-          ].map((flag) => (
-            <polygon
-              key={flag.x}
-              points={`${flag.x - 9},${flag.x === 0 ? 4 : Math.abs(flag.x) === 23 ? 2 : -2} ${flag.x + 9},${flag.x === 0 ? 4 : Math.abs(flag.x) === 23 ? 2 : -2} ${flag.x},${flag.x === 0 ? 22 : Math.abs(flag.x) === 23 ? 19 : 15}`}
-              fill={flag.c}
-              stroke="#1C1917"
-              strokeWidth="1.8"
-              strokeLinejoin="round"
+        )}
+        <image
+          href={getRoomDecorImageUrl(decorId)}
+          x={-art.w / 2}
+          y={-art.h / 2}
+          width={art.w}
+          height={art.h}
+          preserveAspectRatio="xMidYMid meet"
+          style={{ filter: imgFilter }}
+        />
+        {art.steam && (
+          <g stroke="#FFFDF8" strokeWidth="1.9" strokeLinecap="round" fill="none" opacity="0.72">
+            <path d={`M -7 ${-Math.round(art.h * 0.36)} Q -10 ${-Math.round(art.h * 0.52)} -6 ${-Math.round(art.h * 0.66)}`} className="qv-room-steam" />
+            <path
+              d={`M 7 ${-Math.round(art.h * 0.3)} Q 4 ${-Math.round(art.h * 0.46)} 8 ${-Math.round(art.h * 0.6)}`}
+              className="qv-room-steam"
+              style={{ animationDelay: '0.85s' }}
             />
-          ))}
-        </g>
-      );
-    case 'decor-music-box':
-      return (
-        <g>
-          <rect x="-18" y="-2" width="36" height="22" rx="5" fill="#A855F7" stroke="#1C1917" strokeWidth="2.2" />
-          <rect x="-14" y="4" width="28" height="10" rx="3" fill="#F3E8FF" />
-          <polygon
-            points="0,-20 3,-12 11,-12 4.5,-7 7,0 0,-4 -7,0 -4.5,-7 -11,-12 -3,-12"
-            fill="#FDE047"
-            stroke="#1C1917"
-            strokeWidth="1.8"
-            className="qv-room-twinkle"
-          />
-          <text
-            x="16"
-            y="-12"
-            fontSize="13"
-            fontWeight="900"
-            fill="#F472B6"
-            className="qv-room-bubble"
-          >
-            ♪
-          </text>
-          <circle cx="22" cy="9" r="4" fill="#FACC15" stroke="#1C1917" strokeWidth="1.8" />
-        </g>
-      );
-    case 'decor-lantern-pair':
-      return (
-        <g className="qv-room-sway">
-          <line x1="-16" y1="-24" x2="-16" y2="-12" stroke="#1C1917" strokeWidth="2" />
-          <line x1="16" y1="-24" x2="16" y2="-10" stroke="#1C1917" strokeWidth="2" />
-          <circle cx="-16" cy="0" r="18" fill="#FDE047" opacity="0.22" className="qv-room-glow" />
-          <circle cx="16" cy="2" r="18" fill="#FDBA74" opacity="0.22" className="qv-room-glow" style={{ animationDelay: '1.1s' }} />
-          <ellipse cx="-16" cy="0" rx="11" ry="13" fill="#EF4444" stroke="#1C1917" strokeWidth="2.2" />
-          <ellipse cx="-16" cy="0" rx="5" ry="12" fill="none" stroke="#FDE047" strokeWidth="1.6" />
-          <line x1="-16" y1="13" x2="-16" y2="22" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
-          <ellipse cx="16" cy="2" rx="11" ry="13" fill="#F97316" stroke="#1C1917" strokeWidth="2.2" />
-          <ellipse cx="16" cy="2" rx="5" ry="12" fill="none" stroke="#FEF08A" strokeWidth="1.6" />
-          <line x1="16" y1="15" x2="16" y2="24" stroke="#F59E0B" strokeWidth="3" strokeLinecap="round" />
-        </g>
-      );
-    case 'decor-shell-fountain':
-      return (
-        <g>
-          <path d="M-22 10 Q-20 -16 0 -18 Q20 -16 22 10 Z" fill="#F9A8D4" stroke="#1C1917" strokeWidth="2.2" strokeLinejoin="round" />
-          <path d="M-12 10 L-8 -12 M0 10 L0 -15 M12 10 L8 -12" stroke="#DB2777" strokeWidth="1.8" />
-          <circle cx="0" cy="4" r="7.5" fill="#FFFDF8" stroke="#1C1917" strokeWidth="2" />
-          <circle cx="-2" cy="2" r="2.2" fill="#BAE6FD" />
-          <circle cx="8" cy="-14" r="3.5" fill="#CCFBF1" stroke="#FFFFFF" strokeWidth="1.2" className="qv-room-bubble" />
-          <ellipse cx="0" cy="14" rx="24" ry="6" fill="#67E8F9" stroke="#1C1917" strokeWidth="2" />
-        </g>
-      );
-    case 'decor-cocoa-mug':
-      return (
-        <g>
-          <path d="M-6 -12 Q-9 -18 -5 -24" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" fill="none" className="qv-room-steam" />
-          <path d="M4 -12 Q1 -18 5 -24" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" fill="none" className="qv-room-steam" style={{ animationDelay: '0.9s' }} />
-          <rect x="-15" y="-8" width="28" height="26" rx="6" fill="#EA580C" stroke="#1C1917" strokeWidth="2.2" />
-          <path d="M13 -3 Q22 -3 22 5 Q22 13 13 13" fill="none" stroke="#1C1917" strokeWidth="3" strokeLinecap="round" />
-          <ellipse cx="-1" cy="-6" rx="11" ry="4" fill="#78350F" />
-          <circle cx="-5" cy="-6" r="3" fill="#FFFFFF" />
-          <circle cx="2" cy="-5" r="3" fill="#FFFFFF" />
-          <circle cx="-1" cy="6" r="4" fill="#FEF3C7" />
-        </g>
-      );
-    case 'decor-flower-garland':
-      return (
-        <g>
-          <circle cx="0" cy="0" r="18" fill="none" stroke="#16A34A" strokeWidth="5.5" />
-          {[
-            [0, -18, '#F472B6'],
-            [16, -8, '#FBBF24'],
-            [16, 10, '#38BDF8'],
-            [0, 18, '#A78BFA'],
-            [-16, 10, '#FB7185'],
-            [-16, -8, '#34D399'],
-          ].map(([cx, cy, fill], i) => (
-            <g key={i}>
-              <circle cx={cx as number} cy={cy as number} r="5.5" fill={fill as string} stroke="#1C1917" strokeWidth="1.5" />
-              <circle cx={cx as number} cy={cy as number} r="2" fill="#FEF08A" />
-            </g>
-          ))}
-        </g>
-      );
-    case 'decor-golden-trophy':
-      return (
-        <g>
-          <circle cx="0" cy="-4" r="22" fill="#FDE047" opacity="0.24" className="qv-room-glow" />
-          <rect x="-15" y="13" width="30" height="8" rx="3" fill="#78350F" stroke="#1C1917" strokeWidth="2" />
-          <rect x="-5" y="4" width="10" height="10" fill="#F59E0B" stroke="#1C1917" strokeWidth="1.8" />
-          <path d="M-14 -14 C-24 -14 -24 0 -12 2" fill="none" stroke="#D97706" strokeWidth="3" strokeLinecap="round" />
-          <path d="M14 -14 C24 -14 24 0 12 2" fill="none" stroke="#D97706" strokeWidth="3" strokeLinecap="round" />
-          <path d="M-15 -16 L15 -16 L11 4 Q0 10 -11 4 Z" fill="#FDE047" stroke="#1C1917" strokeWidth="2.2" strokeLinejoin="round" />
-          <polygon
-            points="0,-11 2.2,-6 7.5,-6 3.3,-3 4.8,2 0,-1 -4.8,2 -3.3,-3 -7.5,-6 -2.2,-6"
-            fill="#D97706"
-            className="qv-room-twinkle"
-          />
-        </g>
-      );
-    case 'decor-starlight-string':
-      return (
-        <g>
-          <path d="M-46 -8 Q0 14 46 -8" fill="none" stroke="#1C1917" strokeWidth="2.2" strokeLinecap="round" />
-          {[
-            [-34, -2, '#F472B6'],
-            [-17, 5, '#FACC15'],
-            [0, 8, '#38BDF8'],
-            [17, 5, '#34D399'],
-            [34, -2, '#C084FC'],
-          ].map(([cx, cy, fill], i) => (
-            <g key={i} transform={`translate(${cx}, ${cy})`}>
-              <g className="qv-room-twinkle" style={{ animationDelay: `${i * 0.4}s` }}>
-                <circle cx="0" cy="0" r="9" fill={fill as string} opacity="0.36" />
-                <polygon
-                  points="0,-7 2,-2 7,-2 3,1 4.5,6 0,3 -4.5,6 -3,1 -7,-2 -2,-2"
-                  fill={fill as string}
-                  stroke="#1C1917"
-                  strokeWidth="1.4"
-                />
-              </g>
-            </g>
-          ))}
-        </g>
-      );
-    case 'decor-boba-bar':
-      return (
-        <g>
-          <rect x="-26" y="4" width="52" height="18" rx="4" fill="#FDBA74" stroke="#1C1917" strokeWidth="2.2" />
-          <rect x="-28" y="0" width="56" height="6" rx="3" fill="#FFFDF8" stroke="#1C1917" strokeWidth="2" />
-          <g transform="translate(-11, -10)">
-            <rect x="-2" y="-12" width="4" height="12" rx="1.5" fill="#EC4899" stroke="#1C1917" strokeWidth="1.3" />
-            <path d="M-8 -4 L8 -4 L6 10 L-6 10 Z" fill="#FDE68A" stroke="#1C1917" strokeWidth="1.8" />
-            <circle cx="-3" cy="7" r="1.8" fill="#1C1917" />
-            <circle cx="2" cy="7" r="1.8" fill="#1C1917" />
           </g>
-          <g transform="translate(11, -10)">
-            <rect x="-2" y="-12" width="4" height="12" rx="1.5" fill="#0D9488" stroke="#1C1917" strokeWidth="1.3" />
-            <path d="M-8 -4 L8 -4 L6 10 L-6 10 Z" fill="#FBCFE8" stroke="#1C1917" strokeWidth="1.8" />
-            <circle cx="-3" cy="7" r="1.8" fill="#1C1917" />
-            <circle cx="2" cy="7" r="1.8" fill="#1C1917" />
-          </g>
-        </g>
-      );
-    case 'decor-magic-orrery':
-      return (
-        <g>
-          <ellipse cx="0" cy="18" rx="16" ry="5" fill="#D97706" stroke="#1C1917" strokeWidth="2" />
-          <line x1="0" y1="15" x2="0" y2="-2" stroke="#1C1917" strokeWidth="2.6" />
-          <g className="qv-room-spin">
-            <ellipse cx="0" cy="-4" rx="22" ry="9" fill="none" stroke="#818CF8" strokeWidth="2" transform="rotate(-18 0 -4)" />
-            <ellipse cx="0" cy="-4" rx="17" ry="7" fill="none" stroke="#F472B6" strokeWidth="1.8" transform="rotate(24 0 -4)" />
-            <circle cx="19" cy="-10" r="4" fill="#38BDF8" stroke="#1C1917" strokeWidth="1.6" />
-            <circle cx="-16" cy="2" r="3.5" fill="#FB7185" stroke="#1C1917" strokeWidth="1.6" />
-          </g>
-          <circle cx="0" cy="-4" r="7.5" fill="#FDE047" stroke="#1C1917" strokeWidth="2" className="qv-room-glow" />
-        </g>
-      );
-    default:
-      return null;
-  }
+        )}
+      </g>
+    </g>
+  );
 }
 
 const DIORAMA_IMG_TEST_ID = 'room-diorama-img';
@@ -910,14 +741,14 @@ export const CritterRoomBackdrop: React.FC<{
           </g>
         )}
 
-        {/* Optional Free Animated Furniture & Decor Stickers Layer */}
+        {/* Optional Free Animated Watercolor Furniture & Decor Props Layer */}
         {activeDecorItems.length > 0 && (
           <g>
             {activeDecorItems.map((decor) => {
               const pos = getRoomDecorPosition(decor, themeId);
               return (
                 <g key={decor.id} transform={`translate(${pos.x}, ${pos.y})`}>
-                  {renderDecorStickerSvg(decor.id)}
+                  {renderWatercolorDecorProp(decor.id, id, cozyLights)}
                 </g>
               );
             })}

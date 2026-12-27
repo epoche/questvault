@@ -51,6 +51,7 @@ import { CollectibleArt } from '../artwork/CollectibleArt';
 import {
   CRITTER_ROOM_THEMES,
   CritterRoomBackdrop,
+  getRoomDecorImageUrl,
   getRoomSlotPositions,
   getRoomWindowHotspot,
   ROOM_DECOR_ITEMS,
@@ -913,7 +914,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       )}
 
       {/* Interactive 2.5D Storybook Diorama Stage + Sleek Attached Footer Controls (centered so stage + toolbar fit above the fold on iPad) */}
-      <div className="mx-auto w-full max-w-[780px] xl:max-w-[920px] overflow-hidden rounded-3xl border-3 border-[#1C1917] bg-[#FAF7F2] shadow-[0_6px_0_#1C1917]">
+      <div className="mx-auto w-full max-w-[780px] xl:max-w-[920px] overflow-hidden rounded-3xl border-3 border-[#5C4033] bg-[#FAF7F2] shadow-[0_6px_0_#5C4033]">
         <div className="relative isolate overflow-hidden aspect-[16/9] select-none">
           <CritterRoomBackdrop
             themeId={activeTheme.id}
@@ -1005,7 +1006,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         {isLv5 && (
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 z-[3] inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1C1917] bg-[#F59E0B] text-[10px] shadow-sm"
+                            className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 z-[3] inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#5C4033] bg-[#F59E0B] text-[10px] shadow-sm"
                           >
                             👑
                           </span>
@@ -1021,19 +1022,22 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                           size={62}
                           shiny={isShiny}
                           variant="figurine"
+                          ambientMood={cozyLights ? 'night' : 'day'}
                         />
                         {isShiny && (
                           <Sparkles className="pointer-events-none absolute -right-1 top-0 z-[3] h-4 w-4 text-[#F59E0B] fill-[#FDE047] drop-shadow-xs" />
                         )}
                         <span
-                          className={`-mt-1 relative z-[3] rounded-full border border-[#1C1917]/80 px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap shadow-xs transition-opacity ${
+                          className={`-mt-0.5 relative z-[3] rounded-full border border-[#5C4033]/75 px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap shadow-xs transition-all ${
                             arrangeMode
                               ? 'bg-[#FEF3C7] text-[#92400E]'
                               : isLv5
                                 ? 'bg-[#FEF08A] text-[#78350F]'
                                 : isBouncing
                                   ? 'bg-[#FDF2F8] text-[#BE185D]'
-                                  : 'bg-white/90 text-[#57534E] opacity-85 group-hover:opacity-100'
+                                  : cozyLights
+                                    ? 'bg-[#FFF8EB]/85 text-[#5C4033] opacity-90'
+                                    : 'bg-[#FFFDF8]/92 text-[#5C4033] opacity-90 group-hover:opacity-100'
                           }`}
                         >
                           {arrangeMode
@@ -1482,31 +1486,50 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         : 'border-[#E5DFD3] bg-[#FAF8F4]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-base shrink-0">{decor.emoji}</span>
-                    <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
-                      {decor.name}
-                    </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                      isLockedExclusive
+                        ? 'border-[#E7E5E4] bg-white/70 grayscale opacity-70'
+                        : isPlaced
+                          ? 'border-[#C7D2FE] bg-white'
+                          : 'border-[#EAE2D3] bg-[#FFFDF9]'
+                    }`}
+                  >
+                    <img
+                      src={getRoomDecorImageUrl(decor.id)}
+                      alt=""
+                      aria-hidden="true"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-7 w-7 object-contain drop-shadow-[0_1px_1px_rgba(74,52,38,0.22)]"
+                    />
                   </span>
-                  {isLockedExclusive ? (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E7E5E4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] shrink-0">
-                      <Lock className="h-2.5 w-2.5" />
-                      <span>7d</span>
-                    </span>
-                  ) : isPlaced ? (
-                    <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
-                      ON
-                    </span>
-                  ) : hasCrownUnlock ? (
-                    <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917] shrink-0">
-                      👑
-                    </span>
-                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
+                        {decor.name}
+                      </span>
+                      {isLockedExclusive ? (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E7E5E4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] shrink-0">
+                          <Lock className="h-2.5 w-2.5" />
+                          <span>7d</span>
+                        </span>
+                      ) : isPlaced ? (
+                        <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
+                          ON
+                        </span>
+                      ) : hasCrownUnlock ? (
+                        <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917] shrink-0">
+                          👑
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[10px] font-bold text-[#78716C] truncate">
+                      {isLockedExclusive ? '7-Day Adventure Unlock' : decor.zhName}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-[10px] font-bold text-[#78716C] truncate">
-                  {isLockedExclusive ? '7-Day Adventure Unlock' : decor.zhName}
-                </p>
               </button>
             );
           })}
