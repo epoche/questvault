@@ -174,24 +174,24 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
           <Trophy className="h-3.5 w-3.5 text-[#D97706]" />
           <span>
             {stats.doneSets}/{stats.totalSets} Sets · {stats.doneWords}/{stats.totalWords} Words · ✅{' '}
-            {globalFlagCounts.verified} 實戰已會
+            {globalFlagCounts.verified} 考過已會
           </span>
         </div>
       </div>
 
-      {/* Hero Arena Card (Single semantic H1 + Core Actions + 3-Level 4-Color Coverage) */}
+      {/* Hero Arena Card (Single semantic H1 + Core Actions + 3-Level 4-Color Progress) */}
       <section className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
         <div className="flex flex-col gap-3">
           <div className="space-y-1.5 min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3 py-0.5 text-[11px] font-extrabold text-[#92400E]">
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-              <span>SCRIPPS STUDY &amp; DIAGNOSTIC ARENA · 美式拼字診斷專館</span>
+              <span>SCRIPPS STUDY &amp; SPELLING ARENA · 美式拼字練習專館</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               🐝 Spelling Bee Arena
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              {stats.totalSets} 組 / {stats.totalWords} 詞分級題庫 · 先做<strong>分級診斷／全級清倉</strong>找出不熟的字，再集中火力<strong>專攻弱字</strong>，不浪費時間盲刷！
+              {stats.totalSets} 組 / {stats.totalWords} 詞分級題庫 · 先做<strong>分級測驗／考全部</strong>找出不熟的字，再集中<strong>複習不熟單字</strong>，不用每天重複重練！
             </p>
           </div>
 
@@ -204,7 +204,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                 className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-[0_3px_0_#4C1D95]"
               >
                 <Stethoscope className="h-4 w-4" />
-                <span>分級診斷／全級清倉</span>
+                <span>分級測驗／考全部</span>
               </button>
             )}
 
@@ -217,7 +217,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                 className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
               >
                 <Target className="h-4 w-4" />
-                <span>專攻不熟清單 ({globalFlagCounts.needReview})</span>
+                <span>複習不熟單字 ({globalFlagCounts.needReview})</span>
               </button>
             )}
 
@@ -256,7 +256,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
           </div>
         </div>
 
-        {/* 3-Level 4-Color Coverage & Certification Dashboard */}
+        {/* 3-Level 4-Color Progress & Trophy Dashboard */}
         <div
           data-testid="hub-bee-mastery-grid"
           className="grid grid-cols-1 md:grid-cols-3 gap-3"
@@ -288,11 +288,11 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                     </span>
                   ) : m.earnedTier === 'trophy' ? (
                     <span className="rounded-full border border-[#34D399] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                      🏅 正式金盃
+                      🏅 過關金盃
                     </span>
                   ) : (
                     <span className="text-[10px] font-extrabold text-[#78716C] tabular-nums">
-                      實戰覆蓋 {m.testedCount}/{m.totalWords} ({m.testedPct}%)
+                      已考過 {m.testedCount}/{m.totalWords} ({m.testedPct}%)
                     </span>
                   )}
                 </div>
@@ -337,7 +337,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                       onClick={() => onOpenDiagnostic(lvl, 'quick')}
                       className="qv-btn flex-1 min-h-[30px] rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-1 text-[11px] font-extrabold text-[#6D28D9]"
                     >
-                      🩺 摸底
+                      🩺 小測
                     </button>
                     <button
                       type="button"
@@ -345,7 +345,11 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                       onClick={() => onOpenDiagnostic(lvl, 'sweep')}
                       className="qv-btn flex-1 min-h-[30px] rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-1 text-[11px] font-extrabold text-[#1D4ED8]"
                     >
-                      🏁 清倉 ({m.untestedCount})
+                      {m.untestedCount > 0
+                        ? `🏁 考新字 (${m.untestedCount})`
+                        : m.verifiedCount < m.totalWords
+                          ? `🔥 重考錯字 (${m.totalWords - m.verifiedCount})`
+                          : '👑 冠軍複習'}
                     </button>
                   </div>
                 )}
@@ -359,11 +363,11 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
-              實戰已會
+              考過已會
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#0284C7]" />
-              自評已會
+              自己勾會
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#EA580C]" />
@@ -371,7 +375,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-[#D6D3D1]" />
-              尚未碰過
+              還沒碰過
             </span>
           </div>
           <span className="tabular-nums">
@@ -560,9 +564,9 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#047857]">
                   {weakHiddenByCompleted
-                    ? '點下方按鈕即可立刻顯示這些已通關但仍有不熟字的關卡，把弱字清乾淨！'
+                    ? '點下方按鈕就能顯示這些雖然過關但還有不熟字的關卡，把不熟的字練熟！'
                     : onlyWeakSets
-                      ? '可以先到 Study List 快速篩字或開啟分級診斷／全級清倉，找出想加強的單字！'
+                      ? '可以先到 Study List 快速分類，或開啟「分級測驗／考全部」找出想多練的單字！'
                       : '可以點「Show Completed Sets」複習，或挑戰更高階的 Two Bee / Three Bee 冠軍題組！'}
                 </p>
                 <button

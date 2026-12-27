@@ -1065,7 +1065,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       </section>
 
-      {/* Phase 14B: Spelling Bee 3-Level Diagnostic Coverage & Weak Origins Radar */}
+      {/* Phase 14B: Spelling Bee 3-Level Progress & Weak Origins Analysis */}
       <section
         data-testid="parent-spelling-diagnostic-radar"
         className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#FDE68A] bg-[#FFFDF7]"
@@ -1073,10 +1073,10 @@ export const ParentView: React.FC<ParentViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              🐝 Spelling Bee 分級診斷與弱字雷達（450 詞）
+              🐝 Spelling Bee 分級測驗與弱字分析（450 詞）
             </h2>
             <p className="text-xs font-semibold text-[#57534E]">
-              嚴格區分「✅ 實戰已會」與「👀 自評已會」，掌握三級真實覆蓋率與字源弱點
+              分開記錄「✅ 考過已會」與「👀 自己勾會」，一眼看懂三級進度與常錯字源
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold tabular-nums">
@@ -1084,7 +1084,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               🟠 待複習不熟：{spellingFlagCounts.needReview} 詞
             </span>
             <span className="rounded-full border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1 text-[#0369A1]">
-              👀 自評待抽考：{spellingFlagCounts.selfKnown} 詞
+              👀 自己勾會（待抽考）：{spellingFlagCounts.selfKnown} 詞
             </span>
           </div>
         </div>
@@ -1110,32 +1110,32 @@ export const ParentView: React.FC<ParentViewProps> = ({
                     </span>
                   ) : m.earnedTier === 'trophy' ? (
                     <span className="rounded-full border border-[#34D399] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                      🏅 正式金盃
+                      🏅 過關金盃
                     </span>
                   ) : (
                     <span className="rounded-full border border-[#E5DFD3] bg-[#FAF8F4] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]">
-                      清倉進行中
+                      挑戰中
                     </span>
                   )}
                 </div>
 
                 <div className="space-y-1 text-xs font-bold text-[#44403C] tabular-nums">
                   <div className="flex justify-between">
-                    <span>實戰考過覆蓋</span>
+                    <span>已考過進度</span>
                     <span className="text-[#2563EB] font-extrabold">
                       {m.testedCount}/{m.totalWords} ({m.testedPct}%)
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>✅ 實戰已會</span>
+                    <span>✅ 考過已會</span>
                     <span className="text-[#059669] font-extrabold">
                       {m.verifiedCount}/{m.totalWords} ({m.verifiedPct}%)
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>🩺 摸底最高分</span>
+                    <span>🩺 小測最高分</span>
                     <span className="text-[#6D28D9] font-extrabold">
-                      {m.quickAttempts > 0 ? `${m.bestQuickPct}%（共 ${m.quickAttempts} 次）` : '尚未摸底'}
+                      {m.quickAttempts > 0 ? `${m.bestQuickPct}%（共 ${m.quickAttempts} 次）` : '還沒測過'}
                     </span>
                   </div>
                 </div>
@@ -1146,11 +1146,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
         <div className="rounded-2xl border border-[#FDE68A] bg-white p-3.5 space-y-2">
           <div className="text-xs font-extrabold text-[#92400E]">
-            🧭 前五大待加強字源（依「🟠 不熟待複習」詞數排序）
+            🧭 最常錯的前五大字源（依「🟠 不熟待複習」詞數排序）
           </div>
           {topWeakSpellingOrigins.length === 0 ? (
             <p className="text-xs font-semibold text-[#78716C]">
-              目前尚未累積不熟單字。讓孩子先做一次「分級診斷／全級清倉」或在 Study List 標記不熟的字，這裡會自動分析最需加強的字源規則！
+              目前還沒有不熟單字。讓孩子先做一次「分級測驗／考全部」或在 Study List 標記不熟的字，這裡就會自動列出最常錯的字源規則！
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1178,7 +1178,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       </section>
 
-      {/* Phase 10A + 12B: 14-Day Learning Trend SVG Chart + 5-Hall Coverage */}
+      {/* Phase 10A + 12B: 14-Day Learning Trend SVG Chart + 5-Hall Progress */}
       <section
         data-testid="parent-14d-trend-section"
         className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#BFDBFE] bg-[#F8FBFF]"
@@ -1187,7 +1187,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#2563EB]" />
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              📊 近 14 天學習趨勢曲線＆五大學習館覆蓋率
+              📊 近 14 天學習趨勢曲線＆五大學習館完成進度
             </h2>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#93C5FD] px-3 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums">

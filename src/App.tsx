@@ -1120,7 +1120,7 @@ export const App: React.FC = () => {
       id: `en-spell-diag-${Date.now().toString(36)}`,
       subjectId: 'english' as const,
       questSetId: `spelling-diag-${input.level}-${input.mode}`,
-      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? '摸底診斷' : '全級清倉'} (${diagRes.correctCount}/${diagRes.totalCount})`,
+      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? '快速小測' : '考完全部'} (${diagRes.correctCount}/${diagRes.totalCount})`,
       completedAt: nowIso,
       accuracyPct: diagRes.accuracyPct,
       maxCombo: diagRes.correctCount,
@@ -1155,8 +1155,8 @@ export const App: React.FC = () => {
         id: SPELLING_FOCUS_REVIEW_SET_ID,
         tier: level === 'three-bee' ? 4 : level === 'two-bee' ? 3 : 2,
         beeLevel: level,
-        title: `${levelMeta.label} 錯字急救專攻 (${drillItems.length})`,
-        subtitle: '針對本次診斷答錯單字加強 · 連續拼對 2 次自動畢業！',
+        title: `${levelMeta.label} 錯字加強複習 (${drillItems.length})`,
+        subtitle: '針對剛才拼錯的單字多練幾次 · 連續拼對 2 次就畢業！',
         badge: 'Weak-Word Drill',
         emblemCollectibleId: 'space-astro-corgi',
         items: drillItems,
@@ -2065,8 +2065,8 @@ export const App: React.FC = () => {
                   : 'Practice Mode (Daily 60-Token Drill Cap Reached)',
               zhBadgeLabel:
                 remainingDiagCap > 0
-                  ? `今日診斷＆弱字特訓尚餘 ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} 代幣額度`
-                  : '今日診斷＆弱字特訓 60 代幣額度已領滿，可安心純練習！',
+                  ? `今日分級測驗＆複習還有 ${remainingDiagCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} 代幣額度`
+                  : '今日分級測驗＆複習 60 代幣上限已領滿，可安心純練習！',
             }
           : getQuestRewardPolicy(player, {
               questSetId: active.set.id,

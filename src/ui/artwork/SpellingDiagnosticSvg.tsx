@@ -294,7 +294,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
       </text>
 
       {/* Two Compact Telemetry Bars */}
-      {/* Coverage */}
+      {/* Tested Progress */}
       <text
         x="150"
         y="82"
@@ -303,7 +303,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         fontWeight="800"
         fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
-        實戰覆蓋 {testedCount}/{totalWords} ({safeTested}%)
+        已考過 {testedCount}/{totalWords} ({safeTested}%)
       </text>
       <rect x="150" y="87" width="190" height="7" rx="3.5" fill="#334155" />
       <rect
@@ -324,7 +324,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         fontWeight="800"
         fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
-        實戰已會 {verifiedCount}/{totalWords} ({safeVerified}%)
+        考過已會 {verifiedCount}/{totalWords} ({safeVerified}%)
       </text>
       <rect x="150" y="115" width="190" height="7" rx="3.5" fill="#1E293B" />
       <rect
@@ -344,7 +344,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         fontWeight="700"
         fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
-        100% 覆蓋＋85% 領金盃 · 95% 升皇冠
+        全部考完＋85% 拿金盃 · 95% 升皇冠
       </text>
     </svg>
   );

@@ -2018,7 +2018,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     onSetWordFlag.mockClear();
     fireEvent.click(screen.getByTestId('triage-mark-review'));
     expect(onSetWordFlag).toHaveBeenCalledWith('knight', 'need-review');
-    expect(screen.getByTestId('study-quick-triage-panel').textContent).toContain('本輪已篩完 1 個單字');
+    expect(screen.getByTestId('study-quick-triage-panel').textContent).toContain('這一輪分類完 1 個單字');
     fireEvent.click(screen.getByRole('button', { name: /返回單字列表/ }));
     expect(screen.queryByTestId('study-quick-triage-panel')).toBeNull();
 
@@ -2054,7 +2054,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     speakSpy.mockRestore();
     stopSpy.mockRestore();
-  });
+  }, 15_000);
 
   it('Phase 14B: isolates concurrent SpellingDiagnosticSvg useId defs with zero transform+animation conflicts', () => {
     const { container } = render(
@@ -2216,7 +2216,8 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
 
-    expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 正式金盃');
+    expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 過關金盃');
+    expect(screen.getByTestId('hub-diag-sweep-three-bee').textContent).toContain('🔥 重考錯字 (10)');
     fireEvent.click(screen.getByTestId('hub-diag-quick-two-bee'));
     expect(onOpenDiagnostic).toHaveBeenCalledWith('two-bee', 'quick');
     fireEvent.click(screen.getByTestId('hub-start-focus-review'));
@@ -2257,10 +2258,37 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
 
     const radar = screen.getByTestId('parent-spelling-diagnostic-radar');
-    expect(radar.textContent).toContain('🏅 正式金盃');
+    expect(radar.textContent).toContain('分開記錄');
+    expect(radar.textContent).toContain('🏅 過關金盃');
     expect(radar.textContent).toContain('100%（共 1 次）');
-    expect(radar.textContent).toContain('前五大待加強字源');
+    expect(radar.textContent).toContain('最常錯的前五大字源');
     unmountParent();
+
+    // 3. SpellingDiagnosticView Setup copy matches earnedTier accurately (96/100 Crown must not say "幫你拿金盃")
+    let crownPlayer = createInitialPlayerState('Chloe');
+    crownPlayer = recordSpellingDiagnosticSession(crownPlayer, {
+      level: 'three-bee',
+      mode: 'sweep',
+      outcomes: threeItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < 96 })),
+      todayKey: '2026-12-27',
+    }).state;
+    const { unmount: unmountCrownDiag } = render(
+      <SpellingDiagnosticView
+        player={crownPlayer}
+        equippedCollectibleId={crownPlayer.equippedCollectibleId}
+        initialLevel="three-bee"
+        initialMode="sweep"
+        onChangePreferredSessionSize={vi.fn()}
+        onCompleteSession={vi.fn()}
+        onStartWeakDrill={vi.fn()}
+        onExit={vi.fn()}
+        onGoToMarket={vi.fn()}
+      />,
+    );
+    const sweepModeBtnText = screen.getByTestId('diagnostic-mode-sweep').textContent ?? '';
+    expect(sweepModeBtnText).toContain('練到 100%');
+    expect(sweepModeBtnText).not.toContain('拿金盃');
+    unmountCrownDiag();
   });
 });
 

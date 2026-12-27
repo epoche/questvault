@@ -405,9 +405,9 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
     else parts.push(BEE_LEVEL_META[levelFilter].label);
     if (originFilter !== 'all') parts.push(SPELLING_ORIGIN_GUIDES[originFilter].label);
     if (masteryFilter === 'need-review') parts.push('不熟待複習');
-    else if (masteryFilter === 'self-known') parts.push('自評已會');
-    else if (masteryFilter === 'verified') parts.push('實戰已會');
-    else if (masteryFilter === 'unseen') parts.push('尚未碰過');
+    else if (masteryFilter === 'self-known') parts.push('自己勾會');
+    else if (masteryFilter === 'verified') parts.push('考過已會');
+    else if (masteryFilter === 'unseen') parts.push('還沒碰過');
     if (searchQuery.trim()) parts.push(`"${searchQuery.trim()}"`);
     return parts.join(' · ');
   }, [levelFilter, originFilter, masteryFilter, searchQuery, counts.total]);
@@ -457,7 +457,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
               {!triageOpen && (
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-[11px] font-extrabold text-[#B45309]">
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>SCRIPPS STUDY HANDBOOK · 450 詞雙語單字表＆熟練度標記</span>
+                  <span>SCRIPPS STUDY HANDBOOK · 450 詞雙語單字表＆標記工具</span>
                 </div>
               )}
               <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
@@ -467,14 +467,14 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                 <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
                   瀏覽全部 {counts.builtinTotal} 個官方分級單字
                   {counts.custom > 0 ? `＋${counts.custom} 個每週學校單字` : ''}
-                  ，支援<strong>繁體中文詞義＋國語點讀</strong>、一鍵標記「🟠 不熟／👀 我會了」與專攻弱字複習！
+                  ，支援<strong>繁體中文意思＋國語點讀</strong>、一鍵標記「🟠 不熟／👀 我會了」與重點複習不熟單字！
                 </p>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-center">
-                <div className="text-[10px] font-extrabold text-[#065F46]">✅ 實戰已會</div>
+                <div className="text-[10px] font-extrabold text-[#065F46]">✅ 考過已會</div>
                 <div className="font-display text-base font-extrabold text-[#059669] tabular-nums">
                   {counts.verified}/{counts.total}
                 </div>
@@ -486,7 +486,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                 </div>
               </div>
               <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-center">
-                <div className="text-[10px] font-extrabold text-[#075985]">👀 自評已會</div>
+                <div className="text-[10px] font-extrabold text-[#075985]">👀 自己勾會</div>
                 <div className="font-display text-base font-extrabold text-[#0284C7] tabular-nums">
                   {counts.selfKnown}
                 </div>
@@ -510,7 +510,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                     className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
                   >
                     <Target className="h-4 w-4" />
-                    <span>專攻不熟清單 ({counts.scopedNeedReview})</span>
+                    <span>複習不熟單字 ({counts.scopedNeedReview})</span>
                   </button>
                 )}
 
@@ -526,7 +526,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                     className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
                   >
                     <Dices className="h-4 w-4" />
-                    <span>突襲抽考自評已會 ({counts.scopedSelfKnown})</span>
+                    <span>抽考「我會了」的字 ({counts.scopedSelfKnown})</span>
                   </button>
                 )}
 
@@ -544,7 +544,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                   >
                     <Zap className="h-4 w-4" />
                     <span>
-                      {triageOpen ? '結束快速篩字' : `快速篩字閃卡 (${triageCandidates.length})`}
+                      {triageOpen ? '結束快速分類' : `快速分類閃卡 (${triageCandidates.length})`}
                     </span>
                   </button>
                 )}
@@ -552,7 +552,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
 
               {!triageOpen && (
                 <span className="text-[11px] font-bold text-[#78350F]">
-                  目前範圍：{scopeLabel} · 「👀 自評已會」不計入正式金盃，考過才會升級「✅ 實戰已會」
+                  目前範圍：{scopeLabel} · 「👀 自己勾會」不算金盃成績，真的考對才會變成「✅ 考過已會」喔！
                 </span>
               )}
             </div>
@@ -568,7 +568,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                   aria-label="Search spelling words, definitions, or sets"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="搜尋英文單字、中文詞義、字源或單元（例如 pneumonia、肺炎、Greek）..."
+                  placeholder="搜尋英文單字、中文意思、字源或單元（例如 pneumonia、肺炎、Greek）..."
                   className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2.5 text-sm font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
                 />
                 {searchQuery && (
@@ -658,16 +658,16 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
-                    Mastery · 熟練度狀態（5 態篩選）
+                    Mastery · 熟悉度篩選
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
                         { id: 'all', label: `全部 (${counts.total})`, activeCls: 'border-[#1C1917] bg-[#1C1917] text-white' },
                         { id: 'need-review', label: `🟠 不熟待複習 (${counts.needReview})`, activeCls: 'border-[#EA580C] bg-[#EA580C] text-white' },
-                        { id: 'self-known', label: `👀 自評已會 (${counts.selfKnown})`, activeCls: 'border-[#0284C7] bg-[#0284C7] text-white' },
-                        { id: 'verified', label: `✅ 實戰已會 (${counts.verified})`, activeCls: 'border-[#059669] bg-[#059669] text-white' },
-                        { id: 'unseen', label: `⬜ 尚未碰過 (${counts.unseen})`, activeCls: 'border-[#57534E] bg-[#57534E] text-white' },
+                        { id: 'self-known', label: `👀 自己勾會 (${counts.selfKnown})`, activeCls: 'border-[#0284C7] bg-[#0284C7] text-white' },
+                        { id: 'verified', label: `✅ 考過已會 (${counts.verified})`, activeCls: 'border-[#059669] bg-[#059669] text-white' },
+                        { id: 'unseen', label: `⬜ 還沒碰過 (${counts.unseen})`, activeCls: 'border-[#57534E] bg-[#57534E] text-white' },
                       ] as const
                     ).map((st) => (
                       <button
@@ -818,10 +818,10 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
               <div className="text-center space-y-4 py-4">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-1 text-xs font-extrabold text-[#047857]">
                   <Sparkles className="h-4 w-4" />
-                  <span>快速篩字完成！</span>
+                  <span>快速分類完成！</span>
                 </div>
                 <h2 className="font-display text-2xl font-extrabold text-[#1C1917]">
-                  🎉 本輪已篩完 {triageQueue.length} 個單字
+                  🎉 這一輪分類完 {triageQueue.length} 個單字
                 </h2>
                 <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
                   <div className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-3">
@@ -854,7 +854,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                       className="qv-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-5 py-2.5 font-display text-sm font-extrabold text-white"
                     >
                       <Target className="h-4 w-4" />
-                      <span>立刻專攻不熟清單 ({counts.scopedNeedReview})</span>
+                      <span>立刻複習不熟單字 ({counts.scopedNeedReview})</span>
                     </button>
                   )}
                   <button
@@ -873,7 +873,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[#57534E]">
                     <span>
-                      ⚡ 快速篩字閃卡 · 第 {triageIdx + 1} / {triageQueue.length} 題
+                      ⚡ 快速分類閃卡 · 第 {triageIdx + 1} / {triageQueue.length} 題
                     </span>
                     <span className="tabular-nums">
                       本輪：🟠 {triageTallies.needReview} · 👀 {triageTallies.selfKnown}
@@ -929,7 +929,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                         )}
                         {liveStatus === 'verified' && (
                           <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#047857]">
-                            ✅ 已實戰認證
+                            ✅ 已考過關
                           </span>
                         )}
                       </div>
@@ -1033,7 +1033,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
               找不到符合條件的單字
             </p>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              試試切換分級、清除搜尋關鍵字或檢視全部熟練度狀態！
+              試試切換分級、清除搜尋關鍵字或檢視全部熟悉度狀態！
             </p>
             <button
               type="button"
@@ -1207,7 +1207,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                         {masteryStatus === 'verified' && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
                             <CheckCircle2 className="h-3 w-3" />
-                            實戰已會
+                            考過已會
                           </span>
                         )}
                         {masteryStatus === 'need-review' && (
@@ -1220,7 +1220,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                         )}
                         {masteryStatus === 'self-known' && (
                           <span className="rounded-full bg-[#F0F9FF] border border-[#BAE6FD] px-2 py-0.5 text-[10px] font-extrabold text-[#0369A1]">
-                            👀 自評已會
+                            👀 自己勾會
                           </span>
                         )}
                       </div>
@@ -1279,7 +1279,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                             }`}
                           >
                             <span>
-                              {masteryStatus === 'verified' ? '✅ 已實戰認證' : '👀 我會了'}
+                              {masteryStatus === 'verified' ? '✅ 已考過關' : '👀 我會了'}
                             </span>
                           </button>
 

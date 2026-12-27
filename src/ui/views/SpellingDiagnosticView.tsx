@@ -89,7 +89,7 @@ const VOICE_MODE_OPTIONS: ReadonlyArray<{
     id: 'bilingual',
     shortLabel: '🇹🇼🇺🇸 雙語輔助',
     title: '🇹🇼🇺🇸 雙語輔助（推薦）',
-    desc: '唸英文單字＋顯示繁體中文詞義（可點唸中文），最輕鬆流暢',
+    desc: '唸英文單字＋顯示繁體中文意思（可點唸中文），最輕鬆流暢',
   },
   {
     id: 'en-only',
@@ -101,7 +101,7 @@ const VOICE_MODE_OPTIONS: ReadonlyArray<{
     id: 'zh-prompt',
     shortLabel: '🇹🇼 中文考拼',
     title: '🇹🇼 中文考拼',
-    desc: '先唸中文詞義考拼英文單字，隨時可點聽英文發音確認',
+    desc: '先唸中文意思考拼英文單字，隨時可點聽英文發音確認',
   },
 ];
 
@@ -114,10 +114,10 @@ interface QuestionFeedback {
 }
 
 /**
- * Lazy-loaded Spelling Bee 分級診斷考 & 全級不重複清倉專館。
+ * Lazy-loaded Spelling Bee 分級測驗＆考完全部專館。
  * - 零 HTML 表單元素（嚴守沙盒鐵律）
  * - 支援 One Bee (160) / Two Bee (190) / Three Bee (100)
- * - 支援「🏁 全級不重複清倉」⇄「🩺 快速摸底健檢」、5 段每回題數上限（10–30 題）記憶偏好
+ * - 支援「🏁 考完全部（不重複）」⇄「🩺 快速小測」、5 段每回題數上限（10–30 題）記憶偏好
  * - 支援 3 種中英發音模式（開考前＆考中隨時切換）與字母方塊 ⇄ 鍵盤輸入
  * - 同步重入鎖、完整計時器與 stopSpeech() 清理、useKeyboardSafeArea 鍵盤避讓
  */
@@ -485,15 +485,15 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
                 {isQuick ? <Stethoscope className="h-3.5 w-3.5" /> : <Flag className="h-3.5 w-3.5" />}
                 <span>
-                  {isQuick ? '快速摸底健檢完成' : '全級不重複清倉回合完成'} · {activeBeeMeta.label}
+                  {isQuick ? '快速小測完成' : '考完全部本回合完成'} · {activeBeeMeta.label}
                 </span>
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
                 {summaryResult.newlyUnlockedTier === 'crown'
                   ? `👑 恭喜奪下 ${activeBeeMeta.label} 金色皇冠！`
                   : summaryResult.newlyUnlockedTier === 'trophy'
-                    ? `🏅 恭喜通過 ${activeBeeMeta.label} 正式金盃！`
-                    : `🎯 ${activeBeeMeta.label} 診斷報告出爐！`}
+                    ? `🏅 恭喜拿到 ${activeBeeMeta.label} 過關金盃！`
+                    : `🎯 ${activeBeeMeta.label} 測驗結果出爐！`}
               </h1>
             </div>
             <CollectibleArt id={equippedCollectibleId} size={74} shiny={isAvatarShiny} />
@@ -507,11 +507,11 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               <div className="space-y-0.5">
                 <p className="font-display text-base font-extrabold text-[#92400E]">
                   {summaryResult.newlyUnlockedTier === 'crown'
-                    ? `👑 全級 100% 實戰考過且實戰已會 ≥ ${BEE_MASTERY_CROWN_PCT}%！`
-                    : `🏅 全級 100% 實戰考過且實戰已會 ≥ ${BEE_MASTERY_TROPHY_PCT}%！`}
+                    ? `👑 這一級全部考完而且考過已會 ≥ ${BEE_MASTERY_CROWN_PCT}%！`
+                    : `🏅 這一級全部考完而且考過已會 ≥ ${BEE_MASTERY_TROPHY_PCT}%！`}
                 </p>
                 <p className="text-xs font-bold text-[#B45309]">
-                  已自動頒發一次性正式認證獎勵 +{summaryResult.certificationBonusAwarded} Tokens！
+                  已自動發放一次性過關大獎 +{summaryResult.certificationBonusAwarded} Tokens！
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F59E0B] px-3.5 py-1 font-display text-sm font-extrabold text-white">
@@ -532,31 +532,31 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             mode={masteryAfter.earnedTier ? 'certified' : selectedMode}
           />
 
-          {/* Clear Separation: Session Score vs Full-Level Coverage vs Token Reward */}
+          {/* Clear Separation: Session Score vs Full-Level Progress vs Token Reward */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl border-2 border-[#DDD6FE] bg-[#F5F3FF] p-3.5 space-y-1">
               <div className="text-xs font-extrabold text-[#6D28D9]">
-                {isQuick ? '本次抽測得分（僅摸底參考）' : '本回合得分'}
+                {isQuick ? '這次小測得分（僅供參考）' : '本回合得分'}
               </div>
               <div className="font-display text-2xl font-extrabold text-[#5B21B6] tabular-nums">
                 {summaryResult.correctCount}/{summaryResult.totalCount} ({summaryResult.accuracyPct}%)
               </div>
               <p className="text-[11px] font-bold text-[#6D28D9]">
                 {isQuick
-                  ? '正式金盃需完成全級 100% 清倉認證'
-                  : `本回拼對的字已升格「✅ 實戰已會」`}
+                  ? '要拿過關金盃得把整級全部考完喔'
+                  : '這次拼對的字已經變成「✅ 考過已會」'}
               </p>
             </div>
 
             <div className="rounded-2xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-3.5 space-y-1">
               <div className="text-xs font-extrabold text-[#065F46]">
-                全級實戰覆蓋（{activeBeeMeta.label}）
+                這一級已考進度（{activeBeeMeta.label}）
               </div>
               <div className="font-display text-2xl font-extrabold text-[#059669] tabular-nums">
                 {masteryAfter.testedCount}/{masteryAfter.totalWords} ({masteryAfter.testedPct}%)
               </div>
               <p className="text-[11px] font-bold text-[#047857]">
-                ✅ 實戰已會 {masteryAfter.verifiedCount}/{masteryAfter.totalWords}（{masteryAfter.verifiedPct}%）
+                ✅ 考過已會 {masteryAfter.verifiedCount}/{masteryAfter.totalWords}（{masteryAfter.verifiedPct}%）
               </p>
             </div>
 
@@ -568,8 +568,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               <p className="text-[11px] font-bold text-[#B45309]">
                 鼓勵獎 +{summaryResult.sessionTokensAwarded}
                 {summaryResult.certificationBonusAwarded > 0
-                  ? ` ＋ 認證大獎 +${summaryResult.certificationBonusAwarded}`
-                  : ` · 今日尚餘 ${summaryResult.remainingDailyCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP}`}
+                  ? ` ＋ 過關大獎 +${summaryResult.certificationBonusAwarded}`
+                  : ` · 今日還有 ${summaryResult.remainingDailyCap}/${SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP}`}
               </p>
             </div>
           </div>
@@ -579,10 +579,10 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-sm font-extrabold text-[#1C1917]">
-                  🧭 字源＆拼字規則弱點雷達（由最弱到最強）
+                  🧭 哪些字源最容易錯（由最常錯排到最熟）
                 </h2>
                 <span className="text-[11px] font-bold text-[#78716C]">
-                  看哪一類字源最容易拼錯
+                  看哪一類字源需要多注意
                 </span>
               </div>
               <div className="space-y-2">
@@ -673,8 +673,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     <Target className="h-4 w-4" />
                     <span>
                       {missedItems.length > 10
-                        ? `立刻專攻前 10 個錯字（共 ${missedItems.length} 字）`
-                        : `立刻專攻這次錯的 ${missedItems.length} 個字`}
+                        ? `立刻複習前 10 個錯字（共 ${missedItems.length} 字）`
+                        : `立刻複習這次錯的 ${missedItems.length} 個字`}
                     </span>
                   </button>
                 )}
@@ -691,8 +691,12 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     <Flag className="h-4 w-4" />
                     <span>
                       {masteryAfter.untestedCount > 0
-                        ? `繼續下一輪清倉（剩 ${nextSessionsLeft} 回）`
-                        : `衝刺剩餘 ${remainingUnverified} 個未精熟字拼金盃`}
+                        ? `繼續考下一輪新字（剩 ${nextSessionsLeft} 回）`
+                        : masteryAfter.earnedTier === 'crown'
+                          ? `重考還沒會的 ${remainingUnverified} 個字挑戰 100%`
+                          : masteryAfter.earnedTier === 'trophy'
+                            ? `重考還沒會的 ${remainingUnverified} 個字升皇冠`
+                            : `重考還沒會的 ${remainingUnverified} 個字拿金盃`}
                     </span>
                   </button>
                 )}
@@ -787,7 +791,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917]">
-                {selectedMode === 'quick' ? '🩺 快速摸底健檢' : isReviewBoostRun ? '🔥 弱字衝刺清倉' : '🏁 全級不重複清倉'} ·{' '}
+                {selectedMode === 'quick' ? '🩺 快速小測' : isReviewBoostRun ? '🔥 重考還沒會的字' : '🏁 考完全部（不重複）'} ·{' '}
                 {activeBeeMeta.bees} {activeBeeMeta.label}
               </h1>
               <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-xs font-extrabold text-[#6D28D9] tabular-nums">
@@ -807,7 +811,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             {voiceMode === 'zh-prompt' ? (
               <>
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#B45309]">
-                  🇹🇼 中文考拼模式 · 聽中文詞義拼出英文單字
+                  🇹🇼 中文考拼模式 · 聽中文意思拼出英文單字
                 </div>
                 {currentZhMeaning && (
                   <div
@@ -853,7 +857,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             ) : voiceMode === 'bilingual' ? (
               <>
                 <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D4ED8]">
-                  🇹🇼🇺🇸 雙語輔助模式 · 聽英文發音＋看中文詞義拼字
+                  🇹🇼🇺🇸 雙語輔助模式 · 聽英文發音＋看中文意思拼字
                 </div>
                 {currentZhMeaning && (
                   <div
@@ -865,7 +869,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     </span>
                     <button
                       type="button"
-                      aria-label="唸中文詞義"
+                      aria-label="唸中文意思"
                       onClick={() => audioService.speak(currentZhMeaning, 'zh-TW', 0.92)}
                       className="qv-btn inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#F59E0B] bg-white text-[#B45309]"
                     >
@@ -1005,7 +1009,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     className="qv-btn w-full min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-sm font-extrabold text-white inline-flex items-center justify-center gap-1.5"
                   >
                     <span>
-                      {currentIdx + 1 >= items.length ? '查看診斷報告' : '記起來了，下一題'}
+                      {currentIdx + 1 >= items.length ? '看測驗結果' : '記起來了，下一題'}
                     </span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
@@ -1157,7 +1161,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
           <Coins className="h-3.5 w-3.5 text-[#D97706]" />
           <span>
-            今日診斷＆特訓額度：尚餘 {remainingDailyCap}/{SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP}
+            今日測驗＆複習還有 {remainingDailyCap}/{SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP} Tokens
           </span>
         </div>
       </div>
@@ -1168,15 +1172,15 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           <div className="lg:col-span-7 space-y-1.5">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>DIAGNOSTIC & FULL-LEVEL SWEEP · 精準診斷零浪費</span>
+              <span>SPELLING TEST &amp; FULL CHALLENGE · 找出不熟單字不白練</span>
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
-              🎯 Spelling Bee 分級診斷＆全級清倉
+              🎯 Spelling Bee 分級測驗＆考全部
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              先找出不熟的字，不再每天盲目重刷！支援<strong>全級 0 重複分批掃完</strong>與
-              <strong>三種中英發音</strong>，全級考完達 <strong>85%</strong> 領正式金盃、
-              <strong>95%</strong> 升級金色皇冠！
+              先找出不熟的字，不用每天盲目重複練！支援<strong>整級不重複分批考完</strong>與
+              <strong>三種中英發音</strong>，全部考完達 <strong>85%</strong> 拿過關金盃、
+              <strong>95%</strong> 升金色皇冠！
             </p>
           </div>
 
@@ -1197,7 +1201,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         {/* Step 1: Select Bee Level */}
         <div className="space-y-2">
           <div className="text-xs font-extrabold uppercase tracking-wider text-[#57534E]">
-            Step 1 · 選擇診斷分級（One / Two / Three Bee）
+            Step 1 · 選擇測驗分級（One / Two / Three Bee）
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {BEE_LEVELS.map((lvl) => {
@@ -1226,7 +1230,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1 text-[11px] font-extrabold tabular-nums">
-                    <span className="text-[#2563EB]">覆蓋 {m.testedPct}%</span>
+                    <span className="text-[#2563EB]">已考 {m.testedPct}%</span>
                     <span className="text-[#A8A29E]">·</span>
                     <span className="text-[#059669]">已會 {m.verifiedPct}%</span>
                     {m.earnedTier === 'crown' && <span>👑</span>}
@@ -1234,10 +1238,10 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                   </div>
                   <div className="text-[10px] font-bold text-[#78716C]">
                     {m.untestedCount > 0
-                      ? `尚餘 ${m.untestedCount} 詞未實戰考過`
+                      ? `還有 ${m.untestedCount} 個新字還沒考`
                       : m.earnedTier === 'crown'
-                        ? '👑 已達皇冠滿級認證！'
-                        : `已全測完！距金盃/皇冠還差 ${Math.max(0, (m.earnedTier === 'trophy' ? m.crownTargetCount : m.trophyTargetCount) - m.verifiedCount)} 詞`}
+                        ? '👑 已經拿到最高級金色皇冠！'
+                        : `全部考過了！再拼對 ${Math.max(0, (m.earnedTier === 'trophy' ? m.crownTargetCount : m.trophyTargetCount) - m.verifiedCount)} 個字就能升級`}
                   </div>
                 </button>
               );
@@ -1248,7 +1252,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         {/* Step 2: Mode Selection (Full Sweep vs Quick Check) */}
         <div className="space-y-2">
           <div className="text-xs font-extrabold uppercase tracking-wider text-[#57534E]">
-            Step 2 · 選擇測驗模式
+            Step 2 · 選擇測驗方式
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <button
@@ -1264,10 +1268,14 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-sm sm:text-base font-extrabold text-[#1E3A8A]">
-                  🏁 全級不重複清倉（推薦）
+                  🏁 考完全部（不重複・推薦）
                 </span>
                 <span className="rounded-full bg-[#2563EB] px-2 py-0.5 text-[10px] font-extrabold text-white">
-                  認證金盃
+                  {activeSummary.earnedTier === 'crown'
+                    ? '👑 已拿皇冠'
+                    : activeSummary.earnedTier === 'trophy'
+                      ? '升皇冠'
+                      : '拿金盃'}
                 </span>
               </div>
               <p className="text-xs font-semibold text-[#1E40AF]">
@@ -1277,12 +1285,18 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     activeSummary.totalWords - activeSummary.verifiedCount,
                   );
                   if (activeSummary.untestedCount > 0) {
-                    return `只出尚未實戰考過的字（0 重複），分批掃完 100% 拿金盃 (+${BEE_MASTERY_TROPHY_BONUS[selectedLevel]}) 與皇冠 (+${BEE_MASTERY_CROWN_UPGRADE_BONUS})！`;
+                    return `只出還沒考過的新字（不重複），分批全部考完就有機會拿金盃 (+${BEE_MASTERY_TROPHY_BONUS[selectedLevel]}) 和皇冠 (+${BEE_MASTERY_CROWN_UPGRADE_BONUS})！`;
                   }
                   if (activeUnverified > 0) {
-                    return `本級已 100% 測完！將自動專攻剩餘 ${activeUnverified} 個尚未實戰精熟的字衝刺金盃／皇冠！`;
+                    if (activeSummary.earnedTier === 'crown') {
+                      return `這一級已經全部考過並拿到皇冠囉！接下來會專挑還沒拼會的 ${activeUnverified} 個字再考一次，幫你把這一級練到 100%！`;
+                    }
+                    if (activeSummary.earnedTier === 'trophy') {
+                      return `這一級已經全部考過並拿到金盃囉！接下來會專挑還沒拼會的 ${activeUnverified} 個字再考一次，幫你升級金色皇冠！`;
+                    }
+                    return `這一級已經全部考過囉！接下來會專挑還沒拼會的 ${activeUnverified} 個字再考一次，幫你拿金盃／升皇冠！`;
                   }
-                  return '本級已 100% 實戰精熟！開啟冠軍複習回合保持手感！';
+                  return '這一級的字你已經全部拼會囉！來一輪冠軍複習保持手感吧！';
                 })()}
               </p>
             </button>
@@ -1300,7 +1314,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-sm sm:text-base font-extrabold text-[#4C1D95]">
-                  🩺 快速摸底健檢
+                  🩺 快速小測
                 </span>
                 {activeSummary.bestQuickPct > 0 && (
                   <span className="rounded-full bg-[#7C3AED] px-2 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
@@ -1309,7 +1323,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                 )}
               </div>
               <p className="text-xs font-semibold text-[#5B21B6]">
-                跨規則、跨十大字源分層抽測快速掌握程度（僅供抽測摸底，正式通關金盃需完成全級 100% 清倉）。
+                從各種拼字規則裡隨機抽考，快速看看目前程度（僅供練習參考，要拿金盃得把整級全部考完喔）。
               </p>
             </button>
           </div>
@@ -1319,7 +1333,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-4 space-y-2.5">
             <div className="text-xs font-extrabold text-[#1C1917]">
-              Step 3 · 本回題數上限（自動記憶偏好）
+              Step 3 · 每次考幾題（會自動記住你的選擇）
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {SPELLING_SESSION_SIZE_OPTIONS.map((sz) => (
@@ -1344,8 +1358,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               className="text-xs font-bold text-[#1D4ED8]"
             >
               {activeSummary.untestedCount > 0
-                ? `📅 本級尚餘 ${activeSummary.untestedCount} 詞未測 → 每次 ${localSessionSize} 題，約 ${remainingSweepSessions} 回（約 ${remainingSweepSessions} 天）即可 100% 掃完！`
-                : `🎉 本級 ${activeSummary.totalWords} 詞已全部實戰測過一遍囉！`}
+                ? `📅 這一級還有 ${activeSummary.untestedCount} 個新字還沒考 → 每次 ${localSessionSize} 題，大約 ${remainingSweepSessions} 回（約 ${remainingSweepSessions} 天）就能全部考完！`
+                : `🎉 這一級 ${activeSummary.totalWords} 個字都已經考過一遍囉！`}
             </p>
           </div>
 
@@ -1375,17 +1389,17 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           </div>
         </div>
 
-        {/* Certification Rules + Big Launch Button */}
+        {/* Trophy & Crown Rewards + Big Launch Button */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4">
           <div className="space-y-0.5 text-xs font-bold text-[#78350F]">
             <div className="inline-flex items-center gap-1 font-extrabold text-[#92400E]">
               <Trophy className="h-4 w-4 text-[#D97706]" />
-              <span>正式通關認證門檻（{activeBeeMeta.label}）</span>
+              <span>金盃＆皇冠獎勵（{activeBeeMeta.label}）</span>
             </div>
             <p>
-              全級 100% 實戰考過＋實戰已會 ≥ {BEE_MASTERY_TROPHY_PCT}%（{activeSummary.trophyTargetCount}{' '}
-              詞）解鎖 🏅 金盃 +{BEE_MASTERY_TROPHY_BONUS[selectedLevel]} Tokens；≥ {BEE_MASTERY_CROWN_PCT}%（
-              {activeSummary.crownTargetCount} 詞）升 👑 皇冠再加 +{BEE_MASTERY_CROWN_UPGRADE_BONUS}！
+              這一級全部考完＋考過已會 ≥ {BEE_MASTERY_TROPHY_PCT}%（{activeSummary.trophyTargetCount}{' '}
+              字）拿 🏅 金盃 +{BEE_MASTERY_TROPHY_BONUS[selectedLevel]} Tokens；≥ {BEE_MASTERY_CROWN_PCT}%（
+              {activeSummary.crownTargetCount} 字）升 👑 皇冠再加 +{BEE_MASTERY_CROWN_UPGRADE_BONUS}！
             </p>
           </div>
 
@@ -1397,7 +1411,13 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           >
             <Play className="h-5 w-5 fill-current" />
             <span>
-              開始{selectedMode === 'quick' ? '快速摸底' : '清倉挑戰'}（最多 {localSessionSize} 題）
+              {selectedMode === 'quick'
+                ? `開始快速小測（最多 ${localSessionSize} 題）`
+                : activeSummary.untestedCount > 0
+                  ? `開始考新字（最多 ${localSessionSize} 題）`
+                  : activeSummary.verifiedCount < activeSummary.totalWords
+                    ? `開始重考錯字（最多 ${localSessionSize} 題）`
+                    : `開始冠軍複習（最多 ${localSessionSize} 題）`}
             </span>
           </button>
         </div>

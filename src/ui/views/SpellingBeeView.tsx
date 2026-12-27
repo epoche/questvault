@@ -641,7 +641,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
               className="rounded-2xl border-2 border-[#34D399] bg-[#ECFDF5] px-4 py-3 text-left space-y-1"
             >
               <p className="text-xs font-extrabold text-[#065F46]">
-                🎓 太棒了！以下 {finalGraduatedWords.length} 個不熟單字正式畢業成「✅ 實戰已會」：
+                🎓 太棒了！以下 {finalGraduatedWords.length} 個不熟單字已經畢業，變成「✅ 考過已會」：
               </p>
               <p className="text-xs font-bold text-[#047857]">{finalGraduatedWords.join(' · ')}</p>
             </div>

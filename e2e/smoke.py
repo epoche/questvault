@@ -223,7 +223,7 @@ def main() -> int:
                     page.locator("[data-testid='hub-filter-weak-sets']").click()
                     page.locator("[data-testid='hub-filter-weak-sets']").click()
                     page.locator("[data-testid='hub-open-diagnostic']").click()
-                    page.locator("h1", has_text="Spelling Bee 分級診斷").wait_for(timeout=10000)
+                    page.locator("h1", has_text="Spelling Bee 分級測驗").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingDiagnostic setup expected 1 h1, got {page.locator('h1').count()}")
                     page.locator("[data-testid='diagnostic-size-10']").click()
