@@ -794,6 +794,38 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     bgHex: '#ECFDF5',
     getCurrent: (s) => s.totalRoomQuizzesCorrect ?? 0,
   },
+  // Wave 3: Lv.5 Max Friendship & Star Sea Aquarium Milestones (44 Total)
+  {
+    id: 'ach-room-lv5-1',
+    category: 'collection',
+    emoji: '👑',
+    title: 'Soulmate Bestie',
+    zhTitle: '摯友滿級皇冠',
+    description: '在盲盒小屋把任 1 隻夥伴的親密度培養到最高 Lv.5',
+    target: 1,
+    rewardType: 'starDust',
+    rewardAmount: 35,
+    accentHex: '#D97706',
+    bgHex: '#FFFBEB',
+    getCurrent: (s) =>
+      Object.entries(s.critterFriendship ?? {}).filter(
+        ([id, rec]) => (s.vault[id] ?? 0) > 0 && (rec?.xp ?? 0) >= 35,
+      ).length,
+  },
+  {
+    id: 'ach-aquarium-7',
+    category: 'collection',
+    emoji: '🐠',
+    title: 'Star Sea Biologist',
+    zhTitle: '星海水族館收藏家',
+    description: '在星海釣魚圖鑑收集 7 種不同的奇幻魚類',
+    target: 7,
+    rewardType: 'tokens',
+    rewardAmount: 30,
+    accentHex: '#0891B2',
+    bgHex: '#ECFEFF',
+    getCurrent: (s) => new Set(s.caughtFishIds ?? []).size,
+  },
 ];
 
 export function evaluateAchievements(state: PlayerState): AchievementProgress[] {

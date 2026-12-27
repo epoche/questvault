@@ -22,7 +22,7 @@ export type SpellingOutcomeSource =
   | 'review-focus'
   | 'spot-check';
 
-export const SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP = 60;
+export const SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP = 120;
 export const SPELLING_SESSION_SIZE_OPTIONS: readonly SpellingDiagnosticSessionSize[] = [
   10, 15, 20, 25, 30,
 ];
@@ -394,9 +394,9 @@ export function calculateDiagnosticRawSessionTokens(
   const safeTotal = Number.isFinite(totalCount) ? Math.max(1, Math.floor(totalCount)) : 1;
   if (safeCorrect <= 0) return 0;
   const pct = Math.round((safeCorrect / safeTotal) * 100);
-  const base = Math.max(5, Math.round(safeCorrect * 1.5));
-  const highScoreBonus = pct >= 80 && safeCorrect >= 4 ? 10 : 0;
-  return Math.min(40, base + highScoreBonus);
+  const base = Math.max(10, Math.round(safeCorrect * 3));
+  const highScoreBonus = pct >= 80 && safeCorrect >= 4 ? 12 : 0;
+  return Math.min(70, base + highScoreBonus);
 }
 
 export function recordSpellingDiagnosticSessionFromItems(

@@ -59,8 +59,8 @@ describe('Phase 5A Layer 1: English Spelling Bee (80 words) & Chapter Stories (4
       }
     }
     expect(seenWords.size).toBe(80);
-    expect(calculateSpellingRunTokens(5, 5)).toBe(35);
-    expect(calculateSpellingRunTokens(3, 5)).toBe(25);
+    expect(calculateSpellingRunTokens(5, 5)).toBe(56);
+    expect(calculateSpellingRunTokens(3, 5)).toBe(42);
   });
 
   it('validates all 4 English Chapter Story Series (20 episodes / 60 questions) and series chest locking', () => {
@@ -105,8 +105,8 @@ describe('Phase 5A Layer 1: English Spelling Bee (80 words) & Chapter Stories (4
 
     expect(seenEpIds.size).toBe(20);
     expect(seenQIds.size).toBe(60);
-    expect(calculateEnglishChapterTokens(3, 3)).toBe(30);
-    expect(calculateEnglishChapterTokens(2, 3)).toBe(20);
+    expect(calculateEnglishChapterTokens(3, 3)).toBe(47);
+    expect(calculateEnglishChapterTokens(2, 3)).toBe(35);
 
     // Series chest claiming & anti-double-claim
     const s1 = BUILTIN_ENGLISH_CHAPTER_SERIES[0];

@@ -138,16 +138,68 @@ export function calculateForgeChestTokens(passedChecks: number, totalChecks: num
   return 8;
 }
 
-function drawRarity(roll: number): Rarity {
-  const totalWeight = RARITY_ORDER.reduce((sum, r) => sum + RARITY_CONFIGS[r].weight, 0);
-  const clamped = Math.min(0.999999, Math.max(0, roll));
-  let cursor = clamped * totalWeight;
+export const PACK_SOFT_PITY_START = 10;
+export const PACK_EPIC_PITY_THRESHOLD = 15;
+export const PACK_LEGENDARY_PITY_THRESHOLD = 35;
+export const PACK_MULTI_OPEN_COUNT = 5;
 
-  for (const rarity of RARITY_ORDER) {
-    cursor -= RARITY_CONFIGS[rarity].weight;
-    if (cursor < 0) return rarity;
+function isHighRarityTier(rarity: Rarity): boolean {
+  return rarity === 'epic' || rarity === 'legendary' || rarity === 'chroma';
+}
+
+function isLegendaryOrChroma(rarity: Rarity): boolean {
+  return rarity === 'legendary' || rarity === 'chroma';
+}
+
+function drawRarityWithPity(
+  roll: number,
+  epicPityCount: number,
+  legendaryPityCount: number,
+): { rarity: Rarity; pityTriggered: boolean } {
+  const clamped = Math.min(0.999999, Math.max(0, roll));
+
+  // Hard Legendary+ guarantee at 35 consecutive non-Legendary/Chroma pulls
+  if (
+    legendaryPityCount >= PACK_LEGENDARY_PITY_THRESHOLD ||
+    epicPityCount >= PACK_LEGENDARY_PITY_THRESHOLD
+  ) {
+    const legPool: Rarity[] = ['legendary', 'chroma'];
+    const totalW = legPool.reduce((s, r) => s + RARITY_CONFIGS[r].weight, 0);
+    let cursor = clamped * totalW;
+    for (const r of legPool) {
+      cursor -= RARITY_CONFIGS[r].weight;
+      if (cursor < 0) return { rarity: r, pityTriggered: true };
+    }
+    return { rarity: 'legendary', pityTriggered: true };
   }
-  return 'common';
+
+  // Hard Epic+ guarantee at 15 consecutive non-Epic+ pulls
+  if (epicPityCount >= PACK_EPIC_PITY_THRESHOLD) {
+    const epicPool: Rarity[] = ['epic', 'legendary', 'chroma'];
+    const totalW = epicPool.reduce((s, r) => s + RARITY_CONFIGS[r].weight, 0);
+    let cursor = clamped * totalW;
+    for (const r of epicPool) {
+      cursor -= RARITY_CONFIGS[r].weight;
+      if (cursor < 0) return { rarity: r, pityTriggered: true };
+    }
+    return { rarity: 'epic', pityTriggered: true };
+  }
+
+  // Soft Pity boost (2x Epic+/Legendary+/Chroma odds) starting at 10 pulls
+  const boostMult = epicPityCount >= PACK_SOFT_PITY_START ? 2 : 1;
+  const weights = RARITY_ORDER.map((r) => ({
+    r,
+    w: isHighRarityTier(r) ? RARITY_CONFIGS[r].weight * boostMult : RARITY_CONFIGS[r].weight,
+  }));
+  const totalWeight = weights.reduce((sum, x) => sum + x.w, 0);
+  let cursor = clamped * totalWeight;
+  for (const entry of weights) {
+    cursor -= entry.w;
+    if (cursor < 0) {
+      return { rarity: entry.r, pityTriggered: boostMult > 1 && isHighRarityTier(entry.r) };
+    }
+  }
+  return { rarity: 'common', pityTriggered: false };
 }
 
 export type OpenPackResult =
@@ -157,6 +209,8 @@ export type OpenPackResult =
       collectible: Collectible;
       isNew: boolean;
       newCount: number;
+      pityTriggered?: boolean;
+      packJustCompleted?: boolean;
     }
   | {
       ok: false;
@@ -181,8 +235,16 @@ export function openMysteryPack(
     return { ok: false, reason: 'empty_pack' };
   }
 
+  const wasPackCompleteBefore = pool.every((item) => (state.vault[item.id] ?? 0) > 0);
+  const prevPity = Number.isFinite(state.packPityCounter)
+    ? Math.max(0, Math.floor(state.packPityCounter ?? 0))
+    : 0;
+  const prevLegPity = Number.isFinite(state.packLegendaryPityCounter)
+    ? Math.max(0, Math.floor(state.packLegendaryPityCounter ?? 0))
+    : prevPity;
+
   const isFirstPull = Object.keys(state.vault).length <= 1;
-  const rarity = drawRarity(rng());
+  const { rarity, pityTriggered } = drawRarityWithPity(rng(), prevPity, prevLegPity);
   const byRarity = pool.filter((item) => item.rarity === rarity);
   const unownedByRarity = byRarity.filter((item) => (state.vault[item.id] ?? 0) === 0);
   const unownedInPack = pool.filter((item) => (state.vault[item.id] ?? 0) === 0);
@@ -204,19 +266,140 @@ export function openMysteryPack(
 
   const prevCount = state.vault[collectible.id] ?? 0;
   const newCount = prevCount + 1;
+  const nextVault = {
+    ...state.vault,
+    [collectible.id]: newCount,
+  };
+  const isPackCompleteAfter = pool.every((item) => (nextVault[item.id] ?? 0) > 0);
+  const nextPity = isHighRarityTier(collectible.rarity) ? 0 : Math.min(99, prevPity + 1);
+  const nextLegPity = isLegendaryOrChroma(collectible.rarity)
+    ? 0
+    : Math.min(99, prevLegPity + 1);
 
   return {
     ok: true,
     collectible,
     isNew: prevCount === 0,
     newCount,
+    pityTriggered,
+    packJustCompleted: !wasPackCompleteBefore && isPackCompleteAfter,
     state: {
       ...state,
       tokens: state.tokens - pack.cost,
-      vault: {
-        ...state.vault,
-        [collectible.id]: newCount,
-      },
+      packPityCounter: nextPity,
+      packLegendaryPityCounter: nextLegPity,
+      vault: nextVault,
+    },
+  };
+}
+
+export interface MultiPackPullEntry {
+  collectible: Collectible;
+  isNew: boolean;
+  newCount: number;
+  pityTriggered?: boolean;
+}
+
+export type OpenMultiPackResult =
+  | {
+      ok: true;
+      state: PlayerState;
+      packId: PackId;
+      pulls: MultiPackPullEntry[];
+      packJustCompleted: boolean;
+    }
+  | {
+      ok: false;
+      reason: 'unknown_pack' | 'insufficient_tokens' | 'empty_pack';
+    };
+
+/**
+ * Opens `count` (default 5) Mystery Packs in a single burst, preserving soft pity & first-pull logic.
+ */
+export function openMysteryPackMulti(
+  state: PlayerState,
+  packId: PackId,
+  count = PACK_MULTI_OPEN_COUNT,
+  rng: () => number = Math.random,
+): OpenMultiPackResult {
+  const pack = getPackById(packId);
+  if (!pack) return { ok: false, reason: 'unknown_pack' };
+  const safeCount = Math.max(1, Math.min(10, Math.floor(count)));
+  if (state.tokens < pack.cost * safeCount) {
+    return { ok: false, reason: 'insufficient_tokens' };
+  }
+  const pool = getCollectiblesByPack(packId);
+  if (pool.length === 0) return { ok: false, reason: 'empty_pack' };
+
+  let curState = state;
+  const pulls: MultiPackPullEntry[] = [];
+  let packJustCompleted = false;
+
+  for (let i = 0; i < safeCount; i += 1) {
+    const res = openMysteryPack(curState, packId, rng);
+    if (!res.ok) return res;
+    curState = res.state;
+    if (res.packJustCompleted) packJustCompleted = true;
+    pulls.push({
+      collectible: res.collectible,
+      isNew: res.isNew,
+      newCount: res.newCount,
+      pityTriggered: res.pityTriggered,
+    });
+  }
+
+  return {
+    ok: true,
+    state: curState,
+    packId,
+    pulls,
+    packJustCompleted,
+  };
+}
+
+export function getPackCompletionReward(packId: PackId): { tokens: number; starDust: number } {
+  const pack = getPackById(packId);
+  if (pack && pack.cost > 25) {
+    return { tokens: 50, starDust: 25 };
+  }
+  if (pack && pack.cost < 25) {
+    return { tokens: 30, starDust: 15 };
+  }
+  return { tokens: 40, starDust: 20 };
+}
+
+export type ClaimPackCompletionResult =
+  | { ok: true; state: PlayerState; tokensAwarded: number; starDustAwarded: number }
+  | { ok: false; reason: 'unknown_pack' | 'incomplete' | 'already_claimed' };
+
+/**
+ * Awards a one-time celebration reward (+Tokens & +Star Dust) whenever a child completes
+ * all critters inside any of the 48 Mystery Packs.
+ */
+export function claimPackCompletionReward(
+  state: PlayerState,
+  packId: PackId,
+): ClaimPackCompletionResult {
+  const pack = getPackById(packId);
+  if (!pack) return { ok: false, reason: 'unknown_pack' };
+  const claimed = state.claimedPackCompletionIds ?? [];
+  if (claimed.includes(packId)) {
+    return { ok: false, reason: 'already_claimed' };
+  }
+  const items = getCollectiblesByPack(packId);
+  if (items.length === 0 || !items.every((item) => (state.vault[item.id] ?? 0) > 0)) {
+    return { ok: false, reason: 'incomplete' };
+  }
+  const reward = getPackCompletionReward(packId);
+  return {
+    ok: true,
+    tokensAwarded: reward.tokens,
+    starDustAwarded: reward.starDust,
+    state: {
+      ...state,
+      tokens: state.tokens + reward.tokens,
+      starDust: (state.starDust ?? 0) + reward.starDust,
+      claimedPackCompletionIds: [...claimed, packId],
     },
   };
 }
@@ -1168,6 +1351,30 @@ export type MeltStarDustResult =
   | { ok: false; reason: 'not_found' | 'cannot_melt_last_copy' };
 
 /**
+ * Computes Star Dust gained from melting 1 duplicate collectible.
+ * Mini Packs (cost < 25) scale Rare+ Star Dust proportionally to pack cost (0.8x) to prevent
+ * Mini Pack Star Dust arbitrage while keeping Standard (25) & Deluxe (30) packs at full value.
+ */
+export function getMeltStarDustValue(collectible: Collectible): number {
+  const base = STAR_DUST_MELT_VALUE[collectible.rarity];
+  const pack = getPackById(collectible.packId);
+  if (pack && pack.cost < 25 && base >= 5) {
+    return Math.max(1, Math.round(base * (pack.cost / 25)));
+  }
+  return base;
+}
+
+/**
+ * Checks whether the player already owns 100% of collectibles in the target rarity tier for 5->1 fusion.
+ */
+export function isTargetRarityFullyOwned(state: PlayerState, sourceRarity: Rarity): boolean {
+  const targetRarity = FUSE_NEXT_RARITY[sourceRarity];
+  if (!targetRarity) return false;
+  const targetAll = COLLECTIBLES.filter((c) => c.rarity === targetRarity);
+  return targetAll.length > 0 && targetAll.every((c) => (state.vault[c.id] ?? 0) > 0);
+}
+
+/**
  * Melts 1 extra duplicate copy into Star Dust (always preserving >= 1 copy in Vault).
  */
 export function meltDuplicateForStarDust(
@@ -1182,7 +1389,7 @@ export function meltDuplicateForStarDust(
   if (count <= 1) {
     return { ok: false, reason: 'cannot_melt_last_copy' };
   }
-  const dustGained = STAR_DUST_MELT_VALUE[collectible.rarity];
+  const dustGained = getMeltStarDustValue(collectible);
   return {
     ok: true,
     dustGained,
@@ -1369,6 +1576,8 @@ export interface QuestRewardPolicy {
   zhBadgeLabel: string;
 }
 
+export const CUSTOM_AND_WEEKLY_DAILY_FULL_RUNS = 2;
+
 const EXEMPT_FULL_REWARD_IDS = new Set([
   'en-srs-review',
   'zh-srs-review',
@@ -1376,12 +1585,19 @@ const EXEMPT_FULL_REWARD_IDS = new Set([
   'en-tricky-rematch',
   'zh-tricky-rematch',
   'math-tricky-rematch',
+]);
+
+const CAPPED_SPECIAL_REVIEW_IDS = new Set([
   'en-weekly-parent-review',
   'zh-weekly-parent-review',
 ]);
 
 export function isExemptFullRewardQuest(questSetId: string): boolean {
-  return EXEMPT_FULL_REWARD_IDS.has(questSetId) || questSetId.startsWith('custom-');
+  return EXEMPT_FULL_REWARD_IDS.has(questSetId);
+}
+
+export function isCappedSpecialQuest(questSetId: string): boolean {
+  return CAPPED_SPECIAL_REVIEW_IDS.has(questSetId) || questSetId.startsWith('custom-');
 }
 
 export function getTodayQuestClaimCount(
@@ -1406,7 +1622,8 @@ export interface QuestRewardPolicyInput {
 
 /**
  * Plan A anti-farming reward policy:
- * - Special review / custom quests (SRS Warm-Up, Boss Rematch, Weekly Parent Review, Custom Sets): always 100%.
+ * - SRS Warm-Up & Boss Rematch: always 100% (naturally bounded by due items / daily rematch date).
+ * - Custom Sets & Weekly Parent Review: up to 2 full-reward runs per set per day (3rd+ => 0% Practice Mode).
  * - Dynamic Math units: up to 2 full-reward runs per unit per day (100%), 3rd+ run same day = 30%.
  * - Static quests (EN/ZH vocab sets, Reading Quests, Radicals, Chapter Episodes):
  *   - Already rewarded today (todayCount >= 1) => 0% Practice Mode (prevents same-day farming).
@@ -1433,6 +1650,29 @@ export function getQuestRewardPolicy(
       dueWordCount: 0,
       badgeLabel: '100% Full Reward',
       zhBadgeLabel: '100% 全額獎勵',
+    };
+  }
+
+  if (isCappedSpecialQuest(questSetId)) {
+    if (todayCount < CUSTOM_AND_WEEKLY_DAILY_FULL_RUNS) {
+      return {
+        multiplier: 1,
+        tier: 'full-special',
+        todayCount,
+        isAlreadyCompleted,
+        dueWordCount: 0,
+        badgeLabel: `100% Reward (${todayCount}/${CUSTOM_AND_WEEKLY_DAILY_FULL_RUNS} today)`,
+        zhBadgeLabel: `100% 獎勵（今日 ${todayCount}/${CUSTOM_AND_WEEKLY_DAILY_FULL_RUNS}）`,
+      };
+    }
+    return {
+      multiplier: 0,
+      tier: 'practice-0',
+      todayCount,
+      isAlreadyCompleted,
+      dueWordCount: 0,
+      badgeLabel: 'Daily Reward Limit · Practice (+0)',
+      zhBadgeLabel: '今日已達上限 · 純練習 (+0)',
     };
   }
 

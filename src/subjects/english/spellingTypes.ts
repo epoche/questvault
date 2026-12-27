@@ -53,10 +53,10 @@ export interface SpellingVocabQuestion {
   correctIndex: number;
 }
 
-export const SPELLING_BASE_TOKENS = 25;
-export const SPELLING_PERFECT_BONUS = 10;
+export const SPELLING_BASE_TOKENS = 42;
+export const SPELLING_PERFECT_BONUS = 14;
 export const SPELL_OFF_DURATION_SEC = 90;
-export const SPELL_OFF_DAILY_TOKEN_CAP = 60;
+export const SPELL_OFF_DAILY_TOKEN_CAP = 90;
 
 export function calculateSpellingRunTokens(firstTryCorrect: number, totalItems = 5): number {
   const safeTotal = Math.max(1, totalItems);
@@ -71,8 +71,8 @@ export function calculateSpellOffTokens(correctCount: number, bestStreak: number
   const safeCorrect = Number.isFinite(correctCount) ? Math.max(0, Math.floor(correctCount)) : 0;
   const safeStreak = Number.isFinite(bestStreak) ? Math.max(0, Math.floor(bestStreak)) : 0;
   if (safeCorrect <= 0) return 0;
-  const streakBonus = safeStreak >= 5 ? 5 : 0;
-  return Math.min(35, safeCorrect * 3 + streakBonus);
+  const streakBonus = safeStreak >= 5 ? 8 : 0;
+  return Math.min(45, safeCorrect * 4 + streakBonus);
 }
 
 /**

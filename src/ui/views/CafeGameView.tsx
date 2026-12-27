@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChefHat,
   Coins,
+  Eye,
   Flame,
   Lock,
   RotateCcw,
@@ -23,6 +24,7 @@ import { audioService } from '../../core/audio';
 import {
   CAFE_DURATION_SEC,
   CAFE_MAX_LEVEL,
+  CAFE_MAX_RESTOCK_QUESTIONS,
   CAFE_MENU,
   calculateCafeRawTokens,
   createInitialCafeState,
@@ -36,7 +38,7 @@ import {
   type CafeGameState,
 } from '../../core/cafeEngine';
 import { ARCADE_DAILY_TOKEN_CAP } from '../../core/economy';
-import type { DifficultyTier, SubjectId } from '../../core/types';
+import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/types';
 import { CafeFoodArt } from '../artwork/CafeFoodArt';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
@@ -51,6 +53,7 @@ export interface CafeCompletionPayload {
   attemptsCount: number;
   bestStreak: number;
   rawTokensEarned: number;
+  wordOutcomes?: { word: string; correct: boolean; tier: DifficultyTier }[];
 }
 
 interface CafeGameViewProps {
@@ -61,6 +64,7 @@ interface CafeGameViewProps {
   vault: Record<string, number>;
   shinyVault?: Record<string, boolean>;
   favoriteCollectibleIds?: string[];
+  wordMastery?: Record<string, WordMasteryRecord>;
   highScore: number;
   arcadeTokensEarnedToday: number;
   showZhuyin: boolean;
@@ -79,14 +83,18 @@ function formatClock(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+const EMPTY_SHINY_VAULT: Record<string, boolean> = {};
+const EMPTY_FAVORITES: string[] = [];
+
 export const CafeGameView: React.FC<CafeGameViewProps> = ({
   subjectId,
   activeTier,
   equippedCollectibleId,
   isAvatarShiny = false,
   vault,
-  shinyVault = {},
-  favoriteCollectibleIds = [],
+  shinyVault = EMPTY_SHINY_VAULT,
+  favoriteCollectibleIds = EMPTY_FAVORITES,
+  wordMastery,
   highScore,
   arcadeTokensEarnedToday,
   showZhuyin,
@@ -103,9 +111,14 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     createInitialCafeState(vault, shinyVault, favoriteCollectibleIds, equippedCollectibleId),
   );
   const seqRef = useRef(1);
-  const [question, setQuestion] = useState<ArcadeQuestion>(() =>
-    generateArcadeQuestion(subjectId, activeTier, 0),
-  );
+  const seenKeysRef = useRef<Set<string>>(new Set());
+  const wordOutcomesRef = useRef<{ word: string; correct: boolean; tier: DifficultyTier }[]>([]);
+  const [question, setQuestion] = useState<ArcadeQuestion>(() => {
+    const q = generateArcadeQuestion(subjectId, activeTier, 0, Math.random, { wordMastery });
+    if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+    return q;
+  });
+  const [peekEn, setPeekEn] = useState(false);
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
   const [correctBanner, setCorrectBanner] = useState<string | null>(null);
   const [counterToast, setCounterToast] = useState<string | null>(null);
@@ -124,6 +137,18 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
   const advancingRef = useRef(false);
   const advanceTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const nextQuestion = useCallback(
+    (seq: number) => {
+      const q = generateArcadeQuestion(subjectId, activeTier, seq, Math.random, {
+        seenKeys: seenKeysRef.current,
+        wordMastery,
+      });
+      if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+      return q;
+    },
+    [activeTier, subjectId, wordMastery],
+  );
 
   const showToast = useCallback((msg: string) => {
     setCounterToast(msg);
@@ -162,6 +187,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
         attemptsCount: snap.attemptsCount,
         bestStreak: snap.bestStreak,
         rawTokensEarned: rawTokens,
+        wordOutcomes: [...wordOutcomesRef.current],
       });
       setAwardResult({
         tokensAwarded: res.tokensAwarded,
@@ -176,7 +202,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     [highScore, onCompleteCafe, subjectId],
   );
 
-  // Shift clock & customer patience tick — pauses cleanly while answering Restock Quiz or reading wrong explanation!
+  // Shift clock & customer patience tick — pauses cleanly while answering Restock Quiz (capped at 20 questions/shift)
   useEffect(() => {
     if (phase !== 'playing' || mode === 'quiz' || wrongFeedback) return;
     const timer = window.setInterval(() => {
@@ -206,6 +232,8 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     }
     settledRef.current = false;
     answeringRef.current = false;
+    seenKeysRef.current = new Set();
+    wordOutcomesRef.current = [];
     const fresh = createInitialCafeState(
       vault,
       shinyVault,
@@ -215,7 +243,8 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     cafeRef.current = fresh;
     setCafe(fresh);
     seqRef.current = 1;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, 1));
+    setQuestion(nextQuestion(1));
+    setPeekEn(false);
     setMode('counter');
     setWrongFeedback(null);
     setCorrectBanner(null);
@@ -243,15 +272,14 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     }
     cafeRef.current = res.state;
     setCafe(res.state);
+    audioService.playCafeBell();
     if (res.customerCompleted) {
-      audioService.playCorrect(3);
       showToast(
         isZh
           ? `+$${res.coinsEarned} 小費！${res.wasVip ? '⭐ VIP 滿意離開！' : '顧客超滿意！'}`
           : `+$${res.coinsEarned} Coins! ${res.wasVip ? '⭐ VIP Happy!' : 'Order Complete!'}`,
       );
     } else {
-      audioService.playToken();
       showToast(isZh ? `已上菜 +$${res.coinsEarned}！` : `Served +$${res.coinsEarned}!`);
     }
   };
@@ -279,23 +307,50 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
   const loadNextQuizQuestion = useCallback(() => {
     if (advancingRef.current) return;
     advancingRef.current = true;
-    const nextSeq = seqRef.current + 1;
-    seqRef.current = nextSeq;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, nextSeq));
     setWrongFeedback(null);
     setCorrectBanner(null);
+    setPeekEn(false);
     answeringRef.current = false;
-    window.setTimeout(() => {
+
+    if ((cafeRef.current.restockQuestionsUsed ?? 0) >= CAFE_MAX_RESTOCK_QUESTIONS) {
+      setMode('counter');
+      showToast(
+        isZh
+          ? `本局 ${CAFE_MAX_RESTOCK_QUESTIONS} 題補貨額度已用完，趕快回櫃檯上菜！`
+          : `All ${CAFE_MAX_RESTOCK_QUESTIONS} restock quizzes used — serve your guests!`,
+      );
+      return;
+    }
+
+    const nextSeq = seqRef.current + 1;
+    seqRef.current = nextSeq;
+    setQuestion(nextQuestion(nextSeq));
+  }, [isZh, nextQuestion, showToast]);
+
+  useEffect(() => {
+    if (!wrongFeedback && !correctBanner) {
       advancingRef.current = false;
-    }, 0);
-  }, [activeTier, subjectId]);
+    }
+  }, [question, mode, wrongFeedback, correctBanner]);
 
   const handlePickQuizChoice = useCallback(
     (label: string) => {
       if (phase !== 'playing' || mode !== 'quiz' || answeringRef.current || wrongFeedback) return;
+      if ((cafeRef.current.restockQuestionsUsed ?? 0) >= CAFE_MAX_RESTOCK_QUESTIONS) {
+        setMode('counter');
+        return;
+      }
       answeringRef.current = true;
 
       const isCorrect = label === question.correctAnswer;
+      if (question.masteryWord) {
+        wordOutcomesRef.current.push({
+          word: question.masteryWord,
+          correct: isCorrect,
+          tier: question.masteryTier ?? activeTier,
+        });
+      }
+
       const res = restockFromAnswer(cafeRef.current, isCorrect);
       cafeRef.current = res.state;
       setCafe(res.state);
@@ -323,7 +378,17 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
         setWrongFeedback({ chosen: label });
       }
     },
-    [isZh, loadNextQuizQuestion, mode, phase, question.correctAnswer, wrongFeedback],
+    [
+      activeTier,
+      isZh,
+      loadNextQuizQuestion,
+      mode,
+      phase,
+      question.correctAnswer,
+      question.masteryTier,
+      question.masteryWord,
+      wrongFeedback,
+    ],
   );
 
   // Keyboard shortcuts during Restock Quiz
@@ -351,6 +416,9 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
   const subjectLabel =
     subjectId === 'english' ? 'English' : subjectId === 'math' ? 'Math' : '中文・繁體';
   const totalStock = Object.values(cafe.stock).reduce((sum, n) => sum + n, 0);
+  const restockRemaining = Math.max(0, CAFE_MAX_RESTOCK_QUESTIONS - (cafe.restockQuestionsUsed ?? 0));
+  const coinBonusTokens = Math.min(10, Math.floor(cafe.totalEarnedCoins / 60));
+  const vipBonusTokens = Math.min(6, (cafe.vipServedCount ?? 0) * 2);
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -366,7 +434,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                 onExit();
               }
             }}
-            className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#57534E]"
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#57534E]"
           >
             <X className="h-3.5 w-3.5" />
             <span>
@@ -391,7 +459,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             <button
               type="button"
               onClick={onToggleZhuyin}
-              className={`qv-btn min-h-[36px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
+              className={`qv-btn min-h-[40px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
                 showZhuyin
                   ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
                   : 'border-[#E5DFD3] bg-white text-[#57534E]'
@@ -422,7 +490,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                 {formatClock(cafe.secondsLeft)}
                 {mode === 'quiz' && (
                   <span className="text-[10px] font-bold text-[#7C3AED]">
-                    ({isZh ? '暫停中' : 'PAUSED'})
+                    ({isZh ? '補貨暫停' : 'PAUSED'})
                   </span>
                 )}
               </span>
@@ -452,8 +520,8 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             </h1>
             <p className="max-w-lg text-sm font-semibold text-[#57534E]">
               {isZh
-                ? '答題幫廚房補貨、點選幫排隊的盲盒顧客上菜！你的「最愛 6 格展示架」夥伴會變身 VIP 貴賓，多給 +25% 小費喔！'
-                : 'Answer quick questions to restock boba & desserts, serve your collectible Vault guests, and upgrade your menu! Favorite Shelf buddies visit as +25% VIPs!'}
+                ? '答題補貨、點選上菜！升級高價甜點與服務 VIP 貴賓可把營業額 $ 與 VIP 訂單直接轉換成額外代幣獎金（每局最多 20 題補貨）！'
+                : 'Restock boba & desserts by answering questions (up to 20/shift), serve Vault guests, and convert Café $ + VIP orders into bonus Tokens!'}
             </p>
           </div>
 
@@ -553,10 +621,8 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                       )}
                     </div>
 
-                    {/* Guest Collectible Avatar */}
                     <CollectibleArt id={cust.collectibleId} size={74} shiny={cust.isShiny} />
 
-                    {/* Patience Bar */}
                     <div className="w-full h-2 rounded-full bg-[#ECE7DC] overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-300"
@@ -564,7 +630,6 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                       />
                     </div>
 
-                    {/* Order Speech Bubble */}
                     <div className="w-full rounded-xl bg-[#FAF7F2] border border-[#E5DFD3] px-2.5 py-2 flex items-center justify-center gap-2 flex-wrap">
                       {cust.order.map((fid, idx) => {
                         const spec = CAFE_MENU.find((m) => m.id === fid)!;
@@ -611,23 +676,35 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             </div>
           </section>
 
-          {/* Big Restock CTA */}
+          {/* Big Restock CTA (capped at 20 quizzes per shift) */}
           <button
             type="button"
+            data-testid="cafe-restock-btn"
+            disabled={restockRemaining === 0}
             onClick={() => {
+              if (restockRemaining <= 0) return;
               setWrongFeedback(null);
               setCorrectBanner(null);
+              setPeekEn(false);
               answeringRef.current = false;
               setMode('quiz');
             }}
-            className="qv-arcade-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-6 py-3.5 font-display text-base sm:text-lg font-extrabold text-white"
-            style={{ borderBottomColor: '#1E3A8A' }}
+            className={`qv-arcade-btn flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 px-6 py-3.5 font-display text-base sm:text-lg font-extrabold ${
+              restockRemaining > 0
+                ? 'border-[#1C1917] bg-[#2563EB] text-white'
+                : 'border-[#D8D0C1] bg-[#ECE7DC] text-[#78716C] cursor-not-allowed'
+            }`}
+            style={restockRemaining > 0 ? { borderBottomColor: '#1E3A8A' } : undefined}
           >
             <Zap className="h-5 w-5 fill-current" />
-            <span>
-              {isZh
-                ? '答題補貨！（答對 +2～3 份餐點，答題時顧客耐心暫停）'
-                : 'Answer Quiz to Restock! (+2–3 Dishes · Timer Pauses)'}
+            <span data-testid="cafe-restock-remaining" className="tabular-nums">
+              {restockRemaining > 0
+                ? isZh
+                  ? `答題補貨！（剩 ${restockRemaining}/${CAFE_MAX_RESTOCK_QUESTIONS} 題・連對 +2～4 份）`
+                  : `Answer Quiz to Restock! (${restockRemaining}/${CAFE_MAX_RESTOCK_QUESTIONS} left · +2–4 Dishes)`
+                : isZh
+                  ? `本局 ${CAFE_MAX_RESTOCK_QUESTIONS} 題補貨已用完 — 快把存貨賣完吧！`
+                  : `All ${CAFE_MAX_RESTOCK_QUESTIONS} Restock Quizzes Used — Serve Your Stock!`}
             </span>
           </button>
 
@@ -637,7 +714,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
               <div className="flex items-center gap-1.5">
                 <TrendingUp className="h-4 w-4 text-[#7C3AED]" />
                 <h3 className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
-                  {isZh ? '廚房庫存與菜單升級（用 Café 小費升級單價！）' : 'Kitchen Stock & Menu Upgrades'}
+                  {isZh ? '廚房庫存與菜單升級（營業額越高，結算代幣加成越多！）' : 'Kitchen Stock & Menu Upgrades (+$ = Bonus Tokens!)'}
                 </h3>
               </div>
               <span className="font-display text-xs sm:text-sm font-extrabold text-[#B45309] tabular-nums">
@@ -696,7 +773,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                         type="button"
                         disabled={!canAffordUpgrade}
                         onClick={() => handleUpgradeDish(item.id)}
-                        className={`qv-btn min-h-[34px] w-full rounded-xl border px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                        className={`qv-btn min-h-[38px] w-full rounded-xl border px-2.5 py-1 text-xs font-extrabold tabular-nums ${
                           canAffordUpgrade
                             ? 'border-[#1C1917] bg-[#7C3AED] text-white'
                             : 'border-[#DDD5C7] bg-[#EFECE4] text-[#9A948A] cursor-not-allowed'
@@ -742,10 +819,11 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                 if (wasAnsweredOrRevealed) {
                   const nextSeq = seqRef.current + 1;
                   seqRef.current = nextSeq;
-                  setQuestion(generateArcadeQuestion(subjectId, activeTier, nextSeq));
+                  setQuestion(nextQuestion(nextSeq));
                 }
                 setWrongFeedback(null);
                 setCorrectBanner(null);
+                setPeekEn(false);
                 answeringRef.current = false;
                 setMode('counter');
               }}
@@ -755,19 +833,32 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
               <span>{isZh ? `回櫃檯上菜（存貨 ${totalStock} 份）` : `Back to Counter (${totalStock} Stock)`}</span>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums">
+                {isZh ? `補貨剩 ${restockRemaining} 題` : `${restockRemaining} Left`}
+              </span>
               {cafe.streak >= 2 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2.5 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
                   <Flame className="h-3.5 w-3.5 fill-current" />
                   {cafe.streak}×
                 </span>
               )}
+              {isZh && question.englishPeek && (
+                <button
+                  type="button"
+                  onClick={() => setPeekEn((v) => !v)}
+                  className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#E5DFD3] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{peekEn ? question.englishPeek : '英文提示'}</span>
+                </button>
+              )}
               {question.speakText && question.speakLang && (
                 <button
                   type="button"
                   onClick={() => audioService.speak(question.speakText!, question.speakLang!)}
                   aria-label="Read question aloud"
-                  className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#2563EB]"
+                  className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#2563EB]"
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -783,6 +874,11 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
 
           {/* Question Card */}
           <div className="rounded-2xl border border-[#E7E2D8] bg-[#FAF7F2] p-4 sm:p-5 space-y-3 text-center">
+            {question.isSrsBoosted && (
+              <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                {isZh ? '🎯 複習加油題' : '🎯 Smart Review'}
+              </span>
+            )}
             <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
               {question.prompt}
             </p>
@@ -853,7 +949,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-sm font-bold text-[#78350F]">
                 <span className="font-extrabold text-[#B45309]">
-                  {isZh ? '沒關係！看清楚解析：' : 'Nice try! '}
+                  {isZh ? '沒關係（顧客耐心微減 2 秒）！看解析：' : 'Nice try (-2s guest patience)! '}
                 </span>
                 {question.explanation}
               </div>
@@ -921,6 +1017,23 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             </div>
           </div>
 
+          {(coinBonusTokens > 0 || vipBonusTokens > 0) && (
+            <div className="mx-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-xs font-extrabold text-[#92400E] tabular-nums">
+              {coinBonusTokens > 0 && (
+                <span>
+                  {isZh ? `💰 營業額加碼 +${coinBonusTokens} 代幣` : `💰 Sales Bonus +${coinBonusTokens} Tokens`}
+                </span>
+              )}
+              {vipBonusTokens > 0 && (
+                <span>
+                  {isZh
+                    ? `⭐ VIP 貴賓加碼 +${vipBonusTokens} 代幣（${cafe.vipServedCount} 位）`
+                    : `⭐ VIP Bonus +${vipBonusTokens} Tokens (${cafe.vipServedCount} VIPs)`}
+                </span>
+              )}
+            </div>
+          )}
+
           <p className="text-xs font-bold text-[#57534E]">
             {isZh
               ? `今日剩餘街機代幣額度：${awardResult?.remainingDailyCap ?? 0} / ${ARCADE_DAILY_TOKEN_CAP}`
@@ -958,3 +1071,4 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
     </div>
   );
 };
+

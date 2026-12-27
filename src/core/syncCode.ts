@@ -3,9 +3,22 @@ import type { PlayerState } from './types';
 
 export const SYNC_CODE_GZIP_PREFIX = 'QV1Z';
 export const SYNC_CODE_RAW_PREFIX = 'QV1R';
-const MAX_SYNC_CODE_LENGTH = 260_000;
-const MAX_DECOMPRESSED_BYTES = 1_200_000;
+const MAX_SYNC_CODE_LENGTH = 520_000;
+const MAX_DECOMPRESSED_BYTES = 1_500_000;
 const CHECKSUM_RE = /^[0-9a-f]{8}$/;
+
+/**
+ * Builds a LINE-friendly compact copy of PlayerState for very large saves (>9,500 chars),
+ * preserving 100% of vault, shinyVault, completions, rooms, aquarium, mastery, and tokens
+ * while trimming older runHistory (>40) and writingLog (>30) entries.
+ */
+export function buildCompactSyncState(state: PlayerState): PlayerState {
+  return {
+    ...state,
+    runHistory: state.runHistory.slice(0, 40),
+    writingLog: state.writingLog.slice(0, 30),
+  };
+}
 
 /**
  * Computes an 8-hex-character FNV-1a 32-bit checksum over UTF-8 bytes of `input`.
@@ -119,10 +132,11 @@ async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array | null> {
  */
 export async function encodeSyncCode(
   state: PlayerState,
-  options?: { forceRaw?: boolean },
+  options?: { forceRaw?: boolean; compact?: boolean },
 ): Promise<string> {
+  const sourceState = options?.compact ? buildCompactSyncState(state) : state;
   // Compact JSON (exportPlayerStateCompactJson strips parentPinHash cleanly without double parse)
-  const compactJson = exportPlayerStateCompactJson(state);
+  const compactJson = exportPlayerStateCompactJson(sourceState);
   const checksum = computeFnv1aHex(compactJson);
   const utf8Bytes = new TextEncoder().encode(compactJson);
 

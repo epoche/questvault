@@ -14,7 +14,7 @@ import {
   type ExploreDomain,
   type ExploreUnitId,
 } from '../subjects/explore/exploreTypes';
-import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
+import { ALL_LOGIC_MODULES, type LogicModuleId } from '../subjects/logic/logicTypes';
 import { BAR_MODEL_UNITS, type BarModelUnitMeta } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS, type ClockMeasureUnitMeta } from '../subjects/math/clockMeasureEngine';
 import type { ReadingQuestSet } from './readingTypes';
@@ -53,7 +53,7 @@ export type FocusRecommendationAction =
   | { kind: 'bar-model'; unit: BarModelUnitMeta }
   | { kind: 'chinese-reading'; set: ReadingQuestSet }
   | { kind: 'english-word'; set: WordSet }
-  | { kind: 'logic-lab' }
+  | { kind: 'logic-lab'; moduleId: LogicModuleId }
   | { kind: 'explore-lab'; domain: ExploreDomain; unitId: ExploreUnitId };
 
 export interface FocusRecommendation {
@@ -65,11 +65,40 @@ export interface FocusRecommendation {
   action: FocusRecommendationAction;
 }
 
-function lastPlayedTimestamp(player: PlayerState, questSetId: string): number {
+function lastPlayedTimestamp(
+  player: PlayerState,
+  questSetId: string,
+  idPrefix?: string,
+): number {
+  if (!Array.isArray(player.runHistory)) return -Infinity;
+  const prefixed = idPrefix ? `${idPrefix}${questSetId}` : null;
+  let latest = -Infinity;
+  for (const run of player.runHistory) {
+    if (!run || typeof run !== 'object') continue;
+    if (run.questSetId !== questSetId && (!prefixed || run.questSetId !== prefixed)) continue;
+    const ts = typeof run.completedAt === 'string' ? Date.parse(run.completedAt) : NaN;
+    if (Number.isFinite(ts) && ts > latest) {
+      latest = ts;
+    }
+  }
+  return latest;
+}
+
+function lastPlayedForTrack(player: PlayerState, trackId: FocusTrackId): number {
   if (!Array.isArray(player.runHistory)) return -Infinity;
   let latest = -Infinity;
   for (const run of player.runHistory) {
-    if (!run || typeof run !== 'object' || run.questSetId !== questSetId) continue;
+    if (!run || typeof run !== 'object' || typeof run.questSetId !== 'string') continue;
+    const qid = run.questSetId;
+    const matches =
+      (trackId === 'clock-measure' && CLOCK_MEASURE_UNITS.some((u) => u.id === qid)) ||
+      (trackId === 'math-bar' && BAR_MODEL_UNITS.some((u) => u.id === qid)) ||
+      (trackId === 'chinese-reading' && CHINESE_READING_QUESTS.some((s) => s.id === qid)) ||
+      (trackId === 'english-ela' && BUILTIN_WORD_SETS.some((s) => s.id === qid)) ||
+      (trackId === 'logic-spatial' &&
+        (qid.startsWith('logic-') || ALL_LOGIC_MODULES.some((m) => m.id === qid))) ||
+      (trackId === 'explore-tw' && EXPLORE_UNIT_META_LIST.some((u) => u.id === qid));
+    if (!matches) continue;
     const ts = typeof run.completedAt === 'string' ? Date.parse(run.completedAt) : NaN;
     if (Number.isFinite(ts) && ts > latest) {
       latest = ts;
@@ -81,11 +110,12 @@ function lastPlayedTimestamp(player: PlayerState, questSetId: string): number {
 function pickLeastRecentlyPlayed<T extends { id: string }>(
   items: readonly T[],
   player: PlayerState,
+  idPrefix?: string,
 ): T {
   let best = items[0];
-  let bestTs = lastPlayedTimestamp(player, best.id);
+  let bestTs = lastPlayedTimestamp(player, best.id, idPrefix);
   for (let i = 1; i < items.length; i += 1) {
-    const ts = lastPlayedTimestamp(player, items[i].id);
+    const ts = lastPlayedTimestamp(player, items[i].id, idPrefix);
     if (ts < bestTs) {
       best = items[i];
       bestTs = ts;
@@ -170,14 +200,16 @@ function buildRecommendationForTrack(
 
     case 'logic-spatial': {
       const done = new Set(player.completedLogicModuleIds ?? []);
-      const nextMod = ALL_LOGIC_MODULES.find((m) => !done.has(m.id)) ?? ALL_LOGIC_MODULES[0];
+      const nextMod =
+        ALL_LOGIC_MODULES.find((m) => !done.has(m.id)) ??
+        pickLeastRecentlyPlayed(ALL_LOGIC_MODULES, player, 'logic-');
       return {
         trackId,
         badgeEn,
         badgeZh,
         ctaTitleEn: `Logic Lab · ${nextMod.enTitle}`,
         ctaTitleZh: `邏輯館 · ${nextMod.zhTitle}`,
-        action: { kind: 'logic-lab' },
+        action: { kind: 'logic-lab', moduleId: nextMod.id },
       };
     }
 
@@ -203,9 +235,15 @@ function buildRecommendationForTrack(
 }
 
 function trackMatchesSubject(trackId: FocusTrackId, subjectId: SubjectId): boolean {
-  if (subjectId === 'math') return trackId === 'clock-measure' || trackId === 'math-bar';
-  if (subjectId === 'chinese') return trackId === 'chinese-reading';
-  if (subjectId === 'english') return trackId === 'english-ela';
+  if (subjectId === 'math') {
+    return trackId === 'clock-measure' || trackId === 'math-bar' || trackId === 'logic-spatial';
+  }
+  if (subjectId === 'chinese') {
+    return trackId === 'chinese-reading' || trackId === 'explore-tw';
+  }
+  if (subjectId === 'english') {
+    return trackId === 'english-ela';
+  }
   return false;
 }
 
@@ -213,8 +251,10 @@ function trackMatchesSubject(trackId: FocusTrackId, subjectId: SubjectId): boole
  * Pure recommendation engine for HomeView's HeroStage primary CTA.
  * Returns null when no Weekly Focus tracks are enabled (preserving default subject flow).
  * When 1–2 focus tracks are enabled:
- * - Prefers a focus track matching the currently viewed subject tab if available;
- * - Otherwise picks the first configured focus track so the child can tap 1 button and start immediately.
+ * - Prefers tracks matching the currently viewed subject tab (`explore-tw` matches Chinese,
+ *   `logic-spatial` matches Math so cross-subject labs are never permanently shadowed!).
+ * - When multiple candidate tracks qualify (or none match the current tab), picks whichever
+ *   configured focus track was played least recently so both tracks alternate fairly.
  */
 export function pickFocusRecommendation(
   player: PlayerState,
@@ -223,7 +263,16 @@ export function pickFocusRecommendation(
   const tracks = sanitizeFocusTracks(player.weeklyFocusTracks);
   if (tracks.length === 0) return null;
 
-  const matched = tracks.find((t) => trackMatchesSubject(t, activeSubjectId));
-  const chosenTrack = matched ?? tracks[0];
+  const matched = tracks.filter((t) => trackMatchesSubject(t, activeSubjectId));
+  const candidates = matched.length > 0 ? matched : tracks;
+  let chosenTrack = candidates[0];
+  let oldestTs = lastPlayedForTrack(player, chosenTrack);
+  for (let i = 1; i < candidates.length; i += 1) {
+    const ts = lastPlayedForTrack(player, candidates[i]);
+    if (ts < oldestTs) {
+      chosenTrack = candidates[i];
+      oldestTs = ts;
+    }
+  }
   return buildRecommendationForTrack(player, chosenTrack);
 }

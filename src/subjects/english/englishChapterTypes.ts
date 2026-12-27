@@ -43,6 +43,6 @@ export interface EnglishChapterSeries {
   ];
 }
 
-export const EN_CHAPTER_EPISODE_BASE_TOKENS = 20;
-export const EN_CHAPTER_EPISODE_PERFECT_BONUS = 10;
+export const EN_CHAPTER_EPISODE_BASE_TOKENS = 35;
+export const EN_CHAPTER_EPISODE_PERFECT_BONUS = 12;
 export const EN_CHAPTER_SERIES_CHEST_BONUS = 40;

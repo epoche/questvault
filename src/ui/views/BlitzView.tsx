@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Coins,
+  Eye,
   Flame,
   RotateCcw,
   ShoppingBag,
@@ -14,8 +15,8 @@ import {
 } from 'lucide-react';
 import { type ArcadeQuestion, generateArcadeQuestion } from '../../core/arcadeQuestions';
 import { audioService } from '../../core/audio';
-import { BLITZ_DAILY_TOKEN_CAP } from '../../core/economy';
-import type { DifficultyTier, SubjectId } from '../../core/types';
+import { ARCADE_DAILY_TOKEN_CAP, BLITZ_DAILY_TOKEN_CAP } from '../../core/economy';
+import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { RubyWord } from '../components/RubyWord';
@@ -28,6 +29,7 @@ export interface BlitzCompletionPayload {
   attemptsCount: number;
   bestStreak: number;
   rawTokensEarned: number;
+  wordOutcomes?: { word: string; correct: boolean; tier: DifficultyTier }[];
 }
 
 interface BlitzViewProps {
@@ -36,7 +38,10 @@ interface BlitzViewProps {
   equippedCollectibleId: string;
   isAvatarShiny?: boolean;
   highScore: number;
+  /** Shared daily arcade tokens earned across all 5 arcades (falls back to dailyTokensEarnedSoFar) */
+  arcadeTokensEarnedToday?: number;
   dailyTokensEarnedSoFar: number;
+  wordMastery?: Record<string, WordMasteryRecord>;
   showZhuyin: boolean;
   onToggleZhuyin: () => void;
   onCompleteBlitz: (payload: BlitzCompletionPayload) => { tokensAwarded: number; remainingDailyCap: number };
@@ -47,10 +52,7 @@ interface BlitzViewProps {
 type BlitzQuestion = ArcadeQuestion;
 
 const BLITZ_DURATION_SEC = 60;
-
-function generateQuestion(subjectId: SubjectId, activeTier: DifficultyTier, seq: number): BlitzQuestion {
-  return generateArcadeQuestion(subjectId, activeTier, seq);
-}
+const BLITZ_FEVER_STREAK = 5;
 
 export const BlitzView: React.FC<BlitzViewProps> = ({
   subjectId,
@@ -58,19 +60,29 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
   equippedCollectibleId,
   isAvatarShiny = false,
   highScore,
+  arcadeTokensEarnedToday,
   dailyTokensEarnedSoFar,
+  wordMastery,
   showZhuyin,
   onToggleZhuyin,
   onCompleteBlitz,
   onExit,
   onGoToMarket,
 }) => {
+  const effectiveArcadeEarned = arcadeTokensEarnedToday ?? dailyTokensEarnedSoFar;
+
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [secondsLeft, setSecondsLeft] = useState(BLITZ_DURATION_SEC);
-  const [seq, setSeq] = useState(1);
-  const [question, setQuestion] = useState<BlitzQuestion>(() =>
-    generateQuestion(subjectId, activeTier, 0),
-  );
+  const seqRef = useRef(1);
+  const seenKeysRef = useRef<Set<string>>(new Set());
+  const wordOutcomesRef = useRef<{ word: string; correct: boolean; tier: DifficultyTier }[]>([]);
+
+  const [question, setQuestion] = useState<BlitzQuestion>(() => {
+    const q = generateArcadeQuestion(subjectId, activeTier, 0, Math.random, { wordMastery });
+    if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+    return q;
+  });
+  const [peekEn, setPeekEn] = useState(false);
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [attemptsCount, setAttemptsCount] = useState(0);
@@ -91,6 +103,18 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
   const advanceTimerRef = useRef<number | null>(null);
   const statsRef = useRef({ score: 0, correctCount: 0, attemptsCount: 0, bestStreak: 0 });
   statsRef.current = { score, correctCount, attemptsCount, bestStreak };
+
+  const nextQuestion = useCallback(
+    (seq: number) => {
+      const q = generateArcadeQuestion(subjectId, activeTier, seq, Math.random, {
+        seenKeys: seenKeysRef.current,
+        wordMastery,
+      });
+      if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+      return q;
+    },
+    [activeTier, subjectId, wordMastery],
+  );
 
   useEffect(() => {
     return () => {
@@ -122,6 +146,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
       attemptsCount: a,
       bestStreak: bs,
       rawTokensEarned: rawTokens,
+      wordOutcomes: [...wordOutcomesRef.current],
     });
     setAwardResult({
       tokensAwarded: result.tokensAwarded,
@@ -155,6 +180,8 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
+    seenKeysRef.current = new Set();
+    wordOutcomesRef.current = [];
     setEndedEarly(false);
     setScore(0);
     setCorrectCount(0);
@@ -163,42 +190,59 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
     setBestStreak(0);
     setWrongFeedback(null);
     setCorrectFlash(null);
+    setPeekEn(false);
     setAwardResult(null);
     setSecondsLeft(BLITZ_DURATION_SEC);
-    const nextSeq = seq + 1;
-    setSeq(nextSeq);
-    setQuestion(generateQuestion(subjectId, activeTier, nextSeq));
+    const nextSeq = seqRef.current + 1;
+    seqRef.current = nextSeq;
+    setQuestion(nextQuestion(nextSeq));
     setPhase('playing');
   };
 
-  const advanceNext = () => {
+  const advanceNext = useCallback(() => {
     if (!answeringRef.current) return;
     answeringRef.current = false;
     if (advanceTimerRef.current !== null) {
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
-    const nextSeq = seq + 1;
-    setSeq(nextSeq);
-    setQuestion(generateQuestion(subjectId, activeTier, nextSeq));
+    const nextSeq = seqRef.current + 1;
+    seqRef.current = nextSeq;
+    setQuestion(nextQuestion(nextSeq));
     setWrongFeedback(null);
     setCorrectFlash(null);
-  };
+    setPeekEn(false);
+  }, [nextQuestion]);
 
   const handleChoose = (choiceLabel: string) => {
     if (phase !== 'playing' || wrongFeedback || correctFlash || answeringRef.current) return;
     answeringRef.current = true;
     setAttemptsCount((a) => a + 1);
 
-    if (choiceLabel === question.correctAnswer) {
+    const isCorrect = choiceLabel === question.correctAnswer;
+    if (question.masteryWord) {
+      wordOutcomesRef.current.push({
+        word: question.masteryWord,
+        correct: isCorrect,
+        tier: question.masteryTier ?? activeTier,
+      });
+    }
+
+    if (isCorrect) {
       const nextStreak = streak + 1;
-      const pts = 10 + Math.min(nextStreak * 2, 10);
+      const isFever = nextStreak >= BLITZ_FEVER_STREAK;
+      const basePts = 10 + Math.min(nextStreak * 2, 10);
+      const pts = isFever ? basePts * 2 : basePts;
       setScore((s) => s + pts);
       setCorrectCount((c) => c + 1);
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
       setCorrectFlash(choiceLabel);
-      audioService.playCorrect(nextStreak);
+      if (nextStreak >= BLITZ_FEVER_STREAK && nextStreak % BLITZ_FEVER_STREAK === 0) {
+        audioService.playFeverChime();
+      } else {
+        audioService.playCorrect(nextStreak);
+      }
       advanceTimerRef.current = window.setTimeout(() => {
         advanceTimerRef.current = null;
         advanceNext();
@@ -211,7 +255,10 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
   };
 
   const isChinese = subjectId === 'chinese';
-  const remainingCapBefore = Math.max(0, BLITZ_DAILY_TOKEN_CAP - dailyTokensEarnedSoFar);
+  const remainingBlitzCap = Math.max(0, BLITZ_DAILY_TOKEN_CAP - dailyTokensEarnedSoFar);
+  const remainingArcadeCap = Math.max(0, ARCADE_DAILY_TOKEN_CAP - effectiveArcadeEarned);
+  const remainingCapBefore = Math.min(remainingBlitzCap, remainingArcadeCap);
+  const inFever = streak >= BLITZ_FEVER_STREAK;
 
   const subjectLabel =
     subjectId === 'english' ? 'English' : subjectId === 'math' ? 'Math' : '繁體中文';
@@ -265,8 +312,8 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             </h1>
             <p className="text-sm font-semibold text-[#57534E] max-w-md mx-auto">
               {isChinese
-                ? '60 秒內連續答對拿連擊加分！答錯會先鎖定看解析，避免亂猜。'
-                : 'Answer as many mixed questions as you can in 60 seconds! Build streaks for bonus points — wrong picks pause briefly to show the answer.'}
+                ? '60 秒內連續答對拿連擊加分！連對 5 題啟動 🔥 FEVER 2× 狂熱倍數，答錯會暫停顯示解析喔！'
+                : 'Answer as many mixed questions as you can in 60 seconds! Hit a 5× streak to unleash 🔥 FEVER MODE (2× score)!'}
             </p>
           </div>
 
@@ -282,20 +329,29 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             </div>
             <div className="rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] p-3">
               <div className="text-[11px] font-bold uppercase text-[#78716C]">
-                {isChinese ? '今日 Blitz 獎金上限' : 'Daily Token Cap'}
+                {isChinese ? '今日街機代幣池' : 'Daily Arcade Pool'}
               </div>
               <div className="mt-0.5 flex items-center gap-1.5 font-display text-xl font-extrabold text-[#1C1917] tabular-nums">
                 <Coins className="h-4 w-4 text-[#D97706]" />
-                {dailyTokensEarnedSoFar}/{BLITZ_DAILY_TOKEN_CAP}
+                {effectiveArcadeEarned}/{ARCADE_DAILY_TOKEN_CAP}
+              </div>
+              <div className="mt-0.5 text-[11px] font-bold text-[#78716C] tabular-nums">
+                {isChinese
+                  ? `Blitz 可領：${remainingCapBefore}/${BLITZ_DAILY_TOKEN_CAP}`
+                  : `Blitz left: ${remainingCapBefore}/${BLITZ_DAILY_TOKEN_CAP}`}
               </div>
             </div>
           </div>
 
           {remainingCapBefore === 0 && (
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#F59E0B] px-4 py-2 text-xs font-bold text-[#92400E]">
-              {isChinese
-                ? '今天的 Blitz 代幣上限（120）已領滿！還是可以繼續挑戰刷新最高分！'
-                : 'Daily Blitz Token cap (120) reached today — you can still play to beat your High Score!'}
+              {remainingArcadeCap === 0
+                ? isChinese
+                  ? `今日街機共用代幣上限（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續挑戰刷新最高分！`
+                  : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still play to beat your High Score!`
+                : isChinese
+                  ? `今日 Blitz 代幣上限（${BLITZ_DAILY_TOKEN_CAP}）已領滿！可改玩其他街機，或繼續挑戰刷新最高分！`
+                  : `Daily Blitz Token cap (${BLITZ_DAILY_TOKEN_CAP}) reached today — try another Arcade or keep playing for a High Score!`}
             </div>
           )}
 
@@ -373,8 +429,8 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
 
           <p className="text-xs font-bold text-[#57534E] tabular-nums">
             {isChinese
-              ? `正確率 ${accuracy}% · 今日剩餘 Blitz 獎金額度：${awardResult?.remainingDailyCap ?? 0} / ${BLITZ_DAILY_TOKEN_CAP}`
-              : `Accuracy ${accuracy}% · Remaining Daily Blitz Token Cap: ${awardResult?.remainingDailyCap ?? 0} / ${BLITZ_DAILY_TOKEN_CAP}`}
+              ? `正確率 ${accuracy}% · 今日 Blitz 剩餘額度：${awardResult?.remainingDailyCap ?? 0}（單項上限 ${BLITZ_DAILY_TOKEN_CAP}／街機總池 ${ARCADE_DAILY_TOKEN_CAP}）`
+              : `Accuracy ${accuracy}% · Blitz Cap Left Today: ${awardResult?.remainingDailyCap ?? 0} (${BLITZ_DAILY_TOKEN_CAP} Blitz / ${ARCADE_DAILY_TOKEN_CAP} Arcade Pool)`}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -394,7 +450,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
               style={{ borderBottomColor: '#D97706' }}
             >
               <ShoppingBag className="h-4 w-4 text-[#D97706]" />
-              <span>{isChinese ? '去抽盲盒' : 'Open Packs'}</span>
+              <span>{isZhLabel(isChinese, '去抽盲盒', 'Open Packs')}</span>
             </button>
             <button
               type="button"
@@ -416,13 +472,17 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {/* Arcade HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#1C1917] bg-white px-3.5 py-2.5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 transition-colors ${
+          inFever ? 'border-[#D97706] bg-[#FFFBEB]' : 'border-[#1C1917] bg-white'
+        }`}
+      >
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => finalizeRun(true)}
             aria-label="Finish Blitz early"
-            className="qv-btn inline-flex h-9 items-center gap-1 rounded-xl border border-[#E5DFD3] bg-[#FAF7F2] px-2.5 text-xs font-bold text-[#57534E]"
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-[#FAF7F2] px-2.5 text-xs font-bold text-[#57534E]"
           >
             <X className="h-3.5 w-3.5" />
             <span>{isChinese ? '結束' : 'Finish'}</span>
@@ -432,7 +492,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             <button
               type="button"
               onClick={onToggleZhuyin}
-              className={`qv-btn inline-flex h-9 items-center rounded-xl border px-2.5 text-xs font-extrabold ${
+              className={`qv-btn inline-flex min-h-[40px] items-center rounded-xl border px-2.5 text-xs font-extrabold ${
                 showZhuyin
                   ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
                   : 'border-[#E7E2D8] bg-white text-[#57534E]'
@@ -443,7 +503,17 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5 tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          {inFever && (
+            <span
+              data-testid="blitz-fever-banner"
+              className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 font-display text-xs font-extrabold text-[#1C1917]"
+            >
+              <Flame className="h-3.5 w-3.5 fill-current" />
+              <span>{isChinese ? 'FEVER 2× 狂熱!' : 'FEVER 2× SCORE!'}</span>
+            </span>
+          )}
+
           <span
             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-display text-sm font-extrabold ${
               secondsLeft <= 10
@@ -471,26 +541,45 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
       <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
-            {question.subHint && (
-              <span className="inline-block rounded-full bg-[#F3EFE7] px-2.5 py-0.5 text-xs font-bold text-[#57534E]">
-                {question.subHint}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {question.subHint && (
+                <span className="inline-block rounded-full bg-[#F3EFE7] px-2.5 py-0.5 text-xs font-bold text-[#57534E]">
+                  {question.subHint}
+                </span>
+              )}
+              {question.isSrsBoosted && (
+                <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                  {isChinese ? '🎯 複習加油題' : '🎯 Smart Review'}
+                </span>
+              )}
+            </div>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug">
               {question.prompt}
             </h2>
           </div>
 
-          {question.speakText && (
-            <button
-              type="button"
-              onClick={() => audioService.speak(question.speakText!, question.speakLang)}
-              aria-label="Read question aloud"
-              className="qv-btn shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1C1917] bg-[#EFF6FF] text-[#2563EB]"
-            >
-              <Volume2 className="h-5 w-5" />
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isChinese && question.englishPeek && (
+              <button
+                type="button"
+                onClick={() => setPeekEn((v) => !v)}
+                className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] px-2.5 py-1 text-xs font-extrabold text-[#57534E]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{peekEn ? question.englishPeek : '英文提示'}</span>
+              </button>
+            )}
+            {question.speakText && (
+              <button
+                type="button"
+                onClick={() => audioService.speak(question.speakText!, question.speakLang)}
+                aria-label="Read question aloud"
+                className="qv-btn shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#1C1917] bg-[#EFF6FF] text-[#2563EB]"
+              >
+                <Volume2 className="h-5 w-5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {showVisualNow && question.visual && (
@@ -571,3 +660,8 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
     </div>
   );
 };
+
+function isZhLabel(isZh: boolean, zh: string, en: string): string {
+  return isZh ? zh : en;
+}
+

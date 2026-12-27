@@ -23,9 +23,10 @@ import {
   FUSE_NEXT_RARITY,
   getCritterRoomAssignments,
   getExtraDuplicateCountByRarity,
+  getMeltStarDustValue,
+  isTargetRarityFullyOwned,
   MAX_FAVORITE_COLLECTIBLES,
   SHINY_CRAFT_COPIES_REQUIRED,
-  STAR_DUST_MELT_VALUE,
   STAR_DUST_WISH_COST,
 } from '../../core/economy';
 import {
@@ -66,6 +67,7 @@ interface VaultViewProps {
   onUpdateRoomTheme?: (themeId: CritterRoomThemeId) => void;
   onPlaceRoomCritter?: (slotIndex: number, collectibleId: string | null) => void;
   onToggleRoomDecor?: (decorId: string) => void;
+  onToggleCozyLights?: () => void;
   onPetCritter?: (collectibleId: string) => CritterCareResult | null;
   onFeedCritterTreat?: (
     collectibleId: string,
@@ -109,6 +111,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   onUpdateRoomTheme,
   onPlaceRoomCritter,
   onToggleRoomDecor,
+  onToggleCozyLights,
   onPetCritter,
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
@@ -123,6 +126,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const [visibleLimit, setVisibleLimit] = useState(VAULT_PAGE_SIZE);
   const [studioOpen, setStudioOpen] = useState(false);
   const [studioBanner, setStudioBanner] = useState<string | null>(null);
+  const [pendingFuseWarning, setPendingFuseWarning] = useState<Rarity | null>(null);
   const claimableAchievements = getClaimableAchievementCount(player);
 
   useEffect(() => {
@@ -262,6 +266,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const showPackSubPills = categoryFilter !== 'all' && !isSpecialFilter;
 
   const handleFuseClick = (sourceRarity: Rarity) => {
+    if (isTargetRarityFullyOwned(player, sourceRarity) && pendingFuseWarning !== sourceRarity) {
+      setPendingFuseWarning(sourceRarity);
+      return;
+    }
+    setPendingFuseWarning(null);
     const res = onFuseFiveUp(sourceRarity);
     if (!res) return;
     const rarityLabel = RARITY_CONFIGS[res.awarded.rarity].label;
@@ -359,6 +368,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
           onUpdateRoomTheme={(themeId) => onUpdateRoomTheme?.(themeId)}
           onPlaceRoomCritter={(slotIdx, cid) => onPlaceRoomCritter?.(slotIdx, cid)}
           onToggleRoomDecor={(decorId) => onToggleRoomDecor?.(decorId)}
+          onToggleCozyLights={onToggleCozyLights}
           onPetCritter={onPetCritter}
           onFeedCritterTreat={onFeedCritterTreat}
           onAnswerRoomPopQuiz={onAnswerRoomPopQuiz}
@@ -705,11 +715,31 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 </div>
               )}
 
+              {pendingFuseWarning && (
+                <div
+                  data-testid="vault-fuse-duplicate-warning"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#D97706] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-extrabold text-[#92400E]"
+                >
+                  <span>
+                    ⚠️ You already own every {RARITY_CONFIGS[FUSE_NEXT_RARITY[pendingFuseWarning]!].label} critter! Fusing will only yield a duplicate — melting for Star Dust gives better value. Tap the button again to fuse anyway.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingFuseWarning(null)}
+                    className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#D97706] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#92400E]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FUSE_SOURCE_RARITIES.map((srcRarity) => {
                   const nextRarity = FUSE_NEXT_RARITY[srcRarity]!;
                   const extras = getExtraDuplicateCountByRarity(player, srcRarity);
                   const ready = extras >= FUSE_COPIES_REQUIRED;
+                  const targetFull = isTargetRarityFullyOwned(player, srcRarity);
+                  const isArmed = pendingFuseWarning === srcRarity;
                   const srcCfg = RARITY_CONFIGS[srcRarity];
                   const dstCfg = RARITY_CONFIGS[nextRarity];
                   return (
@@ -719,9 +749,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
                       disabled={!ready}
                       onClick={() => handleFuseClick(srcRarity)}
                       className={`qv-btn flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 px-2.5 py-2 text-center transition-colors ${
-                        ready
-                          ? 'border-[#1C1917] bg-white hover:bg-[#F5F3FF] cursor-pointer shadow-xs'
-                          : 'border-[#E5DFD3] bg-[#F7F4ED] opacity-70 cursor-not-allowed'
+                        isArmed
+                          ? 'border-[#D97706] bg-[#FEF3C7] cursor-pointer shadow-xs'
+                          : ready
+                            ? 'border-[#1C1917] bg-white hover:bg-[#F5F3FF] cursor-pointer shadow-xs'
+                            : 'border-[#E5DFD3] bg-[#F7F4ED] opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <span className="text-[11px] font-extrabold text-[#1C1917]">
@@ -730,10 +762,22 @@ export const VaultView: React.FC<VaultViewProps> = ({
                       </span>
                       <span
                         className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                          ready ? 'bg-[#7C3AED] text-white' : 'bg-[#E5DFD3] text-[#57534E]'
+                          isArmed
+                            ? 'bg-[#D97706] text-white'
+                            : ready
+                              ? targetFull
+                                ? 'bg-[#FEF3C7] text-[#92400E]'
+                                : 'bg-[#7C3AED] text-white'
+                              : 'bg-[#E5DFD3] text-[#57534E]'
                         }`}
                       >
-                        {ready ? `Fuse Now! (${extras})` : `${extras}/${FUSE_COPIES_REQUIRED} extras`}
+                        {isArmed
+                          ? 'Tap Again to Confirm'
+                          : ready
+                            ? targetFull
+                              ? `All Owned (${extras})`
+                              : `Fuse Now! (${extras})`
+                            : `${extras}/${FUSE_COPIES_REQUIRED} extras`}
                       </span>
                     </button>
                   );
@@ -846,7 +890,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   const canPinMore = isFavorite || favoriteIds.length < MAX_FAVORITE_COLLECTIBLES;
                   const rarity = RARITY_CONFIGS[item.rarity];
                   const isChroma = item.rarity === 'chroma';
-                  const meltDust = STAR_DUST_MELT_VALUE[item.rarity];
+                  const meltDust = getMeltStarDustValue(item);
                   const wishCost = STAR_DUST_WISH_COST[item.rarity];
                   const canWish = !owned && starDust >= wishCost;
                   const roomAssign = owned ? roomAssignments.get(item.id) : undefined;

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Coins,
   Cookie,
+  Crown,
   Heart,
   HelpCircle,
   Home,
@@ -22,8 +23,10 @@ import {
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import {
+  getCritterFriendshipBattleBonus,
   getDailyRoomStatus,
   getFriendshipProgress,
+  LV5_EXCLUSIVE_CHEER_LINES,
   ROOM_TREATS,
   type CritterCareResult,
   type RoomTreatItem,
@@ -60,6 +63,7 @@ interface CritterRoomPanelProps {
   onUpdateRoomTheme: (themeId: CritterRoomThemeId) => void;
   onPlaceRoomCritter: (slotIndex: number, collectibleId: string | null) => void;
   onToggleRoomDecor?: (decorId: string) => void;
+  onToggleCozyLights?: () => void;
   onPetCritter?: (collectibleId: string) => CritterCareResult | null;
   onFeedCritterTreat?: (
     collectibleId: string,
@@ -108,6 +112,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   onUpdateRoomTheme,
   onPlaceRoomCritter,
   onToggleRoomDecor,
+  onToggleCozyLights,
   onPetCritter,
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
@@ -164,7 +169,8 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   } | null>(null);
   const [careNotice, setCareNotice] = useState<string | null>(null);
   const [roomNotice, setRoomNotice] = useState<string | null>(null);
-  const [cozyLights, setCozyLights] = useState(false);
+  const [localCozyLights, setLocalCozyLights] = useState(Boolean(player.roomCozyLights));
+  const cozyLights = onToggleCozyLights ? Boolean(player.roomCozyLights) : localCozyLights;
   const [partyMode, setPartyMode] = useState(false);
   const [burstParticles, setBurstParticles] = useState<StageParticle[]>([]);
   const [activeQuiz, setActiveQuiz] = useState<CritterPopQuiz | null>(null);
@@ -350,7 +356,11 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   const handleToggleCozyLights = () => {
     const next = !cozyLights;
-    setCozyLights(next);
+    if (onToggleCozyLights) {
+      onToggleCozyLights();
+    } else {
+      setLocalCozyLights(next);
+    }
     showTimedRoomNotice(
       next
         ? '🌙 夜燈模式開啟！小屋變得暖呼呼的好療癒～'
@@ -427,7 +437,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const handleTapPlacedCritter = (slotIndex: number, collectibleId: string) => {
     const item = getCollectibleById(collectibleId);
     const nextTick = (selectedBuddy?.tick ?? 0) + 1;
-    const line = CHEER_LINES[(slotIndex + nextTick) % CHEER_LINES.length];
+    const buddyLvl = getFriendshipProgress(player.critterFriendship?.[collectibleId]?.xp ?? 0).level;
+    const linePool = buddyLvl >= 5 ? LV5_EXCLUSIVE_CHEER_LINES : CHEER_LINES;
+    const line = linePool[(slotIndex + nextTick) % linePool.length];
     setPickingSlot(null);
     setCareNotice(null);
     setActiveQuiz(null);
@@ -441,7 +453,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       line,
       tick: nextTick,
     });
-    spawnSlotBurst(slotIndex, ['💖', '✨']);
+    spawnSlotBurst(slotIndex, buddyLvl >= 5 ? ['👑', '💖', '✨'] : ['💖', '✨']);
     audioService.playCorrect(1);
   };
 
@@ -486,18 +498,23 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     careLockRef.current = true;
     const res = onPetCritter(selectedBuddy.collectibleId);
     if (res && res.ok) {
-      spawnSlotBurst(selectedBuddy.slotIndex, ['💖', '💛', '✨']);
+      spawnSlotBurst(selectedBuddy.slotIndex, res.starDustAwarded ? ['👑', '✨', '💖'] : ['💖', '💛', '✨']);
+      const dustText = res.starDustAwarded ? ` 👑 Lv.5 Soulmate Gift: +${res.starDustAwarded} Star Dust!` : '';
       if (res.leveledUp) {
         audioService.playChest();
         setCareNotice(
-          `💖 親密度升級到 Lv.${res.newLevel}！${res.tokensAwarded > 0 ? ` 獲得慶祝獎勵 +${res.tokensAwarded} Tokens！` : '（今日小屋代幣上限已達）'}`,
+          `💖 Leveled up to Lv.${res.newLevel}!${res.tokensAwarded > 0 ? ` +${res.tokensAwarded} Bonus Tokens!` : ''}${dustText}`,
         );
       } else if (res.xpGained > 0) {
-        audioService.playCorrect(2);
-        setCareNotice(`💛 摸摸頭好開心！親密度 +${res.xpGained} ♥`);
+        if ((res.starDustAwarded ?? 0) > 0) audioService.playChest();
+        else audioService.playCorrect(2);
+        setCareNotice(`💛 Happy pets! Friendship +${res.xpGained} ♥${dustText}`);
       } else {
-        audioService.playToken();
-        setCareNotice(`💛 ${selectedBuddy.name} 搖尾巴撒嬌！（今天已經獲得過摸摸親密度囉，試試餵點心或玩小考吧！）`);
+        if ((res.starDustAwarded ?? 0) > 0) audioService.playChest();
+        else audioService.playToken();
+        setCareNotice(
+          `💛 ${selectedBuddy.name} loved the head pats! (Already earned daily pet XP — try Treats or Pop-Quiz!)${dustText}`,
+        );
       }
     }
     releaseCareLockSoon();
@@ -509,15 +526,17 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     careLockRef.current = true;
     const res = onFeedCritterTreat(selectedBuddy.collectibleId, treat.id);
     if (res && res.ok) {
-      spawnSlotBurst(selectedBuddy.slotIndex, [treat.emoji, '😋', '✨']);
+      spawnSlotBurst(selectedBuddy.slotIndex, res.starDustAwarded ? ['👑', treat.emoji, '✨'] : [treat.emoji, '😋', '✨']);
+      const dustText = res.starDustAwarded ? ` 👑 Lv.5 Gift: +${res.starDustAwarded} Star Dust!` : '';
       if (res.leveledUp) {
         audioService.playChest();
         setCareNotice(
-          `${treat.emoji} 餵了${treat.zhName}！親密度 +${res.xpGained} ♥ 並升級到 Lv.${res.newLevel}！${res.tokensAwarded > 0 ? ` +${res.tokensAwarded} Tokens！` : ''}`,
+          `${treat.emoji} Fed ${treat.name}! Friendship +${res.xpGained} ♥ → Lv.${res.newLevel}!${res.tokensAwarded > 0 ? ` +${res.tokensAwarded} Bonus Tokens!` : ''}${dustText}`,
         );
       } else {
-        audioService.playCorrect(3);
-        setCareNotice(`${treat.emoji} ${selectedBuddy.name} loved ${treat.name}! Friendship +${res.xpGained} ♥`);
+        if ((res.starDustAwarded ?? 0) > 0) audioService.playChest();
+        else audioService.playCorrect(3);
+        setCareNotice(`${treat.emoji} ${selectedBuddy.name} loved ${treat.name}! Friendship +${res.xpGained} ♥${dustText}`);
       }
     }
     releaseCareLockSoon();
@@ -543,14 +562,19 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     const res = onAnswerRoomPopQuiz?.(selectedBuddy.collectibleId, isCorrect) ?? null;
 
     if (isCorrect) {
-      spawnSlotBurst(selectedBuddy.slotIndex, ['🌟', '🎉', '💖']);
+      spawnSlotBurst(selectedBuddy.slotIndex, res?.starDustAwarded ? ['👑', '🌟', '🎉'] : ['🌟', '🎉', '💖']);
       audioService.playCorrect(3);
+      const xpText =
+        res && res.xpGained > 0
+          ? `Friendship +${res.xpGained} ♥`
+          : `Daily Quiz XP cap (${dailyStatus.quizXpCap}) reached`;
       const tokenText =
         res && res.tokensAwarded > 0
           ? ` +${res.tokensAwarded} Tokens!`
-          : ' (Daily 25-Token room cap reached — Friendship still went up!)';
+          : ' (Daily 25-Token room quiz cap reached)';
       const lvlText = res?.leveledUp ? ` 🎉 Level Up → Lv.${res.newLevel}!` : '';
-      setQuizFeedback(`✅ Correct! Friendship +2 ♥${tokenText}${lvlText} ${activeQuiz.tip}`);
+      const dustText = res?.starDustAwarded ? ` 👑 Lv.5 Gift: +${res.starDustAwarded} Star Dust!` : '';
+      setQuizFeedback(`✅ Correct! ${xpText}${tokenText}${lvlText}${dustText} ${activeQuiz.tip}`);
     } else {
       audioService.playNudge();
       setQuizFeedback(`💡 Good try — remember: ${activeQuiz.tip}`);
@@ -559,6 +583,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   const activeBuddyFriendship = selectedBuddy
     ? getFriendshipProgress(player.critterFriendship?.[selectedBuddy.collectibleId]?.xp ?? 0)
+    : null;
+  const activeBuddyBattleBonus = selectedBuddy
+    ? getCritterFriendshipBattleBonus(selectedBuddy.collectibleId, player.critterFriendship)
     : null;
 
   return (
@@ -572,7 +599,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <span>My Critter Room</span>
             </h2>
             <p className="text-xs font-semibold text-[#57534E]">
-              8 cozy rooms · Tap any buddy to pet, feed treats, or play a pop-quiz — tap the window for magic!
+              8 cozy rooms · Reach Lv.5 Friendship for a Golden Crown, +15 Star Dust &amp; Arcade battle boosts!
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -583,6 +610,12 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
               <Coins className="h-3.5 w-3.5 text-[#D97706]" />
               Today {dailyStatus.tokensEarnedToday}/{dailyStatus.dailyTokenCap}
+            </span>
+            <span
+              data-testid="room-quiz-xp-badge"
+              className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums"
+            >
+              Quiz XP {dailyStatus.quizXpEarnedToday}/{dailyStatus.quizXpCap}
             </span>
             <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-2.5 py-1 text-xs font-extrabold text-[#BE185D] tabular-nums">
               Buddies {placedCount}/{CRITTER_ROOM_SLOT_COUNT}
@@ -635,15 +668,34 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-base font-extrabold text-[#1C1917]">
-                  ✨ {selectedBuddy.name}
+                  {activeBuddyFriendship.level >= 5 ? '👑' : '✨'} {selectedBuddy.name}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#F9A8D4] bg-[#FDF2F8] px-2.5 py-0.5 text-xs font-extrabold text-[#BE185D] tabular-nums">
-                  <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
+                    activeBuddyFriendship.level >= 5
+                      ? 'border-[#D97706] bg-[#FEF08A] text-[#78350F]'
+                      : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D]'
+                  }`}
+                >
+                  {activeBuddyFriendship.level >= 5 ? (
+                    <Crown className="h-3.5 w-3.5 text-[#B45309]" />
+                  ) : (
+                    <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
+                  )}
                   Lv.{activeBuddyFriendship.level}
                   {activeBuddyFriendship.isMax
-                    ? ' MAX'
+                    ? ' SOULMATE'
                     : ` (${activeBuddyFriendship.xp}/${activeBuddyFriendship.nextThreshold})`}
                 </span>
+                {activeBuddyBattleBonus && activeBuddyBattleBonus.bossAtkBonus > 0 && (
+                  <span
+                    data-testid="room-lv5-aura-badge"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]"
+                  >
+                    ⚔️ +{activeBuddyBattleBonus.bossAtkBonus} Boss ATK · +
+                    {Math.round((activeBuddyBattleBonus.towerMultiplier - 1) * 100)}% Tower PWR
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm font-bold text-[#57534E] leading-snug">
                 “{selectedBuddy.line}”
@@ -908,6 +960,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
           const buddyLvl = cid
             ? getFriendshipProgress(player.critterFriendship?.[cid]?.xp ?? 0).level
             : 1;
+          const isLv5 = buddyLvl >= 5;
 
           return (
             <button
@@ -944,18 +997,33 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   style={{ animationDelay: `${(pos.slotIndex % 4) * 0.35}s` }}
                 >
                   <div
+                    data-testid={isLv5 ? `room-slot-lv5-${cid}` : undefined}
                     className={`relative rounded-2xl p-1 ${
-                      isShiny
-                        ? 'bg-[#FFFBEB]/90 ring-2 ring-[#F59E0B] shadow-[0_0_16px_rgba(251,191,36,0.7)]'
-                        : 'bg-white/60 backdrop-blur-[1px] shadow-[0_4px_10px_rgba(28,25,23,0.12)]'
+                      isLv5
+                        ? 'bg-gradient-to-b from-[#FEF9C3]/95 to-[#FEF3C7]/90 ring-2 ring-[#D97706] shadow-[0_0_20px_rgba(245,158,11,0.8)]'
+                        : isShiny
+                          ? 'bg-[#FFFBEB]/90 ring-2 ring-[#F59E0B] shadow-[0_0_16px_rgba(251,191,36,0.7)]'
+                          : 'bg-white/60 backdrop-blur-[1px] shadow-[0_4px_10px_rgba(28,25,23,0.12)]'
                     }`}
                   >
                     <CollectibleArt id={cid} size={58} shiny={isShiny} />
+                    {isLv5 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-1.5 -top-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1C1917] bg-[#F59E0B] text-[10px] shadow-xs"
+                      >
+                        👑
+                      </span>
+                    )}
                     {isShiny && (
                       <Sparkles className="absolute -right-1 -top-1 h-4 w-4 text-[#F59E0B] fill-[#FDE047]" />
                     )}
-                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#1C1917] bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D] whitespace-nowrap">
-                      ♥Lv.{buddyLvl}
+                    <span
+                      className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#1C1917] px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap ${
+                        isLv5 ? 'bg-[#FEF08A] text-[#78350F]' : 'bg-[#FDF2F8] text-[#BE185D]'
+                      }`}
+                    >
+                      {isLv5 ? '👑Lv.5' : `♥Lv.${buddyLvl}`}
                     </span>
                   </div>
                 </div>

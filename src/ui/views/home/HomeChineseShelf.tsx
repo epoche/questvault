@@ -14,7 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getQuestRewardPolicy } from '../../../core/economy';
-import { getDueReviewItems, getTrickyWords } from '../../../core/mastery';
+import { getTrickyWords } from '../../../core/mastery';
 import type { ReadingQuestSet } from '../../../core/readingTypes';
 import type { DifficultyTier, PlayerState } from '../../../core/types';
 import {
@@ -113,15 +113,15 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
   );
 
   const bossDate = player.subjectBossRematchDate?.chinese;
-  const { zhRematch, zhSrs, dueSrsCount, trickyCount } = useMemo(
-    () => ({
+  const { zhRematch, zhSrs, dueSrsCount, trickyCount } = useMemo(() => {
+    const srs = buildChineseSrsReviewSet(player.wordMastery, BUILTIN_CHINESE_SETS);
+    return {
       zhRematch: buildChineseTrickyRematchSet(player.wordMastery, BUILTIN_CHINESE_SETS, bossDate),
-      zhSrs: buildChineseSrsReviewSet(player.wordMastery, BUILTIN_CHINESE_SETS),
-      dueSrsCount: getDueReviewItems(player.wordMastery, 'chinese').length,
+      zhSrs: srs,
+      dueSrsCount: srs?.words.length ?? 0,
       trickyCount: getTrickyWords(player.wordMastery, 'chinese').length,
-    }),
-    [player.wordMastery, bossDate],
-  );
+    };
+  }, [player.wordMastery, bossDate]);
 
   const tabClass = (target: ChineseShelfMode) =>
     `qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors shrink-0 ${

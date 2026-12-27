@@ -15,6 +15,7 @@ export interface CafeMenuItemSpec {
 export const CAFE_DURATION_SEC = 120;
 export const CAFE_MAX_LEVEL = 5;
 export const CAFE_SEAT_COUNT = 3;
+export const CAFE_MAX_RESTOCK_QUESTIONS = 20;
 
 export const CAFE_MENU: CafeMenuItemSpec[] = [
   {
@@ -90,6 +91,8 @@ export interface CafeGameState {
   cafeCoins: number;
   totalEarnedCoins: number;
   servedCount: number;
+  vipServedCount?: number;
+  restockQuestionsUsed?: number;
   correctAnswers: number;
   attemptsCount: number;
   streak: number;
@@ -254,6 +257,8 @@ export function createInitialCafeState(
     cafeCoins: 0,
     totalEarnedCoins: 0,
     servedCount: 0,
+    vipServedCount: 0,
+    restockQuestionsUsed: 0,
     correctAnswers: 0,
     attemptsCount: 0,
     streak: 0,
@@ -270,13 +275,24 @@ export function restockFromAnswer(
   isCorrect: boolean,
   rng: () => number = Math.random,
 ): { state: CafeGameState; restockedItems: CafeFoodId[] } {
+  if ((state.restockQuestionsUsed ?? 0) >= CAFE_MAX_RESTOCK_QUESTIONS) {
+    return { state, restockedItems: [] };
+  }
+  const nextQuestionsUsed = (state.restockQuestionsUsed ?? 0) + 1;
   if (!isCorrect) {
+    // Gentle tension: a wrong restock attempt slightly ticks customer patience (-2s) without instantly kicking guests out
+    const nudgedCustomers = state.customers.map((c) => ({
+      ...c,
+      patience: Math.max(3, c.patience - 2),
+    }));
     return {
       restockedItems: [],
       state: {
         ...state,
         attemptsCount: state.attemptsCount + 1,
+        restockQuestionsUsed: nextQuestionsUsed,
         streak: 0,
+        customers: nudgedCustomers,
       },
     };
   }
@@ -284,7 +300,7 @@ export function restockFromAnswer(
   const nextStreak = state.streak + 1;
   const bestStreak = Math.max(state.bestStreak, nextStreak);
   const unlocked = getUnlockedFoods(state.menuLevels);
-  const unitsToAdd = nextStreak >= 5 ? 3 : nextStreak >= 2 ? 2 : 2;
+  const unitsToAdd = nextStreak >= 5 ? 4 : nextStreak >= 3 ? 3 : 2;
   const nextStock: Record<CafeFoodId, number> = { ...state.stock };
   const restockedItems: CafeFoodId[] = [];
 
@@ -313,6 +329,7 @@ export function restockFromAnswer(
       ...state,
       correctAnswers: state.correctAnswers + 1,
       attemptsCount: state.attemptsCount + 1,
+      restockQuestionsUsed: nextQuestionsUsed,
       streak: nextStreak,
       bestStreak,
       stock: nextStock,
@@ -403,6 +420,7 @@ export function serveCustomerAtSeat(
       cafeCoins: state.cafeCoins + coinsEarned,
       totalEarnedCoins: state.totalEarnedCoins + coinsEarned,
       servedCount: state.servedCount + (customerCompleted ? 1 : 0),
+      vipServedCount: (state.vipServedCount ?? 0) + (customerCompleted && customer.isVip ? 1 : 0),
       stock: nextStock,
       customers: nextCustomers,
       customerSeq: nextSeq,
@@ -489,15 +507,20 @@ export function tickCafeSecond(
 
 /**
  * Converts a Boba Cafe session into raw QuestVault Tokens with anti-cheese low-accuracy damping.
+ * Earned cafe `$` coins and VIP orders now meaningfully convert into bonus Tokens (capped at 50 raw).
  */
 export function calculateCafeRawTokens(state: CafeGameState): number {
   if (state.correctAnswers <= 0) return 0;
+  const coinBonus = Math.min(10, Math.floor(state.totalEarnedCoins / 60));
+  const vipBonus = Math.min(6, (state.vipServedCount ?? 0) * 2);
   const raw = Math.min(
-    45,
+    50,
     Math.floor(
       state.correctAnswers * 2.5 +
         Math.floor(state.servedCount / 2) * 2 +
-        Math.floor(state.bestStreak / 3) * 2,
+        Math.floor(state.bestStreak / 3) * 2 +
+        coinBonus +
+        vipBonus,
     ),
   );
   if (state.attemptsCount >= 5 && state.correctAnswers / state.attemptsCount < 0.5) {

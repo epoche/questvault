@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Castle,
   Coins,
+  Eye,
   Flame,
   Heart,
   RotateCcw,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { type ArcadeQuestion, generateArcadeQuestion } from '../../core/arcadeQuestions';
 import { audioService } from '../../core/audio';
+import { getCritterFriendshipBattleBonus } from '../../core/critterCare';
 import { ARCADE_DAILY_TOKEN_CAP } from '../../core/economy';
 import { getCollectibleById } from '../../core/packs';
 import {
@@ -25,22 +27,30 @@ import {
   createInitialTowerSlots,
   getTotalDefensePower,
   getTowerPower,
+  getTowerTrait,
   getTowerUpgradeCost,
   resolveAvailableTowerRoster,
   resolveTowerWave,
   TOWER_DEPLOY_COST,
   TOWER_MAX_CASTLE_HP,
+  TOWER_MAX_CHARGES_PER_WAVE,
   TOWER_STARTING_ENERGY,
   TOWER_WAVES,
   type TowerSlotState,
   type TowerWaveResolution,
 } from '../../core/towerDefenseEngine';
-import type { DifficultyTier, SubjectId } from '../../core/types';
+import type {
+  CritterFriendshipRecord,
+  DifficultyTier,
+  SubjectId,
+  WordMasteryRecord,
+} from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { TowerDefenseSvg } from '../artwork/TowerDefenseSvg';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import type { ArcadeWordOutcome } from './BossBattleView';
 
 export interface TowerDefenseCompletionPayload {
   subjectId: SubjectId;
@@ -49,6 +59,7 @@ export interface TowerDefenseCompletionPayload {
   victory: boolean;
   correctCount: number;
   rawTokensEarned: number;
+  wordOutcomes?: ArcadeWordOutcome[];
 }
 
 interface TowerDefenseViewProps {
@@ -56,6 +67,8 @@ interface TowerDefenseViewProps {
   activeTier: DifficultyTier;
   vault: Record<string, number>;
   shinyVault?: Record<string, boolean>;
+  critterFriendship?: Record<string, CritterFriendshipRecord>;
+  wordMastery?: Record<string, WordMasteryRecord>;
   favoriteCollectibleIds?: string[];
   highScore: number;
   arcadeTokensEarnedToday: number;
@@ -68,12 +81,17 @@ interface TowerDefenseViewProps {
   onGoToMarket: () => void;
 }
 
+const EMPTY_SHINY_VAULT: Record<string, boolean> = {};
+const EMPTY_FAVORITES: string[] = [];
+
 export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
   subjectId,
   activeTier,
   vault,
-  shinyVault = {},
-  favoriteCollectibleIds = [],
+  shinyVault = EMPTY_SHINY_VAULT,
+  critterFriendship,
+  wordMastery,
+  favoriteCollectibleIds = EMPTY_FAVORITES,
   highScore,
   arcadeTokensEarnedToday,
   showZhuyin,
@@ -95,16 +113,38 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
 
   const [waveIdx, setWaveIdx] = useState(0);
   const [wavesCleared, setWavesCleared] = useState(0);
+  const [chargesUsedThisWave, setChargesUsedThisWave] = useState(0);
   const [castleHp, setCastleHp] = useState(TOWER_MAX_CASTLE_HP);
   const [energy, setEnergy] = useState(TOWER_STARTING_ENERGY);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [victory, setVictory] = useState(false);
+  const [peekEn, setPeekEn] = useState(false);
 
-  const [question, setQuestion] = useState<ArcadeQuestion>(() =>
-    generateArcadeQuestion(subjectId, activeTier, 1),
+  const seenKeysRef = useRef<Set<string>>(new Set());
+  const outcomesRef = useRef<ArcadeWordOutcome[]>([]);
+
+  const makeQuestion = useCallback(
+    (seqNum: number) => {
+      const q = generateArcadeQuestion(subjectId, activeTier, seqNum, Math.random, {
+        seenKeys: seenKeysRef.current,
+        wordMastery,
+      });
+      if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+      return q;
+    },
+    [activeTier, subjectId, wordMastery],
   );
+
+  const [question, setQuestion] = useState<ArcadeQuestion>(() => {
+    const q = generateArcadeQuestion(subjectId, activeTier, 1, Math.random, {
+      seenKeys: seenKeysRef.current,
+      wordMastery,
+    });
+    if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+    return q;
+  });
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
   const [correctFlash, setCorrectFlash] = useState<string | null>(null);
   const [volleyActive, setVolleyActive] = useState(false);
@@ -124,6 +164,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
   const correctCountRef = useRef<number>(0);
   const wavesClearedRef = useRef<number>(0);
   const waveIdxRef = useRef<number>(0);
+  const chargesUsedRef = useRef<number>(0);
   const qSeqRef = useRef<number>(1);
   const preRunHighScoreRef = useRef<number>(highScore);
 
@@ -164,19 +205,21 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
 
   const nextQuestion = useCallback(() => {
     qSeqRef.current += 1;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, qSeqRef.current));
-  }, [activeTier, subjectId]);
+    setPeekEn(false);
+    setQuestion(makeQuestion(qSeqRef.current));
+  }, [makeQuestion]);
 
   const currentWave = TOWER_WAVES[Math.min(TOWER_WAVES.length - 1, waveIdx)];
   const totalDefensePower = useMemo(
-    () => getTotalDefensePower(slots, shinyVault),
-    [slots, shinyVault],
+    () => getTotalDefensePower(slots, shinyVault, critterFriendship),
+    [slots, shinyVault, critterFriendship],
   );
   const deployedCount = useMemo(
     () => slots.filter((s) => Boolean(s.collectibleId)).length,
     [slots],
   );
   const waveTotalHp = currentWave.monsterCount * currentWave.hpPerMonster;
+  const chargesRemainingThisWave = Math.max(0, TOWER_MAX_CHARGES_PER_WAVE - chargesUsedThisWave);
 
   const finishGame = useCallback(
     (finalScore: number, finalWaves: number, isVictory: boolean, finalCorrect: number) => {
@@ -193,6 +236,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
         victory: isVictory,
         correctCount: finalCorrect,
         rawTokensEarned: rawTokens,
+        wordOutcomes: outcomesRef.current.slice(),
       });
       setVictory(isVictory);
       setWavesCleared(finalWaves);
@@ -209,6 +253,8 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
     clearTimers();
     cancelSpeech();
     qSeqRef.current += 1;
+    seenKeysRef.current = new Set();
+    outcomesRef.current = [];
     preRunHighScoreRef.current = highScore;
     const freshSlots = createInitialTowerSlots();
     slotsRef.current = freshSlots;
@@ -219,12 +265,14 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
     correctCountRef.current = 0;
     wavesClearedRef.current = 0;
     waveIdxRef.current = 0;
+    chargesUsedRef.current = 0;
 
     setSlots(freshSlots);
     setSelectedSlotIdx(0);
     setSelectedCritterId(rosterIds[0]);
     setWaveIdx(0);
     setWavesCleared(0);
+    setChargesUsedThisWave(0);
     setCastleHp(TOWER_MAX_CASTLE_HP);
     setEnergy(TOWER_STARTING_ENERGY);
     setScore(0);
@@ -233,10 +281,11 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
     setVictory(false);
     setWrongFeedback(null);
     setCorrectFlash(null);
+    setPeekEn(false);
     setVolleyActive(false);
     setLastWaveBanner(null);
     setAwardResult(null);
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, qSeqRef.current));
+    setQuestion(makeQuestion(qSeqRef.current));
     answeringRef.current = false;
     advancingRef.current = false;
     waveLockRef.current = false;
@@ -251,32 +300,45 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
       answeringRef.current ||
       waveLockRef.current ||
       wrongFeedback ||
-      correctFlash
+      correctFlash ||
+      chargesUsedRef.current >= TOWER_MAX_CHARGES_PER_WAVE
     ) {
       return;
     }
     answeringRef.current = true;
     cancelSpeech();
+    const isCorrect = choiceLabel === question.correctAnswer;
 
-    if (choiceLabel === question.correctAnswer) {
+    if (question.masteryWord && question.masteryTier) {
+      outcomesRef.current.push({
+        word: question.masteryWord,
+        tier: question.masteryTier,
+        correct: isCorrect,
+      });
+    }
+
+    if (isCorrect) {
       const nextStreak = streakRef.current + 1;
       const gain = calculateQuizEnergyGain(nextStreak);
       const nextEnergy = energyRef.current + gain;
       const nextScore = scoreRef.current + 100 + Math.min(50, (nextStreak - 1) * 15);
       const nextCorrect = correctCountRef.current + 1;
+      const nextCharges = chargesUsedRef.current + 1;
 
       streakRef.current = nextStreak;
       energyRef.current = nextEnergy;
       scoreRef.current = nextScore;
       correctCountRef.current = nextCorrect;
+      chargesUsedRef.current = nextCharges;
 
       setStreak(nextStreak);
       setCorrectCount(nextCorrect);
       setEnergy(nextEnergy);
       setScore(nextScore);
+      setChargesUsedThisWave(nextCharges);
       setCorrectFlash(
         isZh
-          ? `⚡ 答對了！獲得 +${gain} 能量（連擊 ${nextStreak}×）`
+          ? `⚡ 答對！+${gain} 能量（連擊 ${nextStreak}×）`
           : `⚡ Correct! +${gain} Energy (${nextStreak}× Streak)`,
       );
       audioService.playCorrect(nextStreak);
@@ -287,7 +349,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
         nextQuestion();
         setCorrectFlash(null);
         answeringRef.current = false;
-      }, 650);
+      }, 600);
     } else {
       streakRef.current = 0;
       setStreak(0);
@@ -354,9 +416,17 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
     waveLockRef.current = true;
     cancelSpeech();
     setVolleyActive(true);
-    audioService.playCorrect(4);
+    const hasShiny = slotsRef.current.some(
+      (s) => s.collectibleId && Boolean(shinyVault[s.collectibleId]),
+    );
+    audioService.playTowerLaser(hasShiny);
 
-    const resolution = resolveTowerWave(slotsRef.current, waveIdxRef.current, shinyVault);
+    const resolution = resolveTowerWave(
+      slotsRef.current,
+      waveIdxRef.current,
+      shinyVault,
+      critterFriendship,
+    );
 
     waveTimerRef.current = window.setTimeout(() => {
       waveTimerRef.current = null;
@@ -386,7 +456,9 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
         finishGame(nextScore + nextHp * 40, TOWER_WAVES.length, true, correctCountRef.current);
       } else {
         waveIdxRef.current += 1;
+        chargesUsedRef.current = 0;
         setWaveIdx(waveIdxRef.current);
+        setChargesUsedThisWave(0);
         waveLockRef.current = false;
       }
     }, 850);
@@ -490,8 +562,8 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      {/* Top HUD */}
+    <div className="mx-auto max-w-6xl space-y-3">
+      {/* Compact Top HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -500,7 +572,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
             cancelSpeech();
             onExit();
           }}
-          className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
+          className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
           <span>{isZh ? '離開' : 'Exit'}</span>
@@ -538,252 +610,321 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
         </div>
       </div>
 
-      {/* Meadow Battlefield + Tower Control Bar */}
-      <section className="rounded-3xl border-3 border-[#1C1917] bg-white p-4 sm:p-5 shadow-[0_6px_0_#1C1917] space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917]">
-              🏰 {isZh ? `第 ${currentWave.waveNumber} 波：${currentWave.zhName}` : `Wave ${currentWave.waveNumber}: ${currentWave.enName}`}
-            </h1>
-            <p className="text-xs font-bold text-[#57534E] tabular-nums">
-              {isZh
-                ? `我方總戰力 ${totalDefensePower} vs 怪獸總血量 ${waveTotalHp}（${currentWave.monsterCount} 隻）`
-                : `Your Power ${totalDefensePower} vs Wave HP ${waveTotalHp} (${currentWave.monsterCount} monsters)`}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={
-              deployedCount === 0 ||
-              volleyActive ||
-              Boolean(correctFlash) ||
-              Boolean(wrongFeedback)
-            }
-            onClick={handleLaunchWave}
-            className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EF4444] px-4 py-2 font-display text-sm font-extrabold text-white disabled:opacity-45"
-            style={{ borderBottomColor: '#991B1B' }}
-          >
-            <Swords className="h-4 w-4" />
-            <span>
-              {volleyActive
-                ? isZh
-                  ? '夥伴齊射中！'
-                  : 'Firing Volley!'
-                : isZh
-                  ? `迎擊第 ${currentWave.waveNumber} 波！`
-                  : `Defend Wave ${currentWave.waveNumber}!`}
-            </span>
-          </button>
-        </div>
-
-        <TowerDefenseSvg
-          slots={slots}
-          shinyVault={shinyVault}
-          currentWave={currentWave}
-          selectedSlotIndex={selectedSlotIdx}
-          volleyActive={volleyActive}
-          onSelectSlot={(idx) => setSelectedSlotIdx(idx)}
-        />
-
-        {lastWaveBanner && (
-          <div
-            className={`rounded-2xl border-2 px-3.5 py-2 text-xs sm:text-sm font-extrabold ${
-              lastWaveBanner.perfectClear
-                ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]'
-            }`}
-          >
-            {lastWaveBanner.perfectClear
-              ? isZh
-                ? `✨ 完美攔截第 ${lastWaveBanner.wave.waveNumber} 波！擊退全數 ${lastWaveBanner.defeatedMonsters} 隻，獲得 +${lastWaveBanner.energyGained} 能量＆+${lastWaveBanner.scoreGained} 分！`
-                : `✨ Perfect Wave ${lastWaveBanner.wave.waveNumber} Clear! Defeated all ${lastWaveBanner.defeatedMonsters} monsters (+${lastWaveBanner.energyGained} Energy, +${lastWaveBanner.scoreGained} pts)!`
-              : isZh
-                ? `🛡️ 第 ${lastWaveBanner.wave.waveNumber} 波擊退 ${lastWaveBanner.defeatedMonsters} 隻、漏掉 ${lastWaveBanner.leakedMonsters} 隻（城堡 -${lastWaveBanner.castleDamage} ❤️），快答題存能量升級夥伴！`
-                : `🛡️ Wave ${lastWaveBanner.wave.waveNumber}: Defeated ${lastWaveBanner.defeatedMonsters}, ${lastWaveBanner.leakedMonsters} slipped past (-${lastWaveBanner.castleDamage} ❤️). Answer questions to upgrade towers!`}
-          </div>
-        )}
-
-        {/* Selected Pad Deployment & Upgrade Dock */}
-        {activeSlot && (
-          <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-[#2563EB]" />
-                <span className="font-display text-sm font-extrabold text-[#1C1917]">
-                  {isZh ? `塔位 #${activeSlot.slotIndex + 1}` : `Tower Pad #${activeSlot.slotIndex + 1}`}
-                  {activeSlot.collectibleId && (
-                    <span className="ml-1.5 text-xs font-bold text-[#059669]">
-                      · Lv.{activeSlot.level} ({getTowerPower(activeSlot, shinyVault)} PWR
-                      {shinyVault[activeSlot.collectibleId] ? ' ✨+25%' : ''})
-                    </span>
-                  )}
-                </span>
-              </div>
-
-              {activeSlotCost !== null ? (
-                <button
-                  type="button"
-                  disabled={energy < activeSlotCost || volleyActive}
-                  onClick={() => handleDeployOrUpgrade(activeSlot.slotIndex)}
-                  className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-1.5 text-xs font-extrabold text-white disabled:opacity-40"
-                >
-                  <Zap className="h-3.5 w-3.5 fill-current" />
-                  <span>
-                    {!activeSlot.collectibleId
-                      ? isZh
-                        ? `部署夥伴 (-${TOWER_DEPLOY_COST} ⚡)`
-                        : `Deploy Critter (-${TOWER_DEPLOY_COST} ⚡)`
-                      : isZh
-                        ? `升級 Lv.${activeSlot.level + 1} (-${activeSlotCost} ⚡)`
-                        : `Upgrade Lv.${activeSlot.level + 1} (-${activeSlotCost} ⚡)`}
-                  </span>
-                </button>
-              ) : (
-                <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#B45309]">
-                  ✨ MAX Lv.3
-                </span>
-              )}
+      {/* Side-by-Side iPad No-Scroll Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-3.5 items-start">
+        {/* Left: Meadow Battlefield + Tower Control Bar */}
+        <section className="rounded-3xl border-3 border-[#1C1917] bg-white p-3.5 sm:p-4 shadow-[0_5px_0_#1C1917] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
+                🏰 {isZh ? `第 ${currentWave.waveNumber} 波：${currentWave.zhName}` : `Wave ${currentWave.waveNumber}: ${currentWave.enName}`}
+              </h1>
+              <p className="text-xs font-bold text-[#57534E] tabular-nums">
+                {isZh
+                  ? `戰力 ${totalDefensePower} vs 怪獸 ${waveTotalHp}（${currentWave.monsterCount} 隻）`
+                  : `Power ${totalDefensePower} vs Wave HP ${waveTotalHp} (${currentWave.monsterCount} foes)`}
+              </p>
             </div>
 
-            {!activeSlot.collectibleId && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {rosterIds.slice(0, 12).map((cid) => {
-                  const item = getCollectibleById(cid);
-                  if (!item) return null;
-                  const isShiny = Boolean(shinyVault[cid]);
-                  const picked = selectedCritterId === cid;
+            <button
+              type="button"
+              disabled={
+                deployedCount === 0 ||
+                volleyActive ||
+                Boolean(correctFlash) ||
+                Boolean(wrongFeedback)
+              }
+              onClick={handleLaunchWave}
+              className="qv-arcade-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EF4444] px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
+              style={{ borderBottomColor: '#991B1B' }}
+            >
+              <Swords className="h-4 w-4" />
+              <span>
+                {volleyActive
+                  ? isZh
+                    ? '齊射中！'
+                    : 'Firing!'
+                  : isZh
+                    ? `迎擊第 ${currentWave.waveNumber} 波！`
+                    : `Defend Wave ${currentWave.waveNumber}!`}
+              </span>
+            </button>
+          </div>
+
+          <TowerDefenseSvg
+            slots={slots}
+            shinyVault={shinyVault}
+            critterFriendship={critterFriendship}
+            currentWave={currentWave}
+            selectedSlotIndex={selectedSlotIdx}
+            volleyActive={volleyActive}
+            onSelectSlot={(idx) => setSelectedSlotIdx(idx)}
+          />
+
+          {lastWaveBanner && (
+            <div
+              className={`rounded-2xl border-2 px-3 py-2 text-xs font-extrabold ${
+                lastWaveBanner.perfectClear
+                  ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857]'
+                  : 'border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]'
+              }`}
+            >
+              {lastWaveBanner.perfectClear
+                ? isZh
+                  ? `✨ 完美攔截第 ${lastWaveBanner.wave.waveNumber} 波！有效火力 ${lastWaveBanner.effectivePower} · +${lastWaveBanner.energyGained}⚡ +${lastWaveBanner.scoreGained} 分`
+                  : `✨ Perfect Wave ${lastWaveBanner.wave.waveNumber} Clear! (${lastWaveBanner.effectivePower} eff. PWR · +${lastWaveBanner.energyGained}⚡ +${lastWaveBanner.scoreGained} pts)`
+                : isZh
+                  ? `🛡️ 擊退 ${lastWaveBanner.defeatedMonsters} 隻、漏掉 ${lastWaveBanner.leakedMonsters} 隻（-${lastWaveBanner.castleDamage} ❤️），快升級夥伴！`
+                  : `🛡️ Defeated ${lastWaveBanner.defeatedMonsters}, ${lastWaveBanner.leakedMonsters} slipped past (-${lastWaveBanner.castleDamage} ❤️). Upgrade towers!`}
+            </div>
+          )}
+
+          {/* Selected Pad Deployment & Upgrade Dock */}
+          {activeSlot && (
+            <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Shield className="h-4 w-4 text-[#2563EB] shrink-0" />
+                  <span className="font-display text-xs sm:text-sm font-extrabold text-[#1C1917] truncate">
+                    {isZh ? `塔位 #${activeSlot.slotIndex + 1}` : `Pad #${activeSlot.slotIndex + 1}`}
+                    {activeSlot.collectibleId && (
+                      <span className="ml-1.5 text-xs font-bold text-[#059669]">
+                        · Lv.{activeSlot.level} ({getTowerPower(activeSlot, shinyVault, critterFriendship)} PWR · {getTowerTrait(activeSlot.collectibleId).emoji} {isZh ? getTowerTrait(activeSlot.collectibleId).zhLabel : getTowerTrait(activeSlot.collectibleId).enLabel})
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                {activeSlotCost !== null ? (
+                  <button
+                    type="button"
+                    disabled={energy < activeSlotCost || volleyActive}
+                    onClick={() => handleDeployOrUpgrade(activeSlot.slotIndex)}
+                    className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-40"
+                  >
+                    <Zap className="h-3.5 w-3.5 fill-current" />
+                    <span>
+                      {!activeSlot.collectibleId
+                        ? isZh
+                          ? `部署 (-${TOWER_DEPLOY_COST}⚡)`
+                          : `Deploy (-${TOWER_DEPLOY_COST}⚡)`
+                        : isZh
+                          ? `升 Lv.${activeSlot.level + 1} (-${activeSlotCost}⚡)`
+                          : `Lv.${activeSlot.level + 1} (-${activeSlotCost}⚡)`}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#B45309]">
+                    ✨ MAX Lv.3
+                  </span>
+                )}
+              </div>
+
+              {!activeSlot.collectibleId && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-[#78716C]">
+                    <span>{isZh ? `選擇要派駐的夥伴（共 ${rosterIds.length} 隻）` : `Pick a Critter (${rosterIds.length} owned · swipe for more)`}</span>
+                    <span>🧋Splash · 🌿Slow · ⚡Beam</span>
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {rosterIds.map((cid) => {
+                      const item = getCollectibleById(cid);
+                      if (!item) return null;
+                      const isShiny = Boolean(shinyVault[cid]);
+                      const trait = getTowerTrait(cid);
+                      const fBonus = getCritterFriendshipBattleBonus(cid, critterFriendship);
+                      const picked = selectedCritterId === cid;
+                      return (
+                        <button
+                          key={cid}
+                          type="button"
+                          onClick={() => setSelectedCritterId(cid)}
+                          className={`qv-btn shrink-0 flex items-center gap-1.5 rounded-xl border-2 px-2 py-1.5 text-left ${
+                            picked
+                              ? 'border-[#1C1917] bg-[#EFF6FF] shadow-xs'
+                              : 'border-[#E5DFD3] bg-white'
+                          }`}
+                        >
+                          <CollectibleArt id={cid} size={30} shiny={isShiny} />
+                          <div className="leading-tight">
+                            <p className="text-[11px] font-extrabold text-[#1C1917] max-w-[82px] truncate">
+                              {item.name}
+                            </p>
+                            <p className="text-[10px] font-bold text-[#57534E]">
+                              {trait.emoji} {isShiny ? '★' : ''}
+                              {fBonus.level >= 5 ? '👑' : ''}
+                              {getTowerPower({ slotIndex: 0, collectibleId: cid, level: 1 }, shinyVault, critterFriendship)}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Right: Answer Questions to Charge Energy (fits above the fold on iPad!) */}
+        <section className="rounded-3xl border-3 border-[#1C1917] bg-white p-4 shadow-[0_5px_0_#1C1917] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2.5 py-0.5 text-xs font-extrabold text-[#C2410C] tabular-nums">
+                <Flame className="h-3.5 w-3.5" />
+                {streak}×
+              </span>
+              <span
+                data-testid="td-charges-left"
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
+                  chargesRemainingThisWave > 0
+                    ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
+                    : 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
+                }`}
+              >
+                {isZh
+                  ? `本波充能 ${chargesRemainingThisWave}/${TOWER_MAX_CHARGES_PER_WAVE}`
+                  : `Charges ${chargesRemainingThisWave}/${TOWER_MAX_CHARGES_PER_WAVE}`}
+              </span>
+            </div>
+            {question.speakText && (
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    audioService.speak(question.speakText!, question.speakLang ?? 'en-US');
+                  } catch {
+                    // Sandbox safe
+                  }
+                }}
+                className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E]"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                <span>{isZh ? '朗讀' : 'Listen'}</span>
+              </button>
+            )}
+          </div>
+
+          {chargesRemainingThisWave === 0 ? (
+            <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-5 text-center space-y-3">
+              <p className="font-display text-base font-extrabold text-[#92400E]">
+                ⚡ {isZh ? '本波能量已充飽！' : 'Wave Energy Charged!'}
+              </p>
+              <p className="text-xs font-semibold text-[#57534E]">
+                {isZh
+                  ? '把能量用來部署或升級夥伴，然後按「迎擊這一波」進入下一波即可繼續充能！'
+                  : 'Deploy or upgrade your critters, then launch the wave to unlock fresh charges!'}
+              </p>
+              <button
+                type="button"
+                disabled={
+                  deployedCount === 0 ||
+                  volleyActive ||
+                  Boolean(correctFlash) ||
+                  Boolean(wrongFeedback)
+                }
+                onClick={handleLaunchWave}
+                className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EF4444] px-5 py-2 font-display text-sm font-extrabold text-white disabled:opacity-45"
+                style={{ borderBottomColor: '#991B1B' }}
+              >
+                <Swords className="h-4 w-4" />
+                <span>{isZh ? `迎擊第 ${currentWave.waveNumber} 波！` : `Defend Wave ${currentWave.waveNumber}!`}</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="text-center space-y-1.5">
+                <p className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] leading-snug">
+                  {question.prompt}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {question.subHint && (
+                    <p className="text-xs font-bold text-[#57534E]">{question.subHint}</p>
+                  )}
+                  {isZh && question.englishPeek && (
+                    <button
+                      type="button"
+                      onClick={() => setPeekEn((v) => !v)}
+                      className="qv-btn inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]"
+                    >
+                      <Eye className="h-3 w-3" />
+                      <span>{peekEn ? question.englishPeek : '偷看英文提示'}</span>
+                    </button>
+                  )}
+                </div>
+                {question.visual &&
+                  (!question.revealVisualOnFeedback || Boolean(wrongFeedback) || Boolean(correctFlash)) && (
+                    <div className="mx-auto max-w-xs">
+                      <MathVisual spec={question.visual} />
+                    </div>
+                  )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {question.choices.map((choice, idx) => {
+                  const st = CHOICE_STYLES[idx % CHOICE_STYLES.length];
+                  const isRight = choice.label === question.correctAnswer;
+                  const isWrongChosen = wrongFeedback?.chosen === choice.label;
+                  const dimmed =
+                    (Boolean(wrongFeedback) && !isRight && !isWrongChosen) ||
+                    (Boolean(correctFlash) && !isRight);
+
                   return (
                     <button
-                      key={cid}
+                      key={`${question.id}-${choice.label}`}
                       type="button"
-                      onClick={() => setSelectedCritterId(cid)}
-                      className={`qv-btn shrink-0 flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-left ${
-                        picked
-                          ? 'border-[#1C1917] bg-[#EFF6FF] shadow-xs'
-                          : 'border-[#E5DFD3] bg-white'
-                      }`}
+                      disabled={Boolean(wrongFeedback) || Boolean(correctFlash) || volleyActive}
+                      onClick={() => handleSelectChoice(choice.label)}
+                      className={`qv-btn min-h-[52px] rounded-2xl border-b-4 px-3.5 py-2.5 text-white font-display text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 transition-opacity ${
+                        dimmed ? 'opacity-40' : ''
+                      } ${wrongFeedback && isRight ? 'ring-4 ring-[#10B981] ring-offset-2' : ''}`}
+                      style={{ backgroundColor: st.bg, borderBottomColor: st.border }}
                     >
-                      <CollectibleArt id={cid} size={32} shiny={isShiny} />
-                      <div className="leading-tight">
-                        <p className="text-[11px] font-extrabold text-[#1C1917] max-w-[84px] truncate">
-                          {item.name}
-                        </p>
-                        <p className="text-[10px] font-bold text-[#B45309]">
-                          {isShiny ? '✨ +25% PWR' : '24 PWR'}
-                        </p>
-                      </div>
+                      <span className="text-xs opacity-80">{st.shape}</span>
+                      {choice.zhuyin && isZh ? (
+                        <RubyWord
+                          word={choice.label}
+                          zhuyin={choice.zhuyin}
+                          showZhuyin={showZhuyin}
+                          zhuyinClassName="text-white/95"
+                        />
+                      ) : (
+                        <span>{choice.label}</span>
+                      )}
                     </button>
                   );
                 })}
               </div>
-            )}
-          </div>
-        )}
-      </section>
 
-      {/* Answer Questions to Charge Energy */}
-      <section className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 shadow-[0_6px_0_#1C1917] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
-            <Flame className="h-3.5 w-3.5" />
-            {isZh ? `答題充能 · 連擊 ${streak}×` : `Answer to Charge Energy · ${streak}× Streak`}
-          </span>
-          {question.speakText && (
-            <button
-              type="button"
-              onClick={() => {
-                try {
-                  audioService.speak(question.speakText!, question.speakLang ?? 'en-US');
-                } catch {
-                  // Sandbox safe
-                }
-              }}
-              className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]"
-            >
-              <Volume2 className="h-3.5 w-3.5" />
-              <span>{isZh ? '朗讀' : 'Listen'}</span>
-            </button>
+              {correctFlash && (
+                <div className="rounded-2xl border-2 border-[#10B981] bg-[#ECFDF5] p-2.5 text-center text-xs sm:text-sm font-extrabold text-[#047857]">
+                  {correctFlash}
+                </div>
+              )}
+
+              {wrongFeedback && (
+                <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-3.5 space-y-2">
+                  <p className="font-display text-xs sm:text-sm font-extrabold text-[#B45309]">
+                    🛡️ {isZh ? `正確答案是「${question.correctAnswer}」` : `Answer: "${question.correctAnswer}"`}
+                  </p>
+                  {question.explanation && (
+                    <p className="text-xs font-semibold text-[#57534E]">{question.explanation}</p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={volleyActive}
+                    onClick={handleGotItAfterWrong}
+                    className="qv-btn min-h-[40px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2 text-xs sm:text-sm font-extrabold text-white inline-flex items-center gap-1.5 disabled:opacity-45"
+                  >
+                    <span>{isZh ? '我知道了，下一題' : 'Got It, Next'}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
-        </div>
-
-        <div className="text-center space-y-2">
-          <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917]">
-            {question.prompt}
-          </p>
-          {question.subHint && (
-            <p className="text-xs font-bold text-[#57534E]">{question.subHint}</p>
-          )}
-          {question.visual &&
-            (!question.revealVisualOnFeedback || Boolean(wrongFeedback) || Boolean(correctFlash)) && (
-              <div className="mx-auto max-w-sm">
-                <MathVisual spec={question.visual} />
-              </div>
-            )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {question.choices.map((choice, idx) => {
-            const st = CHOICE_STYLES[idx % CHOICE_STYLES.length];
-            const isRight = choice.label === question.correctAnswer;
-            const isWrongChosen = wrongFeedback?.chosen === choice.label;
-            const dimmed =
-              (Boolean(wrongFeedback) && !isRight && !isWrongChosen) ||
-              (Boolean(correctFlash) && !isRight);
-
-            return (
-              <button
-                key={`${question.id}-${choice.label}`}
-                type="button"
-                disabled={Boolean(wrongFeedback) || Boolean(correctFlash) || volleyActive}
-                onClick={() => handleSelectChoice(choice.label)}
-                className={`qv-btn min-h-[56px] rounded-2xl border-b-4 px-4 py-3 text-white font-display text-base sm:text-lg font-extrabold flex items-center justify-center gap-2 transition-opacity ${
-                  dimmed ? 'opacity-40' : ''
-                } ${wrongFeedback && isRight ? 'ring-4 ring-[#10B981] ring-offset-2' : ''}`}
-                style={{ backgroundColor: st.bg, borderBottomColor: st.border }}
-              >
-                <span className="text-xs opacity-80">{st.shape}</span>
-                {choice.zhuyin && isZh ? (
-                  <RubyWord
-                    word={choice.label}
-                    zhuyin={choice.zhuyin}
-                    showZhuyin={showZhuyin}
-                    zhuyinClassName="text-white/95"
-                  />
-                ) : (
-                  <span>{choice.label}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {correctFlash && (
-          <div className="rounded-2xl border-2 border-[#10B981] bg-[#ECFDF5] p-3 text-center text-sm font-extrabold text-[#047857]">
-            {correctFlash}
-          </div>
-        )}
-
-        {wrongFeedback && (
-          <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 space-y-2.5">
-            <p className="font-display text-sm font-extrabold text-[#B45309]">
-              🛡️ {isZh ? `護盾詳解：正確答案是「${question.correctAnswer}」` : `Shield Tip: Correct answer is "${question.correctAnswer}"`}
-            </p>
-            {question.explanation && (
-              <p className="text-xs font-semibold text-[#57534E]">{question.explanation}</p>
-            )}
-            <button
-              type="button"
-              disabled={volleyActive}
-              onClick={handleGotItAfterWrong}
-              className="qv-btn min-h-[42px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2 text-sm font-extrabold text-white inline-flex items-center gap-1.5 disabled:opacity-45"
-            >
-              <span>{isZh ? '我知道了，下一題' : 'Got It, Next'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 };

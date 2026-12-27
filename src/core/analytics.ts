@@ -15,6 +15,7 @@ import type { TargetWord, WordSet } from '../subjects/english/types';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import {
   ALL_EXPLORE_UNIT_IDS,
+  EXPLORE_UNIT_META_LIST,
   SCIENCE_EXPLORE_UNIT_IDS,
   SOCIAL_EXPLORE_UNIT_IDS,
 } from '../subjects/explore/exploreTypes';
@@ -269,13 +270,58 @@ export function getWeakSpotRadar(
   wordMastery: Record<string, WordMasteryRecord>,
   subjectId?: SubjectId,
   limit = 10,
+  includeExplore = true,
 ): WeakSpotItem[] {
   const rows: WeakSpotItem[] = [];
+  const exploreBuckets = new Map<
+    string,
+    {
+      word: string;
+      subjectId: SubjectId;
+      tier: DifficultyTier;
+      missed: number;
+      seen: number;
+      correctFirstTry: number;
+      srsLevel: number;
+    }
+  >();
+
   for (const rec of Object.values(wordMastery)) {
-    if (rec.word.trim().toLowerCase().startsWith('explore:')) continue;
+    const isExploreKey = rec.word.trim().toLowerCase().startsWith('explore:');
+    if (isExploreKey && !includeExplore) continue;
     const recSubj: SubjectId = rec.subjectId ?? 'english';
     if (subjectId && recSubj !== subjectId) continue;
     if (rec.missed <= 0 && rec.correctFirstTry >= rec.seen) continue;
+
+    if (isExploreKey) {
+      const parts = rec.word.split(':');
+      const unitId = (parts[1] ?? '').trim();
+      const unitMeta = EXPLORE_UNIT_META_LIST.find((u) => u.id === unitId);
+      const displayWord = unitMeta
+        ? `${unitMeta.domain === 'science' ? '自然' : '社會'}·${unitMeta.title}`
+        : `探索題·${unitId}`;
+      const bucketKey = `${recSubj}|${displayWord}`;
+      const existing = exploreBuckets.get(bucketKey);
+      if (existing) {
+        existing.missed += rec.missed;
+        existing.seen += rec.seen;
+        existing.correctFirstTry += rec.correctFirstTry;
+        existing.srsLevel = Math.min(existing.srsLevel, rec.srsLevel ?? 0);
+        if (rec.tier > existing.tier) existing.tier = rec.tier;
+      } else {
+        exploreBuckets.set(bucketKey, {
+          word: displayWord,
+          subjectId: recSubj,
+          tier: rec.tier,
+          missed: rec.missed,
+          seen: rec.seen,
+          correctFirstTry: rec.correctFirstTry,
+          srsLevel: rec.srsLevel ?? 0,
+        });
+      }
+      continue;
+    }
+
     const accuracyPct =
       rec.seen > 0 ? Math.round((rec.correctFirstTry / rec.seen) * 100) : 0;
     rows.push({
@@ -287,6 +333,20 @@ export function getWeakSpotRadar(
       correctFirstTry: rec.correctFirstTry,
       accuracyPct,
       srsLevel: rec.srsLevel ?? 0,
+    });
+  }
+
+  for (const bucket of exploreBuckets.values()) {
+    rows.push({
+      word: bucket.word,
+      subjectId: bucket.subjectId,
+      tier: bucket.tier,
+      missed: bucket.missed,
+      seen: bucket.seen,
+      correctFirstTry: bucket.correctFirstTry,
+      accuracyPct:
+        bucket.seen > 0 ? Math.round((bucket.correctFirstTry / bucket.seen) * 100) : 0,
+      srsLevel: bucket.srsLevel,
     });
   }
 
@@ -318,7 +378,7 @@ export function buildWeeklyReviewEnglishSet(player: PlayerState): WordSet {
   };
 
   // 1. Weak-spot missed words first
-  for (const weak of getWeakSpotRadar(player.wordMastery, 'english', 15)) {
+  for (const weak of getWeakSpotRadar(player.wordMastery, 'english', 15, false)) {
     addWord(lookup.get(weak.word.toLowerCase()));
   }
 
@@ -378,7 +438,7 @@ export function buildWeeklyReviewChineseSet(player: PlayerState): ChineseWordSet
   };
 
   // 1. Weak-spot missed Chinese words first
-  for (const weak of getWeakSpotRadar(player.wordMastery, 'chinese', 15)) {
+  for (const weak of getWeakSpotRadar(player.wordMastery, 'chinese', 15, false)) {
     addWord(lookup.get(weak.word));
   }
 

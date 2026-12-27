@@ -1082,11 +1082,17 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           Number.isFinite(obj.roomDailyActivity.quizzesCorrect)
             ? Math.max(0, Math.min(10_000, Math.floor(obj.roomDailyActivity.quizzesCorrect)))
             : 0;
+        const quizXpEarned =
+          typeof obj.roomDailyActivity.quizXpEarned === 'number' &&
+          Number.isFinite(obj.roomDailyActivity.quizXpEarned)
+            ? Math.max(0, Math.min(12, Math.floor(obj.roomDailyActivity.quizXpEarned)))
+            : undefined;
         roomDailyActivity = {
           dateKey: obj.roomDailyActivity.dateKey,
           treatsUsed,
           tokensEarned,
           quizzesCorrect,
+          ...(quizXpEarned !== undefined ? { quizXpEarned } : {}),
         };
       }
 
@@ -1097,6 +1103,72 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           ? Math.min(1_000_000, Math.floor(obj.totalRoomQuizzesCorrect))
           : 0;
 
+      const VALID_FISH_SPECIES = new Set<string>([
+        'star-clownfish',
+        'boba-jelly',
+        'mochi-puffer',
+        'lantern-shrimp',
+        'moon-seahorse',
+        'coral-turtle',
+        'crystal-octopus',
+        'prism-ray',
+        'aurora-dolphin',
+        'comet-koi',
+        'nebula-narwhal',
+        'celestial-whale',
+        'treasure-clam',
+        'chroma-leviathan',
+      ]);
+
+      const packPityCounter =
+        typeof obj.packPityCounter === 'number' &&
+        Number.isFinite(obj.packPityCounter) &&
+        obj.packPityCounter > 0
+          ? Math.min(99, Math.floor(obj.packPityCounter))
+          : undefined;
+
+      const packLegendaryPityCounter =
+        typeof obj.packLegendaryPityCounter === 'number' &&
+        Number.isFinite(obj.packLegendaryPityCounter) &&
+        obj.packLegendaryPityCounter > 0
+          ? Math.min(99, Math.floor(obj.packLegendaryPityCounter))
+          : undefined;
+
+      const claimedPackCompletionIds = Array.isArray(obj.claimedPackCompletionIds)
+        ? (Array.from(
+            new Set(
+              obj.claimedPackCompletionIds.filter(
+                (id): id is PackId => typeof id === 'string' && Boolean(getPackById(id as PackId)),
+              ),
+            ),
+          ) as PackId[])
+        : [];
+
+      const caughtFishIds = Array.isArray(obj.caughtFishIds)
+        ? Array.from(
+            new Set(
+              obj.caughtFishIds.filter(
+                (id): id is string => typeof id === 'string' && VALID_FISH_SPECIES.has(id),
+              ),
+            ),
+          )
+        : [];
+
+      const claimedLv5BonusIds = Array.isArray(obj.claimedLv5BonusIds)
+        ? Array.from(
+            new Set(
+              obj.claimedLv5BonusIds.filter(
+                (id): id is string =>
+                  typeof id === 'string' &&
+                  (sanitizedVault[id] ?? 0) > 0 &&
+                  Boolean(getCollectibleById(id)),
+              ),
+            ),
+          )
+        : [];
+
+      const roomCozyLights = obj.roomCozyLights === true ? true : undefined;
+
       return {
         ...(unlockedRoomDecorIds.length > 0 ? { unlockedRoomDecorIds } : {}),
         ...(adventureWeeksCleared > 0 ? { adventureWeeksCleared } : {}),
@@ -1104,6 +1176,12 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         ...(Object.keys(critterFriendship).length > 0 ? { critterFriendship } : {}),
         ...(roomDailyActivity ? { roomDailyActivity } : {}),
         ...(totalRoomQuizzesCorrect > 0 ? { totalRoomQuizzesCorrect } : {}),
+        ...(packPityCounter !== undefined ? { packPityCounter } : {}),
+        ...(packLegendaryPityCounter !== undefined ? { packLegendaryPityCounter } : {}),
+        ...(claimedPackCompletionIds.length > 0 ? { claimedPackCompletionIds } : {}),
+        ...(caughtFishIds.length > 0 ? { caughtFishIds } : {}),
+        ...(claimedLv5BonusIds.length > 0 ? { claimedLv5BonusIds } : {}),
+        ...(roomCozyLights ? { roomCozyLights } : {}),
       };
     })(),
     ...(typeof obj.pinnedWishlistPackId === 'string' &&

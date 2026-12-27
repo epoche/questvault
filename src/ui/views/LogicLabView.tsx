@@ -31,6 +31,7 @@ import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 interface LogicLabViewProps {
   player: PlayerState;
   initialLang?: 'zh' | 'en';
+  initialModuleId?: LogicModuleId;
   onCompleteModule: (
     moduleId: LogicModuleId,
     correctCount: number,
@@ -44,6 +45,7 @@ interface LogicLabViewProps {
 export const LogicLabView: React.FC<LogicLabViewProps> = ({
   player,
   initialLang = 'en',
+  initialModuleId,
   onCompleteModule,
   onExit,
   onGoToMarket,
@@ -66,6 +68,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
   const answeringRef = useRef(false);
   const settledRef = useRef(false);
   const correctCountRef = useRef(0);
+  const deepLinkedRef = useRef<string | null>(null);
 
   const onActiveRunChangeRef = useRef(onActiveRunChange);
   onActiveRunChangeRef.current = onActiveRunChange;
@@ -118,6 +121,16 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
     setSessionSummary(null);
     audioService.playToken();
   };
+
+  useEffect(() => {
+    if (!initialModuleId || deepLinkedRef.current === initialModuleId) return;
+    const target = [...LOGIC_REASONING_MODULES, ...SPATIAL_MODULES].find(
+      (m) => m.id === initialModuleId,
+    );
+    if (!target) return;
+    deepLinkedRef.current = initialModuleId;
+    startModule(target);
+  }, [initialModuleId]);
 
   const handleChoose = (choiceIdx: number) => {
     if (!activeModule || answeringRef.current || selectedChoice !== null) return;

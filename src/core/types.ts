@@ -241,6 +241,8 @@ export interface RoomDailyActivity {
   treatsUsed: number;
   tokensEarned: number;
   quizzesCorrect: number;
+  /** Daily Friendship XP earned from 2-choice pop-quizzes (capped at ROOM_DAILY_QUIZ_XP_CAP = 12/day) */
+  quizXpEarned?: number;
 }
 
 export type SpellingWordFlag = 'need-review' | 'self-known';
@@ -266,6 +268,18 @@ export interface PlayerState {
   displayName: string;
   tokens: number;
   starDust?: number;
+  /** Soft pity counter: consecutive non-Epic+ mystery pack pulls (boosts Epic+/Legendary+ odds) */
+  packPityCounter?: number;
+  /** Independent Legendary+ pity counter: consecutive non-Legendary/Chroma mystery pack pulls (guarantees Legendary+ at 35) */
+  packLegendaryPityCounter?: number;
+  /** Pack IDs whose full-set completion celebration reward (+Tokens & +Star Dust) has been claimed */
+  claimedPackCompletionIds?: PackId[];
+  /** Star Sea Fishing persistent 14-species aquarium collection */
+  caughtFishIds?: string[];
+  /** Persisted Night Lights preference in My Critter Room */
+  roomCozyLights?: boolean;
+  /** Collectible IDs whose one-time Lv.5 Max Friendship Star Dust gift has been claimed */
+  claimedLv5BonusIds?: string[];
   activeSubjectId?: SubjectId;
   activeTier: DifficultyTier;
   subjectTiers?: Record<SubjectId, DifficultyTier>;

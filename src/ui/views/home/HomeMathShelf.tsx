@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { BarChart3, Brain, Calculator, Clock, Flame } from 'lucide-react';
 import { getQuestRewardPolicy } from '../../../core/economy';
-import { getDueReviewItems, getTrickyWords } from '../../../core/mastery';
+import { getTrickyWords } from '../../../core/mastery';
 import type { DifficultyTier, PlayerState } from '../../../core/types';
 import { BAR_MODEL_UNITS, type BarModelUnitMeta } from '../../../subjects/math/barModelEngine';
 import {
@@ -40,15 +40,15 @@ export const HomeMathShelf: React.FC<HomeMathShelfProps> = ({
   const mathSets = useMemo(() => getMathSetsByTier(activeTier), [activeTier]);
   const bossDate = player.subjectBossRematchDate?.math;
 
-  const { mathRematch, mathSrs, dueSrsCount, trickyCount } = useMemo(
-    () => ({
+  const { mathRematch, mathSrs, dueSrsCount, trickyCount } = useMemo(() => {
+    const srs = buildMathSrsReviewSet(player.wordMastery, BUILTIN_MATH_SETS);
+    return {
       mathRematch: buildMathTrickyRematchSet(player.wordMastery, BUILTIN_MATH_SETS, bossDate),
-      mathSrs: buildMathSrsReviewSet(player.wordMastery, BUILTIN_MATH_SETS),
-      dueSrsCount: getDueReviewItems(player.wordMastery, 'math').length,
+      mathSrs: srs,
+      dueSrsCount: srs?.items.length ?? 0,
       trickyCount: getTrickyWords(player.wordMastery, 'math').length,
-    }),
-    [player.wordMastery, bossDate],
-  );
+    };
+  }, [player.wordMastery, bossDate]);
 
   const tabClass = (target: MathShelfMode) =>
     `qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors shrink-0 ${

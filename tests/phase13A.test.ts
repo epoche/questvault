@@ -157,24 +157,24 @@ describe('Phase 13A Layer 1: Spelling Bee Pronouncer System, Origin Guides, Voca
     }
   });
 
-  it('enforces Spell-Off 60 Token/day cap, tracks personal best, and round-trips v1/v2 JSON backups safely', () => {
+  it('enforces Spell-Off 90 Token/day cap, tracks personal best, and round-trips v1/v2 JSON backups safely', () => {
     const today = '2026-12-13';
     const tomorrow = '2026-12-14';
     let state = createInitialPlayerState('Chloe');
 
     expect(calculateSpellOffTokens(0, 0)).toBe(0);
-    expect(calculateSpellOffTokens(8, 6)).toBe(29); // 8*3 + 5 streak bonus
-    expect(calculateSpellOffTokens(20, 10)).toBe(35); // per-run max 35
+    expect(calculateSpellOffTokens(8, 6)).toBe(40); // 8*4 + 8 streak bonus
+    expect(calculateSpellOffTokens(20, 10)).toBe(45); // per-run max 45
 
-    const r1 = awardSpellOffRewards(state, 12, 8, today); // raw 35
-    expect(r1.tokensAwarded).toBe(35);
+    const r1 = awardSpellOffRewards(state, 12, 8, today); // raw 45
+    expect(r1.tokensAwarded).toBe(45);
     expect(r1.isNewBest).toBe(true);
-    expect(r1.remainingDailyCap).toBe(SPELL_OFF_DAILY_TOKEN_CAP - 35);
+    expect(r1.remainingDailyCap).toBe(SPELL_OFF_DAILY_TOKEN_CAP - 45);
     expect(r1.state.bestSpellOffScore).toBe(12);
-    expect(getTodaySpellOffTokensEarned(r1.state, today)).toBe(35);
+    expect(getTodaySpellOffTokensEarned(r1.state, today)).toBe(45);
 
-    const r2 = awardSpellOffRewards(r1.state, 10, 5, today); // raw 35 -> capped at 25
-    expect(r2.tokensAwarded).toBe(25);
+    const r2 = awardSpellOffRewards(r1.state, 10, 5, today); // raw 45 -> hits 90/day cap cleanly
+    expect(r2.tokensAwarded).toBe(45);
     expect(r2.isNewBest).toBe(false);
     expect(r2.remainingDailyCap).toBe(0);
 
@@ -185,8 +185,8 @@ describe('Phase 13A Layer 1: Spelling Bee Pronouncer System, Origin Guides, Voca
 
     // Next day resets daily cap
     const r4 = awardSpellOffRewards(r3.state, 6, 4, tomorrow);
-    expect(r4.tokensAwarded).toBe(18);
-    expect(getTodaySpellOffTokensEarned(r4.state, tomorrow)).toBe(18);
+    expect(r4.tokensAwarded).toBe(24);
+    expect(getTodaySpellOffTokensEarned(r4.state, tomorrow)).toBe(24);
 
     // Save & delete custom spelling lists
     const parsed = parseCustomSpellingList('School List', 'knight, rhythm, calendar', getSpellingItemLookup());
@@ -202,7 +202,7 @@ describe('Phase 13A Layer 1: Spelling Bee Pronouncer System, Origin Guides, Voca
     expect(imported.ok).toBe(true);
     if (!imported.ok) return;
     expect(imported.state.bestSpellOffScore).toBe(15);
-    expect(imported.state.spellOffDailyTokens).toEqual({ dateKey: tomorrow, earned: 18 });
+    expect(imported.state.spellOffDailyTokens).toEqual({ dateKey: tomorrow, earned: 24 });
     expect(imported.state.customSpellingSets).toHaveLength(1);
     expect(imported.state.customSpellingSets?.[0].words.map((w) => w.word)).toEqual([
       'knight',

@@ -117,7 +117,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
   const finishQuest = (finalTokens: number, finalMaxCombo: number, finalCorrect: number) => {
     if (completedRef.current) return;
     completedRef.current = true;
-    const chestBonus = 15;
+    const chestBonus = 25;
     const rawTotalTokens = finalTokens + chestBonus;
     const awardedTokens = applyQuestRewardMultiplier(rawTotalTokens, policyMult);
     const accuracyPct = Math.round((finalCorrect / Math.max(1, totalQuestions)) * 100);
@@ -174,7 +174,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
     if (isRight) {
       const nextCombo = combo + 1;
       const nextMax = Math.max(maxCombo, nextCombo);
-      const earned = calculateQuestionTokens(6, nextCombo);
+      const earned = calculateQuestionTokens(8, nextCombo);
       const nextTokens = tokensEarned + earned;
       const nextCorrect = firstTryCorrect + 1;
 

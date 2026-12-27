@@ -1,10 +1,18 @@
 import React from 'react';
+import { getCritterFriendshipBattleBonus } from '../../core/critterCare';
 import { getCollectibleById } from '../../core/packs';
-import type { TowerSlotState, TowerWaveDefinition } from '../../core/towerDefenseEngine';
+import {
+  getTowerTrait,
+  type TowerSlotState,
+  type TowerWaveDefinition,
+} from '../../core/towerDefenseEngine';
+import type { CritterFriendshipRecord } from '../../core/types';
+import { CollectibleArt } from './CollectibleArt';
 
 interface TowerDefenseSvgProps {
   slots: readonly TowerSlotState[];
   shinyVault?: Record<string, boolean>;
+  critterFriendship?: Record<string, CritterFriendshipRecord>;
   currentWave: TowerWaveDefinition;
   selectedSlotIndex: number | null;
   volleyActive: boolean;
@@ -30,12 +38,13 @@ const MONSTER_POSITIONS = [
 
 /**
  * Original copyright-safe SVG meadow tower defense battlefield:
- * Winding sunlit road, 6 interactive critter tower pads, 5 cute monster waves,
- * castle goal, and golden Shiny star projectiles during volley bursts.
+ * Winding sunlit road, 6 interactive critter tower pads rendering REAL owned CollectibleArt critters,
+ * 5 cute monster waves, castle goal, and golden Shiny / trait projectile beams during volley bursts.
  */
 export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
   slots,
   shinyVault = {},
+  critterFriendship,
   currentWave,
   selectedSlotIndex,
   volleyActive,
@@ -46,7 +55,7 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
   const activeMonsters = MONSTER_POSITIONS.slice(0, currentWave.monsterCount);
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border-2 border-[#1C1917] bg-[#ECFDF5]">
+    <div className="relative w-full overflow-hidden rounded-2xl border-2 border-[#1C1917] bg-[#ECFDF5]">
       <svg
         viewBox="0 0 640 226"
         className="w-full h-auto block"
@@ -171,6 +180,14 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
             const target = activeMonsters[idx % activeMonsters.length] ?? activeMonsters[0];
             if (!pad || !target) return null;
             const isShiny = Boolean(shinyVault[slot.collectibleId]);
+            const trait = getTowerTrait(slot.collectibleId);
+            const beamColor = isShiny
+              ? '#F59E0B'
+              : trait.id === 'splash'
+                ? '#EC4899'
+                : trait.id === 'slow'
+                  ? '#10B981'
+                  : '#3B82F6';
             return (
               <g key={`beam-${idx}`}>
                 <line
@@ -178,32 +195,24 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                   y1={pad.y}
                   x2={target.x}
                   y2={target.y}
-                  stroke={isShiny ? '#F59E0B' : '#3B82F6'}
-                  strokeWidth={isShiny ? 4.5 : 3}
+                  stroke={beamColor}
+                  strokeWidth={isShiny ? 4.5 : 3.2}
                   strokeDasharray="6 4"
                   strokeLinecap="round"
                 />
-                <circle cx={target.x} cy={target.y} r={isShiny ? 10 : 7} fill={isShiny ? '#FDE047' : '#93C5FD'} opacity="0.85" />
+                <circle cx={target.x} cy={target.y} r={isShiny ? 10 : 7.5} fill={isShiny ? '#FDE047' : beamColor} opacity="0.75" />
               </g>
             );
           })}
 
-        {/* 6 Interactive Critter Tower Pads */}
+        {/* Pad Ground Shadows (actual critters + buttons sit cleanly in overlay below!) */}
         {slots.map((slot, idx) => {
           const pad = PAD_COORDS[idx];
           if (!pad) return null;
-          const critter = slot.collectibleId ? getCollectibleById(slot.collectibleId) : undefined;
           const isShiny = Boolean(slot.collectibleId && shinyVault[slot.collectibleId]);
           const isSelected = selectedSlotIndex === idx;
-
           return (
-            <g
-              key={`pad-${idx}`}
-              transform={`translate(${pad.x}, ${pad.y})`}
-              onClick={() => onSelectSlot(idx)}
-              style={{ cursor: 'pointer' }}
-            >
-              {/* Shiny Golden Halo */}
+            <g key={`pad-bg-${idx}`} transform={`translate(${pad.x}, ${pad.y})`}>
               {isShiny && (
                 <circle
                   cx="0"
@@ -216,68 +225,95 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                   strokeDasharray="4 3"
                 />
               )}
-
-              {/* Pad Base */}
               <circle
                 cx="0"
                 cy="0"
-                r="25"
-                fill={critter ? critter.bgHex : '#FFFFFF'}
+                r="24"
+                fill={slot.collectibleId ? '#FFFFFF' : 'rgba(255,255,255,0.88)'}
                 stroke={isSelected ? '#2563EB' : '#1C1917'}
-                strokeWidth={isSelected ? 4 : 2.5}
+                strokeWidth={isSelected ? 4 : 2.2}
               />
-
-              {critter ? (
-                <>
-                  {/* Stylized Critter Emblem Badge */}
-                  <circle cx="0" cy="-2" r="14" fill={critter.accentHex} stroke="#1C1917" strokeWidth="1.8" />
-                  <circle cx="-4.5" cy="-4" r="2" fill="#FFFFFF" />
-                  <circle cx="4.5" cy="-4" r="2" fill="#FFFFFF" />
-                  <path d="M -3.5 2 Q 0 5.5 3.5 2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
-                  {/* Level Pill */}
-                  <rect x="-18" y="14" width="36" height="14" rx="7" fill={isShiny ? '#F59E0B' : '#1C1917'} />
-                  <text
-                    x="0"
-                    y="24"
-                    textAnchor="middle"
-                    fontSize="9.5"
-                    fontWeight="900"
-                    fill="#FFFFFF"
-                    fontFamily="system-ui, sans-serif"
-                  >
-                    {isShiny ? `✨L${slot.level}` : `Lv.${slot.level}`}
-                  </text>
-                </>
-              ) : (
-                <>
-                  <text
-                    x="0"
-                    y="5"
-                    textAnchor="middle"
-                    fontSize="18"
-                    fontWeight="900"
-                    fill="#94A3B8"
-                    fontFamily="system-ui, sans-serif"
-                  >
-                    +
-                  </text>
-                  <text
-                    x="0"
-                    y="18"
-                    textAnchor="middle"
-                    fontSize="8.5"
-                    fontWeight="800"
-                    fill="#64748B"
-                    fontFamily="system-ui, sans-serif"
-                  >
-                    Pad {idx + 1}
-                  </text>
-                </>
-              )}
             </g>
           );
         })}
       </svg>
+
+      {/* Accessible Real-Critter Tower Pad Overlay (zero foreignObject Safari issues!) */}
+      {slots.map((slot, idx) => {
+        const pad = PAD_COORDS[idx];
+        if (!pad) return null;
+        const critter = slot.collectibleId ? getCollectibleById(slot.collectibleId) : undefined;
+        const isShiny = Boolean(slot.collectibleId && shinyVault[slot.collectibleId]);
+        const isSelected = selectedSlotIndex === idx;
+        const trait = critter ? getTowerTrait(critter.id) : null;
+        const friendBonus = critter
+          ? getCritterFriendshipBattleBonus(critter.id, critterFriendship)
+          : null;
+
+        return (
+          <button
+            key={`pad-btn-${idx}`}
+            type="button"
+            onClick={() => onSelectSlot(idx)}
+            aria-label={
+              critter
+                ? `Tower Pad ${idx + 1}: ${critter.name} Lv.${slot.level}`
+                : `Empty Tower Pad ${idx + 1}`
+            }
+            style={{
+              left: `${(pad.x / 640) * 100}%`,
+              top: `${(pad.y / 226) * 100}%`,
+            }}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center rounded-full transition-transform focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+              isSelected ? 'scale-110 z-20' : 'hover:scale-105 z-10'
+            }`}
+          >
+            {critter ? (
+              <div className="relative flex flex-col items-center">
+                <div
+                  className={`rounded-full p-0.5 border-2 bg-white shadow-xs ${
+                    isSelected
+                      ? 'border-[#2563EB]'
+                      : isShiny
+                        ? 'border-[#F59E0B]'
+                        : 'border-[#1C1917]'
+                  }`}
+                >
+                  <CollectibleArt id={critter.id} size={36} shiny={isShiny} />
+                </div>
+                {trait && (
+                  <span
+                    className="pointer-events-none absolute -top-1.5 -right-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#1C1917] bg-white text-[9px] leading-none"
+                    title={trait.enLabel}
+                  >
+                    {friendBonus && friendBonus.level >= 5 ? '👑' : trait.emoji}
+                  </span>
+                )}
+                <span
+                  className={`-mt-1.5 rounded-full px-1.5 py-[1px] text-[9px] font-extrabold leading-tight shadow-2xs tabular-nums ${
+                    isShiny
+                      ? 'bg-[#F59E0B] text-[#1C1917]'
+                      : 'bg-[#1C1917] text-white'
+                  }`}
+                >
+                  {isShiny ? `★L${slot.level}` : `Lv.${slot.level}`}
+                </span>
+              </div>
+            ) : (
+              <div
+                className={`flex h-10 w-10 sm:h-11 sm:w-11 flex-col items-center justify-center rounded-full border-2 text-[10px] font-extrabold leading-none ${
+                  isSelected
+                    ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
+                    : 'border-dashed border-[#64748B] bg-white/90 text-[#64748B]'
+                }`}
+              >
+                <span className="text-sm font-black">+</span>
+                <span className="text-[8px]">P{idx + 1}</span>
+              </div>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 };

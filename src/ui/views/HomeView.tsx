@@ -27,7 +27,7 @@ import {
   PLACEMENT_BONUS_TOKENS,
 } from '../../core/economy';
 import type { FocusRecommendation } from '../../core/focusPlanner';
-import { getDueReviewItems, getTrickyWords } from '../../core/mastery';
+import { getTrickyWords } from '../../core/mastery';
 import { getPackById, MIN_PACK_COST } from '../../core/packs';
 import { computeWeeklyGoalProgress } from '../../core/playerHelpers';
 import type { ReadingQuestSet } from '../../core/readingTypes';
@@ -94,7 +94,7 @@ interface HomeViewProps {
   onStartFishing: (subjectId: SubjectId) => void;
   onStartBossBattle: (subjectId: SubjectId) => void;
   onStartTowerDefense?: (subjectId: SubjectId) => void;
-  onOpenLogicLab?: () => void;
+  onOpenLogicLab?: (moduleId?: import('../../subjects/logic/logicTypes').LogicModuleId) => void;
   onOpenExploreLab?: (opts?: { domain?: 'science' | 'social'; unitId?: string }) => void;
   onOpenSpellingHub?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
@@ -363,18 +363,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const bossDate =
     player.subjectBossRematchDate?.english ?? player.lastBossRematchDate;
 
-  const { enRematch, enSrs, dueEnSrsCount, trickyEnCount } = useMemo(
-    () =>
-      activeSubjectId === 'english'
-        ? {
-            enRematch: buildTrickyRematchWordSet(player.wordMastery, BUILTIN_WORD_SETS, bossDate),
-            enSrs: buildEnglishSrsReviewSet(player.wordMastery, BUILTIN_WORD_SETS),
-            dueEnSrsCount: getDueReviewItems(player.wordMastery, 'english').length,
-            trickyEnCount: getTrickyWords(player.wordMastery, 'english').length,
-          }
-        : { enRematch: null, enSrs: null, dueEnSrsCount: 0, trickyEnCount: 0 },
-    [player.wordMastery, activeSubjectId, bossDate],
-  );
+  const { enRematch, enSrs, dueEnSrsCount, trickyEnCount } = useMemo(() => {
+    if (activeSubjectId !== 'english') {
+      return { enRematch: null, enSrs: null, dueEnSrsCount: 0, trickyEnCount: 0 };
+    }
+    const srs = buildEnglishSrsReviewSet(player.wordMastery, BUILTIN_WORD_SETS);
+    return {
+      enRematch: buildTrickyRematchWordSet(player.wordMastery, BUILTIN_WORD_SETS, bossDate),
+      enSrs: srs,
+      dueEnSrsCount: srs?.words.length ?? 0,
+      trickyEnCount: getTrickyWords(player.wordMastery, 'english').length,
+    };
+  }, [player.wordMastery, activeSubjectId, bossDate]);
 
   const dailySubjects =
     player.dailyQuest?.dateKey === todayKey ? player.dailyQuest.completedSubjects : [];
@@ -432,7 +432,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onStartEnglishRun(focusRec.action.set);
           return;
         case 'logic-lab':
-          onOpenLogicLab?.();
+          onOpenLogicLab?.(focusRec.action.moduleId);
           return;
         case 'explore-lab':
           onOpenExploreLab?.({
@@ -602,7 +602,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onStartFishing={onStartFishing}
         onStartBossBattle={onStartBossBattle}
         onStartTowerDefense={onStartTowerDefense}
-        onOpenLogicLab={onOpenLogicLab}
+        onOpenLogicLab={onOpenLogicLab ? () => onOpenLogicLab() : undefined}
         onOpenExploreLab={onOpenExploreLab ? () => onOpenExploreLab() : undefined}
         onOpenSpellingHub={onOpenSpellingHub}
         onOpenMixedWarmup={onOpenMixedWarmup}

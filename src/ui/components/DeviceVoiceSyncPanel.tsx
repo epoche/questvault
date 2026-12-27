@@ -90,14 +90,17 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
     };
   }, []);
 
-  const handleGenerateCode = async () => {
+  const handleGenerateCode = async (compactMode = false) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setSyncNotice(null);
     setCopiedCode(false);
     try {
       const nowIso = new Date().toISOString();
-      const code = await encodeSyncCode({ ...player, lastBackupAt: nowIso });
+      const code = await encodeSyncCode(
+        { ...player, lastBackupAt: nowIso },
+        { compact: compactMode },
+      );
       if (!mountedRef.current) return;
       setGeneratedCode(code);
       onRecordBackup?.();
@@ -114,8 +117,10 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
       setCopiedCode(clipboardOk);
       const lineLimitHint =
         code.length > 9500
-          ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議優先改用 JSON 備份檔透過 AirDrop／檔案傳送。）'
-          : '';
+          ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議點「精簡短碼」或改用 JSON 備份檔透過 AirDrop／檔案傳送。）'
+          : compactMode
+            ? '（精簡短碼模式：100% 保留全部盲盒、通關紀錄與詞彙進度，僅精簡較早期的歷史明細。）'
+            : '';
       setSyncNotice({
         tone: 'ok',
         text: clipboardOk
@@ -128,7 +133,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
       setSyncNotice({
         tone: 'err',
         text: tooLarge
-          ? '目前學習紀錄較豐富，同步短碼超過安全長度上限；請改用「匯出 JSON 備份檔」跨裝置傳送（100% 完整保留）。'
+          ? '目前學習紀錄較豐富，同步短碼超過安全長度上限；請改用「精簡短碼」或「匯出 JSON 備份檔」跨裝置傳送（100% 完整保留）。'
           : '產生同步短碼時發生異常，請改用 JSON 備份檔匯出。',
       });
     } finally {
@@ -272,12 +277,23 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => void handleGenerateCode()}
+            onClick={() => void handleGenerateCode(false)}
             className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#4F46E5] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
           >
             {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             <span>{copiedCode ? '已複製同步短碼！' : '產生／複製同步短碼'}</span>
           </button>
+
+          {(player.runHistory.length > 40 || player.writingLog.length > 30) && (
+            <button
+              type="button"
+              onClick={() => void handleGenerateCode(true)}
+              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#6366F1] bg-[#EEF2FF] px-3.5 py-2 text-xs font-extrabold text-[#4338CA]"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>LINE 精簡短碼</span>
+            </button>
+          )}
 
           {onImportState && (
             <button

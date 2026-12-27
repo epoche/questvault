@@ -12,6 +12,7 @@ import {
   feedCritterTreat,
   petCritter,
   recordCritterPopQuizResult,
+  setRoomCozyLights,
   type RoomTreatItem,
 } from './core/critterCare';
 import { getLocalDateKey } from './core/date';
@@ -32,6 +33,7 @@ import {
   claimChapterSeriesChest,
   claimDailyTriSubjectReward,
   claimEnglishChapterSeriesChest,
+  claimPackCompletionReward,
   craftShinyCollectible,
   deleteCustomSpellingSet,
   EN_CHAPTER_SERIES_CHEST_BONUS,
@@ -43,6 +45,7 @@ import {
   getTodaySpellOffTokensEarned,
   meltDuplicateForStarDust,
   openMysteryPack,
+  openMysteryPackMulti,
   placeCritterInRoomSlot,
   PLACEMENT_BONUS_TOKENS,
   recordDailySubjectCompletion,
@@ -54,6 +57,7 @@ import {
   updateCritterRoomTheme,
   wishUnlockWithStarDust,
 } from './core/economy';
+import { mergeCaughtFishIds } from './core/fishingEngine';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/clinicCount';
 import { completeQuestRun } from './core/questCompletion';
@@ -119,6 +123,7 @@ import type { ClockMeasureUnitMeta } from './subjects/math/clockMeasureEngine';
 import type { MathQuestSet } from './subjects/math/types';
 import {
   PackOpeningModal,
+  type MultiPackPullViewData,
   type PackPullViewData,
 } from './ui/components/PackOpeningModal';
 import { type NavTab, TopBar } from './ui/components/TopBar';
@@ -287,7 +292,7 @@ export type ActiveSession =
   | { kind: 'parent' }
   | { kind: 'reading'; set: ReadingQuestSet }
   | { kind: 'zh-chapter'; series: ChapterSeries }
-  | { kind: 'logic-lab' }
+  | { kind: 'logic-lab'; initialModuleId?: LogicModuleId }
   | { kind: 'explore-lab'; initialDomain?: ExploreDomain; initialUnitId?: string }
   | { kind: 'mixed-warmup'; mode: MixedWarmupMode }
   | { kind: 'tower'; subjectId: SubjectId }
@@ -332,13 +337,14 @@ export type ActiveSession =
 function getSessionKey(session: ActiveSession): string {
   switch (session.kind) {
     case 'parent':
-    case 'logic-lab':
     case 'math-fluency':
     case 'zh-listening':
     case 'spell-off':
     case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
+    case 'logic-lab':
+      return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
     case 'spelling-diagnostic':
       return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}`;
     case 'explore-lab':
@@ -405,6 +411,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('quests');
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [activePull, setActivePull] = useState<PackPullViewData | null>(null);
+  const [activeMultiPull, setActiveMultiPull] = useState<MultiPackPullViewData | null>(null);
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
@@ -572,12 +579,37 @@ export const App: React.FC = () => {
     const result = openMysteryPack(playerRef.current, packId);
     if (!result.ok) return;
     commitPlayer(() => result.state);
+    setActiveMultiPull(null);
     setActivePull({
       packId,
       collectible: result.collectible,
       isNew: result.isNew,
       newCount: result.newCount,
+      pityTriggered: result.pityTriggered,
+      packJustCompleted: result.packJustCompleted,
     });
+  };
+
+  const handleOpenPackMulti = (packId: PackId) => {
+    const result = openMysteryPackMulti(playerRef.current, packId);
+    if (!result.ok) return;
+    commitPlayer(() => result.state);
+    setActivePull(null);
+    setActiveMultiPull({
+      packId: result.packId,
+      pulls: result.pulls,
+      packJustCompleted: result.packJustCompleted,
+    });
+  };
+
+  const handleClaimPackCompletion = (
+    packId: PackId,
+  ): { tokensAwarded: number; starDustAwarded: number } | null => {
+    const res = claimPackCompletionReward(playerRef.current, packId);
+    if (!res.ok) return null;
+    commitPlayer(() => res.state);
+    audioService.playChest();
+    return { tokensAwarded: res.tokensAwarded, starDustAwarded: res.starDustAwarded };
   };
 
   const handleEquipAvatar = (collectibleId: string) => {
@@ -604,6 +636,22 @@ export const App: React.FC = () => {
     if (!res.ok) return;
     commitPlayer(() => res.state);
     audioService.playToken();
+  };
+
+  const handleMeltAllDupes = (collectibleIds: string[]) => {
+    let meltedAny = false;
+    commitPlayer((prev) => {
+      let cur = prev;
+      for (const id of collectibleIds) {
+        const res = meltDuplicateForStarDust(cur, id);
+        if (res.ok) {
+          cur = res.state;
+          meltedAny = true;
+        }
+      }
+      return cur;
+    });
+    if (meltedAny) audioService.playToken();
   };
 
   const handleWishUnlock = (collectibleId: string): boolean => {
@@ -645,6 +693,55 @@ export const App: React.FC = () => {
     audioService.playChest();
   };
 
+  const finalizeArcadeClosedLoop = (
+    state: PlayerState,
+    subjectId: SubjectId,
+    questSetId: string,
+    questSetTitle: string,
+    correctCount: number,
+    attemptsCount: number,
+    bestStreak: number,
+    tokensEarned: number,
+    wordOutcomes?: { word: string; correct: boolean; tier: DifficultyTier }[],
+  ): PlayerState => {
+    const nowIso = new Date().toISOString();
+    let nextMastery = state.wordMastery;
+    if (wordOutcomes && wordOutcomes.length > 0) {
+      for (const o of wordOutcomes) {
+        nextMastery = recordWordOutcome(nextMastery, {
+          word: o.word,
+          subjectId,
+          tier: o.tier,
+          outcome: o.correct ? 'clean' : 'missed',
+          nowIso,
+        });
+      }
+    }
+    const accuracyPct =
+      attemptsCount > 0 ? Math.round((correctCount / attemptsCount) * 100) : 0;
+    const nextHistory =
+      attemptsCount > 0
+        ? [
+            {
+              id: `${questSetId}-${Date.now().toString(36)}`,
+              subjectId,
+              questSetId,
+              questSetTitle,
+              tokensEarned,
+              maxCombo: bestStreak,
+              accuracyPct,
+              completedAt: nowIso,
+            },
+            ...state.runHistory,
+          ].slice(0, MAX_RUN_HISTORY)
+        : state.runHistory;
+    return {
+      ...state,
+      wordMastery: nextMastery,
+      runHistory: nextHistory,
+    };
+  };
+
   const handleCompleteBlitz = (payload: BlitzCompletionPayload) => {
     const res = awardBlitzSessionRewards(
       playerRef.current,
@@ -653,7 +750,18 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    commitPlayer(() => res.state);
+    const closed = finalizeArcadeClosedLoop(
+      res.state,
+      payload.subjectId,
+      `arcade-blitz-${payload.subjectId}`,
+      'Arcade: Endless Blitz',
+      payload.correctCount,
+      payload.attemptsCount,
+      payload.bestStreak,
+      res.tokensAwarded,
+      payload.wordOutcomes,
+    );
+    commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -665,7 +773,18 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    commitPlayer(() => res.state);
+    const closed = finalizeArcadeClosedLoop(
+      res.state,
+      payload.subjectId,
+      `arcade-cafe-${payload.subjectId}`,
+      'Arcade: Boba Café',
+      payload.correctCount,
+      payload.attemptsCount,
+      payload.bestStreak,
+      res.tokensAwarded,
+      payload.wordOutcomes,
+    );
+    commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -677,7 +796,21 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    commitPlayer(() => res.state);
+    const closed = finalizeArcadeClosedLoop(
+      res.state,
+      payload.subjectId,
+      `arcade-fishing-${payload.subjectId}`,
+      'Arcade: Star Sea Fishing',
+      payload.correctCount,
+      payload.attemptsCount,
+      payload.bestStreak,
+      res.tokensAwarded,
+      payload.wordOutcomes,
+    );
+    const { merged } = mergeCaughtFishIds(closed.caughtFishIds, payload.caughtSpeciesIds ?? []);
+    const withAquarium: PlayerState =
+      merged.length > 0 ? { ...closed, caughtFishIds: merged } : closed;
+    commitPlayer(() => withAquarium);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -689,7 +822,18 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    commitPlayer(() => res.state);
+    const closed = finalizeArcadeClosedLoop(
+      res.state,
+      payload.subjectId,
+      `arcade-boss-${payload.subjectId}`,
+      'Arcade: Boss Battle',
+      payload.correctCount,
+      payload.attemptsCount,
+      payload.bestStreak,
+      res.tokensAwarded,
+      payload.wordOutcomes,
+    );
+    commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -701,7 +845,19 @@ export const App: React.FC = () => {
       payload.rawTokensEarned,
       getLocalDateKey(),
     );
-    commitPlayer(() => res.state);
+    const tdAttempts = Math.max(payload.correctCount, payload.wordOutcomes?.length ?? 0);
+    const closed = finalizeArcadeClosedLoop(
+      res.state,
+      payload.subjectId,
+      `arcade-tower-${payload.subjectId}`,
+      'Arcade: Tower Defense',
+      payload.correctCount,
+      tdAttempts,
+      payload.wavesCleared,
+      res.tokensAwarded,
+      payload.wordOutcomes,
+    );
+    commitPlayer(() => closed);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
@@ -715,6 +871,10 @@ export const App: React.FC = () => {
 
   const handleToggleRoomDecor = (decorId: string) => {
     commitPlayer((prev) => toggleCritterRoomDecor(prev, decorId));
+  };
+
+  const handleToggleCozyLights = () => {
+    commitPlayer((prev) => setRoomCozyLights(prev, !prev.roomCozyLights));
   };
 
   const handlePetCritter = (collectibleId: string) => {
@@ -754,9 +914,27 @@ export const App: React.FC = () => {
       todayKeyNow,
     );
     const logicPassed = totalQuestions > 0 && correctCount / totalQuestions >= 0.6;
+    const accuracyPct =
+      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+    const withHistory: PlayerState = {
+      ...res.state,
+      runHistory: [
+        {
+          id: `logic-${moduleId}-${Date.now().toString(36)}`,
+          subjectId: 'math' as const,
+          questSetId: `logic-${moduleId}`,
+          questSetTitle: `Logic & Spatial: ${moduleId}`,
+          tokensEarned: res.tokensAwarded,
+          maxCombo: correctCount,
+          accuracyPct,
+          completedAt: new Date().toISOString(),
+        },
+        ...res.state.runHistory,
+      ].slice(0, MAX_RUN_HISTORY),
+    };
     const nextState = logicPassed
-      ? recordAdventureStamp(res.state, todayKeyNow, 'logic')
-      : res.state;
+      ? recordAdventureStamp(withHistory, todayKeyNow, 'logic')
+      : withHistory;
     commitPlayer(() => nextState);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
@@ -801,7 +979,8 @@ export const App: React.FC = () => {
       wordMastery: updatedMastery,
       runHistory: [summary, ...res.state.runHistory].slice(0, MAX_RUN_HISTORY),
     };
-    const stamped = recordAdventureStamp(withHistory, todayKeyNow, 'explore');
+    const withDaily = recordDailySubjectCompletion(withHistory, 'chinese', todayKeyNow);
+    const stamped = recordAdventureStamp(withDaily, todayKeyNow, 'explore');
     commitPlayer(() => stamped);
     return {
       tokensAwarded: res.tokensAwarded,
@@ -821,9 +1000,32 @@ export const App: React.FC = () => {
       outcomes,
       todayKeyNow,
     );
+    const correctCount = outcomes.filter((o) => o.correct).length;
+    const accuracyPct =
+      outcomes.length > 0 ? Math.round((correctCount / outcomes.length) * 100) : 0;
+    const withHistory: PlayerState =
+      outcomes.length > 0
+        ? {
+            ...res.state,
+            runHistory: [
+              {
+                id: `mixed-${mode}-${Date.now().toString(36)}`,
+                subjectId: activeSubjectId,
+                questSetId: `mixed-${mode}`,
+                questSetTitle:
+                  mode === 'mistake-clinic' ? 'Mistake Clinic' : '5-Min Daily Warm-Up',
+                tokensEarned: res.tokensAwarded,
+                maxCombo: correctCount,
+                accuracyPct,
+                completedAt: new Date().toISOString(),
+              },
+              ...res.state.runHistory,
+            ].slice(0, MAX_RUN_HISTORY),
+          }
+        : res.state;
     const nextState = res.passed
-      ? recordAdventureStamp(res.state, todayKeyNow, 'warmup')
-      : res.state;
+      ? recordAdventureStamp(withHistory, todayKeyNow, 'warmup')
+      : withHistory;
     commitPlayer(() => nextState);
     return {
       tokensAwarded: res.tokensAwarded,
@@ -1382,49 +1584,66 @@ export const App: React.FC = () => {
     payload: SpellOffCompletionPayload,
   ): SpellOffCompletionResult => {
     const today = getLocalDateKey();
-    let result: SpellOffCompletionResult = {
-      tokensAwarded: 0,
-      remainingDailyCap: 0,
-      isNewBest: false,
-    };
-    commitPlayer((prev) => {
-      const awarded = awardSpellOffRewards(
-        prev,
-        payload.correctCount,
-        payload.bestStreak,
-        today,
+    const nowIso = new Date().toISOString();
+    const awarded = awardSpellOffRewards(
+      playerRef.current,
+      payload.correctCount,
+      payload.bestStreak,
+      today,
+    );
+    let nextState = awarded.state;
+    if (payload.outcomes && payload.outcomes.length > 0) {
+      const outcomeApplied = applySpellingWordOutcomes(
+        nextState,
+        payload.outcomes,
+        'diagnostic',
+        nowIso,
       );
-      result = {
-        tokensAwarded: awarded.tokensAwarded,
-        remainingDailyCap: awarded.remainingDailyCap,
-        isNewBest: awarded.isNewBest,
-      };
-      let nextState = awarded.state;
-      if (payload.correctCount > 0) {
-        const acc =
-          payload.attemptedCount > 0
-            ? Math.round((payload.correctCount / payload.attemptedCount) * 100)
-            : 100;
-        nextState = {
-          ...nextState,
-          runHistory: [
-            {
-              id: `spelloff-${Date.now().toString(36)}`,
-              subjectId: 'english' as const,
-              questSetId: `spell-off-${payload.tierFilter}`,
-              questSetTitle: `90s Spell-Off (${payload.correctCount} words)`,
-              completedAt: new Date().toISOString(),
-              accuracyPct: acc,
-              maxCombo: payload.bestStreak,
-              tokensEarned: awarded.tokensAwarded,
-            },
-            ...nextState.runHistory,
-          ].slice(0, MAX_RUN_HISTORY),
-        };
+      nextState = outcomeApplied.state;
+      let nextMastery = nextState.wordMastery;
+      for (const o of payload.outcomes) {
+        nextMastery = recordWordOutcome(nextMastery, {
+          word: o.word,
+          subjectId: 'english',
+          tier: getSubjectTier('english'),
+          outcome: o.firstTryCorrect ? 'clean' : 'missed',
+          nowIso,
+        });
       }
-      return nextState;
-    });
-    return result;
+      nextState = { ...nextState, wordMastery: nextMastery };
+    }
+    if (payload.correctCount >= 3) {
+      nextState = recordDailySubjectCompletion(nextState, 'english', today);
+      nextState = recordAdventureStamp(nextState, today, 'english');
+    }
+    if (payload.correctCount > 0 || payload.attemptedCount > 0) {
+      const acc =
+        payload.attemptedCount > 0
+          ? Math.round((payload.correctCount / payload.attemptedCount) * 100)
+          : 100;
+      nextState = {
+        ...nextState,
+        runHistory: [
+          {
+            id: `spelloff-${Date.now().toString(36)}`,
+            subjectId: 'english' as const,
+            questSetId: `spell-off-${payload.tierFilter}`,
+            questSetTitle: `90s Spell-Off (${payload.correctCount} words)`,
+            completedAt: nowIso,
+            accuracyPct: acc,
+            maxCombo: payload.bestStreak,
+            tokensEarned: awarded.tokensAwarded,
+          },
+          ...nextState.runHistory,
+        ].slice(0, MAX_RUN_HISTORY),
+      };
+    }
+    commitPlayer(() => nextState);
+    return {
+      tokensAwarded: awarded.tokensAwarded,
+      remainingDailyCap: awarded.remainingDailyCap,
+      isNewBest: awarded.isNewBest,
+    };
   };
 
   const handleSaveCustomSpellingSet = (record: CustomSpellingSetRecord) => {
@@ -1767,6 +1986,7 @@ export const App: React.FC = () => {
             key={key}
             player={player}
             initialLang={activeSubjectId === 'chinese' ? 'zh' : 'en'}
+            initialModuleId={active.initialModuleId}
             onCompleteModule={handleCompleteLogicModule}
             onExit={clearActiveSession}
             onGoToMarket={goToMarket}
@@ -1813,6 +2033,8 @@ export const App: React.FC = () => {
             vault={player.vault}
             shinyVault={player.shinyVault}
             favoriteCollectibleIds={player.favoriteCollectibleIds}
+            critterFriendship={player.critterFriendship}
+            wordMastery={player.wordMastery}
             highScore={player.towerHighScores?.[active.subjectId] ?? 0}
             arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
             showZhuyin={showZhuyin}
@@ -1831,6 +2053,8 @@ export const App: React.FC = () => {
             vault={player.vault}
             shinyVault={player.shinyVault}
             favoriteCollectibleIds={player.favoriteCollectibleIds}
+            critterFriendship={player.critterFriendship}
+            wordMastery={player.wordMastery}
             highScore={player.bossHighScores?.[active.subjectId] ?? 0}
             arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
             showZhuyin={showZhuyin}
@@ -1851,6 +2075,8 @@ export const App: React.FC = () => {
             vault={player.vault}
             shinyVault={player.shinyVault}
             favoriteCollectibleIds={player.favoriteCollectibleIds}
+            caughtFishIds={player.caughtFishIds}
+            wordMastery={player.wordMastery}
             highScoreLbs={player.fishingHighScores?.[active.subjectId] ?? 0}
             arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
             showZhuyin={showZhuyin}
@@ -1871,6 +2097,7 @@ export const App: React.FC = () => {
             vault={player.vault}
             shinyVault={player.shinyVault}
             favoriteCollectibleIds={player.favoriteCollectibleIds}
+            wordMastery={player.wordMastery}
             highScore={player.cafeHighScores?.[active.subjectId] ?? 0}
             arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
             showZhuyin={showZhuyin}
@@ -1889,7 +2116,9 @@ export const App: React.FC = () => {
             equippedCollectibleId={player.equippedCollectibleId}
             isAvatarShiny={isAvatarShiny}
             highScore={player.blitzHighScores?.[active.subjectId] ?? 0}
+            arcadeTokensEarnedToday={getTodayArcadeTokensEarned(player, todayKey)}
             dailyTokensEarnedSoFar={blitzDailyEarned}
+            wordMastery={player.wordMastery}
             showZhuyin={showZhuyin}
             onToggleZhuyin={handleToggleZhuyin}
             onCompleteBlitz={handleCompleteBlitz}
@@ -2485,7 +2714,7 @@ export const App: React.FC = () => {
                 onStartFishing={(subjectId) => setSession({ kind: 'fishing', subjectId })}
                 onStartBossBattle={(subjectId) => setSession({ kind: 'boss', subjectId })}
                 onStartTowerDefense={(subjectId) => setSession({ kind: 'tower', subjectId })}
-                onOpenLogicLab={() => setSession({ kind: 'logic-lab' })}
+                onOpenLogicLab={(moduleId) => setSession({ kind: 'logic-lab', initialModuleId: moduleId })}
                 onOpenExploreLab={(opts) =>
                   setSession({
                     kind: 'explore-lab',
@@ -2532,6 +2761,8 @@ export const App: React.FC = () => {
               <MarketView
                 player={player}
                 onOpenPack={handleOpenPack}
+                onOpenPackMulti={handleOpenPackMulti}
+                onClaimPackCompletion={handleClaimPackCompletion}
                 onGoToQuests={() => setActiveTab('quests')}
                 onToggleWishlistPack={handleToggleWishlistPack}
               />
@@ -2551,6 +2782,7 @@ export const App: React.FC = () => {
                 onUpdateRoomTheme={handleUpdateRoomTheme}
                 onPlaceRoomCritter={handlePlaceRoomCritter}
                 onToggleRoomDecor={handleToggleRoomDecor}
+                onToggleCozyLights={handleToggleCozyLights}
                 onPetCritter={handlePetCritter}
                 onFeedCritterTreat={handleFeedCritterTreat}
                 onAnswerRoomPopQuiz={handleAnswerRoomPopQuiz}
@@ -2583,15 +2815,24 @@ export const App: React.FC = () => {
 
         <PackOpeningModal
           pull={activePull}
+          multiPull={activeMultiPull}
           tokensRemaining={player.tokens}
           isEquipped={
             Boolean(activePull) &&
             player.equippedCollectibleId === activePull?.collectible.id
           }
-          onClose={() => setActivePull(null)}
+          isShiny={Boolean(activePull && player.shinyVault?.[activePull.collectible.id])}
+          onClose={() => {
+            setActivePull(null);
+            setActiveMultiPull(null);
+          }}
           onOpenAnother={handleOpenPack}
+          onOpenMulti={handleOpenPackMulti}
           onEquip={handleEquipAvatar}
           onSellDuplicate={handleSellDuplicate}
+          onMeltDuplicate={handleMeltForStarDust}
+          onCraftShiny={handleCraftShiny}
+          onMeltAllDupes={handleMeltAllDupes}
         />
 
         {importerSubject && (

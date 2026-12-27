@@ -54,17 +54,22 @@ describe('Phase 9B — Critter Room 2.0, Daily Treats, Pop-Quiz Cap, 16 Stickers
     expect(fourthTreat.ok).toBe(false);
     expect(fourthTreat.xpGained).toBe(0);
 
-    // 3. Pop-quizzes award +5 Tokens & +2 XP each, strictly bounded by ROOM_DAILY_TOKEN_CAP = 25/day
+    // 3. Pop-quizzes award +5 Tokens & +2 XP each, bounded by ROOM_DAILY_TOKEN_CAP = 25/day AND ROOM_DAILY_QUIZ_XP_CAP = 12/day (6 quizzes)
+    // Level-up milestone bonuses (+5 Tokens) are granted separately so they never cannibalize the daily 25-Token quiz cap!
     const startTokens = state.tokens;
+    let totalQuizXp = 0;
+    let levelUpBonusesDuringQuiz = 0;
     for (let i = 0; i < 10; i += 1) {
       const res = recordCritterPopQuizResult(state, buddyId, true, today);
       expect(res.ok).toBe(true);
-      expect(res.xpGained).toBe(2);
+      expect(res.xpGained).toBe(i < 6 ? 2 : 0);
+      totalQuizXp += res.xpGained;
+      levelUpBonusesDuringQuiz += res.levelUpBonusTokens ?? 0;
       state = res.state;
     }
-    // Total tokens earned today (5 from level-up + 20 from quizzes/level-ups) MUST NOT exceed 25!
+    expect(totalQuizXp).toBe(12);
     expect(state.roomDailyActivity?.tokensEarned).toBe(ROOM_DAILY_TOKEN_CAP);
-    expect(state.tokens - startTokens).toBe(ROOM_DAILY_TOKEN_CAP - totalBonusTokens);
+    expect(state.tokens - startTokens).toBe(ROOM_DAILY_TOKEN_CAP + levelUpBonusesDuringQuiz);
     expect(getDailyRoomStatus(state, today).remainingTokenCap).toBe(0);
     expect(getFriendshipLevel(state.critterFriendship?.[buddyId]?.xp ?? 0)).toBeGreaterThanOrEqual(4);
 
@@ -94,9 +99,9 @@ describe('Phase 9B — Critter Room 2.0, Daily Treats, Pop-Quiz Cap, 16 Stickers
     }
   });
 
-  it('supports all 16 room decor stickers, unlocks 42 lifetime achievements idempotently, and round-trips v1 JSON', () => {
+  it('supports all 16 room decor stickers, unlocks 44 lifetime achievements idempotently, and round-trips v1 JSON', () => {
     expect(ROOM_DECOR_ITEMS).toHaveLength(16);
-    expect(ACHIEVEMENTS).toHaveLength(42);
+    expect(ACHIEVEMENTS).toHaveLength(44);
 
     let state = createInitialPlayerState('Chloe');
     const exclusiveIds = [

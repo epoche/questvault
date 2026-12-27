@@ -188,6 +188,8 @@ export const STAR_SEA_SPECIES: StarSeaSpecies[] = [
   },
 ];
 
+export type FishingReelQuality = 'standard' | 'nice' | 'perfect';
+
 export interface FishingCatchRecord {
   uid: string;
   castNumber: number;
@@ -200,6 +202,7 @@ export interface FishingCatchRecord {
   rarity: Rarity;
   lbs: number;
   frenzyMultiplier: number;
+  reelQuality?: FishingReelQuality;
   accentHex: string;
   bgHex: string;
 }
@@ -236,9 +239,22 @@ export function getLureFrenzyMultiplier(streak: number): number {
   return 1;
 }
 
-function pickWeightedSpecies(streak: number, rng: () => number): StarSeaSpecies {
-  // Higher streak gently boosts rare+ odds (classic Blooket Fishing Frenzy Lure!)
-  const luckBoost = streak >= 5 ? 1.8 : streak >= 3 ? 1.35 : 1;
+export function evaluateReelTimingZone(markerPct: number): FishingReelQuality {
+  const pct = Math.max(0, Math.min(100, markerPct));
+  if (pct >= 38 && pct <= 62) return 'perfect';
+  if (pct >= 20 && pct <= 80) return 'nice';
+  return 'standard';
+}
+
+function pickWeightedSpecies(
+  streak: number,
+  rng: () => number,
+  reelQuality: FishingReelQuality = 'standard',
+): StarSeaSpecies {
+  // Higher streak + Perfect Timing Reel gently boost rare+ odds!
+  const streakLuck = streak >= 5 ? 1.8 : streak >= 3 ? 1.35 : 1;
+  const reelLuck = reelQuality === 'perfect' ? 1.6 : reelQuality === 'nice' ? 1.15 : 1;
+  const luckBoost = streakLuck * reelLuck;
   const weighted = STAR_SEA_SPECIES.map((sp) => ({
     sp,
     w:
@@ -258,6 +274,7 @@ function pickWeightedSpecies(streak: number, rng: () => number): StarSeaSpecies 
 /**
  * Resolves 1 Fishing Frenzy cast answer.
  * - Correct: consumes 1 cast, reels in either a Star Sea creature OR a surprise Vault Collectible Cameo (18% chance)!
+ *   Timing Reel quality (`perfect` = 1.5x, `nice` = 1.15x, `standard` = 1.0x) boosts weight & rare odds without ever punishing misses.
  * - Wrong: resets streak and records attempt without awarding lbs (fish slipped away!), still consumes 1 cast so a 10-cast round finishes crisply.
  */
 export function resolveFishingCast(
@@ -267,6 +284,7 @@ export function resolveFishingCast(
   shinyVault: Record<string, boolean> = {},
   favoriteCollectibleIds: string[] = [],
   rng: () => number = Math.random,
+  reelQuality: FishingReelQuality = 'standard',
 ): { state: FishingGameState; catchRecord: FishingCatchRecord | null } {
   if (state.castsUsed >= state.totalCasts) {
     return { state, catchRecord: null };
@@ -291,6 +309,7 @@ export function resolveFishingCast(
   const nextStreak = state.streak + 1;
   const nextBestStreak = Math.max(state.bestStreak, nextStreak);
   const mult = getLureFrenzyMultiplier(nextStreak);
+  const reelWeightMult = reelQuality === 'perfect' ? 1.5 : reelQuality === 'nice' ? 1.15 : 1;
 
   // 18% chance for a fun Vault Collectible buddy cameo swimming by with bonus lbs!
   const ownedIds = Object.keys(vault).filter((id) => (vault[id] ?? 0) > 0 && getCollectibleById(id));
@@ -307,7 +326,7 @@ export function resolveFishingCast(
     const pickedId = cameoPool[Math.floor(rng() * cameoPool.length)];
     const col = getCollectibleById(pickedId) ?? COLLECTIBLES[0];
     const baseLbs = Math.round(45 + rng() * 65);
-    const lbs = Math.round(baseLbs * mult);
+    const lbs = Math.round(baseLbs * mult * reelWeightMult);
     catchRecord = {
       uid: `catch-${nextCasts}-${col.id}`,
       castNumber: nextCasts,
@@ -319,13 +338,14 @@ export function resolveFishingCast(
       rarity: col.rarity,
       lbs,
       frenzyMultiplier: mult,
+      reelQuality,
       accentHex: col.accentHex,
       bgHex: col.bgHex,
     };
   } else {
-    const sp = pickWeightedSpecies(nextStreak, rng);
+    const sp = pickWeightedSpecies(nextStreak, rng, reelQuality);
     const baseLbs = sp.minLbs + rng() * (sp.maxLbs - sp.minLbs);
-    const lbs = Math.max(1, Math.round(baseLbs * mult));
+    const lbs = Math.max(1, Math.round(baseLbs * mult * reelWeightMult));
     catchRecord = {
       uid: `catch-${nextCasts}-${sp.id}`,
       castNumber: nextCasts,
@@ -336,6 +356,7 @@ export function resolveFishingCast(
       rarity: sp.rarity,
       lbs,
       frenzyMultiplier: mult,
+      reelQuality,
       accentHex: sp.accentHex,
       bgHex: sp.bgHex,
     };
@@ -357,15 +378,35 @@ export function resolveFishingCast(
   };
 }
 
+const VALID_SPECIES_ID_SET = new Set<string>(STAR_SEA_SPECIES.map((s) => s.id));
+
+export function mergeCaughtFishIds(
+  existingIds: readonly string[] | undefined,
+  newSpeciesIds: readonly string[],
+): { merged: string[]; newlyDiscovered: string[] } {
+  const set = new Set<string>(
+    (existingIds ?? []).filter((id) => VALID_SPECIES_ID_SET.has(id)),
+  );
+  const newlyDiscovered: string[] = [];
+  for (const id of newSpeciesIds) {
+    if (VALID_SPECIES_ID_SET.has(id) && !set.has(id)) {
+      set.add(id);
+      newlyDiscovered.push(id);
+    }
+  }
+  return { merged: Array.from(set), newlyDiscovered };
+}
+
 /**
- * Anti-cheese Token payout: requires at least 1 correct answer (0 correct => 0 Tokens).
- * Scales smoothly with total lbs caught + accuracy/correct count (max ~55 raw Tokens per 10-cast round,
- * further clamped by the shared 150-Token daily Arcade cap in economy.ts).
+ * Fair accuracy-anchored Token payout:
+ * - 0 correct ALWAYS yields 0 Tokens (anti-cheese).
+ * - Primarily rewards accurate answers (`3 * correctAnswers`), with bounded weight & streak bonuses
+ *   so 10/10 reliably pays 36–45 raw Tokens regardless of fish weight RNG.
  */
 export function calculateFishingRawTokens(state: FishingGameState): number {
   if (state.correctAnswers <= 0) return 0;
-  const fromAnswers = state.correctAnswers * 2;
-  const fromWeight = Math.floor(state.totalLbs / 25);
-  const streakBonus = state.bestStreak >= 5 ? 6 : state.bestStreak >= 3 ? 3 : 0;
-  return Math.min(55, fromAnswers + fromWeight + streakBonus);
+  const fromAnswers = state.correctAnswers * 3;
+  const fromWeight = Math.min(10, Math.floor(state.totalLbs / 60));
+  const streakBonus = state.bestStreak >= 5 ? 5 : state.bestStreak >= 3 ? 3 : 0;
+  return Math.min(45, fromAnswers + fromWeight + streakBonus);
 }

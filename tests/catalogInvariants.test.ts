@@ -25,7 +25,7 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(MYSTERY_PACKS).toHaveLength(48);
     expect(COLLECTIBLES).toHaveLength(390);
     expect(PACK_CATEGORIES.find((c) => c.id === 'all')?.label).toBe(`All ${MYSTERY_PACKS.length}`);
-    expect(ACHIEVEMENTS).toHaveLength(42);
+    expect(ACHIEVEMENTS).toHaveLength(44);
     expect(ROOM_DECOR_ITEMS).toHaveLength(16);
     expect(new Set(ROOM_DECOR_ITEMS.map((d) => d.id)).size).toBe(16);
     expect(BUILTIN_CHAPTER_SERIES).toHaveLength(8);

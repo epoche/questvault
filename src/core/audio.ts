@@ -167,6 +167,13 @@ export interface AudioService {
   playPackShake(): void;
   playPackReveal(rarity: Rarity): void;
   playToken(): void;
+  playFishingSplash(): void;
+  playFishingReel(perfect?: boolean): void;
+  playCafeBell(): void;
+  playBossHit(isUltimate?: boolean): void;
+  playBossCounter(): void;
+  playTowerLaser(isShiny?: boolean): void;
+  playFeverChime(): void;
 }
 
 /**
@@ -551,6 +558,58 @@ class BrowserAudioService implements AudioService {
     }
     this.tone(440, 0.14, 'triangle', 0.11, 0);
     this.tone(587.33, 0.2, 'triangle', 0.12, 0.07);
+  }
+
+  playFishingSplash(): void {
+    this.tone(260, 0.09, 'sine', 0.11, 0);
+    this.tone(390, 0.11, 'sine', 0.1, 0.06);
+    this.tone(580, 0.14, 'triangle', 0.08, 0.13);
+  }
+
+  playFishingReel(perfect = false): void {
+    if (perfect) {
+      [587.33, 739.99, 880, 1174.66].forEach((n, i) => {
+        this.tone(n, 0.2, 'triangle', 0.13, i * 0.055);
+      });
+      return;
+    }
+    this.tone(493.88, 0.1, 'triangle', 0.11, 0);
+    this.tone(659.25, 0.15, 'triangle', 0.12, 0.065);
+  }
+
+  playCafeBell(): void {
+    this.tone(1046.5, 0.12, 'sine', 0.11, 0);
+    this.tone(1318.51, 0.24, 'sine', 0.12, 0.08);
+  }
+
+  playBossHit(isUltimate = false): void {
+    if (isUltimate) {
+      this.tone(196, 0.14, 'sawtooth', 0.11, 0);
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+        this.tone(n, 0.22, 'triangle', 0.14, 0.05 + i * 0.055);
+      });
+      return;
+    }
+    this.tone(220, 0.09, 'triangle', 0.12, 0);
+    this.tone(440, 0.14, 'triangle', 0.13, 0.05);
+  }
+
+  playBossCounter(): void {
+    this.tone(240, 0.12, 'sawtooth', 0.09, 0);
+    this.tone(175, 0.18, 'sawtooth', 0.09, 0.09);
+  }
+
+  playTowerLaser(isShiny = false): void {
+    const start = isShiny ? 784 : 622;
+    this.tone(start, 0.08, 'triangle', 0.11, 0);
+    this.tone(start * 1.25, 0.09, 'triangle', 0.11, 0.055);
+    this.tone(start * 1.5, 0.14, 'sine', 0.1, 0.11);
+  }
+
+  playFeverChime(): void {
+    [659.25, 783.99, 987.77, 1318.51].forEach((n, i) => {
+      this.tone(n, 0.18, 'triangle', 0.13, i * 0.05);
+    });
   }
 }
 

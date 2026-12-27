@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Eye,
   Flame,
+  Heart,
   RotateCcw,
   ShieldAlert,
   ShoppingBag,
@@ -15,30 +17,46 @@ import {
 import { type ArcadeQuestion, generateArcadeQuestion } from '../../core/arcadeQuestions';
 import { audioService } from '../../core/audio';
 import {
+  BOSS_PLAYER_MAX_HEARTS,
   BOSS_ROSTER,
   type BossDefinition,
   calculateBossAttackDamage,
   calculateBossVictoryTokens,
   getDefaultBossForTier,
+  getSquadPowerBonus,
   resolveDefaultBossSquad,
 } from '../../core/bossBattleEngine';
+import { getCritterFriendshipBattleBonus } from '../../core/critterCare';
 import { ARCADE_DAILY_TOKEN_CAP } from '../../core/economy';
 import { getCollectibleById } from '../../core/packs';
-import type { DifficultyTier, SubjectId } from '../../core/types';
+import type {
+  CritterFriendshipRecord,
+  DifficultyTier,
+  SubjectId,
+  WordMasteryRecord,
+} from '../../core/types';
 import { BossArt } from '../artwork/BossArt';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
+export interface ArcadeWordOutcome {
+  word: string;
+  tier: DifficultyTier;
+  correct: boolean;
+}
+
 export interface BossBattleCompletionPayload {
   subjectId: SubjectId;
   bossId: BossDefinition['id'];
+  victory?: boolean;
   score: number;
   correctCount: number;
   attemptsCount: number;
   bestStreak: number;
   rawTokensEarned: number;
+  wordOutcomes?: ArcadeWordOutcome[];
 }
 
 interface BossBattleViewProps {
@@ -46,6 +64,8 @@ interface BossBattleViewProps {
   activeTier: DifficultyTier;
   vault: Record<string, number>;
   shinyVault?: Record<string, boolean>;
+  critterFriendship?: Record<string, CritterFriendshipRecord>;
+  wordMastery?: Record<string, WordMasteryRecord>;
   favoriteCollectibleIds?: string[];
   highScore: number;
   arcadeTokensEarnedToday: number;
@@ -58,12 +78,17 @@ interface BossBattleViewProps {
   onGoToMarket: () => void;
 }
 
+const EMPTY_SHINY_VAULT: Record<string, boolean> = {};
+const EMPTY_FAVORITES: string[] = [];
+
 export const BossBattleView: React.FC<BossBattleViewProps> = ({
   subjectId,
   activeTier,
   vault,
-  shinyVault = {},
-  favoriteCollectibleIds = [],
+  shinyVault = EMPTY_SHINY_VAULT,
+  critterFriendship,
+  wordMastery,
+  favoriteCollectibleIds = EMPTY_FAVORITES,
   highScore,
   arcadeTokensEarnedToday,
   showZhuyin,
@@ -97,12 +122,36 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     [squadIds, shinyVault, vault],
   );
 
+  const squadPower = useMemo(
+    () => getSquadPowerBonus(squadIds, vault, critterFriendship),
+    [squadIds, vault, critterFriendship],
+  );
+
   const [bossHp, setBossHp] = useState<number>(() => activeBoss.maxHp);
+  const [playerHearts, setPlayerHearts] = useState<number>(BOSS_PLAYER_MAX_HEARTS);
+  const [didWin, setDidWin] = useState(true);
   const [combo, setCombo] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [attemptsCount, setAttemptsCount] = useState(0);
   const [totalDamage, setTotalDamage] = useState(0);
+  const [peekEn, setPeekEn] = useState(false);
+
+  const seenKeysRef = useRef<Set<string>>(new Set());
+  const outcomesRef = useRef<ArcadeWordOutcome[]>([]);
+
+  const makeNextQuestion = useCallback(
+    (seqNum: number) => {
+      const q = generateArcadeQuestion(subjectId, activeTier, seqNum, Math.random, {
+        seenKeys: seenKeysRef.current,
+        wordMastery,
+      });
+      if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+      return q;
+    },
+    [activeTier, subjectId, wordMastery],
+  );
+
   const [question, setQuestion] = useState<ArcadeQuestion>(() =>
     generateArcadeQuestion(subjectId, activeTier, 0),
   );
@@ -110,8 +159,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     damage: number;
     isUltimate: boolean;
     shinyBonus: number;
+    squadBonus: number;
   } | null>(null);
-  const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
+  const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string; heartsAfter: number } | null>(null);
   const [awardResult, setAwardResult] = useState<{
     tokensAwarded: number;
     remainingDailyCap: number;
@@ -149,8 +199,12 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     settledRef.current = false;
     answeringRef.current = false;
     advancingRef.current = false;
+    seenKeysRef.current = new Set();
+    outcomesRef.current = [];
     setEditingSquadSlot(null);
     setBossHp(activeBoss.maxHp);
+    setPlayerHearts(BOSS_PLAYER_MAX_HEARTS);
+    setDidWin(true);
     setCombo(0);
     setBestStreak(0);
     setCorrectCount(0);
@@ -158,42 +212,54 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     setTotalDamage(0);
     setHitBanner(null);
     setWrongFeedback(null);
+    setPeekEn(false);
     setAwardResult(null);
     seqRef.current += 1;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, seqRef.current));
+    setQuestion(makeNextQuestion(seqRef.current));
     audioService.playToken();
     setPhase('playing');
   };
 
-  const finishVictory = useCallback(
-    (finalCorrect: number, finalAttempts: number, finalBestStreak: number, finalDamage: number) => {
+  const finishBattle = useCallback(
+    (
+      victory: boolean,
+      finalCorrect: number,
+      finalAttempts: number,
+      finalBestStreak: number,
+      finalDamage: number,
+    ) => {
       if (settledRef.current) return;
       settledRef.current = true;
       answeringRef.current = false;
       clearPendingTimer();
 
-      const rawTokens = calculateBossVictoryTokens(activeBoss, finalCorrect, finalAttempts);
-      const accuracyBonus = finalAttempts > 0 ? Math.round((finalCorrect / finalAttempts) * 100) : 100;
-      const score = finalDamage + finalBestStreak * 20 + accuracyBonus;
+      const rawTokens = calculateBossVictoryTokens(activeBoss, finalCorrect, finalAttempts, victory);
+      const accuracyBonus = finalAttempts > 0 ? Math.round((finalCorrect / finalAttempts) * 100) : 0;
+      const score = finalDamage + finalBestStreak * 20 + (victory ? accuracyBonus : 0);
       const res = onCompleteBossBattle({
         subjectId,
         bossId: activeBoss.id,
+        victory,
         score,
         correctCount: finalCorrect,
         attemptsCount: finalAttempts,
         bestStreak: finalBestStreak,
         rawTokensEarned: rawTokens,
+        wordOutcomes: outcomesRef.current.slice(),
       });
+      setDidWin(victory);
       setAwardResult({
         tokensAwarded: res.tokensAwarded,
         remainingDailyCap: res.remainingDailyCap,
         score,
-        isNewBest: score > highScore && score > 0,
+        isNewBest: victory && score > highScore && score > 0,
       });
-      if (res.tokensAwarded > 0) {
+      if (victory && res.tokensAwarded > 0) {
         audioService.playChest();
-      } else {
+      } else if (victory) {
         audioService.playCorrect(3);
+      } else {
+        audioService.playBossCounter();
       }
       setPhase('summary');
     },
@@ -202,12 +268,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
 
   const loadNextQuestion = useCallback(() => {
     seqRef.current += 1;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, seqRef.current));
+    setQuestion(makeNextQuestion(seqRef.current));
     setHitBanner(null);
     setWrongFeedback(null);
+    setPeekEn(false);
     answeringRef.current = false;
     advancingRef.current = false;
-  }, [activeTier, subjectId]);
+  }, [makeNextQuestion]);
 
   const handleAnswer = (choiceLabel: string) => {
     if (phase !== 'playing' || answeringRef.current || settledRef.current || wrongFeedback) return;
@@ -215,12 +282,25 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
 
     const nextAttempts = attemptsCount + 1;
     setAttemptsCount(nextAttempts);
+    const isCorrect = choiceLabel === question.correctAnswer;
 
-    if (choiceLabel === question.correctAnswer) {
+    if (question.masteryWord && question.masteryTier) {
+      outcomesRef.current.push({
+        word: question.masteryWord,
+        tier: question.masteryTier,
+        correct: isCorrect,
+      });
+    }
+
+    if (isCorrect) {
       const nextCombo = combo + 1;
       const nextBest = Math.max(bestStreak, nextCombo);
       const nextCorrect = correctCount + 1;
-      const strike = calculateBossAttackDamage(nextCombo, shinySquadCount);
+      const strike = calculateBossAttackDamage(
+        nextCombo,
+        shinySquadCount,
+        squadPower.totalExtraBonus,
+      );
       const nextHp = Math.max(0, bossHp - strike.damage);
       const nextTotalDamage = totalDamage + strike.damage;
 
@@ -231,29 +311,31 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
       setTotalDamage(nextTotalDamage);
       setHitBanner(strike);
 
-      if (strike.isUltimate) {
-        audioService.playChest();
-      } else {
-        audioService.playCorrect(nextCombo);
-      }
+      audioService.playBossHit(strike.isUltimate);
 
       hitTimerRef.current = window.setTimeout(() => {
         if (nextHp <= 0) {
-          finishVictory(nextCorrect, nextAttempts, nextBest, nextTotalDamage);
+          finishBattle(true, nextCorrect, nextAttempts, nextBest, nextTotalDamage);
         } else {
           loadNextQuestion();
         }
       }, strike.isUltimate ? 850 : 620);
     } else {
+      const nextHearts = Math.max(0, playerHearts - 1);
       setCombo(0);
-      setWrongFeedback({ chosen: choiceLabel });
-      audioService.playNudge();
+      setPlayerHearts(nextHearts);
+      setWrongFeedback({ chosen: choiceLabel, heartsAfter: nextHearts });
+      audioService.playBossCounter();
     }
   };
 
   const handleContinueAfterWrong = () => {
     if (advancingRef.current || !wrongFeedback) return;
     advancingRef.current = true;
+    if (wrongFeedback.heartsAfter <= 0) {
+      finishBattle(false, correctCount, attemptsCount, bestStreak, totalDamage);
+      return;
+    }
     audioService.playToken();
     loadNextQuestion();
   };
@@ -282,6 +364,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     : chargePips === 2
       ? '2/3 · READY!'
       : `${chargePips}/3`;
+  const totalBonusAtk = shinySquadCount * 4 + squadPower.totalExtraBonus;
 
   // Ready / Squad Setup screen
   if (phase === 'ready') {
@@ -305,13 +388,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="text-center space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
               <Swords className="h-3.5 w-3.5" />
-              Blooket-Style Squad Battle
+              Blooket-Style Squad Battle · {BOSS_PLAYER_MAX_HEARTS} Hearts
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              ⚔️ Critter Boss Battle 夥伴打魔王
+              ⚔️ Critter Boss Battle
             </h1>
             <p className="text-sm font-semibold text-[#57534E]">
-              Answer questions to power up your 3-critter squad! Hit a <strong className="text-[#D97706]">3× Combo</strong> to unleash a <strong className="text-[#DC2626]">2× Team Ultimate</strong>!
+              Build a <strong className="text-[#D97706]">3× Combo</strong> to unleash a <strong className="text-[#DC2626]">2× Team Ultimate</strong>! Watch out — wrong answers let the Boss counter-attack your <strong className="text-[#E11D48]">{BOSS_PLAYER_MAX_HEARTS} Hearts</strong>!
             </p>
           </div>
 
@@ -319,7 +402,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-extrabold text-[#1C1917]">
-                1. Choose Your Boss 選擇大魔王
+                1. Choose Your Boss
               </h2>
               <span className="text-xs font-bold text-[#78716C]">
                 Best Score: <strong className="text-[#1C1917] tabular-nums">{highScore}</strong>
@@ -347,9 +430,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                       <BossArt bossId={boss.id} size={64} />
                     </div>
                     <p className="mt-1 font-display text-xs font-extrabold text-[#1C1917] leading-tight">
-                      {boss.zhName}
+                      {isZh ? boss.zhName : boss.name}
                     </p>
-                    <p className="text-[11px] font-bold" style={{ color: boss.accentHex }}>
+                    <p className="text-[11px] font-bold tabular-nums" style={{ color: boss.accentHex }}>
                       {boss.maxHp} HP
                     </p>
                   </button>
@@ -362,16 +445,17 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-sm font-extrabold text-[#1C1917]">
-                2. Your 3-Critter Squad 出戰夥伴戰隊
+                2. Your 3-Critter Squad
               </h2>
-              {shinySquadCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309]">
+              {totalBonusAtk > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
                   <Sparkles className="h-3 w-3" />
-                  Shiny Bonus: +{shinySquadCount * 4} ATK
+                  Squad Power: +{totalBonusAtk} ATK
+                  {squadPower.friendshipBonus > 0 ? ` (❤️+${squadPower.friendshipBonus})` : ''}
                 </span>
               ) : (
                 <span className="text-[11px] font-bold text-[#78716C]">
-                  {ownedIds.length > 0 ? 'Tap a buddy to swap' : 'Guest buddies ready!'}
+                  {ownedIds.length > 0 ? 'Tap a buddy to swap · Shiny & Lv.3–5 boost ATK!' : 'Guest buddies ready!'}
                 </span>
               )}
             </div>
@@ -381,6 +465,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 const item = getCollectibleById(id);
                 const isOwned = (vault[id] ?? 0) > 0;
                 const isShiny = isOwned && Boolean(shinyVault[id]);
+                const fBonus = isOwned ? getCritterFriendshipBattleBonus(id, critterFriendship) : null;
                 return (
                   <button
                     key={`${idx}-${id}`}
@@ -399,6 +484,11 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                     {isShiny && (
                       <span className="absolute right-1.5 top-1.5 rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917]">
                         ★ +4
+                      </span>
+                    )}
+                    {fBonus && fBonus.level >= 3 && (
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#BE185D]">
+                        {fBonus.level >= 5 ? '👑+5' : `♥L${fBonus.level}`}
                       </span>
                     )}
                     <div className="mx-auto flex justify-center">
@@ -433,6 +523,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                   {ownedIds.map((cid) => {
                     const item = getCollectibleById(cid);
                     const isShiny = Boolean(shinyVault[cid]);
+                    const fBonus = getCritterFriendshipBattleBonus(cid, critterFriendship);
                     return (
                       <button
                         key={cid}
@@ -443,6 +534,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                         <CollectibleArt id={cid} size={28} shiny={isShiny} />
                         <span>{item?.name}</span>
                         {isShiny && <span className="text-[#D97706]">★</span>}
+                        {fBonus.level >= 5 && <span>👑</span>}
                       </button>
                     );
                   })}
@@ -453,7 +545,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
 
           {/* Shared daily cap notice + Launch CTA */}
           <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#92400E]">
-            <span>Daily Arcade Token Pool 今日街機共用上限</span>
+            <span>Daily Arcade Token Pool</span>
             <span className="font-extrabold tabular-nums">
               {arcadeTokensEarnedToday} / {ARCADE_DAILY_TOKEN_CAP} ({remainingCap} left)
             </span>
@@ -465,33 +557,43 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             className="qv-btn w-full min-h-[54px] rounded-2xl border-3 border-[#1C1917] bg-[#EF4444] text-white font-display text-lg font-extrabold shadow-[0_5px_0_#1C1917] inline-flex items-center justify-center gap-2"
           >
             <Swords className="h-5 w-5" />
-            <span>Battle {activeBoss.zhName}! 開始打魔王</span>
+            <span>Battle {isZh ? activeBoss.zhName : activeBoss.name}!</span>
           </button>
         </div>
       </div>
     );
   }
 
-  // Victory Summary screen
+  // Victory or Defeat Summary screen
   if (phase === 'summary') {
-    const accuracy = attemptsCount > 0 ? Math.round((correctCount / attemptsCount) * 100) : 100;
+    const accuracy = attemptsCount > 0 ? Math.round((correctCount / attemptsCount) * 100) : 0;
     return (
       <div className="mx-auto max-w-xl">
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 shadow-[0_6px_0_#1C1917] text-center space-y-5">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3.5 py-1 text-xs font-extrabold text-[#B45309]">
-            <Trophy className="h-4 w-4" />
-            <span>BOSS DEFEATED! 魔王擊倒成功！</span>
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-extrabold ${
+              didWin
+                ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#B45309]'
+                : 'bg-[#FFF1F2] border-[#FDA4AF] text-[#BE123C]'
+            }`}
+          >
+            {didWin ? <Trophy className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
+            <span>{didWin ? 'BOSS DEFEATED!' : 'SQUAD RETREATED — TRY AGAIN!'}</span>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <BossArt bossId={activeBoss.id} size={118} isDefeated />
+            <BossArt bossId={activeBoss.id} size={118} isDefeated={didWin} />
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              {activeBoss.zhName} Defeated!
+              {didWin
+                ? `${isZh ? activeBoss.zhName : activeBoss.name} Defeated!`
+                : `Almost had ${isZh ? activeBoss.zhName : activeBoss.name}!`}
             </h1>
-            <p className="text-sm font-bold text-[#57534E] italic">“{activeBoss.defeatLine}”</p>
+            <p className="text-sm font-bold text-[#57534E] italic">
+              “{didWin ? activeBoss.defeatLine : `${bossHp} HP left — swap in a higher-friendship buddy and strike back!`}”
+            </p>
           </div>
 
-          {/* Squad victory row */}
+          {/* Squad row */}
           <div className="flex items-center justify-center gap-3">
             {squadIds.map((id, i) => {
               const isShiny = (vault[id] ?? 0) > 0 && Boolean(shinyVault[id]);
@@ -511,7 +613,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] p-3">
-              <p className="text-[11px] font-bold text-[#9A3412]">Score 總分</p>
+              <p className="text-[11px] font-bold text-[#9A3412]">Score</p>
               <p className="font-display text-xl font-extrabold text-[#EA580C] tabular-nums">
                 {awardResult?.score ?? totalDamage}
               </p>
@@ -520,7 +622,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               )}
             </div>
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-              <p className="text-[11px] font-bold text-[#065F46]">Accuracy 命中率</p>
+              <p className="text-[11px] font-bold text-[#065F46]">Accuracy</p>
               <p className="font-display text-xl font-extrabold text-[#059669] tabular-nums">
                 {accuracy}%
               </p>
@@ -529,7 +631,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               </p>
             </div>
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
-              <p className="text-[11px] font-bold text-[#92400E]">Tokens 獲得</p>
+              <p className="text-[11px] font-bold text-[#92400E]">Tokens</p>
               <p className="font-display text-xl font-extrabold text-[#D97706] tabular-nums">
                 +{awardResult?.tokensAwarded ?? 0}
               </p>
@@ -546,7 +648,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#EF4444] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Play Again</span>
+              <span>{didWin ? 'Play Again' : 'Rematch!'}</span>
             </button>
             <button
               type="button"
@@ -584,6 +686,23 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Player Hearts */}
+          <span
+            data-testid="boss-player-hearts"
+            aria-label={`${playerHearts}/${BOSS_PLAYER_MAX_HEARTS} Hearts`}
+            className="inline-flex items-center gap-1 rounded-full bg-[#FFF1F2] border border-[#FDA4AF] px-3 py-1 text-xs font-extrabold text-[#BE123C] tabular-nums"
+          >
+            {Array.from({ length: BOSS_PLAYER_MAX_HEARTS }, (_, i) => (
+              <Heart
+                key={i}
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${
+                  i < playerHearts ? 'fill-[#E11D48] text-[#E11D48]' : 'text-[#FECDD3]'
+                }`}
+              />
+            ))}
+            <span className="ml-0.5">{playerHearts}/{BOSS_PLAYER_MAX_HEARTS}</span>
+          </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
             <Flame className="h-3.5 w-3.5 text-[#EA580C]" />
             Combo {combo}×
@@ -613,7 +732,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
         <div className="mb-3 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
-              👾 {activeBoss.zhName} <span className="text-xs font-bold text-[#57534E]">({activeBoss.name})</span>
+              👾 {isZh ? activeBoss.zhName : activeBoss.name}
             </span>
             <span className="font-display text-sm font-extrabold tabular-nums" style={{ color: activeBoss.accentHex }}>
               {bossHp} / {activeBoss.maxHp} HP
@@ -637,7 +756,11 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 <div
                   key={`${idx}-${id}`}
                   className={`rounded-2xl border-2 bg-white/90 p-1.5 sm:p-2 transition-transform duration-150 ${
-                    hitBanner ? 'translate-x-2 -translate-y-1' : ''
+                    hitBanner
+                      ? 'translate-x-2 -translate-y-1'
+                      : wrongFeedback
+                        ? '-translate-x-1.5 border-[#E11D48]'
+                        : ''
                   } ${
                     isShiny
                       ? 'border-[#F59E0B] shadow-[0_0_12px_rgba(245,158,11,0.45)]'
@@ -663,16 +786,16 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 <span className="text-base sm:text-xl tabular-nums">-{hitBanner.damage} HP!</span>
                 <span className="text-[11px]">
                   {hitBanner.isUltimate
-                    ? '⚡ 2× TEAM ULTIMATE 合體必殺技!'
-                    : hitBanner.shinyBonus > 0
-                      ? `✨ Direct Hit (+${hitBanner.shinyBonus} Shiny)`
+                    ? '⚡ 2× TEAM ULTIMATE!'
+                    : hitBanner.shinyBonus + hitBanner.squadBonus > 0
+                      ? `✨ Direct Hit (+${hitBanner.shinyBonus + hitBanner.squadBonus} Squad)`
                       : '💥 Direct Hit!'}
                 </span>
               </div>
             ) : wrongFeedback ? (
-              <div className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309]">
+              <div className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#E11D48] bg-[#FFF1F2] px-3 py-1.5 text-xs font-extrabold text-[#BE123C]">
                 <ShieldAlert className="h-4 w-4 shrink-0" />
-                <span>Shielded! Review & Strike Back</span>
+                <span>Boss Counter-Attack! -1 ❤️ ({wrongFeedback.heartsAfter} left)</span>
               </div>
             ) : (
               <p className="text-xs font-bold text-[#57534E] hidden sm:block">
@@ -692,11 +815,23 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
       <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-4 sm:p-6 shadow-[0_5px_0_#1C1917] space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5 flex-1">
-            {question.subHint && (
-              <span className="inline-block rounded-full bg-[#F3EFE7] px-3 py-0.5 text-xs font-extrabold text-[#57534E]">
-                {question.subHint}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {question.subHint && (
+                <span className="inline-block rounded-full bg-[#F3EFE7] px-3 py-0.5 text-xs font-extrabold text-[#57534E]">
+                  {question.subHint}
+                </span>
+              )}
+              {isZh && question.englishPeek && (
+                <button
+                  type="button"
+                  onClick={() => setPeekEn((v) => !v)}
+                  className="qv-btn inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]"
+                >
+                  <Eye className="h-3 w-3" />
+                  <span>{peekEn ? question.englishPeek : '偷看英文提示'}</span>
+                </button>
+              )}
+            </div>
             <p className="font-display text-lg sm:text-2xl font-extrabold text-[#1C1917] leading-snug">
               {question.prompt}
             </p>
@@ -768,12 +903,12 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           })}
         </div>
 
-        {/* Wrong Answer Shield Lock Feedback */}
+        {/* Wrong Answer Counter-Attack Feedback */}
         {wrongFeedback && (
-          <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 space-y-3">
+          <div className="rounded-2xl border-2 border-[#E11D48] bg-[#FFF1F2] p-4 space-y-3">
             <div className="space-y-1">
-              <p className="font-display text-sm font-extrabold text-[#B45309]">
-                🛡️ Boss Blocked That Strike! Correct Answer:{' '}
+              <p className="font-display text-sm font-extrabold text-[#BE123C]">
+                💥 Boss Counter-Attack (-1 ❤️)! Correct Answer:{' '}
                 <span className="text-[#1C1917]">{question.correctAnswer}</span>
               </p>
               <p className="text-xs sm:text-sm font-semibold text-[#57534E]">{question.explanation}</p>
@@ -783,7 +918,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               onClick={handleContinueAfterWrong}
               className="qv-btn w-full sm:w-auto min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2.5 text-sm font-extrabold text-white inline-flex items-center justify-center gap-1.5"
             >
-              <span>Got It, Next Strike</span>
+              <span>{wrongFeedback.heartsAfter <= 0 ? 'See Battle Summary' : 'Got It, Strike Back!'}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

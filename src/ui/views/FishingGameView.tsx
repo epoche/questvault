@@ -1,8 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Eye,
   Fish,
   Flame,
+  Lock,
   RotateCcw,
   Scale,
   ShoppingBag,
@@ -18,14 +22,17 @@ import { ARCADE_DAILY_TOKEN_CAP } from '../../core/economy';
 import {
   calculateFishingRawTokens,
   createInitialFishingState,
+  evaluateReelTimingZone,
   FISHING_TOTAL_CASTS,
   getLureFrenzyMultiplier,
   resolveFishingCast,
+  STAR_SEA_SPECIES,
   type FishingCatchRecord,
   type FishingGameState,
+  type FishingReelQuality,
 } from '../../core/fishingEngine';
 import { RARITY_CONFIGS } from '../../core/packs';
-import type { DifficultyTier, SubjectId } from '../../core/types';
+import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { FishingArt } from '../artwork/FishingArt';
 import { MathVisual } from '../artwork/MathVisual';
@@ -39,6 +46,8 @@ export interface FishingCompletionPayload {
   attemptsCount: number;
   bestStreak: number;
   rawTokensEarned: number;
+  caughtSpeciesIds?: string[];
+  wordOutcomes?: { word: string; correct: boolean; tier: DifficultyTier }[];
 }
 
 interface FishingGameViewProps {
@@ -49,6 +58,8 @@ interface FishingGameViewProps {
   vault: Record<string, number>;
   shinyVault?: Record<string, boolean>;
   favoriteCollectibleIds?: string[];
+  caughtFishIds?: string[];
+  wordMastery?: Record<string, WordMasteryRecord>;
   highScoreLbs: number;
   arcadeTokensEarnedToday: number;
   showZhuyin: boolean;
@@ -60,14 +71,20 @@ interface FishingGameViewProps {
   onGoToMarket: () => void;
 }
 
+const EMPTY_SHINY_VAULT: Record<string, boolean> = {};
+const EMPTY_FAVORITES: string[] = [];
+const EMPTY_CAUGHT_FISH: string[] = [];
+
 export const FishingGameView: React.FC<FishingGameViewProps> = ({
   subjectId,
   activeTier,
   equippedCollectibleId,
   isAvatarShiny = false,
   vault,
-  shinyVault = {},
-  favoriteCollectibleIds = [],
+  shinyVault = EMPTY_SHINY_VAULT,
+  favoriteCollectibleIds = EMPTY_FAVORITES,
+  caughtFishIds = EMPTY_CAUGHT_FISH,
+  wordMastery,
   highScoreLbs,
   arcadeTokensEarnedToday,
   showZhuyin,
@@ -80,15 +97,26 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
 
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [game, setGame] = useState<FishingGameState>(() => createInitialFishingState());
-  const [question, setQuestion] = useState<ArcadeQuestion>(() =>
-    generateArcadeQuestion(subjectId, activeTier, 0),
-  );
-  const [catchReveal, setCatchReveal] = useState<FishingCatchRecord | null>(null);
+  const seenKeysRef = useRef<Set<string>>(new Set());
+  const wordOutcomesRef = useRef<{ word: string; correct: boolean; tier: DifficultyTier }[]>([]);
+  const sessionSpeciesRef = useRef<Set<string>>(new Set());
+
+  const [question, setQuestion] = useState<ArcadeQuestion>(() => {
+    const q = generateArcadeQuestion(subjectId, activeTier, 0, Math.random, { wordMastery });
+    if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+    return q;
+  });
+  const [peekEn, setPeekEn] = useState(false);
+  const [reelingActive, setReelingActive] = useState(false);
+  const [reelPos, setReelPos] = useState(50);
+  const [catchReveal, setCatchReveal] = useState<(FishingCatchRecord & { isNewSpecies?: boolean }) | null>(null);
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
+  const [aquariumOpen, setAquariumOpen] = useState(false);
   const [awardResult, setAwardResult] = useState<{
     tokensAwarded: number;
     remainingDailyCap: number;
     isNewBest: boolean;
+    newlyDiscoveredCount: number;
   } | null>(null);
 
   const gameRef = useRef<FishingGameState>(game);
@@ -96,15 +124,34 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
   const seqRef = useRef(1);
   const settledRef = useRef(false);
   const answeringRef = useRef(false);
+  const reelingLockRef = useRef(false);
   const advancingRef = useRef(false);
   const revealTimerRef = useRef<number | null>(null);
+  const reelIntervalRef = useRef<number | null>(null);
+  const reelAutoTimerRef = useRef<number | null>(null);
+  const reelPosRef = useRef(50);
+  const reelDirRef = useRef(1);
+
+  const knownCaughtSet = useMemo(() => new Set<string>(caughtFishIds), [caughtFishIds]);
+
+  const clearReelTimers = useCallback(() => {
+    if (reelIntervalRef.current !== null) {
+      window.clearInterval(reelIntervalRef.current);
+      reelIntervalRef.current = null;
+    }
+    if (reelAutoTimerRef.current !== null) {
+      window.clearTimeout(reelAutoTimerRef.current);
+      reelAutoTimerRef.current = null;
+    }
+  }, []);
 
   const clearPendingTimer = useCallback(() => {
     if (revealTimerRef.current !== null) {
       window.clearTimeout(revealTimerRef.current);
       revealTimerRef.current = null;
     }
-  }, []);
+    clearReelTimers();
+  }, [clearReelTimers]);
 
   useEffect(() => {
     return () => {
@@ -113,14 +160,30 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
     };
   }, [clearPendingTimer]);
 
+  const nextQuestion = useCallback(
+    (seq: number) => {
+      const q = generateArcadeQuestion(subjectId, activeTier, seq, Math.random, {
+        seenKeys: seenKeysRef.current,
+        wordMastery,
+      });
+      if (q.dedupKey) seenKeysRef.current.add(q.dedupKey);
+      return q;
+    },
+    [activeTier, subjectId, wordMastery],
+  );
+
   const finalizeTrip = useCallback(() => {
     if (settledRef.current) return;
     settledRef.current = true;
     answeringRef.current = false;
+    reelingLockRef.current = false;
+    setReelingActive(false);
     clearPendingTimer();
 
     const snap = gameRef.current;
     const rawTokens = calculateFishingRawTokens(snap);
+    const caughtSpeciesIds = Array.from(sessionSpeciesRef.current);
+    const newlyDiscoveredCount = caughtSpeciesIds.filter((id) => !knownCaughtSet.has(id)).length;
     const res = onCompleteFishing({
       subjectId,
       totalLbs: snap.totalLbs,
@@ -128,28 +191,37 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
       attemptsCount: snap.attemptsCount,
       bestStreak: snap.bestStreak,
       rawTokensEarned: rawTokens,
+      caughtSpeciesIds,
+      wordOutcomes: [...wordOutcomesRef.current],
     });
     setAwardResult({
       tokensAwarded: res.tokensAwarded,
       remainingDailyCap: res.remainingDailyCap,
       isNewBest: snap.totalLbs > highScoreLbs && snap.totalLbs > 0,
+      newlyDiscoveredCount,
     });
     if (res.tokensAwarded > 0) {
       audioService.playChest();
     }
     setPhase('summary');
-  }, [clearPendingTimer, highScoreLbs, onCompleteFishing, subjectId]);
+  }, [clearPendingTimer, highScoreLbs, knownCaughtSet, onCompleteFishing, subjectId]);
 
   const startNewTrip = () => {
     clearPendingTimer();
     settledRef.current = false;
     answeringRef.current = false;
+    reelingLockRef.current = false;
     advancingRef.current = false;
+    seenKeysRef.current = new Set();
+    wordOutcomesRef.current = [];
+    sessionSpeciesRef.current = new Set();
     const fresh = createInitialFishingState();
     gameRef.current = fresh;
     setGame(fresh);
     seqRef.current = 1;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, 1));
+    setQuestion(nextQuestion(1));
+    setPeekEn(false);
+    setReelingActive(false);
     setCatchReveal(null);
     setWrongFeedback(null);
     setAwardResult(null);
@@ -161,43 +233,59 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
     if (advancingRef.current) return;
     advancingRef.current = true;
     clearPendingTimer();
+    setReelingActive(false);
+    reelingLockRef.current = false;
     setCatchReveal(null);
     setWrongFeedback(null);
+    setPeekEn(false);
 
     if (gameRef.current.castsUsed >= gameRef.current.totalCasts) {
       finalizeTrip();
-      window.setTimeout(() => {
-        advancingRef.current = false;
-      }, 0);
       return;
     }
 
     const nextSeq = seqRef.current + 1;
     seqRef.current = nextSeq;
-    setQuestion(generateArcadeQuestion(subjectId, activeTier, nextSeq));
+    setQuestion(nextQuestion(nextSeq));
     answeringRef.current = false;
-    window.setTimeout(() => {
+  }, [clearPendingTimer, finalizeTrip, nextQuestion]);
+
+  useEffect(() => {
+    if (!catchReveal && !wrongFeedback) {
       advancingRef.current = false;
-    }, 0);
-  }, [activeTier, clearPendingTimer, finalizeTrip, subjectId]);
+    }
+  }, [question, phase, catchReveal, wrongFeedback]);
 
-  const handlePickChoice = useCallback(
-    (label: string) => {
-      if (phase !== 'playing' || answeringRef.current || wrongFeedback || catchReveal) return;
-      answeringRef.current = true;
+  const handleReelPull = useCallback(
+    (forcedQuality?: FishingReelQuality) => {
+      if (reelingLockRef.current || settledRef.current) return;
+      reelingLockRef.current = true;
+      clearReelTimers();
+      setReelingActive(false);
 
-      const isCorrect = label === question.correctAnswer;
+      const quality = forcedQuality ?? evaluateReelTimingZone(reelPosRef.current);
+      audioService.playFishingReel(quality === 'perfect');
+
       const res = resolveFishingCast(
         gameRef.current,
-        isCorrect,
+        true,
         vault,
         shinyVault,
         favoriteCollectibleIds,
+        Math.random,
+        quality,
       );
       gameRef.current = res.state;
       setGame(res.state);
 
-      if (isCorrect && res.catchRecord) {
+      if (res.catchRecord) {
+        let isNewSpecies = false;
+        if (res.catchRecord.kind === 'fish' && res.catchRecord.speciesId) {
+          isNewSpecies =
+            !knownCaughtSet.has(res.catchRecord.speciesId) &&
+            !sessionSpeciesRef.current.has(res.catchRecord.speciesId);
+          sessionSpeciesRef.current.add(res.catchRecord.speciesId);
+        }
         if (
           res.catchRecord.rarity === 'epic' ||
           res.catchRecord.rarity === 'legendary' ||
@@ -207,32 +295,123 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
         } else {
           audioService.playCorrect(res.state.streak);
         }
-        setCatchReveal(res.catchRecord);
+        setCatchReveal({ ...res.catchRecord, isNewSpecies });
         revealTimerRef.current = window.setTimeout(() => {
           revealTimerRef.current = null;
           advanceToNextCast();
-        }, 1250);
+        }, 1450);
       } else {
+        advanceToNextCast();
+      }
+    },
+    [
+      advanceToNextCast,
+      clearReelTimers,
+      favoriteCollectibleIds,
+      knownCaughtSet,
+      shinyVault,
+      vault,
+    ],
+  );
+
+  const beginReelSequence = useCallback(() => {
+    clearReelTimers();
+    reelingLockRef.current = false;
+    audioService.playFishingSplash();
+    setReelingActive(true);
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      reelPosRef.current = 50;
+      setReelPos(50);
+    } else {
+      reelPosRef.current = 12;
+      reelDirRef.current = 1;
+      setReelPos(12);
+      reelIntervalRef.current = window.setInterval(() => {
+        let next = reelPosRef.current + reelDirRef.current * 4.2;
+        if (next >= 96) {
+          next = 96;
+          reelDirRef.current = -1;
+        } else if (next <= 4) {
+          next = 4;
+          reelDirRef.current = 1;
+        }
+        reelPosRef.current = next;
+        setReelPos(next);
+      }, 28);
+    }
+
+    // Gentle auto-reel after 2.6s so young players never get stuck
+    reelAutoTimerRef.current = window.setTimeout(() => {
+      reelAutoTimerRef.current = null;
+      handleReelPull();
+    }, 2600);
+  }, [clearReelTimers, handleReelPull]);
+
+  const handlePickChoice = useCallback(
+    (label: string) => {
+      if (phase !== 'playing' || answeringRef.current || wrongFeedback || catchReveal || reelingActive) {
+        return;
+      }
+      answeringRef.current = true;
+
+      const isCorrect = label === question.correctAnswer;
+      if (question.masteryWord) {
+        wordOutcomesRef.current.push({
+          word: question.masteryWord,
+          correct: isCorrect,
+          tier: question.masteryTier ?? activeTier,
+        });
+      }
+
+      if (isCorrect) {
+        beginReelSequence();
+      } else {
+        const res = resolveFishingCast(
+          gameRef.current,
+          false,
+          vault,
+          shinyVault,
+          favoriteCollectibleIds,
+        );
+        gameRef.current = res.state;
+        setGame(res.state);
         audioService.playNudge();
         setWrongFeedback({ chosen: label });
       }
     },
     [
-      advanceToNextCast,
+      activeTier,
+      beginReelSequence,
       catchReveal,
       favoriteCollectibleIds,
       phase,
       question.correctAnswer,
+      question.masteryTier,
+      question.masteryWord,
+      reelingActive,
       shinyVault,
       vault,
       wrongFeedback,
     ],
   );
 
-  // Keyboard shortcuts during Fishing casts
+  // Keyboard shortcuts during Fishing casts & Timing Reel
   useEffect(() => {
     if (phase !== 'playing') return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (reelingActive) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleReelPull();
+        }
+        return;
+      }
       if (wrongFeedback || catchReveal) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -248,7 +427,16 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [advanceToNextCast, catchReveal, handlePickChoice, phase, question.choices, wrongFeedback]);
+  }, [
+    advanceToNextCast,
+    catchReveal,
+    handlePickChoice,
+    handleReelPull,
+    phase,
+    question.choices,
+    reelingActive,
+    wrongFeedback,
+  ]);
 
   const remainingCapBefore = Math.max(0, ARCADE_DAILY_TOKEN_CAP - arcadeTokensEarnedToday);
   const subjectLabel =
@@ -258,6 +446,78 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
     game.catches.length > 0
       ? game.catches.reduce((best, cur) => (cur.lbs > best.lbs ? cur : best), game.catches[0])
       : null;
+
+  const combinedCaughtSet = useMemo(() => {
+    const set = new Set<string>(caughtFishIds);
+    for (const id of sessionSpeciesRef.current) set.add(id);
+    for (const c of game.catches) {
+      if (c.speciesId) set.add(c.speciesId);
+    }
+    return set;
+  }, [caughtFishIds, game.catches]);
+
+  const renderAquariumSection = () => (
+    <div className="mx-auto max-w-2xl rounded-2xl border border-[#BAE6FD] bg-white/90 text-left overflow-hidden">
+      <button
+        type="button"
+        data-testid="fishing-aquarium-toggle"
+        aria-expanded={aquariumOpen}
+        onClick={() => setAquariumOpen((v) => !v)}
+        className="qv-btn flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0E7490]"
+      >
+        <span className="inline-flex items-center gap-2">
+          <Fish className="h-4 w-4 text-[#0891B2]" />
+          <span>
+            {isZh
+              ? `星海水族箱圖鑑（已收錄 ${combinedCaughtSet.size}/${STAR_SEA_SPECIES.length} 種）`
+              : `Star Sea Aquarium (${combinedCaughtSet.size}/${STAR_SEA_SPECIES.length} Species)`}
+          </span>
+        </span>
+        {aquariumOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+      </button>
+      {aquariumOpen && (
+        <div
+          data-testid="fishing-aquarium-grid"
+          className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 border-t border-[#E0F2FE] bg-[#F0F9FF]/60 p-3"
+        >
+          {STAR_SEA_SPECIES.map((sp) => {
+            const caught = combinedCaughtSet.has(sp.id);
+            const rarityCfg = RARITY_CONFIGS[sp.rarity];
+            return (
+              <div
+                key={sp.id}
+                className={`rounded-xl border p-2 text-center flex flex-col items-center gap-1 ${
+                  caught
+                    ? 'border-[#7DD3FC] bg-white'
+                    : 'border-dashed border-[#CBD5E1] bg-[#F8FAFC] opacity-75'
+                }`}
+              >
+                <div className="relative">
+                  <FishingArt
+                    speciesId={sp.id}
+                    size={44}
+                    className={caught ? '' : 'grayscale brightness-50 opacity-40'}
+                  />
+                  {!caught && (
+                    <Lock className="absolute right-0 bottom-0 h-3.5 w-3.5 text-[#64748B]" />
+                  )}
+                </div>
+                <span className="text-[10px] font-extrabold text-[#1C1917] leading-tight line-clamp-2">
+                  {caught ? (isZh ? sp.nameZh : sp.nameEn) : '???'}
+                </span>
+                <span
+                  className="rounded-full px-1.5 py-0.5 text-[9px] font-extrabold text-white"
+                  style={{ backgroundColor: rarityCfg.colorHex }}
+                >
+                  {rarityCfg.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -273,7 +533,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                 onExit();
               }
             }}
-            className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#57534E]"
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#57534E]"
           >
             <X className="h-3.5 w-3.5" />
             <span>
@@ -298,7 +558,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
             <button
               type="button"
               onClick={onToggleZhuyin}
-              className={`qv-btn min-h-[36px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
+              className={`qv-btn min-h-[40px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
                 showZhuyin
                   ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
                   : 'border-[#E5DFD3] bg-white text-[#57534E]'
@@ -350,20 +610,20 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
             </div>
 
             <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              {isZh ? '🎣 星海釣魚大賽（Fishing Frenzy）' : '🎣 Star Sea Fishing Frenzy!'}
+              {isZh ? '🎣 星海釣魚大賽' : '🎣 Star Sea Fishing Frenzy!'}
             </h1>
             <p className="max-w-lg text-sm font-semibold text-[#57534E]">
               {isZh
-                ? '答對題目就拉竿起魚！連勝 3 題以上觸發「狂熱魚餌」1.5×～2× 重量加倍，還有機會釣到傳說星海神龍與你的盲盒夥伴驚喜客串喔！'
-                : 'Answer fast to reel in rare Star Sea creatures! Hit a 3+ streak for 1.5×–2× Lure Frenzy weight bonuses, plus surprise Vault Buddy cameos!'}
+                ? '答對題目後抓準金色區一鍵收竿拿 1.5× 大魚加乘！集滿 14 種星海生物收錄進專屬水族箱圖鑑吧！'
+                : 'Answer right, then tap in the Golden Zone for a 1.5× Perfect Reel catch! Collect all 14 Star Sea species in your permanent Aquarium!'}
             </p>
           </div>
 
           <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
             <div className="rounded-2xl bg-[#ECFEFF] border border-[#A5F3FC] p-3">
-              <div className="text-[11px] font-bold text-[#0E7490]">{isZh ? '每局竿數' : 'Casts'}</div>
+              <div className="text-[11px] font-bold text-[#0E7490]">{isZh ? '水族箱圖鑑' : 'Aquarium'}</div>
               <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {FISHING_TOTAL_CASTS}
+                {combinedCaughtSet.size}/{STAR_SEA_SPECIES.length}
               </div>
             </div>
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
@@ -380,11 +640,13 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
             </div>
           </div>
 
+          {renderAquariumSection()}
+
           {remainingCapBefore === 0 && (
             <p className="text-xs font-bold text-[#B45309]">
               {isZh
-                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以下竿挑戰傳說級巨鯨刷新紀錄喔！`
-                : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still fish to beat your Best Haul!`}
+                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以下竿解鎖水族箱新魚種喔！`
+                : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still fish to unlock Aquarium species!`}
             </p>
           )}
 
@@ -407,19 +669,92 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
       {/* ═══════════ PLAYING SCREEN ═══════════ */}
       {phase === 'playing' && (
         <div className="space-y-4">
-          {/* Catch Reveal Spotlight OR Question Stage */}
-          {catchReveal ? (
+          {/* 1-Tap Timing Reel Bar OR Catch Reveal OR Question Stage */}
+          {reelingActive ? (
+            <section
+              data-testid="fishing-reel-stage"
+              className="qv-surface rounded-3xl p-6 sm:p-8 text-center space-y-5 border-2 border-[#1C1917] bg-gradient-to-b from-[#ECFEFF] to-[#F0F9FF]"
+            >
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0891B2] bg-white px-3.5 py-1 text-xs font-extrabold text-[#0E7490]">
+                <Waves className="h-4 w-4" />
+                <span>{isZh ? '有魚上鉤了！抓準中間金色區收竿！' : 'FISH ON THE LINE! Tap in the Golden Zone!'}</span>
+              </div>
+
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+                {isZh ? '🎣 快按收竿！' : '🎣 Reel It In!'}
+              </h2>
+
+              {/* Timing Bar */}
+              <div className="mx-auto max-w-md space-y-2">
+                <div className="relative h-10 w-full rounded-full border-2 border-[#1C1917] bg-[#E2E8F0] overflow-hidden shadow-inner">
+                  {/* Nice Green Zone 20% - 80% */}
+                  <div
+                    className="absolute inset-y-0 bg-[#A7F3D0]"
+                    style={{ left: '20%', width: '60%' }}
+                  />
+                  {/* Perfect Golden Zone 38% - 62% */}
+                  <div
+                    className="absolute inset-y-0 bg-[#F59E0B] border-x-2 border-[#1C1917]/40"
+                    style={{ left: '38%', width: '24%' }}
+                  />
+                  {/* Sweeping Marker */}
+                  <div
+                    className="absolute top-0 bottom-0 w-3 -ml-1.5 rounded-full bg-[#1C1917] shadow-md ring-2 ring-white"
+                    style={{ left: `${reelPos}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[11px] font-extrabold text-[#57534E] px-1">
+                  <span>1.0×</span>
+                  <span className="text-[#047857]">NICE 1.15×</span>
+                  <span className="text-[#92400E]">★ PERFECT 1.5× ★</span>
+                  <span className="text-[#047857]">NICE 1.15×</span>
+                  <span>1.0×</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="fishing-reel-btn"
+                onClick={() => handleReelPull()}
+                className="qv-arcade-btn inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-10 py-3 font-display text-xl font-extrabold text-[#1C1917]"
+                style={{ borderBottomColor: '#B45309' }}
+              >
+                <Fish className="h-6 w-6" />
+                <span>{isZh ? '用力收竿！（空白鍵）' : 'REEL IN NOW! (Space)'}</span>
+              </button>
+            </section>
+          ) : catchReveal ? (
             <section
               className="qv-surface rounded-3xl p-6 sm:p-8 text-center space-y-4 border-2 border-[#1C1917]"
               style={{ backgroundColor: catchReveal.bgHex }}
             >
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold">
-                <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-                <span style={{ color: RARITY_CONFIGS[catchReveal.rarity].colorHex }}>
-                  {RARITY_CONFIGS[catchReveal.rarity].label.toUpperCase()}
-                </span>
-                {catchReveal.frenzyMultiplier > 1 && (
-                  <span className="text-[#BE185D]">· {catchReveal.frenzyMultiplier}× FRENZY!</span>
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold">
+                  <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                  <span style={{ color: RARITY_CONFIGS[catchReveal.rarity].colorHex }}>
+                    {RARITY_CONFIGS[catchReveal.rarity].label.toUpperCase()}
+                  </span>
+                  {catchReveal.frenzyMultiplier > 1 && (
+                    <span className="text-[#BE185D]">· {catchReveal.frenzyMultiplier}× FRENZY!</span>
+                  )}
+                </div>
+                {catchReveal.reelQuality === 'perfect' && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#1C1917] bg-[#FEF08A] px-2.5 py-1 text-xs font-extrabold text-[#78350F]">
+                    ★ {isZh ? '完美收竿 1.5×!' : 'PERFECT REEL 1.5×!'}
+                  </span>
+                )}
+                {catchReveal.reelQuality === 'nice' && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#059669] bg-[#ECFDF5] px-2.5 py-1 text-xs font-extrabold text-[#047857]">
+                    {isZh ? '漂亮收竿 1.15×' : 'NICE REEL 1.15×'}
+                  </span>
+                )}
+                {catchReveal.isNewSpecies && (
+                  <span
+                    data-testid="fishing-new-species-badge"
+                    className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#1C1917]"
+                  >
+                    ✨ {isZh ? '水族箱新圖鑑！' : 'NEW AQUARIUM SPECIES!'}
+                  </span>
                 )}
               </div>
 
@@ -468,20 +803,39 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
           ) : (
             <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
               <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] p-4 sm:p-5 space-y-3 text-center">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-white border border-[#BAE6FD] px-2.5 py-0.5 text-xs font-extrabold text-[#0369A1]">
-                    {isZh ? '答對立刻收線起魚！' : 'Answer to Reel In!'}
-                  </span>
-                  {question.speakText && question.speakLang && (
-                    <button
-                      type="button"
-                      onClick={() => audioService.speak(question.speakText!, question.speakLang!)}
-                      aria-label="Read question aloud"
-                      className="qv-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#BAE6FD] bg-white text-[#0284C7]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                    </button>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full bg-white border border-[#BAE6FD] px-2.5 py-0.5 text-xs font-extrabold text-[#0369A1]">
+                      {isZh ? '答對就來收竿！' : 'Answer to Hook a Fish!'}
+                    </span>
+                    {question.isSrsBoosted && (
+                      <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                        {isZh ? '🎯 複習加油題' : '🎯 Smart Review'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {isZh && question.englishPeek && (
+                      <button
+                        type="button"
+                        onClick={() => setPeekEn((v) => !v)}
+                        className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#BAE6FD] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0369A1]"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>{peekEn ? question.englishPeek : '英文提示'}</span>
+                      </button>
+                    )}
+                    {question.speakText && question.speakLang && (
+                      <button
+                        type="button"
+                        onClick={() => audioService.speak(question.speakText!, question.speakLang!)}
+                        aria-label="Read question aloud"
+                        className="qv-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#BAE6FD] bg-white text-[#0284C7]"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
@@ -614,12 +968,21 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               {isZh ? '🎣 滿載而歸！星海釣魚結算' : '🎣 Fishing Trip Complete!'}
             </h1>
-            {awardResult.isNewBest && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-0.5 text-xs font-extrabold text-[#B45309]">
-                <Sparkles className="h-3.5 w-3.5" />
-                {isZh ? '刷新最高總重量紀錄！' : 'NEW BEST HAUL!'}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {awardResult.isNewBest && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-0.5 text-xs font-extrabold text-[#B45309]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {isZh ? '刷新最高總重量紀錄！' : 'NEW BEST HAUL!'}
+                </span>
+              )}
+              {awardResult.newlyDiscoveredCount > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFEFF] border border-[#0891B2] px-3 py-0.5 text-xs font-extrabold text-[#0E7490]">
+                  🐠 {isZh
+                    ? `新收錄 ${awardResult.newlyDiscoveredCount} 種魚入水族箱！`
+                    : `+${awardResult.newlyDiscoveredCount} New Aquarium Species!`}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mx-auto grid max-w-lg grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -670,6 +1033,8 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
             </div>
           )}
 
+          {renderAquariumSection()}
+
           <p className="text-xs font-bold text-[#57534E] tabular-nums">
             {isZh
               ? `今日剩餘街機代幣額度：${awardResult.remainingDailyCap} / ${ARCADE_DAILY_TOKEN_CAP}`
@@ -708,3 +1073,4 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
     </div>
   );
 };
+

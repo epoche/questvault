@@ -99,9 +99,12 @@ describe('Phase 2D Layer 1: Star Dust Wish Pool, 5-to-1 Fuse Upgrader & 6-Slot F
   it('melts extra duplicates into Star Dust and pity-unlocks ANY unowned card (including Chroma)', () => {
     const commonId = 'critter-sprout-bunny';
     const chromaId = 'starunicorn-chroma-galaxy';
+    const standardChromaId = COLLECTIBLES.find(
+      (c) => c.rarity === 'chroma' && c.id !== chromaId && (getPackById(c.packId)?.cost ?? 25) >= 25,
+    )!.id;
     let state: PlayerState = {
       ...createInitialPlayerState('Luna'),
-      vault: { [commonId]: 2, 'valentine-chroma-heart': 4 },
+      vault: { [commonId]: 2, [standardChromaId]: 4 },
       starDust: 0,
     };
 
@@ -120,14 +123,14 @@ describe('Phase 2D Layer 1: Star Dust Wish Pool, 5-to-1 Fuse Upgrader & 6-Slot F
       reason: 'cannot_melt_last_copy',
     });
 
-    // Melt 3 extra chroma duplicates (3 * 60 = 180 dust) -> enough to Wish-unlock Starlight Chroma!
+    // Melt 3 extra Standard-pack chroma duplicates (3 * 60 = 180 dust) -> enough to Wish-unlock Starlight Chroma!
     for (let i = 0; i < 3; i += 1) {
-      const mc = meltDuplicateForStarDust(state, 'valentine-chroma-heart');
+      const mc = meltDuplicateForStarDust(state, standardChromaId);
       expect(mc.ok).toBe(true);
       if (mc.ok) state = mc.state;
     }
     expect(state.starDust).toBe(1 + 3 * STAR_DUST_MELT_VALUE.chroma);
-    expect(state.vault['valentine-chroma-heart']).toBe(1);
+    expect(state.vault[standardChromaId]).toBe(1);
 
     const wish = wishUnlockWithStarDust(state, chromaId);
     expect(wish.ok).toBe(true);

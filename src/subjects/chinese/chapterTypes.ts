@@ -52,6 +52,6 @@ export interface ChapterSeries {
   ];
 }
 
-export const CHAPTER_EPISODE_BASE_TOKENS = 20;
-export const CHAPTER_EPISODE_PERFECT_BONUS = 5;
+export const CHAPTER_EPISODE_BASE_TOKENS = 35;
+export const CHAPTER_EPISODE_PERFECT_BONUS = 10;
 export const CHAPTER_SERIES_CHEST_BONUS = 40;

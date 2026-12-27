@@ -1,10 +1,13 @@
-import { getCollectibleById, STARTER_COLLECTIBLE_ID } from './packs';
+import { getCritterFriendshipBattleBonus } from './critterCare';
+import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs';
+import type { CritterFriendshipRecord } from './types';
 
 export const TOWER_SLOT_COUNT = 6;
 export const TOWER_MAX_LEVEL = 3;
 export const TOWER_MAX_CASTLE_HP = 10;
 export const TOWER_STARTING_ENERGY = 35;
 export const TOWER_DEPLOY_COST = 25;
+export const TOWER_MAX_CHARGES_PER_WAVE = 4;
 export const TOWER_UPGRADE_COSTS: Record<1 | 2, number> = {
   1: 30,
   2: 45,
@@ -15,6 +18,57 @@ export const TOWER_LEVEL_BASE_POWER: Record<1 | 2 | 3, number> = {
   3: 72,
 };
 export const SHINY_TOWER_MULTIPLIER = 1.25;
+
+export type TowerTraitId = 'splash' | 'slow' | 'power';
+
+export interface TowerTraitMeta {
+  id: TowerTraitId;
+  emoji: string;
+  enLabel: string;
+  zhLabel: string;
+  enDesc: string;
+  zhDesc: string;
+}
+
+const TOWER_TRAIT_CATALOG: Record<TowerTraitId, TowerTraitMeta> = {
+  splash: {
+    id: 'splash',
+    emoji: '🧋',
+    enLabel: 'Splash',
+    zhLabel: '範圍濺射',
+    enDesc: '+15% vs 4+ monster swarms',
+    zhDesc: '對 4 隻以上怪獸群 +15% 傷害',
+  },
+  slow: {
+    id: 'slow',
+    emoji: '🌿',
+    enLabel: 'Slow Aura',
+    zhLabel: '減速光環',
+    enDesc: 'Softens wave monster HP by 10%',
+    zhDesc: '讓本波怪獸血量降低 10%',
+  },
+  power: {
+    id: 'power',
+    emoji: '⚡',
+    enLabel: 'Power Beam',
+    zhLabel: '威力光束',
+    enDesc: '+12% direct tower firepower',
+    zhDesc: '直接提升 12% 砲塔火力',
+  },
+};
+
+export function getTowerTrait(collectibleId: string | null): TowerTraitMeta {
+  if (!collectibleId) return TOWER_TRAIT_CATALOG.power;
+  const col = getCollectibleById(collectibleId);
+  const pack = col ? getPackById(col.packId) : undefined;
+  if (pack?.category === 'food' || pack?.category === 'squishy') {
+    return TOWER_TRAIT_CATALOG.splash;
+  }
+  if (pack?.category === 'nature' || pack?.category === 'pets') {
+    return TOWER_TRAIT_CATALOG.slow;
+  }
+  return TOWER_TRAIT_CATALOG.power;
+}
 
 export interface TowerSlotState {
   slotIndex: number;
@@ -109,18 +163,25 @@ export function createInitialTowerSlots(): TowerSlotState[] {
 export function getTowerPower(
   slot: TowerSlotState,
   shinyVault?: Record<string, boolean>,
+  critterFriendship?: Record<string, CritterFriendshipRecord>,
 ): number {
   if (!slot.collectibleId) return 0;
-  const base = TOWER_LEVEL_BASE_POWER[slot.level];
-  const isShiny = Boolean(shinyVault?.[slot.collectibleId]);
-  return isShiny ? Math.round(base * SHINY_TOWER_MULTIPLIER) : base;
+  let power = TOWER_LEVEL_BASE_POWER[slot.level];
+  if (shinyVault?.[slot.collectibleId]) {
+    power *= SHINY_TOWER_MULTIPLIER;
+  }
+  if (critterFriendship) {
+    power *= getCritterFriendshipBattleBonus(slot.collectibleId, critterFriendship).towerMultiplier;
+  }
+  return Math.round(power);
 }
 
 export function getTotalDefensePower(
   slots: readonly TowerSlotState[],
   shinyVault?: Record<string, boolean>,
+  critterFriendship?: Record<string, CritterFriendshipRecord>,
 ): number {
-  return slots.reduce((sum, s) => sum + getTowerPower(s, shinyVault), 0);
+  return slots.reduce((sum, s) => sum + getTowerPower(s, shinyVault, critterFriendship), 0);
 }
 
 export function getTowerUpgradeCost(slot: TowerSlotState): number | null {
@@ -138,6 +199,7 @@ export function calculateQuizEnergyGain(streak: number): number {
 export interface TowerWaveResolution {
   wave: TowerWaveDefinition;
   totalPower: number;
+  effectivePower: number;
   waveTotalHp: number;
   defeatedMonsters: number;
   leakedMonsters: number;
@@ -145,27 +207,56 @@ export interface TowerWaveResolution {
   energyGained: number;
   scoreGained: number;
   perfectClear: boolean;
+  activeTraits: TowerTraitId[];
 }
 
 /**
  * Pure deterministic wave combat resolution:
- * Compares total critter tower firepower against the incoming wave's monsters.
+ * Compares total critter tower firepower + theme traits (Splash / Slow Aura / Power Beam)
+ * and Lv.3/Lv.5 Friendship bonuses against the incoming wave's monsters.
  */
 export function resolveTowerWave(
   slots: readonly TowerSlotState[],
   waveIndex: number,
   shinyVault?: Record<string, boolean>,
+  critterFriendship?: Record<string, CritterFriendshipRecord>,
 ): TowerWaveResolution {
   const safeIdx = Number.isFinite(waveIndex)
     ? Math.max(0, Math.min(TOWER_WAVES.length - 1, Math.floor(waveIndex)))
     : 0;
   const wave = TOWER_WAVES[safeIdx];
-  const totalPower = getTotalDefensePower(slots, shinyVault);
+
+  let baseTotalPower = 0;
+  let bonusPower = 0;
+  let hasSlow = false;
+  const activeTraitSet = new Set<TowerTraitId>();
+
+  for (const slot of slots) {
+    if (!slot.collectibleId) continue;
+    const pwr = getTowerPower(slot, shinyVault, critterFriendship);
+    baseTotalPower += pwr;
+    const trait = getTowerTrait(slot.collectibleId);
+    if (trait.id === 'power') {
+      bonusPower += Math.round(pwr * 0.12);
+      activeTraitSet.add('power');
+    } else if (trait.id === 'splash' && wave.monsterCount >= 4) {
+      bonusPower += Math.round(pwr * 0.15);
+      activeTraitSet.add('splash');
+    } else if (trait.id === 'slow') {
+      hasSlow = true;
+      activeTraitSet.add('slow');
+    }
+  }
+
+  const effectivePower = baseTotalPower + bonusPower;
+  const effectiveHpPerMonster = hasSlow
+    ? Math.max(1, Math.round(wave.hpPerMonster * 0.9))
+    : wave.hpPerMonster;
   const waveTotalHp = wave.monsterCount * wave.hpPerMonster;
 
   const defeatedMonsters = Math.min(
     wave.monsterCount,
-    Math.floor(totalPower / Math.max(1, wave.hpPerMonster)),
+    Math.floor(effectivePower / Math.max(1, effectiveHpPerMonster)),
   );
   const leakedMonsters = Math.max(0, wave.monsterCount - defeatedMonsters);
   const castleDamage = leakedMonsters * (wave.waveNumber === 5 ? 2 : 1);
@@ -177,7 +268,8 @@ export function resolveTowerWave(
 
   return {
     wave,
-    totalPower,
+    totalPower: baseTotalPower,
+    effectivePower,
     waveTotalHp,
     defeatedMonsters,
     leakedMonsters,
@@ -185,6 +277,7 @@ export function resolveTowerWave(
     energyGained,
     scoreGained,
     perfectClear,
+    activeTraits: Array.from(activeTraitSet),
   };
 }
 

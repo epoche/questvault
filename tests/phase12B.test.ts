@@ -174,8 +174,12 @@ describe('Phase 12B — Taiwan 108 Curriculum Social Studies Lab & Full-App Clos
     expect(clinicItems.every((it) => it.speakLang === 'zh-TW')).toBe(true);
     // Anti-spoiler: subHint must NOT leak unit title keywords like 電路 or 西班牙
     expect(clinicItems.every((it) => !/電路|西班牙/.test(it.subHint ?? ''))).toBe(true);
-    // Hygiene: internal explore: keys must NOT pollute Chinese Weak-Spot Radar
-    expect(getWeakSpotRadar(player.wordMastery, 'chinese')).toHaveLength(0);
+    // Wave 3 closed loop: Parent Weak-Spot Radar surfaces Explore mistakes with human-readable titles (never raw `explore:` keys),
+    // while vocab-only mode (`includeExplore = false`) strictly excludes them for weekly Chinese vocab review sets!
+    const parentRadar = getWeakSpotRadar(player.wordMastery, 'chinese');
+    expect(parentRadar).toHaveLength(2);
+    expect(parentRadar.every((item) => !item.word.startsWith('explore:'))).toBe(true);
+    expect(getWeakSpotRadar(player.wordMastery, 'chinese', 6, false)).toHaveLength(0);
 
     // Answering both correctly across 3 clinic rounds graduates them (clean >= missed + 2)
     let current = player;

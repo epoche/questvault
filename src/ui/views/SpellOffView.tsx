@@ -44,6 +44,7 @@ export interface SpellOffCompletionPayload {
   attemptedCount: number;
   bestStreak: number;
   tierFilter: SpellOffTierFilter;
+  outcomes?: { word: string; firstTryCorrect: boolean }[];
 }
 
 interface SpellOffViewProps {
@@ -107,6 +108,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
   const correctRef = useRef(0);
   const attemptedRef = useRef(0);
   const bestStreakRef = useRef(0);
+  const outcomesRef = useRef<{ word: string; firstTryCorrect: boolean }[]>([]);
 
   const { bottomPaddingPx, handleFocus, handleBlur } = useKeyboardSafeArea();
 
@@ -152,6 +154,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
       attemptedCount: attemptedRef.current,
       bestStreak: bestStreakRef.current,
       tierFilter,
+      outcomes: [...outcomesRef.current],
     });
     setSummaryResult(result);
     if (result.tokensAwarded > 0) audioService.playChest();
@@ -204,6 +207,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
     correctRef.current = 0;
     attemptedRef.current = 0;
     bestStreakRef.current = 0;
+    outcomesRef.current = [];
     submittingRef.current = false;
     completedRef.current = false;
 
@@ -262,6 +266,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
     setAttemptedCount(nextAttempted);
 
     if (candidate === currentItem.word.toLowerCase()) {
+      outcomesRef.current.push({ word: currentItem.word, firstTryCorrect: true });
       const nextCorrect = correctRef.current + 1;
       const nextStreak = streak + 1;
       const nextBestStreak = Math.max(bestStreakRef.current, nextStreak);
@@ -278,6 +283,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
         advanceToNextWord(wordIdx + 1);
       }, 420);
     } else {
+      outcomesRef.current.push({ word: currentItem.word, firstTryCorrect: false });
       // Anti-cheat lock: pause 90s timer for 1.5s while displaying correct spelling & syllables
       setTimerPaused(true);
       setStreak(0);

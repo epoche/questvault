@@ -413,17 +413,17 @@ describe('Phase 14A — 4-State Mastery Engine, Graduation, Sweeps & Anti-Farmin
     expect(originStats[0].accuracyPct).toBeLessThanOrEqual(originStats[originStats.length - 1].accuracyPct);
   });
 
-  it('enforces shared 60 Tokens/day cap and 0-correct anti-farm rule', () => {
+  it('enforces shared 120 Tokens/day cap and 0-correct anti-farm rule', () => {
     expect(calculateDiagnosticRawSessionTokens(0, 20)).toBe(0);
-    expect(calculateDiagnosticRawSessionTokens(20, 20)).toBeLessThanOrEqual(40);
+    expect(calculateDiagnosticRawSessionTokens(20, 20)).toBeLessThanOrEqual(70);
 
     let player = createInitialPlayerState('Chloe');
-    const r1 = awardCappedSpellingDiagnosticTokens(player, 35, '2026-12-27');
-    expect(r1.tokensAwarded).toBe(35);
-    expect(r1.remainingDailyCap).toBe(25);
+    const r1 = awardCappedSpellingDiagnosticTokens(player, 70, '2026-12-27');
+    expect(r1.tokensAwarded).toBe(70);
+    expect(r1.remainingDailyCap).toBe(50);
 
-    const r2 = awardCappedSpellingDiagnosticTokens(r1.state, 35, '2026-12-27');
-    expect(r2.tokensAwarded).toBe(25);
+    const r2 = awardCappedSpellingDiagnosticTokens(r1.state, 70, '2026-12-27');
+    expect(r2.tokensAwarded).toBe(50);
     expect(r2.remainingDailyCap).toBe(0);
 
     const r3 = awardCappedSpellingDiagnosticTokens(r2.state, 35, '2026-12-27');
@@ -433,7 +433,7 @@ describe('Phase 14A — 4-State Mastery Engine, Graduation, Sweeps & Anti-Farmin
     // Next day resets cleanly
     const nextDay = awardCappedSpellingDiagnosticTokens(r3.state, 20, '2026-12-28');
     expect(nextDay.tokensAwarded).toBe(20);
-    expect(nextDay.remainingDailyCap).toBe(40);
+    expect(nextDay.remainingDailyCap).toBe(100);
   });
 
   it('preserves all Phase 14 fields through JSON backup/restore & QV1 sync codes and sanitizes tampered payloads', async () => {
