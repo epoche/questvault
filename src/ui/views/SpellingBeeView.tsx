@@ -29,6 +29,7 @@ import {
   PART_OF_SPEECH_LABELS,
   SPELLING_ORIGIN_GUIDES,
 } from '../../subjects/english/spellingOrigins';
+import { getAllSpellingItems } from '../../subjects/english/spellingSets';
 import {
   buildSpellingLetterTiles,
   buildVocabularyRoundQuestions,
@@ -97,7 +98,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   rewardPolicy,
   initialMode = 'practice',
   initialStudyWarmup = false,
-  vocabPoolItems = [],
+  vocabPoolItems,
   onComplete,
   onExit,
   onGoToMarket,
@@ -125,9 +126,13 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   // Vocabulary Round state (interleaved in Stage Bee mode)
+  const effectiveVocabPool = useMemo(
+    () => (vocabPoolItems && vocabPoolItems.length > 0 ? vocabPoolItems : getAllSpellingItems()),
+    [vocabPoolItems],
+  );
   const vocabQuestions = useMemo<SpellingVocabQuestion[]>(
-    () => buildVocabularyRoundQuestions(questSet, vocabPoolItems, 2, questSet.items.length + 7),
-    [questSet, vocabPoolItems],
+    () => buildVocabularyRoundQuestions(questSet, effectiveVocabPool, 2, questSet.items.length + 7),
+    [questSet, effectiveVocabPool],
   );
   const [activeVocabIdx, setActiveVocabIdx] = useState<number | null>(null);
   const [completedVocabIds, setCompletedVocabIds] = useState<Record<string, boolean>>({});
@@ -671,7 +676,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Open Mystery Packs</span>
@@ -982,7 +987,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleStartQuizFromStudy('practice')}
-                className="qv-arcade-btn min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] font-display text-base font-extrabold text-white inline-flex items-center justify-center gap-2"
+                className="qv-arcade-btn min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] font-display text-base font-extrabold text-[#1C1917] inline-flex items-center justify-center gap-2"
                 style={{ borderBottomColor: '#B45309' }}
               >
                 <span>📝 Start Practice</span>

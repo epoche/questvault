@@ -355,7 +355,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
                 {chestClaimed
                   ? '🎉 太棒了！你已領取本系列的通關大寶箱！'
                   : allFiveDone
-                    ? '5 集全部讀完囉！立刻點擊右側開啟大寶箱！'
+                    ? '5 集全部讀完囉！立刻點選右側開啟大寶箱！'
                     : `再完成 ${5 - completedCount} 集即可開啟專屬通關寶箱！`}
               </div>
             </div>
@@ -373,7 +373,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
               onClick={handleClaimChestClick}
               className={`qv-arcade-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 font-display text-xs sm:text-sm font-extrabold ${
                 allFiveDone
-                  ? 'border-[#1C1917] bg-[#F59E0B] text-white'
+                  ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
                   : 'border-[#DDD5C7] bg-[#EFECE4] text-[#9A948A] cursor-not-allowed'
               }`}
               style={allFiveDone ? { borderBottomColor: '#B45309' } : undefined}
@@ -757,7 +757,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
               <button
                 type="button"
                 onClick={handleBackToHub}
-                className="qv-arcade-btn inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-6 py-2.5 font-display text-sm sm:text-base font-extrabold text-white"
+                className="qv-arcade-btn inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-6 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#1C1917]"
                 style={{ borderBottomColor: '#B45309' }}
               >
                 <Gift className="h-4 w-4" />

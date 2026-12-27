@@ -30,6 +30,7 @@ import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
 interface LogicLabViewProps {
   player: PlayerState;
+  initialLang?: 'zh' | 'en';
   onCompleteModule: (
     moduleId: LogicModuleId,
     correctCount: number,
@@ -42,12 +43,13 @@ interface LogicLabViewProps {
 
 export const LogicLabView: React.FC<LogicLabViewProps> = ({
   player,
+  initialLang = 'en',
   onCompleteModule,
   onExit,
   onGoToMarket,
   onActiveRunChange,
 }) => {
-  const [lang, setLang] = useState<'zh' | 'en'>('zh');
+  const [lang, setLang] = useState<'zh' | 'en'>(initialLang);
   const [activeModule, setActiveModule] = useState<LogicModuleMeta | null>(null);
   const [questions, setQuestions] = useState<LogicQuestion[]>([]);
   const [qIndex, setQIndex] = useState(0);

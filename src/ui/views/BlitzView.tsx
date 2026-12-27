@@ -330,7 +330,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
 
           <div className="space-y-1">
             {awardResult?.isNewBest && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-3 py-1 text-xs font-extrabold text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#1C1917]">
                 <Sparkles className="h-3.5 w-3.5" />
                 {isChinese ? '新紀錄！NEW HIGH SCORE!' : 'NEW HIGH SCORE!'}
               </span>

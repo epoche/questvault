@@ -34,7 +34,7 @@ export const SPELLING_SETS_PHASE13B_G2_G3: SpellingSet[] = [
         id: 'sp-82',
         word: 'skate',
         partOfSpeech: 'verb',
-        languageOfOrigin: 'french',
+        languageOfOrigin: 'german',
         syllables: 'skate',
         ruleTag: 'Long a + silent e',
         trickyPart: 'ate',

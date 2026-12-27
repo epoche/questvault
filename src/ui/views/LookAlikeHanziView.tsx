@@ -204,7 +204,7 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
               {questSet.title}
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              {questSet.subtitle}（點擊單字卡聽台灣國語朗讀）
+              {questSet.subtitle}（點選單字卡聽台灣國語朗讀）
             </p>
           </div>
 

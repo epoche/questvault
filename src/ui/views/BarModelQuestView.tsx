@@ -192,7 +192,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Open Mystery Packs</span>
@@ -234,7 +234,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
             className="rounded-full border px-3 py-1 text-xs font-extrabold"
             style={{ backgroundColor: unit.bgHex, borderColor: unit.accentHex, color: unit.accentHex }}
           >
-            📊 {unit.title} · {unit.ccssTag}
+            📊 {unit.title} · Grade {unit.tier + 1}
           </span>
           <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#1C1917] tabular-nums">
             {completedCount} / {BAR_MODEL_RUN_SIZE} Solved

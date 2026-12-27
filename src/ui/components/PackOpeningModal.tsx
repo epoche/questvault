@@ -5,6 +5,7 @@ import { audioService } from '../../core/audio';
 import { getPackById, PACK_COST, RARITY_CONFIGS } from '../../core/packs';
 import type { Collectible, PackId } from '../../core/types';
 import { CollectibleArt, PackEnvelopeArt } from '../artwork/CollectibleArt';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export interface PackPullViewData {
   packId: PackId;
@@ -36,6 +37,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   const [phase, setPhase] = useState<'shaking' | 'revealed'>('shaking');
   const [soldThisPull, setSoldThisPull] = useState(false);
   const timerRef = React.useRef<number | null>(null);
+  const revealedRef = React.useRef(false);
 
   const revealNow = React.useCallback(
     (rarity: Collectible['rarity']) => {
@@ -43,20 +45,24 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-      setPhase((current) => {
-        if (current === 'revealed') return current;
-        audioService.playPackReveal(rarity);
-        return 'revealed';
-      });
+      if (revealedRef.current) return;
+      revealedRef.current = true;
+      setPhase('revealed');
+      audioService.playPackReveal(rarity);
     },
     [],
   );
 
   useEffect(() => {
-    if (!pull) return;
+    if (!pull) {
+      revealedRef.current = false;
+      return;
+    }
+    revealedRef.current = false;
     setSoldThisPull(false);
 
     if (prefersReduced) {
+      revealedRef.current = true;
       setPhase('revealed');
       audioService.playPackReveal(pull.collectible.rarity);
       return;
@@ -77,16 +83,11 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     };
   }, [pull, prefersReduced, revealNow]);
 
-  useEffect(() => {
-    if (!pull) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && phase === 'revealed') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pull, phase, onClose]);
+  const dialogRef = useDialogA11y<HTMLDivElement>({
+    open: Boolean(pull),
+    onClose,
+    canClose: phase === 'revealed',
+  });
 
   const rarityInfo = pull ? RARITY_CONFIGS[pull.collectible.rarity] : null;
   const packCost = pull ? (getPackById(pull.packId)?.cost ?? PACK_COST) : PACK_COST;
@@ -101,10 +102,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     <AnimatePresence>
       {pull && rarityInfo && (
       <motion.div
+        ref={dialogRef}
         key="pack-overlay"
         role="dialog"
         aria-modal="true"
         aria-label="Mystery Pack Reveal"
+        tabIndex={-1}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

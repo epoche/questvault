@@ -3,6 +3,7 @@ import { Plus, Sparkles, X } from 'lucide-react';
 import type { CustomWordSetRecord } from '../../core/types';
 import { parseCustomChineseList } from '../../subjects/chinese/chineseCustomParser';
 import { parseCustomWordList } from '../../subjects/english/customParser';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface CustomWordSetDrawerProps {
   open: boolean;
@@ -38,14 +39,10 @@ export const CustomWordSetDrawer: React.FC<CustomWordSetDrawerProps> = ({
     }
   }, [open, isChinese]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y<HTMLDivElement>({
+    open,
+    onClose,
+  });
 
   const livePreview = useMemo(() => {
     if (!rawText.trim()) return null;
@@ -71,9 +68,11 @@ export const CustomWordSetDrawer: React.FC<CustomWordSetDrawerProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={isChinese ? '匯入中文學校生字表' : 'Import School Words'}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C1917]/55 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >

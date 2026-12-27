@@ -42,7 +42,13 @@
 ## Depth, Craft Floor & Browser Surfaces
 
 - **Soft Offset Elevation**: `0 2px 0 #E7E2D8, 0 8px 24px -12px rgba(28, 25, 23, 0.14)` on interactive tiles; press compresses cleanly (`translateY(1px) scale(0.985)`).
-- **No Anti-Patterns**: No eyebrow kickers above headings, no emoji icons (use `lucide-react` + bespoke SVG Collectibles), no gradient text, no one-sided colored border strips, no nested cards.
+- **Iconography & Pragmatic Layered Emoji Policy**:
+  - Primary navigation, action buttons, and structural headings use `lucide-react` icons + bespoke SVG Collectibles.
+  - Playful domain markers (Spelling Bee tiers `🐝`, Critter Room stickers/treats, subject flavor badges, and celebratory milestones) allow light, intentional Emoji accents.
+  - Avoid eyebrow kickers above headings, gradient text, one-sided colored border strips, and nested cards.
+- **Accessibility & Contrast Floor**:
+  - Amber Gold (`#F59E0B`) surfaces MUST pair with dark espresso ink (`#1C1917`, 8.3:1 contrast) — never white text (`2.15:1`).
+  - Interactive touch targets target `≥ 44px` on iPad and Mobile; every `role="dialog"` modal traps keyboard focus and restores trigger focus on close (`useDialogA11y`).
 - **Themed Browser Surfaces**: Custom text selection (`#DBEAFE` / `#1E3A8A`), focus-visible ring (`2px solid #2563EB` with `2px` offset), caret color (`#2563EB`), clean subtle scrollbars.
 
 ## Authored Motion Choreography

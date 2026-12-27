@@ -2,7 +2,7 @@ import type { DifficultyTier } from '../../core/types';
 import type { EnglishRootFamily } from './rootsGrammarTypes';
 
 /**
- * Phase 4A English Roots & Affixes Builder (詞根詞綴工坊)
+ * Phase 4A English Roots & Affixes Builder (字根字綴工坊)
  * 16 curated families × 5 unique words = 80 words (4 families per tier, Tiers 1–4).
  * Aligned with CCSS Grade 4 → Grade 5 morphology standards (L.4.4.b / L.5.4.b).
  */

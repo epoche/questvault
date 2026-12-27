@@ -261,7 +261,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
             </h3>
           </div>
           <span className="rounded-full bg-[#EEF2FF] border border-[#A5B4FC] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4338CA]">
-            零帳號 · 含 FNV-1a 防損毀校驗
+            零帳號 · 自動防錯校驗
           </span>
         </div>
 
@@ -456,7 +456,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="rounded-2xl border border-[#FDE68A] bg-white p-3 space-y-1">
             <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[#B45309]">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-white text-[11px]">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-[#1C1917] text-[11px]">
                 1
               </span>
               <Share className="h-3.5 w-3.5" />
@@ -469,7 +469,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
 
           <div className="rounded-2xl border border-[#FDE68A] bg-white p-3 space-y-1">
             <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[#B45309]">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-white text-[11px]">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-[#1C1917] text-[11px]">
                 2
               </span>
               <span>選擇「加入主畫面」</span>
@@ -481,7 +481,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
 
           <div className="rounded-2xl border border-[#FDE68A] bg-white p-3 space-y-1">
             <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[#B45309]">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-white text-[11px]">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F59E0B] text-[#1C1917] text-[11px]">
                 3
               </span>
               <span>桌面一鍵全螢幕開玩</span>

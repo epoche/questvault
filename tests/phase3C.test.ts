@@ -197,7 +197,7 @@ describe('Phase 3C Layer 1: Star Sea Fishing Engine, Shared 150-Token Arcade Cap
     expect(snap.completedChapterSeriesCount).toBe(1);
 
     const reportText = formatWeeklyReportText(enriched);
-    expect(reportText).toContain('中文偏旁工廠：2 / 24 家族');
+    expect(reportText).toContain('中文部首工廠：2 / 24 家族');
     expect(reportText).toContain('章節微小說：5 / 40 集');
 
     const restored = importPlayerStateJson(exportPlayerStateJson(enriched));

@@ -52,6 +52,9 @@ export {
   SPELL_OFF_DAILY_TOKEN_CAP,
 };
 export const STARTER_TOKENS = 25;
+export const PLACEMENT_BONUS_TOKENS = 50;
+export const CHAPTER_SERIES_CHEST_BONUS = 40;
+export const EN_CHAPTER_SERIES_CHEST_BONUS = 40;
 export const SHINY_CRAFT_COPIES_REQUIRED = 3;
 export const FUSE_COPIES_REQUIRED = 5;
 export const MAX_FAVORITE_COLLECTIBLES = 6;

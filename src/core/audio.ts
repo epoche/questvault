@@ -41,31 +41,54 @@ function normalizeLangTag(lang: string): string {
   return lang.trim().toLowerCase().replace(/_/g, '-');
 }
 
+function isCantoneseVoice(v: VoiceLike): boolean {
+  const lang = normalizeLangTag(v.lang);
+  const name = v.name.toLowerCase();
+  return (
+    lang === 'zh-hk' ||
+    lang.startsWith('zh-hk-') ||
+    lang === 'zh-mo' ||
+    lang.startsWith('zh-mo-') ||
+    lang.startsWith('zh-hant-hk') ||
+    lang.startsWith('zh-hant-mo') ||
+    lang === 'yue' ||
+    lang.startsWith('yue-') ||
+    lang === 'zh-yue' ||
+    lang.startsWith('zh-yue-') ||
+    name.includes('cantonese') ||
+    name.includes('sinji') ||
+    name.includes('sin-ji') ||
+    name.includes('hong kong') ||
+    name.includes('香港') ||
+    name.includes('粵語') ||
+    name.includes('粤语')
+  );
+}
+
 function isTaiwanMandarinVoice(v: VoiceLike): boolean {
+  if (isCantoneseVoice(v)) return false;
   const lang = normalizeLangTag(v.lang);
   const name = v.name.toLowerCase();
   if (lang === 'zh-tw' || lang.startsWith('zh-tw-') || lang.startsWith('zh-hant-tw')) {
     return true;
   }
-  if (
-    lang.startsWith('zh-hant') &&
-    !lang.includes('hk') &&
-    !lang.includes('mo') &&
-    !name.includes('cantonese') &&
-    !name.includes('sinji') &&
-    !name.includes('sin-ji')
-  ) {
+  if (lang.startsWith('zh-hant')) {
     return true;
   }
   return (
     lang.startsWith('zh') &&
-    (name.includes('taiwan') || name.includes('臺灣') || name.includes('台灣') || name.includes('meijia') || name.includes('mei-jia'))
+    (name.includes('taiwan') ||
+      name.includes('臺灣') ||
+      name.includes('台灣') ||
+      name.includes('meijia') ||
+      name.includes('mei-jia'))
   );
 }
 
 /**
  * Deterministically ranks available Web Speech API voices for iPad / Safari / Chrome.
- * - `zh-TW`: prioritizes Meijia / Mei-Jia / Yating / Google 國語（臺灣） and avoids zh-CN when any zh-TW voice exists.
+ * - `zh-TW`: prioritizes Meijia / Mei-Jia / Yating / Google 國語（臺灣）, excludes Cantonese (`zh-HK` / `yue`)
+ *   when falling back to Mandarin (`zh-CN` / `zh-SG`), and avoids `zh-CN` whenever any `zh-TW` voice exists.
  * - `en-US`: prioritizes Samantha / Ava / Allison / Nicky / Google US English.
  */
 export function selectPreferredVoice<T extends VoiceLike>(
@@ -84,9 +107,11 @@ export function selectPreferredVoice<T extends VoiceLike>(
       }
       return twVoices.find((v) => v.localService) ?? twVoices[0];
     }
-    const anyZh = voices.filter((v) => normalizeLangTag(v.lang).startsWith('zh'));
-    if (anyZh.length > 0) {
-      return anyZh.find((v) => v.localService) ?? anyZh[0];
+    const mandarinFallback = voices.filter(
+      (v) => normalizeLangTag(v.lang).startsWith('zh') && !isCantoneseVoice(v),
+    );
+    if (mandarinFallback.length > 0) {
+      return mandarinFallback.find((v) => v.localService) ?? mandarinFallback[0];
     }
     return null;
   }
@@ -144,17 +169,64 @@ export interface AudioService {
   playToken(): void;
 }
 
+/**
+ * Micro-delay (ms) after `speechSynthesis.cancel()` when WebKit was actively speaking,
+ * preventing iPad Safari from silently dropping the immediately queued utterance.
+ */
+const SAFARI_CANCEL_SPEAK_DELAY_MS = 40;
+
 class BrowserAudioService implements AudioService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private speechRateMode: SpeechRateMode = 'normal';
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerAttached = false;
+  private unlockListenerAttached = false;
   private speechToken = 0;
   private activeCancelHandler: (() => void) | null = null;
+  /** Retained strong reference so WebKit GC does not collect active utterances mid-sentence. */
+  private activeUtterance: SpeechSynthesisUtterance | null = null;
+  private pendingSpeakTimer: number | null = null;
+  private lastCancelAt = 0;
 
   constructor() {
     this.ensureVoicesLoaded();
+    this.attachGestureUnlock();
+  }
+
+  private clearPendingSpeakTimer(): void {
+    if (this.pendingSpeakTimer !== null && typeof window !== 'undefined') {
+      try {
+        window.clearTimeout(this.pendingSpeakTimer);
+      } catch {
+        // Ignore
+      }
+      this.pendingSpeakTimer = null;
+    }
+  }
+
+  private attachGestureUnlock(): void {
+    if (this.unlockListenerAttached || typeof window === 'undefined') return;
+    this.unlockListenerAttached = true;
+    const unlock = () => {
+      if (this.muted) return;
+      try {
+        if (this.ctx && (this.ctx.state as string) !== 'running' && this.ctx.state !== 'closed') {
+          const maybePromise = this.ctx.resume();
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            void maybePromise.catch(() => {});
+          }
+        }
+      } catch {
+        // Ignore restricted AudioContext unlock
+      }
+    };
+    try {
+      window.addEventListener('pointerdown', unlock, { passive: true });
+      window.addEventListener('keydown', unlock, { passive: true });
+    } catch {
+      // Ignore in restricted runtimes
+    }
   }
 
   private flushActiveCancel(): void {
@@ -216,9 +288,15 @@ class BrowserAudioService implements AudioService {
 
   stopSpeech(): void {
     this.speechToken += 1;
+    this.clearPendingSpeakTimer();
+    this.activeUtterance = null;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        if (synth.speaking || synth.pending) {
+          this.lastCancelAt = Date.now();
+        }
+        synth.cancel();
       } catch {
         // Ignore blocked speech synthesis in restricted sandboxes
       }
@@ -240,25 +318,21 @@ class BrowserAudioService implements AudioService {
           this.ctx = new AudioCtx();
         }
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        void this.ctx.resume().catch(() => {});
-      }
       return this.ctx;
     } catch {
       return null;
     }
   }
 
-  private tone(
+  private scheduleTone(
+    ctx: AudioContext,
     freq: number,
     durationSec: number,
-    type: OscillatorType = 'triangle',
-    gainLevel = 0.12,
-    delaySec = 0,
+    type: OscillatorType,
+    gainLevel: number,
+    delaySec: number,
   ): void {
-    const ctx = this.getContext();
-    if (!ctx) return;
-
+    if (this.muted || ctx.state === 'closed') return;
     try {
       const now = ctx.currentTime + delaySec;
       const osc = ctx.createOscillator();
@@ -290,9 +364,40 @@ class BrowserAudioService implements AudioService {
     }
   }
 
+  private tone(
+    freq: number,
+    durationSec: number,
+    type: OscillatorType = 'triangle',
+    gainLevel = 0.12,
+    delaySec = 0,
+  ): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      if ((ctx.state as string) !== 'running' && ctx.state !== 'closed' && typeof ctx.resume === 'function') {
+        const maybePromise = ctx.resume();
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          void maybePromise
+            .then(() => {
+              this.scheduleTone(ctx, freq, durationSec, type, gainLevel, delaySec);
+            })
+            .catch(() => {});
+          return;
+        }
+      }
+      this.scheduleTone(ctx, freq, durationSec, type, gainLevel, delaySec);
+    } catch {
+      // Fail silently in strict sandboxes or when AudioContext rejects scheduling
+    }
+  }
+
   speak(text: string, lang = 'en-US', rate = 0.94, callbacks?: SpeakCallbacks): void {
     this.speechToken += 1;
     const myToken = this.speechToken;
+    const hadPendingTimer = this.pendingSpeakTimer !== null;
+    this.clearPendingSpeakTimer();
+    this.activeUtterance = null;
     this.flushActiveCancel();
     if (
       this.muted ||
@@ -314,7 +419,23 @@ class BrowserAudioService implements AudioService {
       const pool = Array.isArray(liveVoices) && liveVoices.length > 0 ? liveVoices : this.cachedVoices;
       const preferred = selectPreferredVoice(pool, lang);
 
+      const wasBusy = Boolean(synth.speaking || synth.pending);
+      if (wasBusy) {
+        this.lastCancelAt = Date.now();
+      }
       synth.cancel();
+
+      const elapsedSinceCancel = Date.now() - this.lastCancelAt;
+      const remainingDelay =
+        wasBusy
+          ? SAFARI_CANCEL_SPEAK_DELAY_MS
+          : hadPendingTimer ||
+              (this.lastCancelAt > 0 &&
+                elapsedSinceCancel >= 0 &&
+                elapsedSinceCancel < SAFARI_CANCEL_SPEAK_DELAY_MS)
+            ? Math.max(10, SAFARI_CANCEL_SPEAK_DELAY_MS - Math.max(0, elapsedSinceCancel))
+            : 0;
+
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = preferred?.lang || lang;
       if (preferred) {
@@ -326,6 +447,7 @@ class BrowserAudioService implements AudioService {
       utterance.onend = () => {
         if (settled || this.speechToken !== myToken) return;
         settled = true;
+        if (this.activeUtterance === utterance) this.activeUtterance = null;
         this.activeCancelHandler = null;
         try {
           callbacks?.onEnd?.();
@@ -336,6 +458,7 @@ class BrowserAudioService implements AudioService {
       utterance.onerror = () => {
         if (settled || this.speechToken !== myToken) return;
         settled = true;
+        if (this.activeUtterance === utterance) this.activeUtterance = null;
         this.activeCancelHandler = null;
         try {
           callbacks?.onError?.();
@@ -343,9 +466,36 @@ class BrowserAudioService implements AudioService {
           // Ignore callback error
         }
       };
+
+      this.activeUtterance = utterance;
       this.activeCancelHandler = callbacks?.onCancel ?? null;
-      synth.speak(utterance);
+
+      const dispatchSpeak = () => {
+        if (this.speechToken !== myToken || this.muted) return;
+        try {
+          synth.speak(utterance);
+        } catch {
+          if (this.speechToken !== myToken) return;
+          if (this.activeUtterance === utterance) this.activeUtterance = null;
+          this.activeCancelHandler = null;
+          try {
+            callbacks?.onError?.();
+          } catch {
+            // Ignore callback error
+          }
+        }
+      };
+
+      if (remainingDelay > 0) {
+        this.pendingSpeakTimer = window.setTimeout(() => {
+          this.pendingSpeakTimer = null;
+          dispatchSpeak();
+        }, remainingDelay);
+      } else {
+        dispatchSpeak();
+      }
     } catch {
+      this.activeUtterance = null;
       this.activeCancelHandler = null;
       try {
         callbacks?.onError?.();

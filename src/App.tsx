@@ -6,7 +6,7 @@ import {
   claimAdventureMilestone,
   recordAdventureStamp,
 } from './core/adventureMap';
-import { hashParentPin } from './core/analytics';
+import { hashParentPin } from './core/playerHelpers';
 import { audioService } from './core/audio';
 import {
   feedCritterTreat,
@@ -15,7 +15,7 @@ import {
   type RoomTreatItem,
 } from './core/critterCare';
 import { getLocalDateKey } from './core/date';
-import { sanitizeFocusTracks } from './core/focusPlanner';
+import { sanitizeFocusTracks } from './core/focusTrackMeta';
 import {
   awardBlitzSessionRewards,
   awardBossSessionRewards,
@@ -27,12 +27,14 @@ import {
   awardMixedWarmupCompletion,
   awardSpellOffRewards,
   awardTowerSessionRewards,
+  CHAPTER_SERIES_CHEST_BONUS,
   type MixedWarmupOutcomeInput,
   claimChapterSeriesChest,
   claimDailyTriSubjectReward,
   claimEnglishChapterSeriesChest,
   craftShinyCollectible,
   deleteCustomSpellingSet,
+  EN_CHAPTER_SERIES_CHEST_BONUS,
   equipCollectibleAvatar,
   fuseFiveDuplicatesUp,
   getQuestRewardPolicy,
@@ -42,6 +44,7 @@ import {
   meltDuplicateForStarDust,
   openMysteryPack,
   placeCritterInRoomSlot,
+  PLACEMENT_BONUS_TOKENS,
   recordDailySubjectCompletion,
   saveCustomSpellingSet,
   sellDuplicateCollectible,
@@ -52,7 +55,7 @@ import {
   wishUnlockWithStarDust,
 } from './core/economy';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
-import type { MixedWarmupMode } from './core/mixedWarmupEngine';
+import type { MixedWarmupMode } from './core/clinicCount';
 import { completeQuestRun } from './core/questCompletion';
 import type { ReadingQuestSet } from './core/readingTypes';
 import {
@@ -75,24 +78,16 @@ import type {
   SpellingWordFlag,
   SubjectId,
 } from './core/types';
-import {
-  CHAPTER_SERIES_CHEST_BONUS,
-  type ChapterSeries,
-} from './subjects/chinese/chapterStories';
+import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
-import { CHINESE_PLACEMENT_BONUS_TOKENS } from './subjects/chinese/chinesePlacement';
 import type { LookAlikeHanziSet } from './subjects/chinese/lookAlikeTypes';
 import type { MeasureIdiomSet } from './subjects/chinese/measureIdiomSets';
 import type { RadicalFamily } from './subjects/chinese/radicalFamilies';
 import type { SentencePatternSet } from './subjects/chinese/sentencePatternTypes';
 import type { ChineseWordSet } from './subjects/chinese/types';
 import { customRecordToWordSet } from './subjects/english/customParser';
-import {
-  EN_CHAPTER_SERIES_CHEST_BONUS,
-  type EnglishChapterSeries,
-} from './subjects/english/englishChapterStories';
+import type { EnglishChapterSeries } from './subjects/english/englishChapterStories';
 import type { FigurativeQuestSet } from './subjects/english/figurativeTypes';
-import { PLACEMENT_BONUS_TOKENS } from './subjects/english/placement';
 import type {
   EnglishRootFamily,
   GrammarRepairSet,
@@ -100,21 +95,18 @@ import type {
 import {
   applySpellingWordOutcomes,
   awardCappedSpellingDiagnosticTokens,
-  buildNeedReviewFocusSet,
-  buildSelfKnownSpotCheckSet,
   calculateDiagnosticRawSessionTokens,
   getTodaySpellingDiagnosticTokensEarned,
   isDynamicSpellingDrillSetId,
-  recordSpellingDiagnosticSession,
+  recordSpellingDiagnosticSessionFromItems,
   setSpellingPreferredSessionSize,
   setSpellingWordFlag,
   SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP,
   SPELLING_FOCUS_REVIEW_SET_ID,
   type SpellingDiagnosticMode,
   type SpellingDiagnosticRewardResult,
-} from './subjects/english/spellingDiagnosticEngine';
+} from './subjects/english/spellingStateHelpers';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from './subjects/english/spellingOrigins';
-import { getAllSpellingItems, getSpellingItemLookup } from './subjects/english/spellingSets';
 import {
   customSpellingRecordToSet,
   type SpellingItem,
@@ -124,15 +116,13 @@ import type { WordSet } from './subjects/english/types';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
 import type { BarModelUnitMeta } from './subjects/math/barModelEngine';
 import type { ClockMeasureUnitMeta } from './subjects/math/clockMeasureEngine';
-import { MATH_PLACEMENT_BONUS_TOKENS } from './subjects/math/mathPlacement';
 import type { MathQuestSet } from './subjects/math/types';
-import { CustomSpellingModal } from './ui/components/CustomSpellingModal';
-import { CustomWordSetDrawer } from './ui/components/CustomWordSetDrawer';
 import {
   PackOpeningModal,
   type PackPullViewData,
 } from './ui/components/PackOpeningModal';
 import { type NavTab, TopBar } from './ui/components/TopBar';
+import { useDialogA11y } from './ui/hooks/useDialogA11y';
 import { HomeView } from './ui/views/HomeView';
 
 import type { BarModelCompletionPayload } from './ui/views/BarModelQuestView';
@@ -284,6 +274,12 @@ const VaultView = lazy(() =>
 );
 const WritingLogView = lazy(() =>
   import('./ui/views/WritingLogView').then((m) => ({ default: m.WritingLogView })),
+);
+const CustomSpellingModal = lazy(() =>
+  import('./ui/components/CustomSpellingModal').then((m) => ({ default: m.CustomSpellingModal })),
+);
+const CustomWordSetDrawer = lazy(() =>
+  import('./ui/components/CustomWordSetDrawer').then((m) => ({ default: m.CustomWordSetDrawer })),
 );
 
 /** Single discriminated union guarantees mutually exclusive active sessions (zero stuck-mode bugs). */
@@ -460,14 +456,10 @@ export const App: React.FC = () => {
     }
   }, [session?.kind]);
 
-  useEffect(() => {
-    if (!pendingNavAction) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPendingNavAction(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pendingNavAction]);
+  const confirmLeaveDialogRef = useDialogA11y<HTMLDivElement>({
+    open: Boolean(pendingNavAction),
+    onClose: () => setPendingNavAction(null),
+  });
 
   useEffect(() => {
     if (!hasMountedRef.current) {
@@ -490,11 +482,15 @@ export const App: React.FC = () => {
     audioService.setSpeechRateMode(player.speechRateMode === 'slow' ? 'slow' : 'normal');
   }, [player.speechRateMode]);
 
+  const sessionLaunchSeqRef = useRef(0);
+
   useEffect(() => {
+    sessionLaunchSeqRef.current += 1;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeTab, activeSubjectId, session]);
 
   const clearActiveSession = useCallback(() => {
+    sessionLaunchSeqRef.current += 1;
     audioService.stopSpeech();
     setPendingNavAction(null);
     setSession(null);
@@ -535,6 +531,7 @@ export const App: React.FC = () => {
   }, []);
 
   const goToMarket = useCallback(() => {
+    sessionLaunchSeqRef.current += 1;
     audioService.stopSpeech();
     setPendingNavAction(null);
     setSession(null);
@@ -925,13 +922,7 @@ export const App: React.FC = () => {
       const prevDone =
         prev.subjectPlacementCompleted?.[subjectId] ??
         (subjectId === 'english' ? prev.placementCompleted : false);
-      const fullBonus =
-        subjectId === 'english'
-          ? PLACEMENT_BONUS_TOKENS
-          : subjectId === 'math'
-            ? MATH_PLACEMENT_BONUS_TOKENS
-            : CHINESE_PLACEMENT_BONUS_TOKENS;
-      const bonus = prevDone ? 0 : fullBonus;
+      const bonus = prevDone ? 0 : PLACEMENT_BONUS_TOKENS;
 
       const nextTiers = {
         english: prev.subjectTiers?.english ?? prev.activeTier,
@@ -1024,7 +1015,7 @@ export const App: React.FC = () => {
         completeQuestRun(prev, {
           subjectId: 'chinese',
           questSetId: payload.familyId,
-          questSetTitle: `偏旁工廠：${payload.familyTitle}`,
+          questSetTitle: `部首工廠：${payload.familyTitle}`,
           completionField: 'completedRadicalIds',
           rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
           accuracyPct: payload.accuracyPct,
@@ -1174,7 +1165,7 @@ export const App: React.FC = () => {
   ): SpellingDiagnosticRewardResult => {
     const today = getLocalDateKey();
     const nowIso = new Date().toISOString();
-    const diagRes = recordSpellingDiagnosticSession(playerRef.current, {
+    const diagRes = recordSpellingDiagnosticSessionFromItems(playerRef.current, input.levelItems, {
       level: input.level,
       mode: input.mode,
       outcomes: input.outcomes,
@@ -1200,7 +1191,7 @@ export const App: React.FC = () => {
       id: `en-spell-diag-${Date.now().toString(36)}`,
       subjectId: 'english' as const,
       questSetId: `spelling-diag-${input.level}-${input.mode}`,
-      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? '快速小測' : '考完全部'} (${diagRes.correctCount}/${diagRes.totalCount})`,
+      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? 'Quick Check' : 'Full Sweep'} (${diagRes.correctCount}/${diagRes.totalCount})`,
       completedAt: nowIso,
       accuracyPct: diagRes.accuracyPct,
       maxCombo: diagRes.correctCount,
@@ -1235,8 +1226,8 @@ export const App: React.FC = () => {
         id: SPELLING_FOCUS_REVIEW_SET_ID,
         tier: level === 'three-bee' ? 4 : level === 'two-bee' ? 3 : 2,
         beeLevel: level,
-        title: `${levelMeta.label} 錯字加強複習 (${drillItems.length})`,
-        subtitle: '針對剛才拼錯的單字多練幾次 · 連續拼對 2 次就畢業！',
+        title: `${levelMeta.label} Missed Words Review (${drillItems.length})`,
+        subtitle: 'Practice your tricky words · Spell cleanly twice in a row to graduate!',
         badge: 'Weak-Word Drill',
         emblemCollectibleId: 'space-astro-corgi',
         items: drillItems,
@@ -1252,34 +1243,46 @@ export const App: React.FC = () => {
     levelFilter: 'all' | SpellingBeeLevel,
     returnTo: 'spelling-hub' | 'spelling-study-list' = 'spelling-study-list',
   ) => {
-    const focusSet = buildNeedReviewFocusSet(playerRef.current, levelFilter, 8, Date.now());
-    if (!focusSet) return;
-    audioService.stopSpeech();
-    setSession({
-      kind: 'spelling',
-      set: focusSet,
-      initialMode: 'practice',
-      initialStudyWarmup: false,
-      returnTo,
-      runInstance: Date.now(),
-    });
+    const seq = ++sessionLaunchSeqRef.current;
+    void import('./subjects/english/spellingDiagnosticEngine')
+      .then(({ buildNeedReviewFocusSet }) => {
+        if (sessionLaunchSeqRef.current !== seq) return;
+        const focusSet = buildNeedReviewFocusSet(playerRef.current, levelFilter, 8, Date.now());
+        if (!focusSet) return;
+        audioService.stopSpeech();
+        setSession({
+          kind: 'spelling',
+          set: focusSet,
+          initialMode: 'practice',
+          initialStudyWarmup: false,
+          returnTo,
+          runInstance: Date.now(),
+        });
+      })
+      .catch(() => {});
   };
 
   const handleStartSpellingSpotCheck = (
     levelFilter: 'all' | SpellingBeeLevel,
     returnTo: 'spelling-hub' | 'spelling-study-list' = 'spelling-study-list',
   ) => {
-    const spotSet = buildSelfKnownSpotCheckSet(playerRef.current, levelFilter, 10, Date.now());
-    if (!spotSet) return;
-    audioService.stopSpeech();
-    setSession({
-      kind: 'spelling',
-      set: spotSet,
-      initialMode: 'stage',
-      initialStudyWarmup: false,
-      returnTo,
-      runInstance: Date.now(),
-    });
+    const seq = ++sessionLaunchSeqRef.current;
+    void import('./subjects/english/spellingDiagnosticEngine')
+      .then(({ buildSelfKnownSpotCheckSet }) => {
+        if (sessionLaunchSeqRef.current !== seq) return;
+        const spotSet = buildSelfKnownSpotCheckSet(playerRef.current, levelFilter, 10, Date.now());
+        if (!spotSet) return;
+        audioService.stopSpeech();
+        setSession({
+          kind: 'spelling',
+          set: spotSet,
+          initialMode: 'stage',
+          initialStudyWarmup: false,
+          returnTo,
+          runInstance: Date.now(),
+        });
+      })
+      .catch(() => {});
   };
 
   const handleCompleteSpelling = (
@@ -1427,13 +1430,20 @@ export const App: React.FC = () => {
   const handleSaveCustomSpellingSet = (record: CustomSpellingSetRecord) => {
     commitPlayer((prev) => saveCustomSpellingSet(prev, record));
     setCustomSpellingOpen(false);
-    const playable = customSpellingRecordToSet(record, getSpellingItemLookup());
-    setSession({
-      kind: 'spelling',
-      set: playable,
-      initialMode: 'practice',
-      returnTo: session?.kind === 'spelling-hub' ? 'spelling-hub' : 'home',
-    });
+    const returnTo = session?.kind === 'spelling-hub' ? 'spelling-hub' : 'home';
+    const seq = ++sessionLaunchSeqRef.current;
+    void import('./subjects/english/spellingSets')
+      .then(({ getSpellingItemLookup }) => {
+        if (sessionLaunchSeqRef.current !== seq) return;
+        const playable = customSpellingRecordToSet(record, getSpellingItemLookup());
+        setSession({
+          kind: 'spelling',
+          set: playable,
+          initialMode: 'practice',
+          returnTo,
+        });
+      })
+      .catch(() => {});
   };
 
   const handleDeleteCustomSpellingSet = (setId: string) => {
@@ -1756,6 +1766,7 @@ export const App: React.FC = () => {
           <LogicLabView
             key={key}
             player={player}
+            initialLang={activeSubjectId === 'chinese' ? 'zh' : 'en'}
             onCompleteModule={handleCompleteLogicModule}
             onExit={clearActiveSession}
             onGoToMarket={goToMarket}
@@ -2171,7 +2182,6 @@ export const App: React.FC = () => {
             questSet={active.set}
             initialMode={active.initialMode ?? 'practice'}
             initialStudyWarmup={startWithStudyWarmup}
-            vocabPoolItems={getAllSpellingItems()}
             equippedCollectibleId={player.equippedCollectibleId}
             isAvatarShiny={isAvatarShiny}
             rewardPolicy={spellingPolicy}
@@ -2584,18 +2594,26 @@ export const App: React.FC = () => {
           onSellDuplicate={handleSellDuplicate}
         />
 
-        <CustomWordSetDrawer
-          open={Boolean(importerSubject)}
-          subjectId={importerSubject ?? 'english'}
-          onClose={() => setImporterSubject(null)}
-          onSaveAndPlay={handleSaveCustomSet}
-        />
+        {importerSubject && (
+          <Suspense fallback={null}>
+            <CustomWordSetDrawer
+              open={Boolean(importerSubject)}
+              subjectId={importerSubject}
+              onClose={() => setImporterSubject(null)}
+              onSaveAndPlay={handleSaveCustomSet}
+            />
+          </Suspense>
+        )}
 
-        <CustomSpellingModal
-          open={customSpellingOpen}
-          onClose={() => setCustomSpellingOpen(false)}
-          onSaveAndPlay={handleSaveCustomSpellingSet}
-        />
+        {customSpellingOpen && (
+          <Suspense fallback={null}>
+            <CustomSpellingModal
+              open={customSpellingOpen}
+              onClose={() => setCustomSpellingOpen(false)}
+              onSaveAndPlay={handleSaveCustomSpellingSet}
+            />
+          </Suspense>
+        )}
 
         {pendingNavAction && (
           <div
@@ -2607,7 +2625,9 @@ export const App: React.FC = () => {
             onClick={() => setPendingNavAction(null)}
           >
             <div
-              className="qv-surface w-full max-w-sm rounded-3xl border-2 border-[#1C1917] bg-white p-6 space-y-4 shadow-xl"
+              ref={confirmLeaveDialogRef}
+              tabIndex={-1}
+              className="qv-surface w-full max-w-sm rounded-3xl border-2 border-[#1C1917] bg-white p-6 space-y-4 shadow-xl focus:outline-none"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="space-y-1.5">

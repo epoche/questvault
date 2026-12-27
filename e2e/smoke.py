@@ -127,11 +127,11 @@ def main() -> int:
                     page.locator("[data-testid='vault-sort-rarity']").click()
                     page.locator("[data-testid='vault-rarity-clear']").click()
 
-                    # Critter Room 3.0 check (per-room counters + Night Lights + Party Dance + Magic Toy)
-                    page.get_by_role("button", name="盲盒小屋").click()
-                    page.wait_for_selector("text=點心 3/3", timeout=10000)
-                    page.wait_for_selector("text=今日獎勵 0/25", timeout=10000)
-                    page.wait_for_selector("text=小屋擺飾貼紙（16 件）", timeout=10000)
+                    # Critter Room check (per-room counters + Night Lights + Party Dance + Magic Toy)
+                    page.get_by_role("button", name="Critter Room").click()
+                    page.wait_for_selector("text=Treats 3/3", timeout=10000)
+                    page.wait_for_selector("text=Today 0/25", timeout=10000)
+                    page.wait_for_selector("text=Room Decor Stickers (16)", timeout=10000)
                     page.wait_for_selector("[data-testid='room-theme-count-strawberry-cafe']", timeout=5000)
                     page.locator("[data-testid='room-lights-toggle']").click()
                     if page.locator("[data-testid='room-lights-toggle']").get_attribute("aria-pressed") != "true":
@@ -139,8 +139,8 @@ def main() -> int:
                     page.locator("[data-testid='room-magic-btn']").click()
                     page.wait_for_selector("[data-testid='room-interactive-notice']", timeout=5000)
                     page.locator("[data-testid='room-party-btn']").click()
-                    page.get_by_role("button", name="櫻花和室茶屋").click()
-                    page.wait_for_selector("text=櫻花吹雪", timeout=5000)
+                    page.get_by_role("button", name="Sakura Teahouse").click()
+                    page.wait_for_selector("text=Sakura Flurry", timeout=5000)
 
                     page.get_by_role("button", name="Progress").first.click()
                     page.wait_for_selector("text=Vault Backup", timeout=10000)
@@ -211,6 +211,7 @@ def main() -> int:
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] Quick Triage expected 1 h1, got {page.locator('h1').count()}")
                     page.locator("[data-testid='study-quick-triage-btn']").click()
+                    page.locator("[data-testid='study-toggle-filters']").click()
                     page.get_by_role("button", name="🦉 Greek").click()
                     page.wait_for_selector("[data-testid='study-origin-guide']", timeout=5000)
                     page.get_by_label("Search spelling words, definitions, or sets").fill("pneumonia")
@@ -223,7 +224,7 @@ def main() -> int:
                     page.locator("[data-testid='hub-filter-weak-sets']").click()
                     page.locator("[data-testid='hub-filter-weak-sets']").click()
                     page.locator("[data-testid='hub-open-diagnostic']").click()
-                    page.locator("h1", has_text="Spelling Bee 分級測驗").wait_for(timeout=10000)
+                    page.locator("h1", has_text="Spelling Bee Level Test").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingDiagnostic setup expected 1 h1, got {page.locator('h1').count()}")
                     page.locator("[data-testid='diagnostic-size-10']").click()
@@ -232,7 +233,7 @@ def main() -> int:
                     page.wait_for_selector("[data-testid='spelling-diagnostic-testing']", timeout=5000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingDiagnostic testing expected 1 h1, got {page.locator('h1').count()}")
-                    page.get_by_role("button", name="結束離開").click()
+                    page.get_by_role("button", name="Exit").click()
                     page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
 
                     page.get_by_role("button", name="🐝🐝🐝 Three Bee").first.click()

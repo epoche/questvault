@@ -497,7 +497,7 @@ const LogicGridVisual: React.FC<{
                 ? '✅ 唯一正解配對表'
                 : '✅ Verified Unique Solution Table'
               : isZh
-                ? '📝 互動推理筆記（點擊格子切換 ✗ / ✓）'
+                ? '📝 互動推理筆記（點選格子切換 ✗ / ✓）'
                 : '📝 Detective Scratchpad (Tap cells: ✗ / ✓)'}
           </span>
         </div>

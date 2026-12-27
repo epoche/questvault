@@ -486,7 +486,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
             type="button"
             disabled={poolsByTier[tierFilter].length === 0}
             onClick={handleStart}
-            className="qv-arcade-btn w-full min-h-[54px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] font-display text-lg font-extrabold text-white inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            className="qv-arcade-btn w-full min-h-[54px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] font-display text-lg font-extrabold text-[#1C1917] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             style={{ borderBottomColor: '#B45309' }}
           >
             <Play className="h-5 w-5 fill-current" />
@@ -565,7 +565,7 @@ export const SpellOffView: React.FC<SpellOffViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-btn min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1"
+              className="qv-btn min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Packs</span>

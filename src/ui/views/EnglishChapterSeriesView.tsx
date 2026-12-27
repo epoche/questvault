@@ -272,7 +272,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
               <button
                 type="button"
                 onClick={handleClaimChest}
-                className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white"
+                className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#1C1917]"
                 style={{ borderBottomColor: '#B45309' }}
               >
                 <Gift className="h-4 w-4" />
@@ -388,7 +388,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
               <button
                 type="button"
                 onClick={closeEpisode}
-                className="qv-arcade-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+                className="qv-arcade-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
                 style={{ borderBottomColor: '#B45309' }}
               >
                 <Gift className="h-4 w-4" />

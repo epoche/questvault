@@ -79,7 +79,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B45309]">
                   <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
-                  <span>願望目標卡包 · Wishlist Goal</span>
+                  <span>Wishlist Goal</span>
                 </div>
                 <div className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] truncate">
                   {pinnedPack.name}
@@ -93,8 +93,8 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   </div>
                   <span className="text-xs font-extrabold text-[#92400E] tabular-nums">
                     {ready
-                      ? '🎉 夠抽了！'
-                      : `還差 ${remaining} Tokens (${player.tokens}/${pinnedPack.cost})`}
+                      ? '🎉 Ready to open!'
+                      : `${remaining} more Tokens (${player.tokens}/${pinnedPack.cost})`}
                   </span>
                 </div>
               </div>
@@ -117,7 +117,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>賺代幣去</span>
+                  <span>Earn Tokens</span>
                 </button>
               )}
               {onToggleWishlistPack && (
@@ -125,7 +125,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   type="button"
                   aria-label="Unpin wishlist pack"
                   onClick={() => onToggleWishlistPack(pinnedPack.id)}
-                  className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#FCD34D] bg-white text-[#92400E]"
+                  className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FCD34D] bg-white text-[#92400E]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -236,14 +236,14 @@ export const MarketView: React.FC<MarketViewProps> = ({
                       type="button"
                       onClick={() => onToggleWishlistPack(pack.id)}
                       aria-label={isPinned ? `Unpin ${pack.name} wishlist` : `Pin ${pack.name} as wishlist`}
-                      className={`qv-btn inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold transition-colors ${
+                      className={`qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition-colors ${
                         isPinned
                           ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
                           : 'border-[#E7E2D8] bg-white text-[#78716C] hover:border-[#F59E0B] hover:text-[#B45309]'
                       }`}
                     >
                       <Star className={`h-3 w-3 ${isPinned ? 'fill-[#F59E0B] text-[#D97706]' : ''}`} />
-                      <span>{isPinned ? '願望中' : '願望'}</span>
+                      <span>{isPinned ? 'Pinned' : 'Wishlist'}</span>
                     </button>
                   )}
                 </div>

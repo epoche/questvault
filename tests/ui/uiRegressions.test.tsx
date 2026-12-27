@@ -244,12 +244,12 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Nonexistent query shows reset button and clears search
     fireEvent.change(searchInput, { target: { value: 'zzzz_no_such_critter' } });
-    const resetBtn = screen.getByRole('button', { name: /顯示全部/i });
+    const resetBtn = screen.getByRole('button', { name: /Show All/i });
     fireEvent.click(resetBtn);
     expect(searchInput.value).toBe('');
 
     // Craftable filter pill shows our 3x item
-    const craftableBtn = screen.getByRole('button', { name: /可 3→1 合成/i });
+    const craftableBtn = screen.getByRole('button', { name: /Craft 3→1/i });
     fireEvent.click(craftableBtn);
     expect(screen.getAllByText(firstItem.name).length).toBeGreaterThanOrEqual(1);
   }, 15_000);
@@ -273,7 +273,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
 
-    expect(screen.getByText(/還差 10 Tokens/i)).toBeTruthy();
+    expect(screen.getByText(/10 more Tokens/i)).toBeTruthy();
 
     // Case 2: Affordable tokens -> shows Open Now button and fires onOpenPack
     const richPlayer = { ...poorPlayer, tokens: pack.cost + 20 };
@@ -503,25 +503,25 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Zero <form> and displays 16 room decor stickers
     expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
-    expect(screen.getByText(/小屋擺飾貼紙（16 件）/)).toBeTruthy();
+    expect(screen.getByText(/Room Decor Stickers \(16\)/)).toBeTruthy();
 
     // Tap placed critter in slot 0
     const placedSlotBtn = screen.getByRole('button', { name: /in Upper Left Shelf/i });
     fireEvent.click(placedSlotBtn);
 
     // Same-tick double-click on Pet fires strictly ONCE
-    const petBtn = screen.getByRole('button', { name: /摸摸頭 Pet/i });
+    const petBtn = screen.getByRole('button', { name: /^Pet$/i });
     fireEvent.click(petBtn);
     fireEvent.click(petBtn);
     expect(onPet).toHaveBeenCalledTimes(1);
 
     // Open bilingual pop-quiz bubble and double-click first choice -> fires strictly ONCE
-    const quizBtn = screen.getByRole('button', { name: /夥伴出題考我/i });
+    const quizBtn = screen.getByRole('button', { name: /Pop-Quiz/i });
     fireEvent.click(quizBtn);
-    const quizContainer = screen.getByText(/驚喜小考/).closest('div')?.parentElement?.parentElement;
+    const quizContainer = screen.getByText(/English Pop-Quiz|中文驚喜小考/).closest('div')?.parentElement?.parentElement;
     expect(quizContainer).toBeTruthy();
     const choiceBtns = Array.from(quizContainer!.querySelectorAll('button')).filter(
-      (b) => !/注音|再來一題/.test(b.textContent ?? '') && b.getAttribute('aria-label') !== 'Speak quiz word',
+      (b) => !/注音|Next Question/.test(b.textContent ?? '') && b.getAttribute('aria-label') !== 'Speak quiz word',
     );
     expect(choiceBtns.length).toBe(2);
     fireEvent.click(choiceBtns[0]);
@@ -679,7 +679,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByTestId('pwa-offline-status-badge').textContent).toContain('離線');
   });
 
-  it('auto-pilots HomeView Hero CTA with Weekly Focus badge and renders ClockMeasureSvg in Mistake Clinic', () => {
+  it('auto-pilots HomeView Hero CTA with Weekly Focus badge and renders ClockMeasureSvg in Mistake Clinic', async () => {
     const player = createInitialPlayerState('Chloe');
     player.weeklyFocusTracks = ['clock-measure'];
     player.wordMastery = recordWordOutcome(player.wordMastery, {
@@ -726,7 +726,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
 
-    const badge = screen.getByTestId('hero-focus-badge');
+    const badge = await screen.findByTestId('hero-focus-badge');
     expect(badge.textContent).toContain('Weekly Focus');
     fireEvent.click(badge.closest('button') as HTMLButtonElement);
     expect(onStartClockMeasure).toHaveBeenCalledTimes(1);
@@ -1262,7 +1262,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByText(/熱蘭遮城/)).toBeTruthy();
   });
 
-  it('launches Explore Lab unit directly from HomeView Hero CTA when explore-tw Weekly Focus is active', () => {
+  it('launches Explore Lab unit directly from HomeView Hero CTA when explore-tw Weekly Focus is active', async () => {
     const onOpenExploreLab = vi.fn();
     const player = {
       ...createInitialPlayerState('Chloe'),
@@ -1305,7 +1305,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       </MotionConfig>,
     );
 
-    const heroBtn = screen.getByRole('button', { name: /自然探索 · 好玩的電路與串並聯/ });
+    const heroBtn = await screen.findByRole('button', { name: /自然探索 · 好玩的電路與串並聯/ });
     fireEvent.click(heroBtn);
     expect(onOpenExploreLab).toHaveBeenCalledWith({
       domain: 'science',
@@ -1550,7 +1550,8 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(document.body.classList.contains('qv-printing-study-list')).toBe(true);
     expect(listContainer.textContent).toContain('Showing 450 words');
 
-    // Origin filter reveals Origin Spelling Cheat Sheet
+    // Origin filter reveals Origin Spelling Cheat Sheet (inside collapsible Filters & Origins drawer)
+    fireEvent.click(screen.getByTestId('study-toggle-filters'));
     fireEvent.click(screen.getByRole('button', { name: /Greek/i }));
     expect(screen.getByTestId('study-origin-guide').textContent).toContain('Greek Spelling Cheat Sheet');
 
@@ -1565,7 +1566,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.queryByTestId('study-origin-guide')).toBeNull();
 
     // Print triggers window.print() safely
-    fireEvent.click(screen.getByRole('button', { name: /Print Study Sheet/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Print \(/i }));
     expect(printSpy).toHaveBeenCalledTimes(1);
 
     // Practice Set button launches quiz with startWithStudy=false
@@ -1780,9 +1781,9 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.click(screen.getByLabelText('Place critter in slot 2'));
     // Legendary critter currently in sakura-teahouse displays its room badge
     expect(screen.getByTestId(`picker-resident-badge-${legendaryItem.id}`).textContent).toContain(
-      '櫻花和室茶屋',
+      'Sakura Teahouse',
     );
-    // Turning "只看未入住" ON hides housed critters and leaves only chromaItem
+    // Turning "Unhoused Only" ON hides housed critters and leaves only chromaItem
     const unhousedToggle = screen.getByTestId('room-picker-unhoused-toggle');
     fireEvent.click(unhousedToggle);
     expect(unhousedToggle.getAttribute('aria-pressed')).toBe('true');
@@ -1817,7 +1818,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Theme Magic Toy button spawns floating particles + cheerful notice
     const magicBtn = screen.getByTestId('room-magic-btn');
-    expect(magicBtn.textContent).toContain('草莓泡泡魔法');
+    expect(magicBtn.textContent).toContain('Boba Bubbles');
     fireEvent.click(magicBtn);
     expect(screen.getByTestId('room-particle-layer').children.length).toBeGreaterThanOrEqual(5);
     expect(screen.getByTestId('room-interactive-notice').textContent).toContain('草莓');
@@ -1836,7 +1837,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(partyBtn.getAttribute('aria-pressed')).toBe('false');
 
     // Switch room to sakura-teahouse and rerender -> displays sakura's remaining critter (rareItem) & Sakura Flurry toy
-    fireEvent.click(screen.getByRole('button', { name: /櫻花和室茶屋/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Sakura Teahouse/ }));
     expect(onUpdateRoomTheme).toHaveBeenCalledWith('sakura-teahouse');
     rerender(
       <CritterRoomPanel
@@ -1846,7 +1847,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
         onToggleRoomDecor={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('room-magic-btn').textContent).toContain('櫻花吹雪');
+    expect(screen.getByTestId('room-magic-btn').textContent).toContain('Sakura Flurry');
     expect(screen.getByLabelText(new RegExp(rareItem.name, 'i'))).toBeTruthy();
 
     // Unmount with active timers should clean up cleanly with zero errors
@@ -1857,7 +1858,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
   });
 
-  it('supports VaultView composable "只看已擁有 Owned", multi-select rarity filter, sort switcher, and room residency badges', () => {
+  it('supports VaultView composable "Owned Only", multi-select rarity filter, sort switcher, and room residency badges', () => {
     const foodPack = MYSTERY_PACKS.find((p) => p.category === 'food')!;
     const ownedFoodCommon = COLLECTIBLES.find(
       (c) => c.packId === foodPack.id && c.rarity === 'common',
@@ -1894,8 +1895,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     const ownedToggle = screen.getByTestId('vault-owned-only-toggle');
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
-    expect(ownedToggle.textContent).toContain('只看已擁有');
-    expect(screen.getAllByText('???').length).toBeGreaterThan(100);
+    expect(ownedToggle.textContent).toContain('Owned Only');
+    // Paginated initial view renders 24 cards (with Show More for the rest)
+    expect(screen.getAllByText('???').length).toBeGreaterThanOrEqual(15);
+    expect(screen.getByTestId('vault-load-more')).toBeTruthy();
 
     // Turning Owned Only ON hides ALL unowned silhouettes ('???') across the entire vault
     fireEvent.click(ownedToggle);
@@ -1906,7 +1909,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Room residency badge appears on housed owned card (ownedChroma) and NOT on unhoused card
     expect(screen.getByTestId(`vault-room-badge-${ownedChroma.id}`).textContent).toContain(
-      '櫻花和室茶屋',
+      'Sakura Teahouse',
     );
     expect(screen.queryByTestId(`vault-room-badge-${ownedLegendary.id}`)).toBeNull();
 
@@ -1941,7 +1944,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Filtering to an owned-only rarity with 0 matches shows rarity empty-state copy
     fireEvent.click(screen.getByTestId('vault-rarity-filter-epic'));
-    expect(screen.getByText(/這個稀有度條件下沒有符合的夥伴喔/)).toBeTruthy();
+    expect(screen.getByText(/No critters match these rarity filters/i)).toBeTruthy();
     fireEvent.click(screen.getByTestId('vault-rarity-clear'));
 
     // Composes with Category filter (Food & Café -> still shows ONLY ownedFoodCommon, zero '???' silhouettes)
@@ -1951,10 +1954,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Switching to a category with 0 owned items shows empty state + special Shiny filter keeps its dedicated empty state
     fireEvent.click(screen.getByRole('button', { name: /Holidays/i }));
-    expect(screen.getByText(/可以關閉「只看已擁有」/)).toBeTruthy();
+    expect(screen.getByText(/Turn off "Owned Only"/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Shiny \(0\)/i }));
     expect(screen.getByText(/No Shiny Foils Crafted Yet!/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /顯示全部/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Show All/i }));
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
 
     // Turning Owned Only ON then clicking Wish List automatically switches Owned Only OFF so unowned silhouettes show
@@ -1962,7 +1965,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Wish List/i }));
     expect(ownedToggle.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getAllByText('???').length).toBeGreaterThan(100);
+    expect(screen.getAllByText('???').length).toBeGreaterThanOrEqual(15);
   }, 15_000);
 
   it('Phase 14A: renders bilingual Taiwan ZH meanings, zh-TW TTS, 3-state flagging, 5-state mastery filter, Quick Triage mode, and Focus/Spot-Check launches in SpellingStudyListView', () => {
@@ -2006,13 +2009,14 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // First word card (#1 knight) shows Taiwan Traditional Chinese meaning + graduation streak 1/2
     expect(screen.getByTestId('study-list-zh-0').textContent).toContain('騎士');
-    expect(screen.getByTestId('study-list-item-0').textContent).toContain('複習中 1/2');
+    expect(screen.getByTestId('study-list-item-0').textContent).toContain('Need Review · 1/2');
 
     // Clicking zh-TW speaker triggers zh-TW TTS
     fireEvent.click(screen.getByLabelText('Speak Chinese meaning 1'));
     expect(speakSpy).toHaveBeenCalledWith('騎士', 'zh-TW', 0.92);
 
-    // 5-state mastery filters narrow list accurately
+    // 5-state mastery filters narrow list accurately (inside collapsible Filters & Origins drawer)
+    fireEvent.click(screen.getByTestId('study-toggle-filters'));
     fireEvent.click(screen.getByTestId('study-filter-need-review'));
     expect(container.textContent).toContain('Showing 1 word');
     fireEvent.click(screen.getByTestId('study-filter-self-known'));
@@ -2162,7 +2166,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     // Selecting 10-question limit persists preference & updates remaining sweep estimate (160/10 = 16 rounds)
     fireEvent.click(screen.getByTestId('diagnostic-size-10'));
     expect(onChangePreferredSessionSize).toHaveBeenCalledWith(10);
-    expect(screen.getByTestId('diagnostic-sweep-estimate').textContent).toContain('16 回');
+    expect(screen.getByTestId('diagnostic-sweep-estimate').textContent).toContain('16 sessions');
 
     // Switch to Chinese-prompt mode & start session
     fireEvent.click(screen.getByTestId('diagnostic-voice-zh-prompt'));
@@ -2248,7 +2252,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
 
-    expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 過關金盃');
+    expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 Trophy');
     expect(screen.getByTestId('hub-diag-sweep-three-bee').textContent).toContain('🔥 重考錯字 (10)');
     fireEvent.click(screen.getByTestId('hub-diag-quick-two-bee'));
     expect(onOpenDiagnostic).toHaveBeenCalledWith('two-bee', 'quick');
@@ -2318,8 +2322,8 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
     const sweepModeBtnText = screen.getByTestId('diagnostic-mode-sweep').textContent ?? '';
-    expect(sweepModeBtnText).toContain('練到 100%');
-    expect(sweepModeBtnText).not.toContain('拿金盃');
+    expect(sweepModeBtnText).toContain('toward 100%');
+    expect(sweepModeBtnText).not.toContain('Earn Trophy');
     unmountCrownDiag();
   });
 

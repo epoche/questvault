@@ -38,7 +38,7 @@ import {
 import { SCIENCE_EXPLORE_UNITS } from '../subjects/explore/scienceUnits';
 import { SOCIAL_EXPLORE_UNITS } from '../subjects/explore/socialUnits';
 
-export type MixedWarmupMode = 'daily-warmup' | 'mistake-clinic';
+export type { MixedWarmupMode } from './clinicCount';
 export type MixedWarmupSubjectTag = 'english' | 'math' | 'chinese' | 'logic' | 'explore';
 
 export type MixedWarmupMasteryRef =

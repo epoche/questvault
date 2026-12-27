@@ -21,7 +21,7 @@ import {
   ARCADE_DAILY_TOKEN_CAP,
   DAILY_MIXED_WARMUP_BONUS,
 } from '../../core/economy';
-import type { MixedWarmupMode } from '../../core/mixedWarmupEngine';
+import type { MixedWarmupMode } from '../../core/clinicCount';
 import type { PlayerState, SubjectId } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 
@@ -145,35 +145,35 @@ export const HeroStage: React.FC<HeroStageProps> = ({
   ];
 
   return (
-    <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
-      {/* Tier 1: Primary Hero Row (Single semantic <h1>, clean 2–3 core actions + Level Finder) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 min-w-0">
+    <section className="qv-surface rounded-3xl p-4 sm:p-4.5 space-y-3">
+      {/* Tier 1: Compact Primary Hero Row (Single semantic <h1>, clean primary CTA + distinct Quick Check) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
           <div className="qv-float shrink-0">
             <CollectibleArt
               id={player.equippedCollectibleId}
-              size={80}
+              size={64}
               shiny={Boolean(player.shinyVault?.[player.equippedCollectibleId])}
               className="border-2 border-[#1C1917] shadow-sm"
             />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-tight">
               {isZh ? `嗨，${player.displayName}！` : `Hi, ${player.displayName}!`}
             </h1>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onHeroPlay}
-                className="qv-arcade-btn inline-flex min-h-[46px] flex-wrap items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-5 py-2.5 font-display text-base font-extrabold text-white"
+                className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 font-display text-sm sm:text-base font-extrabold text-white text-left"
                 style={{ borderBottomColor: '#1E3A8A' }}
               >
                 <Play className="h-4 w-4 fill-current shrink-0" />
-                <span>{heroTitle}</span>
+                <span className="leading-snug">{heroTitle}</span>
                 {focusBadge && (
                   <span
                     data-testid="hero-focus-badge"
-                    className="rounded-full bg-[#FEF08A] border border-[#1C1917]/20 px-2 py-0.5 text-[11px] font-extrabold text-[#713F12]"
+                    className="shrink-0 rounded-full bg-[#FEF08A] border border-[#1C1917]/20 px-2 py-0.5 text-[11px] font-extrabold text-[#713F12]"
                   >
                     {focusBadge}
                   </span>
@@ -184,11 +184,11 @@ export const HeroStage: React.FC<HeroStageProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenMixedWarmup('daily-warmup')}
-                  className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
+                  className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917] whitespace-nowrap"
                   style={{ borderBottomColor: '#B45309' }}
                 >
-                  <Zap className="h-4 w-4 fill-current" />
-                  <span>{isZh ? '5分鐘混合暖身' : '5-Min Warm-Up'}</span>
+                  <Zap className="h-4 w-4 fill-current shrink-0" />
+                  <span>{isZh ? '5分鐘綜合暖身' : '5-Min Daily Mix'}</span>
                   <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums">
                     {player.dailyMixedWarmupDate === todayKey
                       ? '✓'
@@ -201,10 +201,10 @@ export const HeroStage: React.FC<HeroStageProps> = ({
                 <button
                   type="button"
                   onClick={onGoToMarket}
-                  className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-4 py-2.5 font-display text-sm font-extrabold text-[#1C1917] tabular-nums"
+                  className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
                   style={{ borderBottomColor: '#D97706' }}
                 >
-                  <Sparkles className="h-4 w-4 text-[#D97706]" />
+                  <Sparkles className="h-4 w-4 text-[#D97706] shrink-0" />
                   <span>
                     {isZh
                       ? `抽 ${packsReady} 包盲盒！`
@@ -216,45 +216,45 @@ export const HeroStage: React.FC<HeroStageProps> = ({
           </div>
         </div>
 
-        {/* 3-Minute Level Finder Pill */}
+        {/* Distinct Placement / Level Check Pill */}
         <button
           type="button"
           onClick={onStartPlacement}
-          className={`qv-btn qv-hover-lift flex items-center justify-between md:flex-col md:items-end gap-1.5 rounded-2xl border-2 px-4 py-2.5 text-left md:text-right shrink-0 ${
+          className={`qv-btn qv-hover-lift flex items-center justify-between md:flex-col md:items-end gap-1 rounded-2xl border-2 px-3.5 py-2 text-left md:text-right shrink-0 min-h-[44px] ${
             placementCompleted
               ? 'border-[#E7E2D8] bg-[#FAF7F2] text-[#57534E]'
-              : 'min-h-[48px] border-[#1C1917] bg-[#FFFBEB] text-[#1C1917]'
+              : 'border-[#1C1917] bg-[#FFFBEB] text-[#1C1917]'
           }`}
         >
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
               placementCompleted
                 ? 'bg-[#E7E2D8] text-[#57534E]'
-                : 'bg-[#F59E0B] text-white'
+                : 'bg-[#F59E0B] text-[#1C1917]'
             }`}
           >
             <Coins className="h-3 w-3" />
             {placementCompleted
               ? isZh
                 ? '重新測等級'
-                : 'Re-check Level'
+                : 'Re-check Grade'
               : isZh
                 ? `+${warmUpBonus} 獎勵！`
                 : `+${warmUpBonus} Bonus!`}
           </span>
-          <span className="font-display text-xs sm:text-sm font-extrabold">
+          <span className="font-display text-xs sm:text-sm font-extrabold whitespace-nowrap">
             {isZh
-              ? '3 分鐘中文分級暖身 →'
+              ? '3 分鐘程度測驗 →'
               : activeSubjectId === 'math'
-                ? '3-Min Math Warm-Up →'
-                : '3-Min Level Warm-Up →'}
+                ? 'Math Placement Check →'
+                : 'Grade Placement Check →'}
           </span>
         </button>
       </div>
 
       {/* Tier 2: Calm Quick-Launch Dock + Collapsible Arcade Hall (5 Games) */}
-      <div className="rounded-2xl border border-[#EBE5D9] bg-[#FAF7F2] p-2.5 sm:p-3 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="rounded-2xl border border-[#EBE5D9] bg-[#FAF7F2] p-2 sm:p-2.5 space-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             aria-expanded={showArcadeDrawer}

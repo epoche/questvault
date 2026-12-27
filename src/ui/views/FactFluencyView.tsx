@@ -405,7 +405,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>Open Packs</span>

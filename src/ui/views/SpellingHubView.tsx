@@ -6,7 +6,6 @@ import {
   ClipboardList,
   Filter,
   Mic,
-  Sparkles,
   Stethoscope,
   Target,
   Trash2,
@@ -174,24 +173,21 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
           <Trophy className="h-3.5 w-3.5 text-[#D97706]" />
           <span>
             {stats.doneSets}/{stats.totalSets} Sets · {stats.doneWords}/{stats.totalWords} Words · ✅{' '}
-            {globalFlagCounts.verified} 考過已會
+            {globalFlagCounts.verified} Verified
           </span>
         </div>
       </div>
 
       {/* Hero Arena Card (Single semantic H1 + Core Actions + 3-Level 4-Color Progress) */}
-      <section className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
+      <section className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-4 sm:p-5 shadow-[0_6px_0_#1C1917] space-y-3.5">
         <div className="flex flex-col gap-3">
-          <div className="space-y-1.5 min-w-0">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3 py-0.5 text-[11px] font-extrabold text-[#92400E]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-              <span>SCRIPPS STUDY &amp; SPELLING ARENA · 美式拼字練習專館</span>
-            </div>
+          <div className="space-y-1 min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               🐝 Spelling Bee Arena
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              {stats.totalSets} 組 / {stats.totalWords} 詞分級題庫 · 先做<strong>分級測驗／考全部</strong>找出不熟的字，再集中<strong>複習不熟單字</strong>，不用每天重複重練！
+              {stats.totalSets} Sets · {stats.totalWords} Scripps-Style Words — run a{' '}
+              <strong>Level Test / Full Sweep</strong> to find tricky words fast, then drill only what you need!
             </p>
           </div>
 
@@ -204,7 +200,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                 className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-[0_3px_0_#4C1D95]"
               >
                 <Stethoscope className="h-4 w-4" />
-                <span>分級測驗／考全部</span>
+                <span>Level Test / Full Sweep</span>
               </button>
             )}
 
@@ -217,7 +213,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                 className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
               >
                 <Target className="h-4 w-4" />
-                <span>複習不熟單字 ({globalFlagCounts.needReview})</span>
+                <span>Review Weak Words ({globalFlagCounts.needReview})</span>
               </button>
             )}
 
@@ -233,7 +229,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
             <button
               type="button"
               onClick={onStartSpellOff}
-              className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+              className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917]"
               style={{ borderBottomColor: '#B45309' }}
             >
               <Zap className="h-4 w-4 fill-current" />
@@ -284,15 +280,15 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                   </span>
                   {m.earnedTier === 'crown' ? (
                     <span className="rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]">
-                      👑 金色皇冠
+                      👑 Gold Crown
                     </span>
                   ) : m.earnedTier === 'trophy' ? (
                     <span className="rounded-full border border-[#34D399] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                      🏅 過關金盃
+                      🏅 Trophy
                     </span>
                   ) : (
                     <span className="text-[10px] font-extrabold text-[#78716C] tabular-nums">
-                      已考過 {m.testedCount}/{m.totalWords} ({m.testedPct}%)
+                      Tested {m.testedCount}/{m.totalWords} ({m.testedPct}%)
                     </span>
                   )}
                 </div>

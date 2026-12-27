@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   Check,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Crown,
   Dices,
@@ -78,6 +80,7 @@ interface VaultViewProps {
 type PackFilter = 'all' | 'owned' | 'shiny' | 'unowned' | 'favorites' | 'craftable' | PackId;
 type VaultSortMode = 'default' | 'rarity-desc' | 'count-desc';
 
+const VAULT_PAGE_SIZE = 24;
 const FUSE_SOURCE_RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic'];
 const RARITY_RANK: Record<Rarity, number> = {
   common: 0,
@@ -117,8 +120,14 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const [selectedRarities, setSelectedRarities] = useState<Rarity[]>([]);
   const [sortMode, setSortMode] = useState<VaultSortMode>('default');
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(VAULT_PAGE_SIZE);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [studioBanner, setStudioBanner] = useState<string | null>(null);
   const claimableAchievements = getClaimableAchievementCount(player);
+
+  useEffect(() => {
+    setVisibleLimit(VAULT_PAGE_SIZE);
+  }, [categoryFilter, filter, ownedOnly, selectedRarities, sortMode, searchQuery]);
 
   const starDust = player.starDust ?? 0;
   const favoriteIds = player.favoriteCollectibleIds ?? [];
@@ -154,6 +163,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
     (item) =>
       (player.vault[item.id] ?? 0) >= SHINY_CRAFT_COPIES_REQUIRED &&
       !player.shinyVault?.[item.id],
+  ).length;
+
+  const readyFuseCount = FUSE_SOURCE_RARITIES.filter(
+    (r) => getExtraDuplicateCountByRarity(player, r) >= FUSE_COPIES_REQUIRED,
   ).length;
 
   const rawCategoryItems =
@@ -235,6 +248,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
           return (COLLECTIBLE_INDEX_BY_ID.get(a.id) ?? 0) - (COLLECTIBLE_INDEX_BY_ID.get(b.id) ?? 0);
         });
 
+  const pagedItems = visibleItems.slice(0, visibleLimit);
+  const remainingCount = Math.max(0, visibleItems.length - pagedItems.length);
+
   const totalDiscovered = COLLECTIBLES.filter((c) => (player.vault[c.id] ?? 0) > 0).length;
   const totalShiny = COLLECTIBLES.filter((c) => Boolean(player.shinyVault?.[c.id])).length;
   const isSpecialFilter =
@@ -249,6 +265,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
     const res = onFuseFiveUp(sourceRarity);
     if (!res) return;
     const rarityLabel = RARITY_CONFIGS[res.awarded.rarity].label;
+    setStudioOpen(true);
     setStudioBanner(
       res.isNew
         ? `🎉 Fused 5→1! NEW ${rarityLabel} unlocked: ${res.awarded.name}!`
@@ -259,13 +276,14 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const handleWishClick = (item: Collectible) => {
     const ok = onWishUnlock(item.id);
     if (!ok) return;
+    setStudioOpen(true);
     setStudioBanner(`✨ Star Dust Wish granted! Unlocked ${item.name} (${RARITY_CONFIGS[item.rarity].label})!`);
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
             Vault
@@ -287,38 +305,38 @@ export const VaultView: React.FC<VaultViewProps> = ({
           <button
             type="button"
             onClick={() => setVaultSection('collection')}
-            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
+            className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
               vaultSection === 'collection'
                 ? 'border-[#1C1917] bg-[#1C1917] text-white'
                 : 'border-[#E5DFD3] bg-white text-[#57534E]'
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            <span>盲盒收藏</span>
+            <span>Collection</span>
           </button>
           <button
             type="button"
             onClick={() => setVaultSection('room')}
-            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
+            className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
               vaultSection === 'room'
                 ? 'border-[#1C1917] bg-[#DB2777] text-white'
                 : 'border-[#E5DFD3] bg-white text-[#57534E]'
             }`}
           >
             <Home className="h-4 w-4" />
-            <span>盲盒小屋</span>
+            <span>Critter Room</span>
           </button>
           <button
             type="button"
             onClick={() => setVaultSection('achievements')}
-            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
+            className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
               vaultSection === 'achievements'
-                ? 'border-[#1C1917] bg-[#F59E0B] text-white'
+                ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
                 : 'border-[#E5DFD3] bg-white text-[#57534E]'
             }`}
           >
             <Trophy className="h-4 w-4" />
-            <span>成就徽章</span>
+            <span>Achievements</span>
             {claimableAchievements > 0 && (
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E11D48] px-1.5 text-[11px] font-extrabold text-white tabular-nums">
                 {claimableAchievements}
@@ -347,8 +365,8 @@ export const VaultView: React.FC<VaultViewProps> = ({
         />
       ) : (
         <>
-          {/* 🔍 Formless Live Vault Search & Prominent Composable Owned-Only Toggle */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          {/* 🔍 Formless Live Vault Search + Owned-Only Toggle + Duplicate Studio Pill */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative flex-1 min-w-0">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
               <input
@@ -356,17 +374,17 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search Vault collectibles"
-                placeholder="搜尋角色名稱、主題卡包或稀有度（例如 Fox、Origami、Chroma）..."
-                className="w-full min-h-[42px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-10 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+                placeholder="Search critters, themes, or rarity (e.g. Fox, Origami, Chroma)..."
+                className="w-full min-h-[44px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-11 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   aria-label="Clear Vault search"
                   onClick={() => setSearchQuery('')}
-                  className="qv-btn absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
+                  className="qv-btn absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -382,562 +400,628 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     setFilter('all');
                   }
                 }}
-                className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
+                className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
                   ownedOnly
                     ? 'border-[#1C1917] bg-[#059669] text-white shadow-[0_3px_0_#1C1917]'
                     : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
                 }`}
               >
                 <Check className="h-4 w-4 stroke-[3]" />
-                <span>只看已擁有 Owned ({totalDiscovered})</span>
+                <span>Owned Only ({totalDiscovered})</span>
               </button>
+
+              <button
+                type="button"
+                data-testid="vault-studio-toggle"
+                aria-expanded={studioOpen}
+                onClick={() => setStudioOpen((v) => !v)}
+                className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
+                  studioOpen
+                    ? 'border-[#1C1917] bg-[#7C3AED] text-white'
+                    : 'border-[#DDD6FE] bg-[#FAF5FF] text-[#6D28D9]'
+                }`}
+              >
+                <Dices className="h-4 w-4" />
+                <span>Fuse Studio</span>
+                {readyFuseCount > 0 && (
+                  <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1C1917] tabular-nums">
+                    {readyFuseCount}
+                  </span>
+                )}
+                {studioOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+
               <span className="text-xs font-extrabold text-[#78716C] tabular-nums">
-                顯示 {visibleItems.length} / {COLLECTIBLES.length} 隻
+                {visibleItems.length} / {COLLECTIBLES.length}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-          {PACK_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setCategoryFilter(cat.id);
-                setFilter('all');
-              }}
-              className={`qv-btn min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                categoryFilter === cat.id && !isSpecialFilter
-                  ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                  : 'border-[#E5DFD3] bg-white text-[#57534E]'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setOwnedOnly(false);
-              setFilter('unowned');
-            }}
-            className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'unowned'
-                ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
-                : 'border-[#E5DFD3] bg-white text-[#6D28D9]'
-            }`}
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-            <span>Wish List ({COLLECTIBLES.length - totalDiscovered})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('shiny')}
-            className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'shiny'
-                ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
-                : 'border-[#E5DFD3] bg-white text-[#B45309]'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Shiny ({totalShiny})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('favorites')}
-            className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'favorites'
-                ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
-                : 'border-[#E5DFD3] bg-white text-[#BE185D]'
-            }`}
-          >
-            <Star className="h-3.5 w-3.5" />
-            <span>Favorites ({favoriteItems.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('craftable')}
-            className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'craftable'
-                ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
-                : 'border-[#E5DFD3] bg-white text-[#C2410C]'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>可 3→1 合成 ({craftableCount})</span>
-          </button>
-        </div>
-
-        {/* Multi-Select Colored Rarity Filter Pills + Sort Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">稀有度：</span>
-            {RARITY_ORDER.map((r) => {
-              const cfg = RARITY_CONFIGS[r];
-              const isSelected = selectedRarities.includes(r);
-              const isChroma = r === 'chroma';
-              const countInPool = rarityCounts[r];
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  data-testid={`vault-rarity-filter-${r}`}
-                  aria-pressed={isSelected}
-                  onClick={() => toggleRarityFilter(r)}
-                  className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold border-2 transition-all ${
-                    isSelected
-                      ? `border-[#1C1917] text-white shadow-[0_2px_0_#1C1917] ${isChroma ? 'qv-chroma-bg' : ''}`
-                      : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPool === 0 ? 'opacity-55' : ''}`
-                  }`}
-                  style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
-                >
-                  {isSelected ? (
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  ) : (
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
-                      style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
-                    />
-                  )}
-                  <span>{cfg.label}</span>
-                  <span className={`tabular-nums text-[11px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
-                    ({countInPool})
-                  </span>
-                </button>
-              );
-            })}
-            {selectedRarities.length > 0 && (
+          {/* Single-Row Scrollable Category + Quick Filter Strip */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {PACK_CATEGORIES.map((cat) => (
               <button
+                key={cat.id}
                 type="button"
-                data-testid="vault-rarity-clear"
-                onClick={() => setSelectedRarities([])}
-                className="qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
-              >
-                <X className="h-3 w-3" />
-                <span>清除稀有度</span>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#78716C]">
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              <span>排序：</span>
-            </span>
-            {(
-              [
-                { id: 'default', label: '預設順序', testId: 'vault-sort-default' },
-                { id: 'rarity-desc', label: '稀有度 高→低', testId: 'vault-sort-rarity' },
-                { id: 'count-desc', label: '數量 多→少', testId: 'vault-sort-count' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                data-testid={opt.testId}
-                aria-pressed={sortMode === opt.id}
-                onClick={() => setSortMode(opt.id)}
-                className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                  sortMode === opt.id
+                onClick={() => {
+                  setCategoryFilter(cat.id);
+                  setFilter('all');
+                }}
+                className={`qv-btn shrink-0 min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                  categoryFilter === cat.id && !isSpecialFilter
                     ? 'border-[#1C1917] bg-[#1C1917] text-white'
                     : 'border-[#E5DFD3] bg-white text-[#57534E]'
                 }`}
               >
-                {opt.label}
+                {cat.label}
               </button>
             ))}
-          </div>
-        </div>
-
-      {/* ⭐ My Favorite 6-Slot Showcase Shelf */}
-      <section className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 border-2 border-[#E7E2D8]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Star className="h-5 w-5 text-[#F59E0B] fill-[#F59E0B]" />
-            <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              My Favorite Shelf
-            </h2>
-            <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] tabular-nums">
-              {favoriteItems.length} / {MAX_FAVORITE_COLLECTIBLES}
-            </span>
-          </div>
-          <p className="text-xs font-semibold text-[#78716C]">
-            Tap ★ on any owned card to showcase your Top 6!
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-          {Array.from({ length: MAX_FAVORITE_COLLECTIBLES }, (_, idx) => {
-            const fav = favoriteItems[idx];
-            if (!fav) {
-              return (
-                <div
-                  key={`empty-${idx}`}
-                  className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DDD5C7] bg-[#FAF7F2] py-4 px-2 text-center min-h-[112px]"
-                >
-                  <Star className="h-5 w-5 text-[#D6CFC2]" />
-                  <span className="mt-1 text-[11px] font-bold text-[#A8A29E]">Slot {idx + 1}</span>
-                </div>
-              );
-            }
-            const isShiny = Boolean(player.shinyVault?.[fav.id]);
-            return (
-              <div
-                key={fav.id}
-                className={`relative flex flex-col items-center justify-center rounded-2xl border-2 p-2.5 text-center min-h-[112px] ${
-                  isShiny
-                    ? 'border-[#F59E0B] bg-[#FFFDF5]'
-                    : 'border-[#1C1917] bg-white'
-                }`}
-              >
-                <button
-                  type="button"
-                  aria-label={`Remove ${fav.name} from favorites`}
-                  onClick={() => onToggleFavorite(fav.id)}
-                  className="qv-btn absolute right-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onEquipAvatar(fav.id)}
-                  title={`Equip ${fav.name}`}
-                  className="flex flex-col items-center"
-                >
-                  <CollectibleArt id={fav.id} size={58} shiny={isShiny} />
-                  <span className="mt-1 text-[11px] font-extrabold text-[#1C1917] line-clamp-1">
-                    {fav.name}
-                  </span>
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ✨ Duplicate Crafting Studio: Star Dust Wish Pool + 5-to-1 Fuse Upgrader */}
-      <section className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 bg-gradient-to-br from-[#FAF5FF] to-[#FFFDF9] border-2 border-[#DDD6FE]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Dices className="h-5 w-5 text-[#7C3AED]" />
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-              Duplicate Studio · 5→1 Fuse &amp; Star Dust Wish
-            </h2>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3 py-1 text-xs font-extrabold text-white tabular-nums">
-            <Wand2 className="h-3.5 w-3.5" />
-            {starDust} Star Dust
-          </span>
-        </div>
-
-        <p className="text-xs font-semibold text-[#57534E]">
-          Fuse <strong>5 extra duplicates</strong> of the same rarity into 1 higher-rarity card, or melt duplicates into <strong>Star Dust</strong> to pity-unlock ANY unowned card (even Chroma)!
-        </p>
-
-        {studioBanner && (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#7C3AED] bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#5B21B6]">
-            <span>{studioBanner}</span>
-            <button
-              type="button"
-              onClick={() => setStudioBanner(null)}
-              aria-label="Dismiss banner"
-              className="qv-btn rounded-lg p-1 text-[#7C3AED]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {FUSE_SOURCE_RARITIES.map((srcRarity) => {
-            const nextRarity = FUSE_NEXT_RARITY[srcRarity]!;
-            const extras = getExtraDuplicateCountByRarity(player, srcRarity);
-            const ready = extras >= FUSE_COPIES_REQUIRED;
-            const srcCfg = RARITY_CONFIGS[srcRarity];
-            const dstCfg = RARITY_CONFIGS[nextRarity];
-            return (
-              <button
-                key={srcRarity}
-                type="button"
-                disabled={!ready}
-                onClick={() => handleFuseClick(srcRarity)}
-                className={`qv-btn flex flex-col items-center justify-center rounded-2xl border-2 px-2.5 py-2 text-center transition-colors ${
-                  ready
-                    ? 'border-[#1C1917] bg-white hover:bg-[#F5F3FF] cursor-pointer shadow-xs'
-                    : 'border-[#E5DFD3] bg-[#F7F4ED] opacity-70 cursor-not-allowed'
-                }`}
-              >
-                <span className="text-[11px] font-extrabold text-[#1C1917]">
-                  5 {srcCfg.label} →{' '}
-                  <span style={{ color: dstCfg.colorHex }}>{dstCfg.label}</span>
-                </span>
-                <span
-                  className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                    ready ? 'bg-[#7C3AED] text-white' : 'bg-[#E5DFD3] text-[#57534E]'
-                  }`}
-                >
-                  {ready ? `Fuse Now! (${extras})` : `${extras}/${FUSE_COPIES_REQUIRED} extras`}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Category-scoped pack sub-pills */}
-      {showPackSubPills && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={`qv-btn shrink-0 min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-              filter === 'all'
-                ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
-                : 'border-[#E5DFD3] bg-white text-[#57534E]'
-            }`}
-          >
-            All Shown
-          </button>
-          {categoryPacks.map((pack) => {
-            const packItems = getCollectiblesByPack(pack.id);
-            const ownedInPack = packItems.filter((i) => (player.vault[i.id] ?? 0) > 0).length;
-            const complete = ownedInPack === packItems.length;
-            return (
-              <button
-                key={pack.id}
-                type="button"
-                onClick={() => setFilter(pack.id)}
-                className={`qv-btn shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                  filter === pack.id
-                    ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                    : 'border-[#E5DFD3] bg-white text-[#57534E]'
-                }`}
-              >
-                {complete && <Crown className="h-3 w-3 text-[#F59E0B]" />}
-                <span>{pack.name.replace(' Pack', '')}</span>
-                <span className="opacity-70 tabular-nums">{ownedInPack}/{packItems.length}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {visibleItems.length === 0 ? (
-        <div className="qv-surface rounded-3xl p-8 text-center space-y-2.5">
-          <Sparkles className="mx-auto h-8 w-8 text-[#D97706]" />
-          <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-            {selectedRarities.length > 0 && searchedItems.length > 0
-              ? '這個稀有度條件下沒有符合的夥伴喔！'
-              : trimmedQuery
-                ? `找不到符合「${searchQuery.trim()}」的盲盒夥伴`
-                : filter === 'unowned'
-                  ? 'Amazing! You collected every single character!'
-                  : filter === 'favorites'
-                    ? '尚未釘選任何最愛夥伴！'
-                    : filter === 'craftable'
-                      ? '目前沒有可 3→1 合成閃卡的重複夥伴'
-                      : filter === 'shiny'
-                        ? 'No Shiny Foils Crafted Yet!'
-                        : ownedOnly || filter === 'owned'
-                          ? '這個分類還沒有收集到夥伴喔！'
-                          : '找不到符合條件的盲盒夥伴'}
-          </h2>
-          <p className="text-sm font-medium text-[#57534E]">
-            {selectedRarities.length > 0 && searchedItems.length > 0
-              ? '可以取消部分稀有度篩選，或點下方按鈕回到全部收藏圖鑑！'
-              : trimmedQuery
-                ? '試試搜尋別的關鍵字，或點下方按鈕回到全部收藏！'
-                : filter === 'unowned'
-                  ? 'Your entire QuestVault collection is 100% complete!'
-                  : filter === 'favorites'
-                    ? '點選任何已擁有卡片右上角的 ★ 就能放上最愛展示架喔！'
-                    : filter === 'craftable'
-                      ? '集滿 3 隻相同夥伴，就能在這裡一鍵合成金色閃卡（3 → 1）！'
-                      : filter === 'shiny'
-                        ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
-                        : ownedOnly || filter === 'owned'
-                          ? '可以關閉「只看已擁有」查看全部圖鑑，或去 Packs 抽盲盒收集這個主題的新夥伴吧！'
-                          : '點下方按鈕即可回到全部收藏圖鑑！'}
-          </p>
-          {(trimmedQuery || isSpecialFilter || ownedOnly || selectedRarities.length > 0) && (
             <button
               type="button"
               onClick={() => {
-                setSearchQuery('');
                 setOwnedOnly(false);
-                setSelectedRarities([]);
-                setFilter('all');
-                setCategoryFilter('all');
+                setFilter('unowned');
               }}
-              className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-xs font-extrabold text-[#1C1917]"
+              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                filter === 'unowned'
+                  ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
+                  : 'border-[#E5DFD3] bg-white text-[#6D28D9]'
+              }`}
             >
-              <span>顯示全部 {COLLECTIBLES.length} 隻夥伴</span>
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>Wish List ({COLLECTIBLES.length - totalDiscovered})</span>
             </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {visibleItems.map((item) => {
-            const count = player.vault[item.id] ?? 0;
-            const owned = count > 0;
-            const isShiny = Boolean(player.shinyVault?.[item.id]);
-            const canCraftShiny = owned && !isShiny && count >= SHINY_CRAFT_COPIES_REQUIRED;
-            const equipped = player.equippedCollectibleId === item.id;
-            const isFavorite = favoriteIds.includes(item.id);
-            const canPinMore = isFavorite || favoriteIds.length < MAX_FAVORITE_COLLECTIBLES;
-            const rarity = RARITY_CONFIGS[item.rarity];
-            const isChroma = item.rarity === 'chroma';
-            const meltDust = STAR_DUST_MELT_VALUE[item.rarity];
-            const wishCost = STAR_DUST_WISH_COST[item.rarity];
-            const canWish = !owned && starDust >= wishCost;
-            const roomAssign = owned ? roomAssignments.get(item.id) : undefined;
-            const residentTheme = roomAssign ? themeById.get(roomAssign.themeId) : undefined;
+            <button
+              type="button"
+              onClick={() => setFilter('shiny')}
+              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                filter === 'shiny'
+                  ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                  : 'border-[#E5DFD3] bg-white text-[#B45309]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Shiny ({totalShiny})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('favorites')}
+              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                filter === 'favorites'
+                  ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
+                  : 'border-[#E5DFD3] bg-white text-[#BE185D]'
+              }`}
+            >
+              <Star className="h-3.5 w-3.5" />
+              <span>Favorites ({favoriteItems.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('craftable')}
+              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                filter === 'craftable'
+                  ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
+                  : 'border-[#E5DFD3] bg-white text-[#C2410C]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Craft 3→1 ({craftableCount})</span>
+            </button>
+          </div>
 
-            return (
-              <div
-                key={item.id}
-                data-testid={`vault-card-${item.id}`}
-                className={`qv-surface rounded-3xl p-4 flex flex-col items-center text-center justify-between gap-3 ${
-                  !owned ? 'opacity-90 bg-[#F7F4ED]' : isShiny ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF5]' : ''
-                }`}
-              >
-                <div className="w-full flex items-center justify-between gap-1">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
-                      isChroma ? 'qv-chroma-bg' : ''
+          {/* Compact Multi-Select Colored Rarity Filter Pills + Sort Switcher */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">Rarity:</span>
+              {RARITY_ORDER.map((r) => {
+                const cfg = RARITY_CONFIGS[r];
+                const isSelected = selectedRarities.includes(r);
+                const isChroma = r === 'chroma';
+                const countInPool = rarityCounts[r];
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    data-testid={`vault-rarity-filter-${r}`}
+                    aria-pressed={isSelected}
+                    onClick={() => toggleRarityFilter(r)}
+                    className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold border-2 transition-all ${
+                      isSelected
+                        ? `border-[#1C1917] text-white shadow-[0_2px_0_#1C1917] ${isChroma ? 'qv-chroma-bg' : ''}`
+                        : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPool === 0 ? 'opacity-55' : ''}`
                     }`}
-                    style={!isChroma ? { backgroundColor: rarity.colorHex } : undefined}
+                    style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
                   >
-                    {rarity.label}
-                  </span>
-                  {owned ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={!canPinMore}
-                        onClick={() => onToggleFavorite(item.id)}
-                        aria-label={isFavorite ? `Unpin ${item.name} from favorites` : `Pin ${item.name} to favorites`}
-                        title={
-                          isFavorite
-                            ? 'Pinned on Favorite Shelf'
-                            : canPinMore
-                              ? 'Pin to Favorite Shelf'
-                              : 'Favorite Shelf full (6/6)'
-                        }
-                        className={`qv-btn inline-flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
-                          isFavorite
-                            ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#D97706]'
-                            : canPinMore
-                              ? 'border-[#E5DFD3] bg-white text-[#A8A29E] hover:text-[#D97706]'
-                              : 'border-[#E5DFD3] bg-[#F3EFE7] text-[#D6CFC2] cursor-not-allowed'
-                        }`}
-                      >
-                        <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
-                      </button>
-                      <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#57534E] tabular-nums">
-                        {isShiny && <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />}
-                        ×{count}
-                      </span>
-                    </div>
-                  ) : (
-                    <Lock className="h-3.5 w-3.5 text-[#A8A29E]" />
-                  )}
-                </div>
-
-                <CollectibleArt id={item.id} size={92} silhouette={!owned} shiny={isShiny} />
-
-                <div className="w-full space-y-1">
-                  <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-                    {owned ? (isShiny ? `✨ ${item.name}` : item.name) : '???'}
-                  </h3>
-                  {residentTheme && (
-                    <div className="flex justify-center">
+                    {isSelected ? (
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    ) : (
                       <span
-                        data-testid={`vault-room-badge-${item.id}`}
-                        className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#F9A8D4] bg-[#FDF2F8] px-2 py-0.5 text-[10px] font-extrabold text-[#BE185D]"
-                      >
-                        <Home className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate">
-                          住在 {residentTheme.emoji} {residentTheme.zhName}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                  <p className="text-xs text-[#57534E] leading-snug min-h-[2rem]">
-                    {owned
-                      ? item.tagline
-                      : `Found in ${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}`}
-                  </p>
-                </div>
+                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
+                        style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                      />
+                    )}
+                    <span>{cfg.label}</span>
+                    <span className={`tabular-nums text-[11px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
+                      ({countInPool})
+                    </span>
+                  </button>
+                );
+              })}
+              {selectedRarities.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="vault-rarity-clear"
+                  onClick={() => setSelectedRarities([])}
+                  className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+                >
+                  <X className="h-3 w-3" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
 
-                {owned ? (
-                  <div className="w-full flex flex-col gap-1.5">
-                    <button
-                      type="button"
-                      disabled={equipped}
-                      onClick={() => onEquipAvatar(item.id)}
-                      className={`qv-btn inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-                        equipped
-                          ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                          : 'border-[#1C1917] bg-white text-[#1C1917]'
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#78716C]">
+                <ArrowUpDown className="h-3.5 w-3.5" />
+                <span>Sort:</span>
+              </span>
+              {(
+                [
+                  { id: 'default', label: 'Default', testId: 'vault-sort-default' },
+                  { id: 'rarity-desc', label: 'Rarity ↓', testId: 'vault-sort-rarity' },
+                  { id: 'count-desc', label: 'Count ↓', testId: 'vault-sort-count' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={opt.testId}
+                  aria-pressed={sortMode === opt.id}
+                  onClick={() => setSortMode(opt.id)}
+                  className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                    sortMode === opt.id
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* ⭐ My Favorite 6-Slot Showcase Shelf (Compact 1-line strip when empty so cards sit above the fold) */}
+          {favoriteItems.length === 0 ? (
+            <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#57534E]">
+                <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
+                <span>My Favorite Shelf (0/{MAX_FAVORITE_COLLECTIBLES})</span>
+                <span className="text-[#78716C] font-semibold">
+                  — Tap ★ on any owned card to showcase your Top 6!
+                </span>
+              </div>
+            </div>
+          ) : (
+            <section className="qv-surface rounded-3xl p-3.5 sm:p-4 space-y-2.5 border-2 border-[#E7E2D8]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B]" />
+                  <h2 className="font-display text-base font-extrabold text-[#1C1917]">
+                    My Favorite Shelf
+                  </h2>
+                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] tabular-nums">
+                    {favoriteItems.length} / {MAX_FAVORITE_COLLECTIBLES}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-[#78716C]">
+                  Tap a buddy to equip avatar, or × to unpin.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {Array.from({ length: MAX_FAVORITE_COLLECTIBLES }, (_, idx) => {
+                  const fav = favoriteItems[idx];
+                  if (!fav) {
+                    return (
+                      <div
+                        key={`empty-${idx}`}
+                        className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DDD5C7] bg-[#FAF7F2] py-3 px-2 text-center min-h-[96px]"
+                      >
+                        <Star className="h-4 w-4 text-[#D6CFC2]" />
+                        <span className="mt-1 text-[11px] font-bold text-[#A8A29E]">Slot {idx + 1}</span>
+                      </div>
+                    );
+                  }
+                  const isShiny = Boolean(player.shinyVault?.[fav.id]);
+                  return (
+                    <div
+                      key={fav.id}
+                      className={`relative flex flex-col items-center justify-center rounded-2xl border-2 p-2 text-center min-h-[96px] ${
+                        isShiny
+                          ? 'border-[#F59E0B] bg-[#FFFDF5]'
+                          : 'border-[#1C1917] bg-white'
                       }`}
                     >
-                      {equipped ? <Check className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
-                      <span>{equipped ? 'Equipped' : 'Equip Avatar'}</span>
-                    </button>
-
-                    {canCraftShiny && (
                       <button
                         type="button"
-                        onClick={() => onCraftShiny(item.id)}
-                        className="qv-btn inline-flex min-h-[36px] w-full items-center justify-center gap-1 rounded-xl border-2 border-[#D97706] bg-gradient-to-r from-[#FEF08A] to-[#FDE047] px-3 py-1.5 text-xs font-extrabold text-[#78350F]"
+                        aria-label={`Remove ${fav.name} from favorites`}
+                        onClick={() => onToggleFavorite(fav.id)}
+                        className="qv-btn absolute right-0.5 top-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7]/90 text-[#57534E] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
                       >
-                        <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                        <span>Craft Shiny (3→1)</span>
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => onEquipAvatar(fav.id)}
+                        title={`Equip ${fav.name}`}
+                        className="flex flex-col items-center"
+                      >
+                        <CollectibleArt id={fav.id} size={52} shiny={isShiny} />
+                        <span className="mt-1 text-[11px] font-extrabold text-[#1C1917] line-clamp-1">
+                          {fav.name}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
-                    {count > 1 && (
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onSellDuplicate(item.id)}
-                          className="qv-btn inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] px-2 py-1.5 text-[11px] font-extrabold text-[#92400E] tabular-nums"
-                        >
-                          <Coins className="h-3 w-3 text-[#D97706] shrink-0" />
-                          <span>+{rarity.resaleTokens}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onMeltForStarDust(item.id)}
-                          className="qv-btn inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[#8B5CF6] bg-[#F5F3FF] px-2 py-1.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums"
-                        >
-                          <Wand2 className="h-3 w-3 text-[#7C3AED] shrink-0" />
-                          <span>+{meltDust} Dust</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ) : (
+          {/* ✨ Collapsible Duplicate Crafting Studio: Star Dust Wish Pool + 5-to-1 Fuse Upgrader */}
+          {studioOpen && (
+            <section
+              data-testid="vault-studio-panel"
+              className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 bg-gradient-to-br from-[#FAF5FF] to-[#FFFDF9] border-2 border-[#DDD6FE]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Dices className="h-5 w-5 text-[#7C3AED]" />
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
+                    Duplicate Studio · 5→1 Fuse &amp; Star Dust Wish
+                  </h2>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3 py-1 text-xs font-extrabold text-white tabular-nums">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  {starDust} Star Dust
+                </span>
+              </div>
+
+              <p className="text-xs font-semibold text-[#57534E]">
+                Fuse <strong>5 extra duplicates</strong> of the same rarity into 1 higher-rarity card, or melt duplicates into <strong>Star Dust</strong> to unlock ANY unowned card (even Chroma)!
+              </p>
+
+              {studioBanner && (
+                <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#7C3AED] bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#5B21B6]">
+                  <span>{studioBanner}</span>
                   <button
                     type="button"
-                    disabled={!canWish}
-                    onClick={() => handleWishClick(item)}
-                    className={`qv-btn inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold tabular-nums transition-colors ${
-                      canWish
-                        ? 'border-[#1C1917] bg-[#7C3AED] text-white'
-                        : 'border-[#DDD5C7] bg-[#ECE7DC] text-[#78716C] cursor-not-allowed'
+                    onClick={() => setStudioBanner(null)}
+                    aria-label="Dismiss banner"
+                    className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#7C3AED]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {FUSE_SOURCE_RARITIES.map((srcRarity) => {
+                  const nextRarity = FUSE_NEXT_RARITY[srcRarity]!;
+                  const extras = getExtraDuplicateCountByRarity(player, srcRarity);
+                  const ready = extras >= FUSE_COPIES_REQUIRED;
+                  const srcCfg = RARITY_CONFIGS[srcRarity];
+                  const dstCfg = RARITY_CONFIGS[nextRarity];
+                  return (
+                    <button
+                      key={srcRarity}
+                      type="button"
+                      disabled={!ready}
+                      onClick={() => handleFuseClick(srcRarity)}
+                      className={`qv-btn flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 px-2.5 py-2 text-center transition-colors ${
+                        ready
+                          ? 'border-[#1C1917] bg-white hover:bg-[#F5F3FF] cursor-pointer shadow-xs'
+                          : 'border-[#E5DFD3] bg-[#F7F4ED] opacity-70 cursor-not-allowed'
+                      }`}
+                    >
+                      <span className="text-[11px] font-extrabold text-[#1C1917]">
+                        5 {srcCfg.label} →{' '}
+                        <span style={{ color: dstCfg.colorHex }}>{dstCfg.label}</span>
+                      </span>
+                      <span
+                        className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                          ready ? 'bg-[#7C3AED] text-white' : 'bg-[#E5DFD3] text-[#57534E]'
+                        }`}
+                      >
+                        {ready ? `Fuse Now! (${extras})` : `${extras}/${FUSE_COPIES_REQUIRED} extras`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Category-scoped pack sub-pills */}
+          {showPackSubPills && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className={`qv-btn shrink-0 min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                  filter === 'all'
+                    ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
+                    : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                }`}
+              >
+                All Shown
+              </button>
+              {categoryPacks.map((pack) => {
+                const packItems = getCollectiblesByPack(pack.id);
+                const ownedInPack = packItems.filter((i) => (player.vault[i.id] ?? 0) > 0).length;
+                const complete = ownedInPack === packItems.length;
+                return (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    onClick={() => setFilter(pack.id)}
+                    className={`qv-btn shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
+                      filter === pack.id
+                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                        : 'border-[#E5DFD3] bg-white text-[#57534E]'
                     }`}
                   >
-                    <Wand2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>{canWish ? `Wish · ${wishCost} Dust` : `Wish (${wishCost} Dust)`}</span>
+                    {complete && <Crown className="h-3 w-3 text-[#F59E0B]" />}
+                    <span>{pack.name.replace(' Pack', '')}</span>
+                    <span className="opacity-70 tabular-nums">{ownedInPack}/{packItems.length}</span>
                   </button>
-                )}
+                );
+              })}
+            </div>
+          )}
+
+          {visibleItems.length === 0 ? (
+            <div className="qv-surface rounded-3xl p-8 text-center space-y-2.5">
+              <Sparkles className="mx-auto h-8 w-8 text-[#D97706]" />
+              <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
+                {selectedRarities.length > 0 && searchedItems.length > 0
+                  ? 'No critters match these rarity filters yet!'
+                  : trimmedQuery
+                    ? `No critters found for "${searchQuery.trim()}"`
+                    : filter === 'unowned'
+                      ? 'Amazing! You collected every single character!'
+                      : filter === 'favorites'
+                        ? 'No Favorite Critters Pinned Yet!'
+                        : filter === 'craftable'
+                          ? 'No 3→1 Shiny Crafts Ready Yet'
+                          : filter === 'shiny'
+                            ? 'No Shiny Foils Crafted Yet!'
+                            : ownedOnly || filter === 'owned'
+                              ? 'No owned critters in this category yet!'
+                              : 'No matching critters found'}
+              </h2>
+              <p className="text-sm font-medium text-[#57534E]">
+                {selectedRarities.length > 0 && searchedItems.length > 0
+                  ? 'Try clearing a rarity pill or resetting your filters to browse all critters.'
+                  : trimmedQuery
+                    ? 'Try another keyword or reset your search to see the full Vault.'
+                    : filter === 'unowned'
+                      ? 'Your entire QuestVault collection is 100% complete!'
+                      : filter === 'favorites'
+                        ? 'Tap the ★ star on any owned card to pin it to your Favorite Shelf.'
+                        : filter === 'craftable'
+                          ? 'Collect 3 copies of the same critter to craft a gleaming Shiny Foil (3 → 1)!'
+                          : filter === 'shiny'
+                            ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
+                            : ownedOnly || filter === 'owned'
+                              ? 'Turn off "Owned Only" to view the full catalog, or open Packs in the Market!'
+                              : 'Reset filters to browse your entire Vault collection.'}
+              </p>
+              {(trimmedQuery || isSpecialFilter || ownedOnly || selectedRarities.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setOwnedOnly(false);
+                    setSelectedRarities([]);
+                    setFilter('all');
+                    setCategoryFilter('all');
+                  }}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-xs font-extrabold text-[#1C1917]"
+                >
+                  <span>Show All {COLLECTIBLES.length} Critters</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                {pagedItems.map((item) => {
+                  const count = player.vault[item.id] ?? 0;
+                  const owned = count > 0;
+                  const isShiny = Boolean(player.shinyVault?.[item.id]);
+                  const canCraftShiny = owned && !isShiny && count >= SHINY_CRAFT_COPIES_REQUIRED;
+                  const equipped = player.equippedCollectibleId === item.id;
+                  const isFavorite = favoriteIds.includes(item.id);
+                  const canPinMore = isFavorite || favoriteIds.length < MAX_FAVORITE_COLLECTIBLES;
+                  const rarity = RARITY_CONFIGS[item.rarity];
+                  const isChroma = item.rarity === 'chroma';
+                  const meltDust = STAR_DUST_MELT_VALUE[item.rarity];
+                  const wishCost = STAR_DUST_WISH_COST[item.rarity];
+                  const canWish = !owned && starDust >= wishCost;
+                  const roomAssign = owned ? roomAssignments.get(item.id) : undefined;
+                  const residentTheme = roomAssign ? themeById.get(roomAssign.themeId) : undefined;
+
+                  return (
+                    <div
+                      key={item.id}
+                      data-testid={`vault-card-${item.id}`}
+                      className={`qv-surface rounded-3xl p-3.5 sm:p-4 flex flex-col items-center text-center justify-between gap-2.5 ${
+                        !owned ? 'opacity-90 bg-[#F7F4ED]' : isShiny ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF5]' : ''
+                      }`}
+                    >
+                      <div className="w-full flex items-center justify-between gap-1">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
+                            isChroma ? 'qv-chroma-bg' : ''
+                          }`}
+                          style={!isChroma ? { backgroundColor: rarity.colorHex } : undefined}
+                        >
+                          {rarity.label}
+                        </span>
+                        {owned ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={!canPinMore}
+                              onClick={() => onToggleFavorite(item.id)}
+                              aria-label={isFavorite ? `Unpin ${item.name} from favorites` : `Pin ${item.name} to favorites`}
+                              title={
+                                isFavorite
+                                  ? 'Pinned on Favorite Shelf'
+                                  : canPinMore
+                                    ? 'Pin to Favorite Shelf'
+                                    : 'Favorite Shelf full (6/6)'
+                              }
+                              className={`qv-btn inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                                isFavorite
+                                  ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#D97706]'
+                                  : canPinMore
+                                    ? 'border-[#E5DFD3] bg-white text-[#A8A29E] hover:text-[#D97706]'
+                                    : 'border-[#E5DFD3] bg-[#F3EFE7] text-[#D6CFC2] cursor-not-allowed'
+                              }`}
+                            >
+                              <Star className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
+                            </button>
+                            <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-[#57534E] tabular-nums">
+                              {isShiny && <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />}
+                              ×{count}
+                            </span>
+                          </div>
+                        ) : (
+                          <Lock className="h-3.5 w-3.5 text-[#A8A29E]" />
+                        )}
+                      </div>
+
+                      <CollectibleArt id={item.id} size={88} silhouette={!owned} shiny={isShiny} />
+
+                      <div className="w-full space-y-1">
+                        <h3 className="font-display text-base font-extrabold text-[#1C1917]">
+                          {owned ? (isShiny ? `✨ ${item.name}` : item.name) : '???'}
+                        </h3>
+                        {residentTheme && (
+                          <div className="flex justify-center">
+                            <span
+                              data-testid={`vault-room-badge-${item.id}`}
+                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#F9A8D4] bg-[#FDF2F8] px-2 py-0.5 text-[10px] font-extrabold text-[#BE185D]"
+                            >
+                              <Home className="h-2.5 w-2.5 shrink-0" />
+                              <span className="truncate">
+                                {residentTheme.emoji} {residentTheme.name}
+                              </span>
+                            </span>
+                          </div>
+                        )}
+                        <p className="text-xs text-[#57534E] leading-snug min-h-[2rem]">
+                          {owned
+                            ? item.tagline
+                            : `Found in ${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}`}
+                        </p>
+                      </div>
+
+                      {owned ? (
+                        <div className="w-full flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            disabled={equipped}
+                            onClick={() => onEquipAvatar(item.id)}
+                            className={`qv-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
+                              equipped
+                                ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                                : 'border-[#1C1917] bg-white text-[#1C1917]'
+                            }`}
+                          >
+                            {equipped ? <Check className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                            <span>{equipped ? 'Equipped' : 'Equip Avatar'}</span>
+                          </button>
+
+                          {canCraftShiny && (
+                            <button
+                              type="button"
+                              onClick={() => onCraftShiny(item.id)}
+                              className="qv-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1 rounded-xl border-2 border-[#D97706] bg-gradient-to-r from-[#FEF08A] to-[#FDE047] px-3 py-1.5 text-xs font-extrabold text-[#78350F]"
+                            >
+                              <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
+                              <span>Craft Shiny (3→1)</span>
+                            </button>
+                          )}
+
+                          {count > 1 && (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onSellDuplicate(item.id)}
+                                className="qv-btn inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] px-2 py-1.5 text-[11px] font-extrabold text-[#92400E] tabular-nums"
+                              >
+                                <Coins className="h-3 w-3 text-[#D97706] shrink-0" />
+                                <span>+{rarity.resaleTokens}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onMeltForStarDust(item.id)}
+                                className="qv-btn inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#8B5CF6] bg-[#F5F3FF] px-2 py-1.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums"
+                              >
+                                <Wand2 className="h-3 w-3 text-[#7C3AED] shrink-0" />
+                                <span>+{meltDust} Dust</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canWish}
+                          onClick={() => handleWishClick(item)}
+                          className={`qv-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold tabular-nums transition-colors ${
+                            canWish
+                              ? 'border-[#1C1917] bg-[#7C3AED] text-white'
+                              : 'border-[#DDD5C7] bg-[#ECE7DC] text-[#78716C] cursor-not-allowed'
+                          }`}
+                        >
+                          <Wand2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>{canWish ? `Wish · ${wishCost} Dust` : `Wish (${wishCost} Dust)`}</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      )}
+
+              {remainingCount > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    data-testid="vault-load-more"
+                    onClick={() => setVisibleLimit((prev) => prev + VAULT_PAGE_SIZE)}
+                    className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-5 py-2 font-display text-sm font-extrabold text-white"
+                    style={{ borderBottomColor: '#1E3A8A' }}
+                  >
+                    <span>
+                      Show More (+{Math.min(VAULT_PAGE_SIZE, remainingCount)} of {remainingCount} left)
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="vault-show-all"
+                    onClick={() => setVisibleLimit(visibleItems.length)}
+                    className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-4 py-2 text-xs font-extrabold text-[#57534E]"
+                  >
+                    <span>Show All ({visibleItems.length})</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

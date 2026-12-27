@@ -253,7 +253,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
           <button
             type="button"
             onClick={onGoToMarket}
-            className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2.5 font-display text-sm font-extrabold text-white"
+            className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
             style={{ borderBottomColor: '#B45309' }}
           >
             <ShoppingBag className="h-4 w-4" />
@@ -507,7 +507,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
             <button
               type="button"
               onClick={handleAdvanceAfterWrong}
-              className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2 font-display text-sm font-extrabold text-white"
+              className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2 font-display text-sm font-extrabold text-[#1C1917]"
               style={{ borderBottomColor: '#B45309' }}
             >
               <span>Got It, Next</span>

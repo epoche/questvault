@@ -62,7 +62,7 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         contextSentence: '在熱呼呼的鬆餅上放一小塊___，融化後吃起來特別香濃。',
         sprintSentence: '蛋糕師傅用擠花袋把打發的白色___擠在海綿蛋糕邊緣，看起來像軟綿綿的雲朵。',
         upgradeBefore: '吐司烤得微焦後，抹上一層香滑的',
-        upgradePlainSpan: '牛奶油脂',
+        upgradePlainSpan: '乳香抹醬',
         upgradeAfter: '就成了超棒的早餐。',
       },
       {
@@ -324,8 +324,8 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         plainBridge: '吃完午餐後趴在桌上短暫閉眼休息的時段',
         contextSentence: '每天吃完營養午餐、刷完牙，全班會關燈進行三十分鐘的___。',
         sprintSentence: '___時間教室裡安靜無聲，小睡片刻後下午上課精神特別飽滿。',
-        upgradeBefore: '炎熱的夏天裡，中午吃完飯小睡一段',
-        upgradePlainSpan: '中午休息',
+        upgradeBefore: '炎熱的夏日飯後，全班一起閉眼度過一段',
+        upgradePlainSpan: '飯後小憩',
         upgradeAfter: '能讓大腦重新充滿電力。',
       },
     ],
@@ -604,7 +604,7 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         contextSentence: '除了鋼琴和小提琴，我們也在音樂課認識了古箏和笛子等傳統___。',
         sprintSentence: '交響樂團裡有數十種不同音色的___，合奏起來氣勢壯闊又動聽。',
         upgradeBefore: '姊姊最擅長演奏的木管',
-        upgradePlainSpan: '音樂器具',
+        upgradePlainSpan: '演奏用具',
         upgradeAfter: '是音色清亮的長笛。',
       },
       {

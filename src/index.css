@@ -92,17 +92,32 @@ button, a, [role="button"] {
   }
 }
 
-/* Iridescent Chroma foil accent — used exclusively for Chroma rarity */
+/* Iridescent Chroma foil accent — GPU-composited transform sweep exclusively for Chroma rarity */
 @keyframes qv-chroma-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% { transform: translate3d(0%, 0, 0); }
+  50% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
 }
 
-.qv-chroma-bg {
-  background: linear-gradient(125deg, #ec4899, #8b5cf6, #06b6d4, #f59e0b, #ec4899);
-  background-size: 260% 260%;
-  animation: qv-chroma-shift 4.5s ease infinite;
+@layer components {
+  .qv-chroma-bg {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(125deg, #ec4899, #8b5cf6, #06b6d4, #f59e0b);
+  }
+
+  .qv-chroma-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 200%;
+    background: linear-gradient(125deg, #ec4899, #8b5cf6, #06b6d4, #f59e0b, #ec4899, #8b5cf6, #06b6d4);
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform;
+    animation: qv-chroma-shift 4.5s ease infinite;
+  }
 }
 
 /* Custom subtle scrollbars */
@@ -274,6 +289,7 @@ button, a, [role="button"] {
 
 @media (prefers-reduced-motion: reduce) {
   .qv-chroma-bg,
+  .qv-chroma-bg::before,
   .qv-float,
   .qv-hop,
   .qv-room-sway,

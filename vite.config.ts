@@ -78,9 +78,14 @@ export default defineConfig({
                   return 'subject-english-spelling-p13c';
                 }
                 if (
-                  id.includes('/src/subjects/english/spellingSets') ||
                   id.includes('/src/subjects/english/spellingTypes') ||
                   id.includes('/src/subjects/english/spellingOrigins') ||
+                  id.includes('/src/subjects/english/spellingStateHelpers')
+                ) {
+                  return 'shared-core';
+                }
+                if (
+                  id.includes('/src/subjects/english/spellingSets') ||
                   id.includes('/src/subjects/english/spellingDiagnosticEngine') ||
                   id.includes('/src/subjects/english/englishChapter')
                 ) {
@@ -94,6 +99,9 @@ export default defineConfig({
                   return 'subject-english-phase4';
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
+                if (id.includes('/src/subjects/chinese/chineseCustomParser')) {
+                  return 'shared-core';
+                }
                 if (
                   id.includes('/src/subjects/chinese/wordSetsPhase11') ||
                   id.includes('/src/subjects/chinese/readingQuestsPhase11')
@@ -121,12 +129,21 @@ export default defineConfig({
                 }
                 if (id.includes('/src/subjects/chinese/')) return 'subject-chinese';
                 if (
+                  id.includes('/src/subjects/math/factFluencyEngine') ||
+                  id.includes('/src/subjects/math/clockMeasureEngine')
+                ) {
+                  return 'shared-core';
+                }
+                if (
                   id.includes('/src/subjects/math/questSetsPhase11') ||
                   id.includes('/src/subjects/math/mathGeneratorPhase11')
                 ) {
                   return 'subject-math-phase11';
                 }
                 if (id.includes('/src/subjects/math/')) return 'subject-math';
+                if (id.includes('/src/subjects/logic/logicTypes')) {
+                  return 'shared-core';
+                }
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
                 if (id.includes('/src/subjects/explore/scienceUnits')) {
                   return 'subject-explore-science';
@@ -134,6 +151,7 @@ export default defineConfig({
                 if (id.includes('/src/subjects/explore/socialUnits')) {
                   return 'subject-explore-social';
                 }
+                if (id.includes('/src/core/roomCatalog')) return 'shared-core';
                 if (
                   id.includes('/src/ui/artwork/BossArt') ||
                   id.includes('/src/ui/artwork/CritterRoomArt')

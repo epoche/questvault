@@ -356,7 +356,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
               <span>去抽盲盒！</span>
@@ -541,14 +541,14 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
           </div>
 
           <p className="text-sm font-bold text-[#57534E]">
-            請依序點擊下方積木，拼出通順完整的繁體中文句子（點擊上方已選積木可移回）：
+            請依序點選下方積木，拼出通順完整的繁體中文句子（點選上方已選積木可移回）：
           </p>
 
           {/* Answer Tray */}
           <div className="min-h-[84px] rounded-2xl border-2 border-dashed border-[#1C1917] bg-[#FFFDF8] p-3.5 flex flex-wrap items-center gap-2">
             {pickedChunkIndices.length === 0 ? (
               <span className="text-xs sm:text-sm font-bold text-[#A8A29E]">
-                點擊下方積木開始造句⋯⋯
+                點選下方積木開始造句⋯⋯
               </span>
             ) : (
               pickedChunkIndices.map((chunkIdx) => (

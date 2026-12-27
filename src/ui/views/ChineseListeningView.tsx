@@ -414,7 +414,7 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
             <div className="space-y-2">
               {!feedback && (
                 <div className="flex items-center justify-between px-1 text-xs font-bold text-[#78716C]">
-                  <span>點擊正確的繁體字詞（或按鍵盤 1–4）</span>
+                  <span>點選正確的繁體字詞（或按鍵盤 1–4）</span>
                   {showZhuyin && <span>作答後會在解析卡顯示完整注音</span>}
                 </div>
               )}

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   Dices,
   Eye,
@@ -102,6 +101,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
   const [originFilter, setOriginFilter] = useState<StudyListOriginFilter>('all');
   const [masteryFilter, setMasteryFilter] = useState<StudyMasteryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
 
   const [coverWords, setCoverWords] = useState(false);
@@ -238,7 +238,6 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
     for (const entry of filteredEntries) {
       const key = entry.item.word.trim().toLowerCase();
       const existing = byWord.get(key);
-      // Prefer built-in catalog entry over weekly custom duplicate so accurate Bee level metadata displays
       if (!existing || (existing.isCustom && !entry.isCustom)) {
         byWord.set(key, entry);
       }
@@ -338,7 +337,6 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
   const handleOpenQuickTriage = () => {
     stopAutoRead();
     if (triageCandidates.length === 0) return;
-    // Prioritize unseen words first so the child rapidly sorts untouched words, then any remaining
     const unseenFirst = triageCandidates.filter((e) => e.masteryStatus === 'unseen');
     const rest = triageCandidates.filter((e) => e.masteryStatus !== 'unseen');
     const queue = masteryFilter === 'all' ? [...unseenFirst, ...rest] : [...triageCandidates];
@@ -385,7 +383,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       window.print();
     } catch {
       setPrintNote(
-        '目前沙盒環境不支援自動列印，可使用瀏覽器的「列印／另存 PDF」功能保存這份單字手冊！',
+        'Auto-print is restricted in this sandbox. Use your browser’s Print / Save as PDF menu to keep this study list!',
       );
     }
   };
@@ -398,30 +396,30 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
   const activeOriginGuide =
     originFilter !== 'all' ? SPELLING_ORIGIN_GUIDES[originFilter] : null;
 
+  const activeAdvancedFilterCount =
+    (masteryFilter !== 'all' ? 1 : 0) + (originFilter !== 'all' ? 1 : 0);
+
   const filterTitleSummary = useMemo(() => {
     const parts: string[] = [];
     if (levelFilter === 'all') parts.push(`All Words (${counts.total})`);
     else if (levelFilter === 'custom') parts.push('My Weekly Lists');
     else parts.push(BEE_LEVEL_META[levelFilter].label);
     if (originFilter !== 'all') parts.push(SPELLING_ORIGIN_GUIDES[originFilter].label);
-    if (masteryFilter === 'need-review') parts.push('不熟待複習');
-    else if (masteryFilter === 'self-known') parts.push('自己勾會');
-    else if (masteryFilter === 'verified') parts.push('考過已會');
-    else if (masteryFilter === 'unseen') parts.push('還沒碰過');
+    if (masteryFilter === 'need-review') parts.push('Need Review');
+    else if (masteryFilter === 'self-known') parts.push('Self-Marked');
+    else if (masteryFilter === 'verified') parts.push('Verified');
+    else if (masteryFilter === 'unseen') parts.push('Unseen');
     if (searchQuery.trim()) parts.push(`"${searchQuery.trim()}"`);
     return parts.join(' · ');
   }, [levelFilter, originFilter, masteryFilter, searchQuery, counts.total]);
-
-  const scopeLabel =
-    activeBeeLevelScope === 'all' ? '全館' : BEE_LEVEL_META[activeBeeLevelScope].label;
 
   const currentTriageEntry = triageOpen ? triageQueue[triageIdx] ?? null : null;
   const triageDone = triageOpen && triageIdx >= triageQueue.length;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 pb-10">
+    <div className="mx-auto max-w-4xl space-y-3.5 pb-10">
       {/* Interactive Screen UI (hidden when printing clean study sheet) */}
-      <div className="qv-no-print space-y-4">
+      <div className="qv-no-print space-y-3.5">
         {/* Top Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -440,7 +438,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
             className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#1C1917] disabled:opacity-50"
           >
             <Printer className="h-4 w-4 text-[#2563EB]" />
-            <span>Print Study Sheet ({filteredEntries.length})</span>
+            <span>Print ({filteredEntries.length})</span>
           </button>
         </div>
 
@@ -450,292 +448,278 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
           </div>
         )}
 
-        {/* Header + Targeted Drill Dock + Filter Hub Card */}
-        <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-4 sm:p-5 shadow-[0_6px_0_#1C1917] space-y-3.5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              {!triageOpen && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-0.5 text-[11px] font-extrabold text-[#B45309]">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>SCRIPPS STUDY HANDBOOK · 450 詞雙語單字表＆標記工具</span>
-                </div>
-              )}
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
-                📚 Spelling Bee Study List
-              </h1>
-              {!triageOpen && (
-                <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-                  瀏覽全部 {counts.builtinTotal} 個官方分級單字
-                  {counts.custom > 0 ? `＋${counts.custom} 個每週學校單字` : ''}
-                  ，支援<strong>繁體中文意思＋國語點讀</strong>、一鍵標記「🟠 不熟／👀 我會了」與重點複習不熟單字！
-                </p>
-              )}
-            </div>
+        {/* Compact Header + Action Dock + Collapsible Filters (keeps words directly above the fold on iPad!) */}
+        <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-3.5 sm:p-4 shadow-[0_6px_0_#1C1917] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+              📚 Spelling Bee Study List
+            </h1>
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-center">
-                <div className="text-[10px] font-extrabold text-[#065F46]">✅ 考過已會</div>
-                <div className="font-display text-base font-extrabold text-[#059669] tabular-nums">
-                  {counts.verified}/{counts.total}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-center">
-                <div className="text-[10px] font-extrabold text-[#9A3412]">🟠 不熟複習</div>
-                <div className="font-display text-base font-extrabold text-[#EA580C] tabular-nums">
-                  {counts.needReview}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-center">
-                <div className="text-[10px] font-extrabold text-[#075985]">👀 自己勾會</div>
-                <div className="font-display text-base font-extrabold text-[#0284C7] tabular-nums">
-                  {counts.selfKnown}
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 text-xs font-extrabold tabular-nums">
+              <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-[#047857]">
+                ✅ Verified {counts.verified}/{counts.total}
+              </span>
+              <span className="rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-1 text-[#C2410C]">
+                🟠 Review {counts.needReview}
+              </span>
+              <span className="rounded-full border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-1 text-[#0369A1]">
+                👀 Self-Marked {counts.selfKnown}
+              </span>
             </div>
           </div>
 
           {/* Targeted Practice & Quick Triage Action Bar */}
-          <div className="rounded-2xl border-2 border-[#FDE68A] bg-gradient-to-r from-[#FFFBEB] via-white to-[#FFF7ED] p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {onStartFocusReview && (
-                  <button
-                    type="button"
-                    data-testid="study-start-focus-review"
-                    disabled={counts.scopedNeedReview === 0}
-                    onClick={() => {
-                      stopAutoRead();
-                      onStartFocusReview(activeBeeLevelScope);
-                    }}
-                    className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
-                  >
-                    <Target className="h-4 w-4" />
-                    <span>複習不熟單字 ({counts.scopedNeedReview})</span>
-                  </button>
-                )}
+          <div className="flex flex-wrap items-center gap-2">
+            {onStartFocusReview && (
+              <button
+                type="button"
+                data-testid="study-start-focus-review"
+                disabled={counts.scopedNeedReview === 0}
+                onClick={() => {
+                  stopAutoRead();
+                  onStartFocusReview(activeBeeLevelScope);
+                }}
+                className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
+              >
+                <Target className="h-4 w-4" />
+                <span>Review Weak Words ({counts.scopedNeedReview})</span>
+              </button>
+            )}
 
-                {onStartSpotCheck && (
-                  <button
-                    type="button"
-                    data-testid="study-start-spotcheck"
-                    disabled={counts.scopedSelfKnown === 0}
-                    onClick={() => {
-                      stopAutoRead();
-                      onStartSpotCheck(activeBeeLevelScope);
-                    }}
-                    className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
-                  >
-                    <Dices className="h-4 w-4" />
-                    <span>抽考「我會了」的字 ({counts.scopedSelfKnown})</span>
-                  </button>
-                )}
+            {onStartSpotCheck && (
+              <button
+                type="button"
+                data-testid="study-start-spotcheck"
+                disabled={counts.scopedSelfKnown === 0}
+                onClick={() => {
+                  stopAutoRead();
+                  onStartSpotCheck(activeBeeLevelScope);
+                }}
+                className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
+              >
+                <Dices className="h-4 w-4" />
+                <span>Spot-Check ({counts.scopedSelfKnown})</span>
+              </button>
+            )}
 
-                {onSetWordFlag && (
-                  <button
-                    type="button"
-                    data-testid="study-quick-triage-btn"
-                    disabled={triageCandidates.length === 0}
-                    onClick={() => (triageOpen ? handleCloseQuickTriage() : handleOpenQuickTriage())}
-                    className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold disabled:opacity-45 ${
-                      triageOpen
-                        ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                        : 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
-                    }`}
-                  >
-                    <Zap className="h-4 w-4" />
-                    <span>
-                      {triageOpen ? '結束快速分類' : `快速分類閃卡 (${triageCandidates.length})`}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              {!triageOpen && (
-                <span className="text-[11px] font-bold text-[#78350F]">
-                  目前範圍：{scopeLabel} · 「👀 自己勾會」不算金盃成績，真的考對才會變成「✅ 考過已會」喔！
+            {onSetWordFlag && (
+              <button
+                type="button"
+                data-testid="study-quick-triage-btn"
+                disabled={triageCandidates.length === 0}
+                onClick={() => (triageOpen ? handleCloseQuickTriage() : handleOpenQuickTriage())}
+                className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold disabled:opacity-45 ${
+                  triageOpen
+                    ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                    : 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                }`}
+              >
+                <Zap className="h-4 w-4" />
+                <span>
+                  {triageOpen ? 'Close Quick Sort' : `Quick Sort (${triageCandidates.length})`}
                 </span>
-              )}
-            </div>
+              </button>
+            )}
           </div>
 
           {!triageOpen && (
             <>
-              {/* Search Input (zero HTML form elements) */}
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
-                <input
-                  type="text"
-                  aria-label="Search spelling words, definitions, or sets"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="搜尋英文單字、中文意思、字源或單元（例如 pneumonia、肺炎、Greek）..."
-                  className="w-full rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
-                />
-                {searchQuery && (
+              {/* Search + Collapsible Advanced Filters Row */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
+                  <input
+                    type="text"
+                    aria-label="Search spelling words, definitions, or sets"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search words, definitions, origins, or 中文 meaning (e.g. pneumonia, Greek)..."
+                    className="w-full min-h-[42px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E7E5E4] text-[#44403C]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="study-toggle-filters"
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((v) => !v)}
+                  className={`qv-btn shrink-0 inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold ${
+                    filtersOpen || activeAdvancedFilterCount > 0
+                      ? 'border-[#1C1917] bg-[#F5F3FF] text-[#6D28D9]'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  <span>Filters &amp; Origins</span>
+                  {activeAdvancedFilterCount > 0 && (
+                    <span className="rounded-full bg-[#7C3AED] px-1.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums">
+                      {activeAdvancedFilterCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {/* Row 1: Compact Single-Row Bee Level Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  aria-pressed={levelFilter === 'all'}
+                  onClick={() => setLevelFilter('all')}
+                  className={`qv-btn shrink-0 min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                    levelFilter === 'all'
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  All ({counts.total})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={levelFilter === 'one-bee'}
+                  onClick={() => setLevelFilter('one-bee')}
+                  className={`qv-btn shrink-0 min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                    levelFilter === 'one-bee'
+                      ? 'border-[#059669] bg-[#059669] text-white'
+                      : 'border-[#A7F3D0] bg-white text-[#047857]'
+                  }`}
+                >
+                  🐝 One Bee ({counts.one})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={levelFilter === 'two-bee'}
+                  onClick={() => setLevelFilter('two-bee')}
+                  className={`qv-btn shrink-0 min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                    levelFilter === 'two-bee'
+                      ? 'border-[#D97706] bg-[#D97706] text-white'
+                      : 'border-[#FDE68A] bg-white text-[#B45309]'
+                  }`}
+                >
+                  🐝🐝 Two Bee ({counts.two})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={levelFilter === 'three-bee'}
+                  onClick={() => setLevelFilter('three-bee')}
+                  className={`qv-btn shrink-0 min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                    levelFilter === 'three-bee'
+                      ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                      : 'border-[#DDD6FE] bg-white text-[#6D28D9]'
+                  }`}
+                >
+                  🐝🐝🐝 Three Bee ({counts.three})
+                </button>
+                {counts.custom > 0 && (
                   <button
                     type="button"
-                    aria-label="Clear search"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#E7E5E4] text-[#44403C]"
+                    aria-pressed={levelFilter === 'custom'}
+                    onClick={() => setLevelFilter('custom')}
+                    className={`qv-btn shrink-0 min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                      levelFilter === 'custom'
+                        ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                        : 'border-[#BFDBFE] bg-white text-[#1D4ED8]'
+                    }`}
                   >
-                    <X className="h-3.5 w-3.5" />
+                    📋 Weekly Lists ({counts.custom})
                   </button>
                 )}
               </div>
 
-              {/* Row 1: Bee Level Filter Pills */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
-                  Bee Level · 分級篩選
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-pressed={levelFilter === 'all'}
-                    onClick={() => setLevelFilter('all')}
-                    className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-                      levelFilter === 'all'
-                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                        : 'border-[#E5DFD3] bg-white text-[#57534E]'
-                    }`}
-                  >
-                    All ({counts.total})
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={levelFilter === 'one-bee'}
-                    onClick={() => setLevelFilter('one-bee')}
-                    className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-                      levelFilter === 'one-bee'
-                        ? 'border-[#059669] bg-[#059669] text-white'
-                        : 'border-[#A7F3D0] bg-white text-[#047857]'
-                    }`}
-                  >
-                    🐝 One Bee ({counts.one})
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={levelFilter === 'two-bee'}
-                    onClick={() => setLevelFilter('two-bee')}
-                    className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-                      levelFilter === 'two-bee'
-                        ? 'border-[#D97706] bg-[#D97706] text-white'
-                        : 'border-[#FDE68A] bg-white text-[#B45309]'
-                    }`}
-                  >
-                    🐝🐝 Two Bee ({counts.two})
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={levelFilter === 'three-bee'}
-                    onClick={() => setLevelFilter('three-bee')}
-                    className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-                      levelFilter === 'three-bee'
-                        ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                        : 'border-[#DDD6FE] bg-white text-[#6D28D9]'
-                    }`}
-                  >
-                    🐝🐝🐝 Three Bee ({counts.three})
-                  </button>
-                  {counts.custom > 0 && (
-                    <button
-                      type="button"
-                      aria-pressed={levelFilter === 'custom'}
-                      onClick={() => setLevelFilter('custom')}
-                      className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-                        levelFilter === 'custom'
-                          ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                          : 'border-[#BFDBFE] bg-white text-[#1D4ED8]'
-                      }`}
-                    >
-                      📋 Weekly Lists ({counts.custom})
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 2: 5-State Mastery Filter + 10 World Origins */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
-                    Mastery · 熟悉度篩選
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: 'all', label: `全部 (${counts.total})`, activeCls: 'border-[#1C1917] bg-[#1C1917] text-white' },
-                        { id: 'need-review', label: `🟠 不熟待複習 (${counts.needReview})`, activeCls: 'border-[#EA580C] bg-[#EA580C] text-white' },
-                        { id: 'self-known', label: `👀 自己勾會 (${counts.selfKnown})`, activeCls: 'border-[#0284C7] bg-[#0284C7] text-white' },
-                        { id: 'verified', label: `✅ 考過已會 (${counts.verified})`, activeCls: 'border-[#059669] bg-[#059669] text-white' },
-                        { id: 'unseen', label: `⬜ 還沒碰過 (${counts.unseen})`, activeCls: 'border-[#57534E] bg-[#57534E] text-white' },
-                      ] as const
-                    ).map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        data-testid={`study-filter-${st.id}`}
-                        aria-pressed={masteryFilter === st.id}
-                        onClick={() => setMasteryFilter(st.id)}
-                        className={`qv-btn min-h-[32px] rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
-                          masteryFilter === st.id
-                            ? st.activeCls
-                            : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
-                    Language of Origin · 十大字源快篩
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-pressed={originFilter === 'all'}
-                      onClick={() => setOriginFilter('all')}
-                      className={`qv-btn min-h-[30px] rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
-                        originFilter === 'all'
-                          ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                          : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
-                      }`}
-                    >
-                      All Origins
-                    </button>
-                    {ALL_SPELLING_ORIGIN_IDS.map((oid) => {
-                      const guide = SPELLING_ORIGIN_GUIDES[oid];
-                      return (
+              {/* Collapsible Mastery + 10 World Origins Drawer */}
+              {filtersOpen && (
+                <div
+                  data-testid="study-filters-drawer"
+                  className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl border border-[#E5DFD3] bg-[#FAF8F4] p-3"
+                >
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
+                      Mastery Status
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: `All (${counts.total})`, activeCls: 'border-[#1C1917] bg-[#1C1917] text-white' },
+                          { id: 'need-review', label: `🟠 Need Review (${counts.needReview})`, activeCls: 'border-[#EA580C] bg-[#EA580C] text-white' },
+                          { id: 'self-known', label: `👀 Self-Marked (${counts.selfKnown})`, activeCls: 'border-[#0284C7] bg-[#0284C7] text-white' },
+                          { id: 'verified', label: `✅ Verified (${counts.verified})`, activeCls: 'border-[#059669] bg-[#059669] text-white' },
+                          { id: 'unseen', label: `⬜ Unseen (${counts.unseen})`, activeCls: 'border-[#57534E] bg-[#57534E] text-white' },
+                        ] as const
+                      ).map((st) => (
                         <button
-                          key={oid}
+                          key={st.id}
                           type="button"
-                          aria-pressed={originFilter === oid}
-                          onClick={() => setOriginFilter(oid)}
-                          className={`qv-btn min-h-[30px] rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
-                            originFilter === oid
-                              ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
-                              : 'border-[#DDD6FE] bg-white text-[#6D28D9]'
+                          data-testid={`study-filter-${st.id}`}
+                          aria-pressed={masteryFilter === st.id}
+                          onClick={() => setMasteryFilter(st.id)}
+                          className={`qv-btn min-h-[34px] rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${
+                            masteryFilter === st.id
+                              ? st.activeCls
+                              : 'border-[#E5DFD3] bg-white text-[#57534E]'
                           }`}
                         >
-                          {guide.emoji} {guide.label}
+                          {st.label}
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#78716C]">
+                      Language of Origin
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={originFilter === 'all'}
+                        onClick={() => setOriginFilter('all')}
+                        className={`qv-btn min-h-[32px] rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          originFilter === 'all'
+                            ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                            : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                        }`}
+                      >
+                        All Origins
+                      </button>
+                      {ALL_SPELLING_ORIGIN_IDS.map((oid) => {
+                        const guide = SPELLING_ORIGIN_GUIDES[oid];
+                        return (
+                          <button
+                            key={oid}
+                            type="button"
+                            aria-pressed={originFilter === oid}
+                            onClick={() => setOriginFilter(oid)}
+                            className={`qv-btn min-h-[32px] rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                              originFilter === oid
+                                ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                                : 'border-[#DDD6FE] bg-white text-[#6D28D9]'
+                            }`}
+                          >
+                            {guide.emoji} {guide.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Active Origin Cheat Sheet Banner (hidden while Cover & Peek is active to avoid example-word spoilers) */}
               {activeOriginGuide && !coverWords && (
                 <div
                   data-testid="study-origin-guide"
-                  className="rounded-2xl border-2 border-[#DDD6FE] bg-[#F5F3FF] p-4 space-y-1.5"
+                  className="rounded-2xl border-2 border-[#DDD6FE] bg-[#F5F3FF] p-3.5 space-y-1"
                 >
                   <div className="text-xs sm:text-sm font-extrabold text-[#5B21B6]">
-                    {activeOriginGuide.emoji} {activeOriginGuide.label} Spelling Cheat Sheet ·{' '}
-                    {activeOriginGuide.zhLabel}拼法祕笈
+                    {activeOriginGuide.emoji} {activeOriginGuide.label} Spelling Cheat Sheet
                   </div>
                   <p className="text-xs font-bold text-[#4C1D95]">{activeOriginGuide.decodingTip}</p>
                   <ul className="space-y-0.5 text-xs font-semibold text-[#5B21B6]">
@@ -747,7 +731,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
               )}
 
               {/* Study Controls Bar: Auto-Read Page + Cover Mode */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -1174,9 +1158,9 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                               stopAutoRead();
                               audioService.speak(zhMeaning, 'zh-TW', 0.92);
                             }}
-                            className="qv-btn inline-flex h-6 items-center gap-1 rounded-lg border border-[#F59E0B] bg-white px-2 text-[10px] font-extrabold text-[#B45309] shrink-0"
+                            className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#F59E0B] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#B45309] shrink-0"
                           >
-                            <Volume2 className="h-3 w-3" />
+                            <Volume2 className="h-3.5 w-3.5" />
                             <span>唸中文</span>
                           </button>
                         </div>
@@ -1207,20 +1191,20 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                         {masteryStatus === 'verified' && (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
                             <CheckCircle2 className="h-3 w-3" />
-                            考過已會
+                            Verified
                           </span>
                         )}
                         {masteryStatus === 'need-review' && (
                           <span className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2 py-0.5 text-[10px] font-extrabold text-[#C2410C]">
-                            🟠 不熟待複習
+                            🟠 Need Review
                             {graduationStreak > 0
-                              ? ` · 複習中 ${graduationStreak}/${REVIEW_GRADUATION_STREAK}`
+                              ? ` · ${graduationStreak}/${REVIEW_GRADUATION_STREAK}`
                               : ''}
                           </span>
                         )}
                         {masteryStatus === 'self-known' && (
                           <span className="rounded-full bg-[#F0F9FF] border border-[#BAE6FD] px-2 py-0.5 text-[10px] font-extrabold text-[#0369A1]">
-                            👀 自己勾會
+                            👀 Self-Marked
                           </span>
                         )}
                       </div>
@@ -1248,13 +1232,13 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                                 masteryStatus === 'need-review' ? null : 'need-review',
                               )
                             }
-                            className={`qv-btn inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                            className={`qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
                               masteryStatus === 'need-review'
                                 ? 'border-[#EA580C] bg-[#EA580C] text-white'
                                 : 'border-[#FED7AA] bg-white text-[#C2410C]'
                             }`}
                           >
-                            <span>🟠 不熟</span>
+                            <span>🟠 Need Review</span>
                           </button>
 
                           <button

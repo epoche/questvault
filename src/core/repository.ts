@@ -2,7 +2,7 @@ import { ALL_EXPLORE_UNIT_IDS } from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
 import { VALID_CLOCK_MEASURE_UNIT_IDS } from '../subjects/math/clockMeasureEngine';
 import { ADVENTURE_REWARD_DECOR_IDS, DATE_KEY_RE } from './adventureMap';
-import { hashParentPin, ISO_WEEK_KEY_RE, PARENT_PIN_HASH_RE } from './analytics';
+import { hashParentPin, ISO_WEEK_KEY_RE, PARENT_PIN_HASH_RE } from './playerHelpers';
 import { createInitialPlayerState } from './economy';
 import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs';
 import {

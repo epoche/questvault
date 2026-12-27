@@ -248,7 +248,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
             <button
               type="button"
               onClick={onGoToMarket}
-              className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-white"
+              className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#1C1917]"
               style={{ borderBottomColor: '#B45309' }}
             >
               <ShoppingBag className="h-4 w-4" />

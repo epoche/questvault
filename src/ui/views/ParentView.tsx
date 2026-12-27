@@ -623,7 +623,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
           <button
             type="button"
             onClick={handleQuickExportBackup}
-            className="qv-btn shrink-0 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+            className="qv-btn shrink-0 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
           >
             <Download className="h-4 w-4" />
             <span>一鍵匯出 JSON 備份</span>
@@ -880,8 +880,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
               </div>
               <p className="text-xs font-semibold text-[#57534E]">
                 {weeklyGoalProgress.isRedeemed
-                  ? '下週一凌晨系統會自動重置本週進度與新獎勵券。'
-                  : '確認給孩子真實獎勵後，點擊右側按鈕即可核銷本週兌換券（僅家長室可操作）。'}
+                  ? '下週一凌晨系統會自動重設本週進度與新獎勵券。'
+                  : '確認給孩子真實獎勵後，點選右側按鈕即可核銷本週兌換券（僅家長室可操作）。'}
               </p>
             </div>
             {!weeklyGoalProgress.isRedeemed && (
@@ -968,9 +968,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
         {/* Phase 3 Progress Strip: Radicals + Chapter Stories + Arcade */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           <div className="rounded-2xl bg-[#F0FDFA] border border-[#99F6E4] p-3.5">
-            <div className="text-xs font-bold text-[#0F766E]">🧩 中文偏旁・量詞 & ⚡ 數學專訓</div>
+            <div className="text-xs font-bold text-[#0F766E]">🧩 中文部首・量詞 & ⚡ 數學專訓</div>
             <div className="mt-1 font-display text-base font-extrabold text-[#115E59] tabular-nums">
-              偏旁 {snapshot.completedRadicalsCount}/{snapshot.totalRadicalsCount} · 量詞{' '}
+              部首 {snapshot.completedRadicalsCount}/{snapshot.totalRadicalsCount} · 量詞{' '}
               {(player.completedMeasureIds ?? []).length}/24 · 句型{' '}
               {(player.completedSentencePatternIds ?? []).length}/16
             </div>
@@ -1000,7 +1000,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               {completedBuiltinSpellingCount}/{ENGLISH_SPELLING_SETS.length}
             </div>
             <div className="mt-0.5 text-[11px] font-semibold text-[#6D28D9] tabular-nums">
-              詞根 {(player.completedEnglishRootIds ?? []).length}/16 · 文法{' '}
+              字根 {(player.completedEnglishRootIds ?? []).length}/16 · 文法{' '}
               {(player.completedGrammarIds ?? []).length}/16 · 中文全系列{' '}
               {snapshot.completedChapterSeriesCount}/{snapshot.totalChapterSeriesCount}
             </div>
@@ -1392,7 +1392,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
         {weakSpots.length === 0 ? (
           <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 text-sm font-bold text-[#047857]">
-            目前沒有高頻錯題！小朋友表現非常穩定，可以直接點擊上方「每週錯題複習考」做定期鞏固。
+            目前沒有高頻錯題！小朋友表現非常穩定，可以直接點選上方「每週錯題複習考」做定期鞏固。
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1462,7 +1462,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
           {player.customWordSets.length === 0 && (player.customSpellingSets ?? []).length === 0 ? (
             <p className="rounded-2xl bg-[#FAF7F2] border border-[#E5DFD3] p-4 text-xs font-semibold text-[#57534E]">
-              尚未建立自訂生字表或每週拼字考單。點擊右上方按鈕即可匯入學校每週英文、中文生字或 Spelling Bee 考單！
+              尚未建立自訂生字表或每週拼字考單。點選右上方按鈕即可匯入學校每週英文、中文生字或 Spelling Bee 考單！
             </p>
           ) : (
             <div className="space-y-2.5">

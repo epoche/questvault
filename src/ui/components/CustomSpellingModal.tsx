@@ -3,6 +3,7 @@ import { ClipboardList, Plus, Sparkles, X } from 'lucide-react';
 import type { CustomSpellingSetRecord } from '../../core/types';
 import { getSpellingItemLookup } from '../../subjects/english/spellingSets';
 import { parseCustomSpellingList } from '../../subjects/english/spellingTypes';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface CustomSpellingModalProps {
   open: boolean;
@@ -41,14 +42,10 @@ export const CustomSpellingModal: React.FC<CustomSpellingModalProps> = ({
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y<HTMLDivElement>({
+    open,
+    onClose,
+  });
 
   const livePreview = useMemo(() => {
     if (!rawText.trim()) return null;
@@ -72,9 +69,11 @@ export const CustomSpellingModal: React.FC<CustomSpellingModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="匯入學校每週 Spelling Bee 考單"
+      aria-label="Import Weekly School Spelling List"
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1C1917]/55 backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
@@ -213,7 +212,7 @@ export const CustomSpellingModal: React.FC<CustomSpellingModalProps> = ({
           <button
             type="button"
             onClick={handleSaveAndStart}
-            className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2 font-display text-sm font-extrabold text-white"
+            className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2 font-display text-sm font-extrabold text-[#1C1917]"
             style={{ borderBottomColor: '#B45309' }}
           >
             <Plus className="h-4 w-4" />

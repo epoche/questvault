@@ -85,16 +85,16 @@ export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
   };
 
   return (
-    <section className="qv-surface rounded-2xl border-2 border-[#BAE6FD] bg-gradient-to-r from-[#F0F9FF] via-[#FFFDF8] to-[#FEFCE8] px-4 py-3 sm:px-5 space-y-3">
+    <section className="qv-surface rounded-2xl border-2 border-[#BAE6FD] bg-gradient-to-r from-[#F0F9FF] via-[#FFFDF8] to-[#FEFCE8] px-3.5 py-2 sm:px-4 space-y-2.5">
       {/* Compact Collapsed Header Row (keeps HomeView clean) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="flex flex-wrap items-center gap-2.5 text-left min-w-0 group"
+          className="flex flex-wrap items-center gap-2 text-left min-w-0 group"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8] bg-[#E0F2FE] px-2.5 py-1 font-display text-xs font-extrabold text-[#0369A1]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8] bg-[#E0F2FE] px-2.5 py-0.5 font-display text-xs font-extrabold text-[#0369A1]">
             <Map className="h-3.5 w-3.5" />
             <span>{isZh ? '7 天尋寶地圖' : '7-Day Adventure Map'}</span>
           </span>
@@ -108,7 +108,7 @@ export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
                 className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-extrabold transition-colors ${
                   d.stamped
                     ? d.dayIndex === 6
-                      ? 'border-[#B45309] bg-[#F59E0B] text-white'
+                      ? 'border-[#B45309] bg-[#F59E0B] text-[#1C1917]'
                       : 'border-[#059669] bg-[#10B981] text-white'
                     : d.isToday
                       ? 'border-[#2563EB] bg-white text-[#2563EB]'
@@ -130,7 +130,7 @@ export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="qv-arcade-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 font-display text-xs font-extrabold text-white"
+              className="qv-arcade-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 font-display text-xs font-extrabold text-[#1C1917]"
               style={{ borderBottomColor: '#B45309' }}
             >
               <Gift className="h-3.5 w-3.5" />
@@ -158,7 +158,7 @@ export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
           <p className="text-xs font-bold text-[#475569]">
             {isZh
               ? '每天完成任 1 關（英文、數學、中文、邏輯空間或 5 分鐘暖身）即可點亮當日探險印章，集滿 3 / 5 / 7 天開寶箱！'
-              : 'Complete any 1 quest each day (English, Math, Chinese, Logic Lab, or 5-Min Warm-Up) to light up your island map and open chests at 3, 5, and 7 days!'}
+              : 'Complete any 1 quest each day (English, Math, Chinese, Logic Lab, or 5-Min Daily Mix) to light up your island map and open chests at 3, 5, and 7 days!'}
           </p>
 
           <AdventureMapSvg
@@ -214,7 +214,7 @@ export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
                   <button
                     type="button"
                     onClick={() => handleClaim(m.days, m.tokens, m.unlocksDecor)}
-                    className="qv-arcade-btn shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 font-display text-xs font-extrabold text-white"
+                    className="qv-arcade-btn shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-1 font-display text-xs font-extrabold text-[#1C1917]"
                     style={{ borderBottomColor: '#B45309' }}
                   >
                     <Gift className="h-3.5 w-3.5" />

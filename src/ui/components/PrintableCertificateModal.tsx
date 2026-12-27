@@ -4,6 +4,7 @@ import { Award, Printer, Sparkles, X } from 'lucide-react';
 import { buildCertificateSummary } from '../../core/certificate';
 import type { PlayerState } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface PrintableCertificateModalProps {
   player: PlayerState;
@@ -35,26 +36,26 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
 
   const summary = useMemo(() => buildCertificateSummary(player), [player]);
 
-  // Scope print CSS to hide #root while certificate modal is open, and listen for Escape key
+  const dialogRef = useDialogA11y<HTMLDivElement>({
+    open: true,
+    onClose,
+  });
+
+  // Scope print CSS to hide #root while certificate modal is open
   useEffect(() => {
     try {
       document.body.classList.add('qv-printing-certificate');
     } catch {
       // Ignore in restricted environments
     }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       try {
         document.body.classList.remove('qv-printing-certificate');
       } catch {
         // Ignore in restricted environments
       }
     };
-  }, [onClose]);
+  }, []);
 
   const handlePrint = () => {
     setPrintNote(null);
@@ -74,10 +75,12 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
 
   const modalContent = (
     <div
+      ref={dialogRef}
       className="qv-certificate-backdrop fixed inset-0 z-50 flex items-start justify-center bg-[#1C1917]/65 p-3 sm:p-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={isZh ? '可列印榮譽獎狀' : 'Printable Honor Certificate'}
+      tabIndex={-1}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

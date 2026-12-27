@@ -154,7 +154,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         aria-haspopup="menu"
                         aria-expanded={subjectMenuOpen}
                         onClick={() => setSubjectMenuOpen((v) => !v)}
-                        className="qv-btn inline-flex min-h-[32px] sm:min-h-[36px] items-center gap-0.5 sm:gap-1 rounded-full border border-[#D8D0C1] bg-white px-2 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-bold text-[#1C1917] whitespace-nowrap"
+                        className="qv-btn inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-0.5 sm:gap-1 rounded-full border border-[#D8D0C1] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[#1C1917] whitespace-nowrap"
                       >
                         <span>{activeSubject.shortLabel}</span>
                         <span className="hidden lg:inline text-[#57534E] font-semibold">
@@ -228,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   aria-label="Edit player name"
                   title="Edit player name"
-                  className="inline-flex items-center gap-1 hover:text-[#2563EB] transition-colors"
+                  className="inline-flex min-h-[28px] items-center gap-1 hover:text-[#2563EB] transition-colors"
                 >
                   <span>{player.displayName}</span>
                   <Pencil className="h-3 w-3 opacity-70" />
@@ -249,7 +249,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`qv-btn relative inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap ${
+                  className={`qv-btn relative inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap ${
                     isActive
                       ? 'bg-white text-[#1C1917] shadow-xs'
                       : 'text-[#57534E] hover:text-[#1C1917]'
@@ -268,11 +268,11 @@ export const TopBar: React.FC<TopBarProps> = ({
           </nav>
 
           {/* Right: Token Pill + Parent Corner + Mute */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onSelectTab('market')}
-              className="qv-btn inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1 sm:gap-1.5 rounded-full border-2 border-[#1C1917] bg-[#FEF3C7] px-2.5 sm:px-3.5 py-1 sm:py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
+              className="qv-btn inline-flex min-h-[44px] items-center gap-1 sm:gap-1.5 rounded-full border-2 border-[#1C1917] bg-[#FEF3C7] px-2.5 sm:px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
               title="Spend Tokens in Packs"
             >
               <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#D97706]" />
@@ -287,7 +287,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onOpenParent}
               aria-label="Parent Corner"
               title="家長檢視室 Parent Corner"
-              className="qv-btn inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
+              className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
             >
               <KeyRound className="h-4 w-4" />
             </button>
@@ -296,7 +296,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={onToggleMute}
               aria-label={player.muted ? 'Unmute audio' : 'Mute audio'}
-              className="qv-btn inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
+              className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
             >
               {player.muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>

@@ -452,7 +452,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             </h1>
             <p className="max-w-lg text-sm font-semibold text-[#57534E]">
               {isZh
-                ? '答題幫廚房補貨、點擊幫排隊的盲盒顧客上菜！你的「最愛 6 格展示架」夥伴會變身 VIP 貴賓，多給 +25% 小費喔！'
+                ? '答題幫廚房補貨、點選幫排隊的盲盒顧客上菜！你的「最愛 6 格展示架」夥伴會變身 VIP 貴賓，多給 +25% 小費喔！'
                 : 'Answer quick questions to restock boba & desserts, serve your collectible Vault guests, and upgrade your menu! Favorite Shelf buddies visit as +25% VIPs!'}
             </p>
           </div>
@@ -518,7 +518,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                   className="border border-[#1C1917]"
                 />
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-                  {isZh ? '櫃檯點餐區（點擊上菜！）' : 'Café Counter — Tap to Serve!'}
+                  {isZh ? '櫃檯點餐區（點選上菜！）' : 'Café Counter — Tap to Serve!'}
                 </h2>
               </div>
               <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#57534E] tabular-nums">

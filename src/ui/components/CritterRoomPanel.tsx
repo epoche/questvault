@@ -22,14 +22,13 @@ import {
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import {
-  buildCritterPopQuiz,
   getDailyRoomStatus,
   getFriendshipProgress,
   ROOM_TREATS,
   type CritterCareResult,
-  type CritterPopQuiz,
   type RoomTreatItem,
 } from '../../core/critterCare';
+import { buildCritterPopQuiz, type CritterPopQuiz } from '../../core/critterPopQuiz';
 import { getLocalDateKey } from '../../core/date';
 import {
   CRITTER_ROOM_MAX_DECOR,
@@ -518,7 +517,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         );
       } else {
         audioService.playCorrect(3);
-        setCareNotice(`${treat.emoji} ${selectedBuddy.name} 超愛${treat.zhName}！親密度 +${res.xpGained} ♥`);
+        setCareNotice(`${treat.emoji} ${selectedBuddy.name} loved ${treat.name}! Friendship +${res.xpGained} ♥`);
       }
     }
     releaseCareLockSoon();
@@ -548,13 +547,13 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       audioService.playCorrect(3);
       const tokenText =
         res && res.tokensAwarded > 0
-          ? ` ＋${res.tokensAwarded} Tokens！`
-          : '（今日小屋代幣上限 25 已滿，親密度照常增加！）';
-      const lvlText = res?.leveledUp ? ` 🎉 升級 Lv.${res.newLevel}！` : '';
-      setQuizFeedback(`✅ 答對了！親密度 +2 ♥${tokenText}${lvlText} ${activeQuiz.tip}`);
+          ? ` +${res.tokensAwarded} Tokens!`
+          : ' (Daily 25-Token room cap reached — Friendship still went up!)';
+      const lvlText = res?.leveledUp ? ` 🎉 Level Up → Lv.${res.newLevel}!` : '';
+      setQuizFeedback(`✅ Correct! Friendship +2 ♥${tokenText}${lvlText} ${activeQuiz.tip}`);
     } else {
       audioService.playNudge();
-      setQuizFeedback(`💡 沒關係，記起來喔：${activeQuiz.tip}`);
+      setQuizFeedback(`💡 Good try — remember: ${activeQuiz.tip}`);
     }
   };
 
@@ -563,36 +562,36 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     : null;
 
   return (
-    <div className="space-y-4">
-      {/* Header + Daily Room Care Status + 8 Independent Rooms Switcher */}
-      <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-4 sm:p-5 space-y-3">
+    <div className="space-y-3">
+      {/* Compact Header + Daily Care Status + Single-Row Horizontal 8-Room Switcher */}
+      <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-3.5 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
-              <Home className="h-5 w-5 text-[#DB2777]" />
-              <span>My Critter Room 我的盲盒小屋 3.0</span>
+              <Home className="h-5 w-5 text-[#DB2777] shrink-0" />
+              <span>My Critter Room</span>
             </h2>
-            <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              8 間主題小屋各有獨立的 <strong className="text-[#DB2777]">8 個夥伴與 6 件擺飾</strong>！點夥伴可摸摸頭、餵點心、玩小考，還能開夜燈、開派對、點窗戶施放魔法！
+            <p className="text-xs font-semibold text-[#57534E]">
+              8 cozy rooms · Tap any buddy to pet, feed treats, or play a pop-quiz — tap the window for magic!
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2.5 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
               <Cookie className="h-3.5 w-3.5" />
-              點心 {dailyStatus.treatsRemaining}/{dailyStatus.treatsTotal}
+              Treats {dailyStatus.treatsRemaining}/{dailyStatus.treatsTotal}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
               <Coins className="h-3.5 w-3.5 text-[#D97706]" />
-              今日獎勵 {dailyStatus.tokensEarnedToday}/{dailyStatus.dailyTokenCap}
+              Today {dailyStatus.tokensEarnedToday}/{dailyStatus.dailyTokenCap}
             </span>
-            <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-3 py-1 text-xs font-extrabold text-[#BE185D] tabular-nums">
-              本房 {placedCount}/{CRITTER_ROOM_SLOT_COUNT}
+            <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-2.5 py-1 text-xs font-extrabold text-[#BE185D] tabular-nums">
+              Buddies {placedCount}/{CRITTER_ROOM_SLOT_COUNT}
             </span>
           </div>
         </div>
 
-        {/* 8 Free Dreamy Room Themes — each with independent buddy count */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {/* Sleek Single-Row Horizontal 8-Room Theme Bar (keeps entire room SVG above the fold on iPad!) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {CRITTER_ROOM_THEMES.map((theme) => {
             const isSelected = theme.id === activeTheme.id;
             const stats = roomOccupancyByTheme[theme.id];
@@ -600,33 +599,29 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <button
                 key={theme.id}
                 type="button"
+                title={theme.zhName}
                 onClick={() => handleSwitchTheme(theme.id)}
-                className={`qv-btn min-h-[44px] rounded-2xl border-2 px-3 py-2 text-left transition-all ${
+                className={`qv-btn shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-left transition-all ${
                   isSelected
                     ? 'border-[#1C1917] shadow-[0_3px_0_#1C1917]'
                     : 'border-[#E5DFD3] bg-[#FAF8F4]'
                 }`}
                 style={isSelected ? { backgroundColor: theme.badgeBg } : undefined}
               >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-base shrink-0">{theme.emoji}</span>
-                    <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
-                      {theme.zhName}
-                    </span>
-                  </span>
-                  <span
-                    data-testid={`room-theme-count-${theme.id}`}
-                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                      stats.placed > 0
-                        ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#BE185D]'
-                        : 'bg-white/80 border border-[#E5DFD3] text-[#78716C]'
-                    }`}
-                  >
-                    {stats.placed}/{CRITTER_ROOM_SLOT_COUNT}
-                  </span>
-                </div>
-                <p className="text-[10px] font-bold text-[#78716C] truncate">{theme.name}</p>
+                <span className="text-base shrink-0">{theme.emoji}</span>
+                <span className="font-display text-xs font-extrabold text-[#1C1917] whitespace-nowrap">
+                  {theme.name}
+                </span>
+                <span
+                  data-testid={`room-theme-count-${theme.id}`}
+                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                    stats.placed > 0
+                      ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#BE185D]'
+                      : 'bg-white/80 border border-[#E5DFD3] text-[#78716C]'
+                  }`}
+                >
+                  {stats.placed}/{CRITTER_ROOM_SLOT_COUNT}
+                </span>
               </button>
             );
           })}
@@ -666,9 +661,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setPickingSlot(selectedBuddy.slotIndex)}
-                className="qv-btn rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1.5 text-[11px] font-extrabold text-[#4338CA]"
+                className="qv-btn min-h-[38px] rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-extrabold text-[#4338CA]"
               >
-                Swap 換隻
+                Swap
               </button>
               <button
                 type="button"
@@ -679,9 +674,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   audioService.playToken();
                 }}
                 aria-label="Remove critter from slot"
-                className="qv-btn rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-1.5 text-[#DC2626]"
+                className="qv-btn inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -692,10 +687,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <button
                 type="button"
                 onClick={handlePet}
-                className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#F472B6] bg-[#FDF2F8] px-3 py-1.5 text-xs font-extrabold text-[#BE185D]"
+                className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#F472B6] bg-[#FDF2F8] px-3 py-1.5 text-xs font-extrabold text-[#BE185D]"
               >
                 <Heart className="h-3.5 w-3.5 fill-current" />
-                <span>摸摸頭 Pet</span>
+                <span>Pet</span>
               </button>
             )}
 
@@ -706,10 +701,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   type="button"
                   disabled={dailyStatus.treatsRemaining <= 0}
                   onClick={() => handleFeed(treat)}
-                  className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-1.5 text-xs font-extrabold text-[#9A3412] disabled:opacity-45"
+                  className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-1.5 text-xs font-extrabold text-[#9A3412] disabled:opacity-45"
                 >
                   <span>{treat.emoji}</span>
-                  <span>餵{treat.zhName}</span>
+                  <span>{treat.name}</span>
                 </button>
               ))}
 
@@ -717,11 +712,11 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <button
                 type="button"
                 onClick={startPopQuiz}
-                className="qv-arcade-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-1.5 font-display text-xs font-extrabold text-white"
+                className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-1.5 font-display text-xs font-extrabold text-white"
                 style={{ borderBottomColor: '#1E3A8A' }}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
-                <span>🎯 夥伴出題考我！ (+5)</span>
+                <span>Pop-Quiz! (+5)</span>
               </button>
             )}
           </div>
@@ -738,7 +733,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
-                    {activeQuiz.subject === 'english' ? '📘 英文驚喜小考' : '🏮 中文驚喜小考'}
+                    {activeQuiz.subject === 'english' ? '📘 English Pop-Quiz' : '🏮 中文驚喜小考'}
                   </span>
                   <span className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
                     {activeQuiz.subject === 'chinese' && activeQuiz.zhuyin ? (
@@ -755,7 +750,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                     type="button"
                     onClick={() => audioService.speak(activeQuiz.speakText, activeQuiz.speakLang)}
                     aria-label="Speak quiz word"
-                    className="qv-btn inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#93C5FD] bg-white text-[#1D4ED8]"
+                    className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#93C5FD] bg-white text-[#1D4ED8]"
                   >
                     <Volume2 className="h-4 w-4" />
                   </button>
@@ -768,7 +763,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                       if (onToggleZhuyin) onToggleZhuyin();
                       else setLocalZhuyin((v) => !v);
                     }}
-                    className="qv-btn rounded-lg border border-[#BFDBFE] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E40AF]"
+                    className="qv-btn min-h-[34px] rounded-lg border border-[#BFDBFE] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E40AF]"
                   >
                     注音：{localZhuyin ? '開' : '關'}
                   </button>
@@ -812,9 +807,9 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   <button
                     type="button"
                     onClick={startPopQuiz}
-                    className="qv-btn shrink-0 rounded-lg border border-[#1C1917] bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E]"
+                    className="qv-btn shrink-0 min-h-[34px] rounded-lg border border-[#1C1917] bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E]"
                   >
-                    再來一題 →
+                    Next Question →
                   </button>
                 </div>
               )}
@@ -824,7 +819,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       )}
 
       {/* Room Interactive Controls Bar: Cozy Night Lights, Party Dance, Theme Magic Toy */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -838,7 +833,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             }`}
           >
             {cozyLights ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5 text-[#4F46E5]" />}
-            <span>{cozyLights ? '日間明亮' : '夜燈模式'}</span>
+            <span>{cozyLights ? 'Daylight' : 'Night Lights'}</span>
           </button>
 
           <button
@@ -853,7 +848,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             }`}
           >
             <Music className="h-3.5 w-3.5" />
-            <span>{partyMode ? '派對熱舞中！' : '派對開舞'}</span>
+            <span>{partyMode ? 'Party Dancing!' : 'Party Dance'}</span>
           </button>
 
           <button
@@ -864,13 +859,13 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
           >
             <Wand2 className="h-3.5 w-3.5" />
             <span>
-              {activeMagicToy.emoji} {activeMagicToy.zhLabel}
+              {activeMagicToy.emoji} {activeMagicToy.label}
             </span>
           </button>
         </div>
 
         <span className="text-[11px] font-bold text-[#78716C]">
-          ✨ 也可以直接點小屋中央窗戶玩魔法！
+          ✨ Tap the room window for magic too!
         </span>
       </div>
 
@@ -1009,16 +1004,16 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-                Choose a Critter for {activeTheme.zhName} Spot #{pickingSlot + 1} 選擇要放入的盲盒夥伴
+                Choose a Critter for {activeTheme.name} Spot #{pickingSlot + 1}
               </h3>
               <p className="text-xs font-semibold text-[#78716C]">
-                每隻夥伴一次只能住 1 間小屋；未入住的排最前面，點選住在別間房的夥伴可直接搬家過來！
+                Each critter lives in 1 room at a time. Unhoused buddies appear first — tap a buddy from another room to move them here!
               </p>
             </div>
             <button
               type="button"
               onClick={() => setPickingSlot(null)}
-              className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]"
+              className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]"
               aria-label="Close critter picker"
             >
               <X className="h-4 w-4" />
@@ -1042,7 +1037,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                       value={pickerSearch}
                       onChange={(e) => setPickerSearch(e.target.value)}
                       aria-label="Search owned critters for room"
-                      placeholder="搜尋已擁有的夥伴名稱或稀有度..."
+                      placeholder="Search owned critters by name or rarity..."
                       className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
                     />
                     {pickerSearch && (
@@ -1050,7 +1045,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         type="button"
                         aria-label="Clear room picker search"
                         onClick={() => setPickerSearch('')}
-                        className="qv-btn absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
+                        className="qv-btn absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -1068,12 +1063,12 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                     }`}
                   >
                     <Check className="h-3.5 w-3.5 stroke-[3]" />
-                    <span>只看未入住 ({unhousedOwnedCount})</span>
+                    <span>Unhoused Only ({unhousedOwnedCount})</span>
                   </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold text-[#78716C]">稀有度：</span>
+                  <span className="text-[11px] font-extrabold text-[#78716C]">Rarity:</span>
                   {RARITY_ORDER.map((r) => {
                     const cfg = RARITY_CONFIGS[r];
                     const isSelected = pickerRarities.includes(r);
@@ -1118,7 +1113,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                       className="qv-btn inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]"
                     >
                       <X className="h-2.5 w-2.5" />
-                      <span>重設</span>
+                      <span>Reset</span>
                     </button>
                   )}
                 </div>
@@ -1127,7 +1122,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               {pickerItems.length === 0 ? (
                 <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center space-y-2">
                   <p className="text-xs sm:text-sm font-bold text-[#78716C]">
-                    目前篩選條件下沒有符合的已擁有夥伴喔！
+                    No owned critters match these filters!
                   </p>
                   <button
                     type="button"
@@ -1138,7 +1133,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                     }}
                     className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917]"
                   >
-                    顯示全部 {ownedItems.length} 隻已擁有夥伴
+                    Show All {ownedItems.length} Owned Critters
                   </button>
                 </div>
               ) : (
@@ -1162,7 +1157,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         type="button"
                         title={
                           otherRoomTheme
-                            ? `目前住在 ${otherRoomTheme.zhName}，點選可直接搬家到 ${activeTheme.zhName}`
+                            ? `Currently in ${otherRoomTheme.name} — tap to move to ${activeTheme.name}`
                             : undefined
                         }
                         onClick={() => handleSelectCritter(item.id)}
@@ -1196,18 +1191,18 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         <div className="mt-1 flex items-center justify-center">
                           {inThisRoomSlot !== -1 ? (
                             <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[9px] font-extrabold text-[#4338CA]">
-                              本房 #{inThisRoomSlot + 1}
+                              Here #{inThisRoomSlot + 1}
                             </span>
                           ) : otherRoomTheme ? (
                             <span
                               data-testid={`picker-resident-badge-${item.id}`}
                               className="max-w-full truncate rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0.5 text-[9px] font-extrabold text-[#C2410C]"
                             >
-                              {otherRoomTheme.emoji} 住{otherRoomTheme.zhName}
+                              {otherRoomTheme.emoji} In {otherRoomTheme.name}
                             </span>
                           ) : (
                             <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[9px] font-extrabold text-[#047857]">
-                              未入住
+                              Unhoused
                             </span>
                           )}
                         </div>
@@ -1226,10 +1221,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-              ✨ Room Decor 小屋擺飾貼紙（{ROOM_DECOR_ITEMS.length} 件）
+              ✨ Room Decor Stickers ({ROOM_DECOR_ITEMS.length})
             </h3>
             <p className="text-xs font-semibold text-[#78716C]">
-              正在佈置「{activeTheme.zhName}」的專屬擺飾（每間小屋可獨立放最多 {CRITTER_ROOM_MAX_DECOR} 件，含 4 件尋寶限定動態貼紙！）
+              Decorating {activeTheme.name} · Place up to {CRITTER_ROOM_MAX_DECOR} animated stickers per room (includes 4 Adventure Map exclusives!)
             </p>
           </div>
           <span className="rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-0.5 text-xs font-extrabold text-[#4338CA] tabular-nums">
@@ -1248,13 +1243,13 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 key={decor.id}
                 type="button"
                 disabled={isLockedExclusive || isAtLimit}
-                title={isLockedExclusive ? '完成 7 天尋寶冒險地圖全勤即可解鎖！' : undefined}
+                title={isLockedExclusive ? 'Complete the 7-Day Adventure Map to unlock!' : decor.zhName}
                 onClick={() => {
                   if (isLockedExclusive) return;
                   onToggleRoomDecor?.(decor.id);
                   audioService.playToken();
                 }}
-                className={`qv-btn min-h-[42px] rounded-2xl border-2 px-2.5 py-1.5 text-left transition-all disabled:opacity-55 ${
+                className={`qv-btn min-h-[44px] rounded-2xl border-2 px-2.5 py-1.5 text-left transition-all disabled:opacity-55 ${
                   isLockedExclusive
                     ? 'border-dashed border-[#D6D3D1] bg-[#F5F5F4]'
                     : isPlaced
@@ -1268,26 +1263,26 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   <span className="flex items-center gap-1.5 min-w-0">
                     <span className="text-base shrink-0">{decor.emoji}</span>
                     <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
-                      {decor.zhName}
+                      {decor.name}
                     </span>
                   </span>
                   {isLockedExclusive ? (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E7E5E4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] shrink-0">
                       <Lock className="h-2.5 w-2.5" />
-                      <span>7天</span>
+                      <span>7d</span>
                     </span>
                   ) : isPlaced ? (
                     <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
                       ON
                     </span>
                   ) : hasCrownUnlock ? (
-                    <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
+                    <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917] shrink-0">
                       👑
                     </span>
                   ) : null}
                 </div>
                 <p className="text-[10px] font-bold text-[#78716C] truncate">
-                  {isLockedExclusive ? '7天尋寶全勤解鎖' : decor.name}
+                  {isLockedExclusive ? '7-Day Adventure Unlock' : decor.zhName}
                 </p>
               </button>
             );

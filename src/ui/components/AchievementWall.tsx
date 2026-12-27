@@ -164,7 +164,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
                   <button
                     type="button"
                     onClick={() => handleClaim(item)}
-                    className="qv-arcade-btn w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-2 font-display text-sm font-extrabold text-white"
+                    className="qv-arcade-btn w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-2 font-display text-sm font-extrabold text-[#1C1917]"
                     style={{ borderBottomColor: '#B45309' }}
                   >
                     <Gift className="h-4 w-4" />

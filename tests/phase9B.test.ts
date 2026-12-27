@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, claimAchievementReward, evaluateAchievements } from '../src/core/achievements';
 import {
-  buildCritterPopQuiz,
   countBestFriendCritters,
   DAILY_FREE_TREATS,
   feedCritterTreat,
@@ -11,6 +10,7 @@ import {
   recordCritterPopQuizResult,
   ROOM_DAILY_TOKEN_CAP,
 } from '../src/core/critterCare';
+import { buildCritterPopQuiz } from '../src/core/critterPopQuiz';
 import { createInitialPlayerState, toggleCritterRoomDecor } from '../src/core/economy';
 import { COLLECTIBLES, STARTER_COLLECTIBLE_ID } from '../src/core/packs';
 import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
