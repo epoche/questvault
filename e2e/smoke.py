@@ -218,6 +218,23 @@ def main() -> int:
                     page.get_by_role("button", name="Back to Spelling Bee").click()
                     page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
 
+                    # Phase 14B: Verify 4-color Bee Mastery Grid, Weak-Set Filter, and Diagnostic / Full-Level Sweep flow
+                    page.wait_for_selector("[data-testid='hub-bee-mastery-grid']", timeout=5000)
+                    page.locator("[data-testid='hub-filter-weak-sets']").click()
+                    page.locator("[data-testid='hub-filter-weak-sets']").click()
+                    page.locator("[data-testid='hub-open-diagnostic']").click()
+                    page.locator("h1", has_text="Spelling Bee 分級診斷").wait_for(timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingDiagnostic setup expected 1 h1, got {page.locator('h1').count()}")
+                    page.locator("[data-testid='diagnostic-size-10']").click()
+                    page.locator("[data-testid='diagnostic-voice-zh-prompt']").click()
+                    page.locator("[data-testid='diagnostic-start-btn']").click()
+                    page.wait_for_selector("[data-testid='spelling-diagnostic-testing']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] SpellingDiagnostic testing expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="結束離開").click()
+                    page.locator("h1", has_text="Spelling Bee Arena").wait_for(timeout=10000)
+
                     page.get_by_role("button", name="🐝🐝🐝 Three Bee").first.click()
                     page.wait_for_selector("text=Greek Silent P & PN", timeout=10000)
                     page.get_by_role("button", name="🐝 One Bee").first.click()

@@ -30,7 +30,7 @@ import { ReadingRunView } from '../../src/ui/views/ReadingRunView';
 import { VaultView } from '../../src/ui/views/VaultView';
 import { WritingLogView } from '../../src/ui/views/WritingLogView';
 import { getWeekDateKeys, recordAdventureStamp } from '../../src/core/adventureMap';
-import { compute14DayTrend } from '../../src/core/analytics';
+import { compute14DayTrend, hashParentPin } from '../../src/core/analytics';
 import { feedCritterTreat, petCritter, recordCritterPopQuizResult } from '../../src/core/critterCare';
 import { recordWordOutcome } from '../../src/core/mastery';
 import { ParentTrendSvg } from '../../src/ui/artwork/ParentTrendSvg';
@@ -48,11 +48,19 @@ import { ExploreSocialSvg } from '../../src/ui/artwork/ExploreSocialSvg';
 import { ExploreLabView } from '../../src/ui/views/ExploreLabView';
 import { ENGLISH_SPELLING_SETS, getAllSpellingItems } from '../../src/subjects/english/spellingSets';
 import { SpellingStageSvg } from '../../src/ui/artwork/SpellingStageSvg';
+import { SpellingDiagnosticSvg } from '../../src/ui/artwork/SpellingDiagnosticSvg';
 import { SpellingBeeView } from '../../src/ui/views/SpellingBeeView';
+import { SpellingDiagnosticView } from '../../src/ui/views/SpellingDiagnosticView';
 import { SpellingHubView } from '../../src/ui/views/SpellingHubView';
 import { SpellOffView } from '../../src/ui/views/SpellOffView';
 import { SpellingStudyListView } from '../../src/ui/views/SpellingStudyListView';
+import { ParentView } from '../../src/ui/views/ParentView';
 import { CustomSpellingModal } from '../../src/ui/components/CustomSpellingModal';
+import {
+  getSpellingItemsByBeeLevel,
+  recordSpellingDiagnosticSession,
+  setSpellingWordFlag,
+} from '../../src/subjects/english/spellingDiagnosticEngine';
 
 afterEach(() => {
   cleanup();
@@ -2047,7 +2055,215 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     speakSpy.mockRestore();
     stopSpy.mockRestore();
   });
+
+  it('Phase 14B: isolates concurrent SpellingDiagnosticSvg useId defs with zero transform+animation conflicts', () => {
+    const { container } = render(
+      <div>
+        <SpellingDiagnosticSvg
+          level="one-bee"
+          testedCount={160}
+          verifiedCount={140}
+          totalWords={160}
+          testedPct={100}
+          verifiedPct={87}
+          earnedTier="trophy"
+          mode="certified"
+        />
+        <SpellingDiagnosticSvg
+          level="three-bee"
+          testedCount={100}
+          verifiedCount={98}
+          totalWords={100}
+          testedPct={100}
+          verifiedPct={98}
+          earnedTier="crown"
+          mode="certified"
+        />
+      </div>,
+    );
+
+    const defsEls = Array.from(container.querySelectorAll('svg defs [id]'));
+    expect(defsEls.length).toBeGreaterThanOrEqual(8);
+    const ids = defsEls.map((el) => el.getAttribute('id'));
+    expect(new Set(ids).size).toBe(ids.length);
+
+    // Strictly verify zero SVG elements combine transform attribute with qv-room-* CSS animation classes
+    const animatedWithTransform = Array.from(container.querySelectorAll('svg [transform]')).filter(
+      (el) => /\bqv-room-/.test(el.getAttribute('class') ?? ''),
+    );
+    expect(animatedWithTransform).toHaveLength(0);
+  });
+
+  it('Phase 14B: completes SpellingDiagnosticView end-to-end with 3 voice modes, session size memory, weakness radar, and stopSpeech cleanup', () => {
+    const speakSpy = vi.spyOn(audioService, 'speak').mockImplementation(() => true);
+    const stopSpy = vi.spyOn(audioService, 'stopSpeech').mockImplementation(() => {});
+
+    let player = createInitialPlayerState('Chloe');
+    const onChangePreferredSessionSize = vi.fn();
+    const onStartWeakDrill = vi.fn();
+    const onCompleteSession = vi.fn((input) => {
+      const res = recordSpellingDiagnosticSession(player, {
+        ...input,
+        todayKey: '2026-12-27',
+      });
+      player = res.state;
+      return res;
+    });
+
+    const { container, unmount } = render(
+      <SpellingDiagnosticView
+        player={player}
+        equippedCollectibleId={player.equippedCollectibleId}
+        initialLevel="one-bee"
+        initialMode="sweep"
+        onChangePreferredSessionSize={onChangePreferredSessionSize}
+        onCompleteSession={onCompleteSession}
+        onStartWeakDrill={onStartWeakDrill}
+        onExit={vi.fn()}
+        onGoToMarket={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+    // Selecting 10-question limit persists preference & updates remaining sweep estimate (160/10 = 16 rounds)
+    fireEvent.click(screen.getByTestId('diagnostic-size-10'));
+    expect(onChangePreferredSessionSize).toHaveBeenCalledWith(10);
+    expect(screen.getByTestId('diagnostic-sweep-estimate').textContent).toContain('16 回');
+
+    // Switch to Chinese-prompt mode & start session
+    fireEvent.click(screen.getByTestId('diagnostic-voice-zh-prompt'));
+    fireEvent.click(screen.getByTestId('diagnostic-start-btn'));
+    expect(screen.getByTestId('spelling-diagnostic-testing')).toBeTruthy();
+    expect(screen.getByTestId('diagnostic-zh-prompt')).toBeTruthy();
+
+    // Switch mid-test to English-only -> hides Chinese prompt, then back to bilingual
+    fireEvent.click(screen.getByTestId('diagnostic-voice-mid-en-only'));
+    expect(screen.queryByTestId('diagnostic-zh-prompt')).toBeNull();
+    fireEvent.click(screen.getByTestId('diagnostic-voice-mid-bilingual'));
+    expect(screen.getByTestId('diagnostic-zh-prompt')).toBeTruthy();
+
+    // Complete all 10 questions via "這題不會（看答案）" -> "下一題" to test honest scoring & missed-word radar
+    for (let i = 0; i < 10; i += 1) {
+      fireEvent.click(screen.getByTestId('diagnostic-skip-btn'));
+      expect(screen.getByTestId('diagnostic-question-feedback')).toBeTruthy();
+      if (i === 0) {
+        // Switching voice mode while feedback is displayed must NOT replay speech or unlock skip
+        speakSpy.mockClear();
+        fireEvent.click(screen.getByTestId('diagnostic-voice-mid-zh-prompt'));
+        expect(speakSpy).not.toHaveBeenCalled();
+      }
+      fireEvent.click(screen.getByTestId('diagnostic-next-after-wrong'));
+    }
+
+    // Reached summary radar screen!
+    expect(onCompleteSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('spelling-diagnostic-summary')).toBeTruthy();
+    expect(screen.getByTestId('spelling-diagnostic-summary').textContent).toContain('0/10 (0%)');
+    expect(screen.getByTestId('spelling-diagnostic-summary').textContent).toContain('10/160');
+
+    // Clicking "立刻專攻這次錯的" passes the missed items to onStartWeakDrill
+    fireEvent.click(screen.getByTestId('diagnostic-drill-missed-btn'));
+    expect(onStartWeakDrill).toHaveBeenCalledTimes(1);
+    expect(onStartWeakDrill.mock.calls[0][0]).toHaveLength(10);
+    expect(onStartWeakDrill.mock.calls[0][1]).toBe('one-bee');
+
+    stopSpy.mockClear();
+    unmount();
+    expect(stopSpy).toHaveBeenCalled();
+
+    speakSpy.mockRestore();
+    stopSpy.mockRestore();
+  });
+
+  it('Phase 14B: upgrades SpellingHubView (4-color mastery cards + weak-set filter) and ParentView (Spelling diagnostic radar & top weak origins)', () => {
+    let player = createInitialPlayerState('Chloe');
+    player = setSpellingWordFlag(player, 'knight', 'need-review');
+    player = setSpellingWordFlag(player, 'pneumonia', 'need-review');
+    player = setSpellingWordFlag(player, 'castle', 'self-known');
+    player.completedSpellingIds = ['en-spell-t1-01'];
+    // Certify Three Bee Trophy (100/100 tested, 90 verified)
+    const threeItems = getSpellingItemsByBeeLevel('three-bee');
+    player = recordSpellingDiagnosticSession(player, {
+      level: 'three-bee',
+      mode: 'sweep',
+      outcomes: threeItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < 90 })),
+      todayKey: '2026-12-27',
+    }).state;
+    player = recordSpellingDiagnosticSession(player, {
+      level: 'one-bee',
+      mode: 'quick',
+      outcomes: [{ word: 'thumb', firstTryCorrect: true }],
+      todayKey: '2026-12-27',
+    }).state;
+
+    // 1. SpellingHubView checks
+    const onOpenDiagnostic = vi.fn();
+    const onStartFocusReview = vi.fn();
+    const { container: hubContainer, unmount: unmountHub } = render(
+      <SpellingHubView
+        player={player}
+        activeTier={3}
+        onStartSpellingSet={vi.fn()}
+        onOpenStudyList={vi.fn()}
+        onStartSpellOff={vi.fn()}
+        onOpenCustomImporter={vi.fn()}
+        onDeleteCustomSet={vi.fn()}
+        onOpenDiagnostic={onOpenDiagnostic}
+        onStartFocusReview={onStartFocusReview}
+        onExit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 正式金盃');
+    fireEvent.click(screen.getByTestId('hub-diag-quick-two-bee'));
+    expect(onOpenDiagnostic).toHaveBeenCalledWith('two-bee', 'quick');
+    fireEvent.click(screen.getByTestId('hub-start-focus-review'));
+    expect(onStartFocusReview).toHaveBeenCalledWith('all');
+
+    // Switch to One Bee (only en-spell-t1-01 has weak word knight, and en-spell-t1-01 is completed!)
+    // Enabling both onlyWeakSets + Hide Completed shows clear reveal button without contradicting "(1)"!
+    fireEvent.click(screen.getByRole('button', { name: /One Bee \(32\)/ }));
+    fireEvent.click(screen.getByTestId('hub-filter-weak-sets'));
+    fireEvent.click(screen.getByRole('button', { name: /Hide Completed/ }));
+    expect(hubContainer.textContent).toContain('被「Hide Completed」隱藏');
+    fireEvent.click(screen.getByRole('button', { name: '顯示已通關的不熟關卡' }));
+    expect(hubContainer.textContent).toContain('Silent Letters I');
+    expect(hubContainer.textContent).toContain('剩 1 個不熟字');
+    unmountHub();
+
+    // 2. ParentView Spelling Diagnostic Radar (deterministic PIN unlock)
+    const parentPlayer = { ...player, parentPinHash: hashParentPin('2468') };
+    const { unmount: unmountParent } = render(
+      <ParentView
+        player={parentPlayer}
+        onExit={vi.fn()}
+        onStartEnglishRun={vi.fn()}
+        onStartChineseRun={vi.fn()}
+        onOpenCustomImporter={vi.fn()}
+        onDeleteCustomSet={vi.fn()}
+        onSetParentPin={vi.fn()}
+        onUpdateWeeklyGoal={vi.fn()}
+        onUpdateWeeklyFocusTracks={vi.fn()}
+        onRedeemWeeklyReward={vi.fn()}
+        onRecordBackup={vi.fn()}
+        onImportState={vi.fn()}
+        onChangeSpeechRateMode={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('家長 4 位數 PIN 碼'), { target: { value: '2468' } });
+    fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
+
+    const radar = screen.getByTestId('parent-spelling-diagnostic-radar');
+    expect(radar.textContent).toContain('🏅 正式金盃');
+    expect(radar.textContent).toContain('100%（共 1 次）');
+    expect(radar.textContent).toContain('前五大待加強字源');
+    unmountParent();
+  });
 });
+
 
 
 

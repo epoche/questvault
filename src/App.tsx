@@ -65,6 +65,7 @@ import type {
   PackId,
   PlayerState,
   Rarity,
+  SpellingDiagnosticSessionSize,
   SpellingWordFlag,
   SubjectId,
 } from './core/types';
@@ -98,14 +99,19 @@ import {
   calculateDiagnosticRawSessionTokens,
   getTodaySpellingDiagnosticTokensEarned,
   isDynamicSpellingDrillSetId,
+  recordSpellingDiagnosticSession,
+  setSpellingPreferredSessionSize,
   setSpellingWordFlag,
   SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP,
   SPELLING_FOCUS_REVIEW_SET_ID,
+  type SpellingDiagnosticMode,
+  type SpellingDiagnosticRewardResult,
 } from './subjects/english/spellingDiagnosticEngine';
-import type { SpellingBeeLevel } from './subjects/english/spellingOrigins';
+import { BEE_LEVEL_META, type SpellingBeeLevel } from './subjects/english/spellingOrigins';
 import { getAllSpellingItems, getSpellingItemLookup } from './subjects/english/spellingSets';
 import {
   customSpellingRecordToSet,
+  type SpellingItem,
   type SpellingSet,
 } from './subjects/english/spellingTypes';
 import type { WordSet } from './subjects/english/types';
@@ -151,6 +157,7 @@ import type {
   SpellingBeeCompletionResult,
   SpellingBeeMode,
 } from './ui/views/SpellingBeeView';
+import type { SpellingDiagnosticCompleteInput } from './ui/views/SpellingDiagnosticView';
 import type {
   SpellOffCompletionPayload,
   SpellOffCompletionResult,
@@ -251,6 +258,9 @@ const SentencePatternView = lazy(() =>
 const SpellingBeeView = lazy(() =>
   import('./ui/views/SpellingBeeView').then((m) => ({ default: m.SpellingBeeView })),
 );
+const SpellingDiagnosticView = lazy(() =>
+  import('./ui/views/SpellingDiagnosticView').then((m) => ({ default: m.SpellingDiagnosticView })),
+);
 const SpellingHubView = lazy(() =>
   import('./ui/views/SpellingHubView').then((m) => ({ default: m.SpellingHubView })),
 );
@@ -301,6 +311,12 @@ export type ActiveSession =
       runInstance?: number;
     }
   | { kind: 'spelling-study-list'; returnTo?: 'home' | 'spelling-hub' }
+  | {
+      kind: 'spelling-diagnostic';
+      initialLevel?: SpellingBeeLevel;
+      initialMode?: SpellingDiagnosticMode;
+      returnTo?: 'home' | 'spelling-hub';
+    }
   | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
   | { kind: 'math-fluency' }
@@ -321,6 +337,8 @@ function getSessionKey(session: ActiveSession): string {
     case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
+    case 'spelling-diagnostic':
+      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}`;
     case 'explore-lab':
       return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
     case 'mixed-warmup':
@@ -1065,6 +1083,89 @@ export const App: React.FC = () => {
 
   const handleSetSpellingWordFlag = (word: string, flag: SpellingWordFlag | null) => {
     commitPlayer((prev) => setSpellingWordFlag(prev, word, flag));
+  };
+
+  const handleSetSpellingPreferredSessionSize = (size: SpellingDiagnosticSessionSize) => {
+    commitPlayer((prev) => setSpellingPreferredSessionSize(prev, size));
+  };
+
+  const handleCompleteSpellingDiagnostic = (
+    input: SpellingDiagnosticCompleteInput,
+  ): SpellingDiagnosticRewardResult => {
+    const today = getLocalDateKey();
+    const nowIso = new Date().toISOString();
+    const diagRes = recordSpellingDiagnosticSession(playerRef.current, {
+      level: input.level,
+      mode: input.mode,
+      outcomes: input.outcomes,
+      todayKey: today,
+      nowIso,
+    });
+
+    const tier: DifficultyTier =
+      input.level === 'three-bee' ? 4 : input.level === 'two-bee' ? 3 : 2;
+    let nextMastery = diagRes.state.wordMastery;
+    for (const out of input.outcomes) {
+      nextMastery = recordWordOutcome(nextMastery, {
+        word: out.word,
+        subjectId: 'english',
+        tier,
+        outcome: out.firstTryCorrect ? 'clean' : 'missed',
+        nowIso,
+      });
+    }
+
+    const levelMeta = BEE_LEVEL_META[input.level];
+    const summary = {
+      id: `en-spell-diag-${Date.now().toString(36)}`,
+      subjectId: 'english' as const,
+      questSetId: `spelling-diag-${input.level}-${input.mode}`,
+      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? '摸底診斷' : '全級清倉'} (${diagRes.correctCount}/${diagRes.totalCount})`,
+      completedAt: nowIso,
+      accuracyPct: diagRes.accuracyPct,
+      maxCombo: diagRes.correctCount,
+      tokensEarned: diagRes.totalTokensAwarded,
+    };
+
+    let nextState: PlayerState = {
+      ...diagRes.state,
+      wordMastery: nextMastery,
+      runHistory: [summary, ...diagRes.state.runHistory].slice(0, 120),
+    };
+    if (diagRes.accuracyPct >= 60 || diagRes.correctCount >= 5) {
+      nextState = recordDailySubjectCompletion(nextState, 'english', today);
+      nextState = recordAdventureStamp(nextState, today, 'english');
+    }
+
+    commitPlayer(() => nextState);
+    return { ...diagRes, state: nextState };
+  };
+
+  const handleStartWeakDrillFromDiagnostic = (
+    missedItems: SpellingItem[],
+    level: SpellingBeeLevel,
+  ) => {
+    if (missedItems.length === 0) return;
+    audioService.stopSpeech();
+    const drillItems = missedItems.slice(0, 10);
+    const levelMeta = BEE_LEVEL_META[level];
+    setSession({
+      kind: 'spelling',
+      set: {
+        id: SPELLING_FOCUS_REVIEW_SET_ID,
+        tier: level === 'three-bee' ? 4 : level === 'two-bee' ? 3 : 2,
+        beeLevel: level,
+        title: `${levelMeta.label} 錯字急救專攻 (${drillItems.length})`,
+        subtitle: '針對本次診斷答錯單字加強 · 連續拼對 2 次自動畢業！',
+        badge: 'Weak-Word Drill',
+        emblemCollectibleId: 'space-astro-corgi',
+        items: drillItems,
+      },
+      initialMode: 'practice',
+      initialStudyWarmup: false,
+      returnTo: 'spelling-hub',
+      runInstance: Date.now(),
+    });
   };
 
   const handleStartSpellingFocusReview = (
@@ -1895,6 +1996,15 @@ export const App: React.FC = () => {
             onOpenStudyList={() =>
               setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
             }
+            onOpenDiagnostic={(initialLevel = 'one-bee', initialMode = 'sweep') =>
+              setSession({
+                kind: 'spelling-diagnostic',
+                initialLevel,
+                initialMode,
+                returnTo: 'spelling-hub',
+              })
+            }
+            onStartFocusReview={(lvl) => handleStartSpellingFocusReview(lvl, 'spelling-hub')}
             onStartSpellOff={() =>
               setSession({ kind: 'spell-off', returnTo: 'spelling-hub' })
             }
@@ -1903,6 +2013,27 @@ export const App: React.FC = () => {
             onExit={clearActiveSession}
           />
         );
+      case 'spelling-diagnostic': {
+        const handleExitDiagnostic =
+          active.returnTo === 'spelling-hub'
+            ? () => setSession({ kind: 'spelling-hub' })
+            : clearActiveSession;
+        return (
+          <SpellingDiagnosticView
+            key={key}
+            player={player}
+            equippedCollectibleId={player.equippedCollectibleId}
+            isAvatarShiny={isAvatarShiny}
+            initialLevel={active.initialLevel}
+            initialMode={active.initialMode}
+            onChangePreferredSessionSize={handleSetSpellingPreferredSessionSize}
+            onCompleteSession={handleCompleteSpellingDiagnostic}
+            onStartWeakDrill={handleStartWeakDrillFromDiagnostic}
+            onExit={handleExitDiagnostic}
+            onGoToMarket={goToMarket}
+          />
+        );
+      }
       case 'spelling': {
         const isDynamicDrill = isDynamicSpellingDrillSetId(active.set.id);
         const isAlreadyCompleted =

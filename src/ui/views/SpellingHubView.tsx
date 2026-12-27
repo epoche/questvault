@@ -7,6 +7,8 @@ import {
   Filter,
   Mic,
   Sparkles,
+  Stethoscope,
+  Target,
   Trash2,
   Trophy,
   Zap,
@@ -14,6 +16,12 @@ import {
 import { getLocalDateKey } from '../../core/date';
 import { getQuestRewardPolicy } from '../../core/economy';
 import type { DifficultyTier, PlayerState } from '../../core/types';
+import {
+  computeBeeLevelMastery,
+  getGlobalSpellingFlagCounts,
+  getSpellingSetMasteryCounts,
+  type SpellingDiagnosticMode,
+} from '../../subjects/english/spellingDiagnosticEngine';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from '../../subjects/english/spellingOrigins';
 import {
   ENGLISH_SPELLING_SETS,
@@ -33,15 +41,20 @@ interface SpellingHubViewProps {
   onStartSpellOff: () => void;
   onOpenCustomImporter: () => void;
   onDeleteCustomSet: (id: string) => void;
+  onOpenDiagnostic?: (level?: SpellingBeeLevel, mode?: SpellingDiagnosticMode) => void;
+  onStartFocusReview?: (levelFilter: 'all' | SpellingBeeLevel) => void;
   onExit: () => void;
 }
 
 type HubFilter = 'grade' | SpellingBeeLevel | 'all';
 
+const BEE_LEVELS: readonly SpellingBeeLevel[] = ['one-bee', 'two-bee', 'three-bee'];
+
 /**
  * Dedicated lazy-loaded Spelling Bee Arena lobby (launched from the Home Hero quick-launch dock).
- * Unifies the 90-set / 450-word Scripps SLSL catalog, 450-word Study List handbook, 90-second
- * Spell-Off tiebreaker, and Parent Weekly School Spelling Lists under one focused hub.
+ * Unifies the 90-set / 450-word Scripps SLSL catalog, 450-word bilingual Study List handbook,
+ * One/Two/Three Bee Diagnostic & Zero-Duplicate Progressive Sweep, Targeted Weak-Word Drills,
+ * 90-second Spell-Off tiebreaker, and Parent Weekly School Spelling Lists under one focused hub.
  */
 export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   player,
@@ -51,10 +64,13 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   onStartSpellOff,
   onOpenCustomImporter,
   onDeleteCustomSet,
+  onOpenDiagnostic,
+  onStartFocusReview,
   onExit,
 }) => {
   const [hubFilter, setHubFilter] = useState<HubFilter>('grade');
   const [hideCompleted, setHideCompleted] = useState(false);
+  const [onlyWeakSets, setOnlyWeakSets] = useState(false);
 
   const todayKey = getLocalDateKey();
   const completedIdSet = useMemo(
@@ -67,6 +83,25 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   const twoBeeSets = useMemo(() => getSpellingSetsByBeeLevel('two-bee'), []);
   const threeBeeSets = useMemo(() => getSpellingSetsByBeeLevel('three-bee'), []);
   const spellingLookup = useMemo(() => getSpellingItemLookup(), []);
+
+  const globalFlagCounts = useMemo(() => getGlobalSpellingFlagCounts(player), [player]);
+
+  const beeMasteries = useMemo(
+    () => ({
+      'one-bee': computeBeeLevelMastery('one-bee', player),
+      'two-bee': computeBeeLevelMastery('two-bee', player),
+      'three-bee': computeBeeLevelMastery('three-bee', player),
+    }),
+    [player],
+  );
+
+  const setMasteryMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getSpellingSetMasteryCounts>>();
+    for (const sp of ENGLISH_SPELLING_SETS) {
+      map.set(sp.id, getSpellingSetMasteryCounts(sp, player));
+    }
+    return map;
+  }, [player]);
 
   const stats = useMemo(() => {
     const countDone = (sets: readonly SpellingSet[]) =>
@@ -101,12 +136,23 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
     return ENGLISH_SPELLING_SETS;
   }, [hubFilter, gradeSets, oneBeeSets, twoBeeSets, threeBeeSets]);
 
+  const weakSetsInScopeCount = useMemo(
+    () =>
+      baseDisplayedSets.reduce(
+        (acc, sp) => acc + ((setMasteryMap.get(sp.id)?.needReview ?? 0) > 0 ? 1 : 0),
+        0,
+      ),
+    [baseDisplayedSets, setMasteryMap],
+  );
+
   const displayedSets = useMemo(
     () =>
-      hideCompleted
-        ? baseDisplayedSets.filter((sp) => !completedIdSet.has(sp.id))
-        : baseDisplayedSets,
-    [baseDisplayedSets, hideCompleted, completedIdSet],
+      baseDisplayedSets.filter((sp) => {
+        if (hideCompleted && completedIdSet.has(sp.id)) return false;
+        if (onlyWeakSets && (setMasteryMap.get(sp.id)?.needReview ?? 0) === 0) return false;
+        return true;
+      }),
+    [baseDisplayedSets, hideCompleted, onlyWeakSets, completedIdSet, setMasteryMap],
   );
 
   const customLists = player.customSpellingSets ?? [];
@@ -127,29 +173,54 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
         <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
           <Trophy className="h-3.5 w-3.5 text-[#D97706]" />
           <span>
-            {stats.doneSets}/{stats.totalSets} Sets · {stats.doneWords}/{stats.totalWords} Words
+            {stats.doneSets}/{stats.totalSets} Sets · {stats.doneWords}/{stats.totalWords} Words · ✅{' '}
+            {globalFlagCounts.verified} 實戰已會
           </span>
         </div>
       </div>
 
-      {/* Hero Arena Card (Single semantic H1 + 3 Core Actions + 450-Word Progress) */}
+      {/* Hero Arena Card (Single semantic H1 + Core Actions + 3-Level 4-Color Coverage) */}
       <section className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col gap-3">
           <div className="space-y-1.5 min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3 py-0.5 text-[11px] font-extrabold text-[#92400E]">
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-              <span>SCRIPPS STUDY & STAGE ARENA · 美式拼字大賽專館</span>
+              <span>SCRIPPS STUDY &amp; DIAGNOSTIC ARENA · 美式拼字診斷專館</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               🐝 Spelling Bee Arena
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              {stats.totalSets} 組 / {stats.totalWords} 詞分級題庫 · 新關卡先背 <strong>5 詞預習卡</strong>，再進{' '}
-              <strong>Practice</strong> 或 <strong>Stage Bee 發音官賽場</strong>（完成照常累計 English 進度與今日三科任務）！
+              {stats.totalSets} 組 / {stats.totalWords} 詞分級題庫 · 先做<strong>分級診斷／全級清倉</strong>找出不熟的字，再集中火力<strong>專攻弱字</strong>，不浪費時間盲刷！
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenDiagnostic && (
+              <button
+                type="button"
+                data-testid="hub-open-diagnostic"
+                onClick={() => onOpenDiagnostic('one-bee', 'sweep')}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-[0_3px_0_#4C1D95]"
+              >
+                <Stethoscope className="h-4 w-4" />
+                <span>分級診斷／全級清倉</span>
+              </button>
+            )}
+
+            {onStartFocusReview && (
+              <button
+                type="button"
+                data-testid="hub-start-focus-review"
+                disabled={globalFlagCounts.needReview === 0}
+                onClick={() => onStartFocusReview('all')}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
+              >
+                <Target className="h-4 w-4" />
+                <span>專攻不熟清單 ({globalFlagCounts.needReview})</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenStudyList}
@@ -158,6 +229,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
               <BookOpen className="h-4 w-4 text-[#2563EB]" />
               <span>Study List ({stats.totalWords})</span>
             </button>
+
             <button
               type="button"
               onClick={onStartSpellOff}
@@ -172,6 +244,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                   : ''}
               </span>
             </button>
+
             <button
               type="button"
               onClick={onOpenCustomImporter}
@@ -183,30 +256,127 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
           </div>
         </div>
 
-        {/* 450-Word Progress Bar + 3-Bee Mini Breakdown */}
-        <div className="rounded-2xl border border-[#FDE68A] bg-white/90 p-3.5 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
-            <span className="text-[#78350F]">
-              450-Word Catalog Progress · 全館通關進度（{stats.pct}%）
+        {/* 3-Level 4-Color Coverage & Certification Dashboard */}
+        <div
+          data-testid="hub-bee-mastery-grid"
+          className="grid grid-cols-1 md:grid-cols-3 gap-3"
+        >
+          {BEE_LEVELS.map((lvl) => {
+            const meta = BEE_LEVEL_META[lvl];
+            const m = beeMasteries[lvl];
+            const total = Math.max(1, m.totalWords);
+            const verifiedW = (m.verifiedCount / total) * 100;
+            const selfKnownW = (m.selfKnownCount / total) * 100;
+            const needReviewW = (m.needReviewCount / total) * 100;
+
+            return (
+              <div
+                key={lvl}
+                data-testid={`hub-mastery-card-${lvl}`}
+                className="rounded-2xl border-2 border-[#E5DFD3] bg-white/95 p-3.5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="font-display text-sm font-extrabold"
+                    style={{ color: meta.accentHex }}
+                  >
+                    {meta.bees} {meta.label}
+                  </span>
+                  {m.earnedTier === 'crown' ? (
+                    <span className="rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]">
+                      👑 金色皇冠
+                    </span>
+                  ) : m.earnedTier === 'trophy' ? (
+                    <span className="rounded-full border border-[#34D399] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
+                      🏅 正式金盃
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-extrabold text-[#78716C] tabular-nums">
+                      實戰覆蓋 {m.testedCount}/{m.totalWords} ({m.testedPct}%)
+                    </span>
+                  )}
+                </div>
+
+                {/* 4-Color Stacked Mastery Bar */}
+                <div
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-[#E7E5E4] flex"
+                  aria-label={`${meta.label}: ${m.verifiedCount} verified, ${m.selfKnownCount} self-known, ${m.needReviewCount} need review`}
+                >
+                  {verifiedW > 0 && (
+                    <div
+                      className="h-full bg-[#059669] transition-all duration-300"
+                      style={{ width: `${verifiedW}%` }}
+                    />
+                  )}
+                  {selfKnownW > 0 && (
+                    <div
+                      className="h-full bg-[#0284C7] transition-all duration-300"
+                      style={{ width: `${selfKnownW}%` }}
+                    />
+                  )}
+                  {needReviewW > 0 && (
+                    <div
+                      className="h-full bg-[#EA580C] transition-all duration-300"
+                      style={{ width: `${needReviewW}%` }}
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-extrabold tabular-nums">
+                  <span className="text-[#059669]">✅ {m.verifiedCount}</span>
+                  <span className="text-[#0284C7]">👀 {m.selfKnownCount}</span>
+                  <span className="text-[#EA580C]">🟠 {m.needReviewCount}</span>
+                  <span className="text-[#78716C]">⬜ {m.unseenCount}</span>
+                </div>
+
+                {onOpenDiagnostic && (
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      data-testid={`hub-diag-quick-${lvl}`}
+                      onClick={() => onOpenDiagnostic(lvl, 'quick')}
+                      className="qv-btn flex-1 min-h-[30px] rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-1 text-[11px] font-extrabold text-[#6D28D9]"
+                    >
+                      🩺 摸底
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`hub-diag-sweep-${lvl}`}
+                      onClick={() => onOpenDiagnostic(lvl, 'sweep')}
+                      className="qv-btn flex-1 min-h-[30px] rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-1 text-[11px] font-extrabold text-[#1D4ED8]"
+                    >
+                      🏁 清倉 ({m.untestedCount})
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 4-Color Legend + Global Set Progress */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#78350F]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
+              實戰已會
             </span>
-            <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-              <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] text-[#047857]">
-                🐝 One Bee {stats.doneOne}/{oneBeeSets.length}
-              </span>
-              <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-[11px] text-[#B45309]">
-                🐝🐝 Two Bee {stats.doneTwo}/{twoBeeSets.length}
-              </span>
-              <span className="rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2 py-0.5 text-[11px] text-[#6D28D9]">
-                🐝🐝🐝 Three Bee {stats.doneThree}/{threeBeeSets.length}
-              </span>
-            </div>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#0284C7]" />
+              自評已會
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#EA580C]" />
+              不熟待複習
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#D6D3D1]" />
+              尚未碰過
+            </span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#FCD34D] bg-[#FEF3C7]/60">
-            <div
-              className="h-full rounded-full bg-[#F59E0B] transition-all duration-300"
-              style={{ width: `${Math.max(stats.doneSets > 0 ? 3 : 0, stats.pct)}%` }}
-            />
-          </div>
+          <span className="tabular-nums">
+            全館關卡通關：{stats.doneSets}/{stats.totalSets} 組 ({stats.pct}%)
+          </span>
         </div>
       </section>
 
@@ -343,43 +513,85 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            aria-pressed={hideCompleted}
-            onClick={() => setHideCompleted((v) => !v)}
-            className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-              hideCompleted
-                ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
-            }`}
-          >
-            <Filter className="h-3.5 w-3.5" />
-            <span>{hideCompleted ? 'Showing To-Learn Only' : 'Hide Completed'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="hub-filter-weak-sets"
+              aria-pressed={onlyWeakSets}
+              onClick={() => setOnlyWeakSets((v) => !v)}
+              className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                onlyWeakSets
+                  ? 'border-[#EA580C] bg-[#EA580C] text-white'
+                  : 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
+              }`}
+            >
+              <span>🟠 只看有不熟字的關卡 ({weakSetsInScopeCount})</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={hideCompleted}
+              onClick={() => setHideCompleted((v) => !v)}
+              className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+                hideCompleted
+                  ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                  : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
+              }`}
+            >
+              <Filter className="h-3.5 w-3.5" />
+              <span>{hideCompleted ? 'Showing To-Learn Only' : 'Hide Completed'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Built-in Graded Spelling Bee Sets */}
         {displayedSets.length === 0 ? (
-          <div className="rounded-3xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-8 text-center space-y-3">
-            <p className="font-display text-lg font-extrabold text-[#065F46]">
-              🎉 這個分級的題組你已經全部通關囉！
-            </p>
-            <p className="text-xs sm:text-sm font-semibold text-[#047857]">
-              可以點「Show Completed Sets」複習，或挑戰更高階的 Two Bee / Three Bee 冠軍題組！
-            </p>
-            <button
-              type="button"
-              onClick={() => setHideCompleted(false)}
-              className="qv-btn inline-flex min-h-[40px] items-center rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-1.5 text-xs font-extrabold text-[#1C1917]"
-            >
-              Show Completed Sets
-            </button>
-          </div>
+          (() => {
+            const weakHiddenByCompleted =
+              onlyWeakSets && hideCompleted && weakSetsInScopeCount > 0;
+            return (
+              <div className="rounded-3xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-8 text-center space-y-3">
+                <p className="font-display text-lg font-extrabold text-[#065F46]">
+                  {weakHiddenByCompleted
+                    ? `🟠 本分級有 ${weakSetsInScopeCount} 個含不熟字的關卡，但目前已通關並被「Hide Completed」隱藏`
+                    : onlyWeakSets
+                      ? '🎉 這個分級目前沒有標記不熟的關卡喔！'
+                      : '🎉 這個分級的題組你已經全部通關囉！'}
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-[#047857]">
+                  {weakHiddenByCompleted
+                    ? '點下方按鈕即可立刻顯示這些已通關但仍有不熟字的關卡，把弱字清乾淨！'
+                    : onlyWeakSets
+                      ? '可以先到 Study List 快速篩字或開啟分級診斷／全級清倉，找出想加強的單字！'
+                      : '可以點「Show Completed Sets」複習，或挑戰更高階的 Two Bee / Three Bee 冠軍題組！'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (weakHiddenByCompleted) {
+                      setHideCompleted(false);
+                    } else {
+                      setHideCompleted(false);
+                      setOnlyWeakSets(false);
+                    }
+                  }}
+                  className="qv-btn inline-flex min-h-[40px] items-center rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-1.5 text-xs font-extrabold text-[#1C1917]"
+                >
+                  {weakHiddenByCompleted
+                    ? '顯示已通關的不熟關卡'
+                    : onlyWeakSets
+                      ? '顯示全部關卡'
+                      : 'Show Completed Sets'}
+                </button>
+              </div>
+            );
+          })()
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {displayedSets.map((sp) => {
               const done = completedIdSet.has(sp.id);
               const beeMeta = BEE_LEVEL_META[sp.beeLevel];
+              const mc = setMasteryMap.get(sp.id);
               const policy = getQuestRewardPolicy(player, {
                 questSetId: sp.id,
                 kind: 'static',
@@ -403,9 +615,18 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                   subtitle={sp.subtitle}
                   onClick={() => onStartSpellingSet(sp, 'practice')}
                 >
-                  <p className="text-[11px] font-extrabold text-[#57534E]">
-                    📖 5 Words · Study Warm-Up · Practice & Stage Bee
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold">
+                    <span className="text-[#57534E]">
+                      ✅ {mc?.verified ?? 0}/{mc?.total ?? sp.items.length} 已會
+                    </span>
+                    {(mc?.needReview ?? 0) > 0 ? (
+                      <span className="rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2 py-0.5 text-[10px] font-extrabold text-[#C2410C]">
+                        🟠 剩 {mc!.needReview} 個不熟字
+                      </span>
+                    ) : (
+                      <span className="text-[#78716C]">📖 Study · Stage Bee</span>
+                    )}
+                  </div>
                 </QuestCard>
               );
             })}
