@@ -16,6 +16,8 @@ interface CollectibleArtProps {
   size?: number;
   silhouette?: boolean;
   shiny?: boolean;
+  /** 'card' (default) renders inside its pastel tile frame; 'figurine' renders frameless with grounded shadow for dioramas. */
+  variant?: 'card' | 'figurine';
   className?: string;
 }
 
@@ -580,6 +582,7 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   size = 88,
   silhouette = false,
   shiny = false,
+  variant = 'card',
   className = '',
 }) => {
   const rawUid = React.useId();
@@ -588,6 +591,64 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   const bg = silhouette ? '#E7E2D8' : (item?.bgHex ?? '#F3EFE7');
   const showShiny = shiny && !silhouette;
   const foilGradId = `qv-foil-${id}-${uid}`;
+  const isFigurine = variant === 'figurine';
+
+  if (isFigurine) {
+    return (
+      <div
+        data-variant="figurine"
+        style={{ width: size, height: size }}
+        className={`relative inline-flex items-end justify-center shrink-0 select-none ${className}`}
+      >
+        {/* Grounded contact shadow anchoring the figurine onto shelves, tables, cushions, and rugs */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[3%] left-1/2 -translate-x-1/2 rounded-full"
+          style={{
+            width: Math.round(size * 0.72),
+            height: Math.max(8, Math.round(size * 0.16)),
+            background: showShiny
+              ? 'radial-gradient(ellipse at center, rgba(217, 119, 6, 0.42) 0%, rgba(28, 25, 23, 0.22) 55%, rgba(28, 25, 23, 0) 80%)'
+              : 'radial-gradient(ellipse at center, rgba(28, 25, 23, 0.34) 0%, rgba(28, 25, 23, 0.14) 55%, rgba(28, 25, 23, 0) 80%)',
+          }}
+        />
+        <svg
+          viewBox="0 0 100 100"
+          width={size}
+          height={size}
+          style={{
+            filter: silhouette
+              ? 'brightness(0)'
+              : showShiny
+                ? 'drop-shadow(0 4px 4px rgba(28, 25, 23, 0.28)) drop-shadow(0 0 7px rgba(245, 158, 11, 0.65))'
+                : 'drop-shadow(0 4px 4px rgba(28, 25, 23, 0.26))',
+          }}
+          className={silhouette ? 'opacity-22 relative z-[1]' : 'relative z-[1]'}
+          aria-hidden="true"
+        >
+          {renderRegisteredCollectible(id, uid, item?.packId)}
+          {showShiny && (
+            <g>
+              <polygon
+                points="16,12 18.2,17.5 23.8,19.5 18.2,21.5 16,27 13.8,21.5 8.2,19.5 13.8,17.5"
+                fill="#FEF08A"
+                stroke="#B45309"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              <polygon
+                points="85,15 86.8,19.5 91.2,21.2 86.8,22.9 85,27.4 83.2,22.9 78.8,21.2 83.2,19.5"
+                fill="#FFFFFF"
+                stroke="#D97706"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   craftShinyCollectible,
@@ -25,7 +27,12 @@ import {
 import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
 import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import type { PlayerState } from '../src/core/types';
-import { ROOM_SLOT_POSITIONS } from '../src/ui/artwork/CritterRoomArt';
+import {
+  getRoomDecorPosition,
+  ROOM_DIORAMA_META,
+  ROOM_SLOT_POSITIONS,
+  ROOM_SLOTS_BY_THEME,
+} from '../src/ui/artwork/CritterRoomArt';
 import { renderPhase6Collectible } from '../src/ui/artwork/phase6Collectibles';
 
 const FORBIDDEN_IP_RE =
@@ -97,7 +104,7 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
     expect(new Set(ROOM_DECOR_ITEMS.map((d) => d.id)).size).toBe(ROOM_DECOR_ITEMS.length);
 
     // Verify every decor coordinate maintains clear separation from all 8 critter slot centers
-    // AND fits safely inside the mobile 16:10 visible SVG slice [40, 760] with margin
+    // AND fits safely inside the visible SVG slice [40, 760] with margin
     for (const decor of ROOM_DECOR_ITEMS) {
       expect(decor.x).toBeGreaterThanOrEqual(58);
       expect(decor.x).toBeLessThanOrEqual(740);
@@ -112,6 +119,59 @@ describe('Phase 6B Layer 1 — +6 Original Mystery Packs (48 SVGs, 48 Packs / 39
           `Decor ${decor.id} (${decor.x},${decor.y}) too close to slot ${slot.slotIndex} (${sx},${sy})`,
         ).toBeGreaterThanOrEqual(75);
       }
+    }
+
+    // Room 4.0: Verify all 8 themes have calibrated 2.5D furniture slot anchors (non-overlapping)
+    // and valid, size-budgeted Retina WebP diorama files under public/art/rooms/
+    for (const theme of CRITTER_ROOM_THEMES) {
+      const slots = ROOM_SLOTS_BY_THEME[theme.id];
+      expect(slots, `Missing slots for ${theme.id}`).toHaveLength(8);
+      for (let i = 0; i < slots.length; i += 1) {
+        const a = slots[i];
+        expect(a.slotIndex).toBe(i);
+        expect(a.leftPct).toBeGreaterThanOrEqual(12);
+        expect(a.leftPct).toBeLessThanOrEqual(90);
+        expect(a.topPct).toBeGreaterThanOrEqual(18);
+        expect(a.topPct).toBeLessThanOrEqual(86);
+        expect(a.scale).toBeGreaterThanOrEqual(0.8);
+        expect(a.scale).toBeLessThanOrEqual(1.15);
+        for (let j = i + 1; j < slots.length; j += 1) {
+          const b = slots[j];
+          const pairDist = Math.hypot(
+            ((a.leftPct - b.leftPct) / 100) * 800,
+            ((a.topPct - b.topPct) / 100) * 450,
+          );
+          expect(
+            pairDist,
+            `Room ${theme.id} slots ${i} & ${j} overlap (${pairDist.toFixed(1)}px)`,
+          ).toBeGreaterThanOrEqual(78);
+        }
+      }
+
+      for (const decor of ROOM_DECOR_ITEMS) {
+        const pos = getRoomDecorPosition(decor, theme.id);
+        expect(pos.x).toBeGreaterThanOrEqual(58);
+        expect(pos.x).toBeLessThanOrEqual(740);
+        expect(pos.y).toBeGreaterThanOrEqual(36);
+        expect(pos.y).toBeLessThanOrEqual(420);
+        for (const slot of slots) {
+          const sx = (slot.leftPct / 100) * 800;
+          const sy = (slot.topPct / 100) * 450;
+          const dist = Math.hypot(pos.x - sx, pos.y - sy);
+          expect(
+            dist,
+            `Room ${theme.id} decor ${decor.id} (${pos.x},${pos.y}) too close to slot ${slot.slotIndex} (${sx},${sy})`,
+          ).toBeGreaterThanOrEqual(75);
+        }
+      }
+
+      const meta = ROOM_DIORAMA_META[theme.id];
+      expect(meta.imageUrl).toBe(`./art/rooms/${theme.id}.webp`);
+      const filePath = path.resolve(process.cwd(), 'public', 'art', 'rooms', `${theme.id}.webp`);
+      expect(fs.existsSync(filePath), `Missing WebP diorama: ${filePath}`).toBe(true);
+      const sizeBytes = fs.statSync(filePath).size;
+      expect(sizeBytes).toBeGreaterThan(20 * 1024);
+      expect(sizeBytes).toBeLessThan(250 * 1024);
     }
 
     const ownedId = 'nightmarket-pearl-boba';

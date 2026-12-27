@@ -135,12 +135,21 @@ def main() -> int:
                     page.locator("[data-testid='vault-sort-rarity']").click()
                     page.locator("[data-testid='vault-rarity-clear']").click()
 
-                    # Critter Room check (per-room counters + Night Lights + Party Dance + Magic Toy)
+                    # Critter Room 4.0 check (2.5D WebP diorama + per-room counters + Arrange Spots + Night Lights + Party Dance + Magic Toy)
                     page.get_by_role("button", name="Critter Room").click()
                     page.wait_for_selector("text=Treats 3/3", timeout=10000)
                     page.wait_for_selector("text=Today 0/25", timeout=10000)
                     page.wait_for_selector("text=Room Decor Stickers (16)", timeout=10000)
                     page.wait_for_selector("[data-testid='room-theme-count-strawberry-cafe']", timeout=5000)
+                    page.wait_for_function(
+                        "() => { const img = document.querySelector('[data-testid=\"room-diorama-img\"]'); return Boolean(img && img.complete && img.naturalWidth >= 800); }",
+                        timeout=10000,
+                    )
+                    arrange_btn = page.locator("[data-testid='room-arrange-toggle']")
+                    arrange_btn.click()
+                    if arrange_btn.get_attribute("aria-pressed") != "true":
+                        errors.append("[ipad] Critter Room Arrange Spots toggle did not activate")
+                    arrange_btn.click()
                     page.locator("[data-testid='room-lights-toggle']").click()
                     if page.locator("[data-testid='room-lights-toggle']").get_attribute("aria-pressed") != "true":
                         errors.append("[ipad] Critter Room Cozy Night Lights did not toggle ON")
@@ -149,6 +158,10 @@ def main() -> int:
                     page.locator("[data-testid='room-party-btn']").click()
                     page.get_by_role("button", name="Sakura Teahouse").click()
                     page.wait_for_selector("text=Sakura Flurry", timeout=5000)
+                    page.wait_for_function(
+                        "() => { const img = document.querySelector('[data-testid=\"room-diorama-img\"]'); return Boolean(img && img.src.includes('sakura-teahouse.webp') && img.complete && img.naturalWidth >= 800); }",
+                        timeout=10000,
+                    )
 
                     page.get_by_role("button", name="Progress").first.click()
                     page.wait_for_selector("text=Vault Backup", timeout=10000)

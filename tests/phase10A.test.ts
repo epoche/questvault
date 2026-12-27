@@ -153,6 +153,7 @@ describe('Phase 10A — 14-Day Learning Trend & PWA v3 Cache Guard', () => {
     const sw = fs.readFileSync(swPath, 'utf8');
     expect(sw).toContain("const CACHE_NAME = '__QV_CACHE_NAME__'");
     expect(sw).toContain('const PRECACHE_ASSETS = /*__QV_PRECACHE_ASSETS__*/ [];');
+    expect(sw).toContain('const ART_PRECACHE_ASSETS = /*__QV_ART_ASSETS__*/ [];');
     expect(sw).toContain('const MAX_HASHED_ASSET_ENTRIES = 300;');
     expect(sw).toContain("'./icon-512.png'");
     expect(sw).toContain("k.startsWith('questvault-pwa-') && k !== CACHE_NAME");

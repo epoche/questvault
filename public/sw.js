@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './icon-512.png',
 ];
 const PRECACHE_ASSETS = /*__QV_PRECACHE_ASSETS__*/ [];
+const ART_PRECACHE_ASSETS = /*__QV_ART_ASSETS__*/ [];
 
 async function pruneAssetCache(cache) {
   try {
@@ -26,15 +27,16 @@ async function pruneAssetCache(cache) {
   }
 }
 
-async function precacheBatched(cache, urls) {
-  const BATCH_SIZE = 10;
-  for (let i = 0; i < urls.length; i += BATCH_SIZE) {
-    const slice = urls.slice(i, i + BATCH_SIZE);
+async function precacheBatched(cache, urls, batchSize = 10, reload = false) {
+  for (let i = 0; i < urls.length; i += batchSize) {
+    const slice = urls.slice(i, i + batchSize);
     await Promise.all(
       slice.map((u) =>
-        cache.add(u).catch(() => {
-          // Best-effort per chunk so one transient error never blocks core SW install
-        }),
+        cache
+          .add(reload ? new Request(u, { cache: 'reload' }) : u)
+          .catch(() => {
+            // Best-effort per chunk so one transient error never blocks core SW install
+          }),
       ),
     );
   }
@@ -47,7 +49,10 @@ self.addEventListener('install', (event) => {
       .then(async (cache) => {
         await cache.addAll(CORE_ASSETS);
         if (Array.isArray(PRECACHE_ASSETS) && PRECACHE_ASSETS.length > 0) {
-          await precacheBatched(cache, PRECACHE_ASSETS);
+          await precacheBatched(cache, PRECACHE_ASSETS, 10, false);
+        }
+        if (Array.isArray(ART_PRECACHE_ASSETS) && ART_PRECACHE_ASSETS.length > 0) {
+          await precacheBatched(cache, ART_PRECACHE_ASSETS, 4, true);
         }
       })
       .then(() => self.skipWaiting()),
@@ -108,6 +113,34 @@ self.addEventListener('fetch', (event) => {
             .then((cached) => cached || caches.match('./index.html'))
             .then((fallback) => fallback || new Response('Offline', { status: 503 })),
         ),
+    );
+    return;
+  }
+
+  // Versioned static art assets (/art/): Cache-First scoped strictly to active CACHE_NAME
+  if (url.pathname.includes('/art/')) {
+    event.respondWith(
+      caches
+        .open(CACHE_NAME)
+        .then((c) => c.match(req))
+        .catch(() => undefined)
+        .then((cached) => {
+          if (cached) return cached;
+          return fetch(req)
+            .then((res) => {
+              if (res && res.ok) {
+                const copy = res.clone();
+                event.waitUntil(
+                  caches
+                    .open(CACHE_NAME)
+                    .then((c) => c.put(req, copy))
+                    .catch(() => undefined),
+                );
+              }
+              return res;
+            })
+            .catch(() => Response.error());
+        }),
     );
     return;
   }

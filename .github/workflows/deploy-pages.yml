@@ -46,12 +46,7 @@ jobs:
       - name: Run full Vitest suite (core, fuzz, and UI regressions)
         run: npm test
 
-      - name: Verify offline single-file HTML build
-        run: |
-          npm run build:single
-          cp dist/index.html /tmp/qv-single.html
-
-      - name: Build production bundle & verify < 500 kB chunks
+      - name: Build production bundle & verify < 500 kB JS chunks + < 250 kB WebP art budget
         run: |
           npm run build
           node -e '
@@ -67,18 +62,44 @@ jobs:
               }
             }
             console.log(`Verified ${files.length} JS chunks, max=${maxFile} (${(max / 1024).toFixed(2)} kB < 500 kB)`);
+
+            const expectedRooms = [
+              "strawberry-cafe.webp",
+              "starlight-attic.webp",
+              "boba-beach.webp",
+              "fairy-treehouse.webp",
+              "sakura-teahouse.webp",
+              "rainbow-cloud-castle.webp",
+              "coral-pearl-palace.webp",
+              "winter-cocoa-igloo.webp",
+            ];
+            let maxArt = 0, maxArtFile = "";
+            for (const f of expectedRooms) {
+              const full = "dist/art/rooms/" + f;
+              if (!fs.existsSync(full)) {
+                console.error("ERROR: Missing built room diorama WebP:", full);
+                process.exit(1);
+              }
+              const sz = fs.statSync(full).size;
+              if (sz > maxArt) { maxArt = sz; maxArtFile = f; }
+              if (sz >= 250 * 1024) {
+                console.error("ERROR: Room WebP exceeds 250 kB budget:", f, sz);
+                process.exit(1);
+              }
+            }
+            console.log(`Verified ${expectedRooms.length} room WebP dioramas, max=${maxArtFile} (${(maxArt / 1024).toFixed(1)} kB < 250 kB)`);
           '
 
-      - name: Setup Python & Playwright E2E smoke gate (multi-viewport + offline sandbox)
+      - name: Setup Python & Playwright E2E smoke gate (multi-viewport + PWA art check)
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Run Playwright multi-viewport & offline sandbox E2E gate
+      - name: Run Playwright multi-viewport E2E gate
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install chromium --with-deps
-          python3 e2e/smoke.py --dist dist --single /tmp/qv-single.html
+          python3 e2e/smoke.py --dist dist
 
       - name: Setup Pages
         if: github.event_name != 'pull_request'

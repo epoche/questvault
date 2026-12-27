@@ -8,6 +8,24 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const isSingleFile = process.env.SINGLE_FILE === '1';
 
+function collectRelativeFiles(baseDir: string, relPrefix: string, exts: readonly string[]): string[] {
+  if (!fs.existsSync(baseDir)) return [];
+  const results: string[] = [];
+  const walk = (dir: string, prefix: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      const relPath = `${prefix}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+        results.push(relPath);
+      }
+    }
+  };
+  walk(baseDir, relPrefix);
+  return results.sort();
+}
+
 function questvaultPwaPrecachePlugin(): Plugin {
   return {
     name: 'questvault-pwa-precache',
@@ -16,18 +34,35 @@ function questvaultPwaPrecachePlugin(): Plugin {
       const distDir = path.resolve(process.cwd(), 'dist');
       const swPath = path.join(distDir, 'sw.js');
       const assetsDir = path.join(distDir, 'assets');
+      const artDir = path.join(distDir, 'art');
       if (!fs.existsSync(swPath) || !fs.existsSync(assetsDir)) return;
       const assets = fs
         .readdirSync(assetsDir)
         .filter((f) => f.endsWith('.js') || f.endsWith('.css'))
         .sort()
         .map((f) => `./assets/${f}`);
-      const hash = createHash('sha256').update(assets.join('\n')).digest('hex').slice(0, 10);
+      const artAssets = collectRelativeFiles(artDir, './art', ['.webp', '.avif', '.png', '.svg']);
+      const hasher = createHash('sha256');
+      for (const a of assets) {
+        hasher.update(a);
+        hasher.update('\n');
+      }
+      for (const rel of artAssets) {
+        hasher.update(rel);
+        hasher.update('\0');
+        const absPath = path.join(distDir, rel.replace(/^\.\//, ''));
+        if (fs.existsSync(absPath)) {
+          hasher.update(fs.readFileSync(absPath));
+        }
+        hasher.update('\n');
+      }
+      const hash = hasher.digest('hex').slice(0, 10);
       const cacheName = `questvault-pwa-${hash}`;
       const rawSw = fs.readFileSync(swPath, 'utf-8');
       const patched = rawSw
         .replace(/__QV_CACHE_NAME__/g, cacheName)
-        .replace('/*__QV_PRECACHE_ASSETS__*/ []', JSON.stringify(assets));
+        .replace('/*__QV_PRECACHE_ASSETS__*/ []', JSON.stringify(assets))
+        .replace('/*__QV_ART_ASSETS__*/ []', JSON.stringify(artAssets));
       fs.writeFileSync(swPath, patched, 'utf-8');
     },
   };

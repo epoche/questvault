@@ -8,6 +8,7 @@ import {
   Heart,
   HelpCircle,
   Home,
+  LayoutGrid,
   Lock,
   Moon,
   Music,
@@ -50,10 +51,12 @@ import { CollectibleArt } from '../artwork/CollectibleArt';
 import {
   CRITTER_ROOM_THEMES,
   CritterRoomBackdrop,
+  getRoomSlotPositions,
+  getRoomWindowHotspot,
   ROOM_DECOR_ITEMS,
   ROOM_MAGIC_TOYS,
-  ROOM_SLOT_POSITIONS,
 } from '../artwork/CritterRoomArt';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { RubyWord } from './RubyWord';
 
 interface CritterRoomPanelProps {
@@ -127,6 +130,14 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const activeSlots = activeLayout.slots;
   const activeDecorIds = activeLayout.decorIds ?? [];
   const activeMagicToy = ROOM_MAGIC_TOYS[activeTheme.id];
+  const activeRoomSlots = useMemo(
+    () => getRoomSlotPositions(activeTheme.id),
+    [activeTheme.id],
+  );
+  const activeWindowHotspot = useMemo(
+    () => getRoomWindowHotspot(activeTheme.id),
+    [activeTheme.id],
+  );
 
   const themeById = useMemo(
     () => new Map(CRITTER_ROOM_THEMES.map((t) => [t.id, t])),
@@ -156,6 +167,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const todayKey = getLocalDateKey();
   const dailyStatus = useMemo(() => getDailyRoomStatus(player, todayKey), [player, todayKey]);
 
+  const [arrangeMode, setArrangeMode] = useState(false);
   const [pickingSlot, setPickingSlot] = useState<number | null>(null);
   const [pickerUnhousedOnly, setPickerUnhousedOnly] = useState(false);
   const [pickerRarities, setPickerRarities] = useState<Rarity[]>([]);
@@ -177,6 +189,11 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [localZhuyin, setLocalZhuyin] = useState(showZhuyin);
+
+  const pickerDialogRef = useDialogA11y<HTMLDivElement>({
+    open: pickingSlot !== null,
+    onClose: () => setPickingSlot(null),
+  });
 
   const careLockRef = useRef(false);
   const quizLockRef = useRef(false);
@@ -323,7 +340,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   };
 
   const spawnSlotBurst = (slotIndex: number, emojis: string[]) => {
-    const pos = ROOM_SLOT_POSITIONS[slotIndex];
+    const pos = activeRoomSlots[slotIndex];
     if (!pos) return;
     spawnStageParticles(
       emojis.map((emoji, idx) => ({
@@ -337,6 +354,13 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   const handleSwitchTheme = (themeId: CritterRoomThemeId) => {
     if (themeId !== activeTheme.id) {
+      if (roomNoticeTimerRef.current !== null) {
+        window.clearTimeout(roomNoticeTimerRef.current);
+        roomNoticeTimerRef.current = null;
+      }
+      particleTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      particleTimersRef.current.clear();
+      audioService.stopSpeech();
       setPickingSlot(null);
       setPickerSearch('');
       setPickerRarities([]);
@@ -379,7 +403,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       partyTimerRef.current = null;
     }, 4500);
 
-    const occupiedPositions = ROOM_SLOT_POSITIONS.filter((pos) => Boolean(activeSlots[pos.slotIndex]));
+    const occupiedPositions = activeRoomSlots.filter((pos) => Boolean(activeSlots[pos.slotIndex]));
     if (occupiedPositions.length > 0) {
       spawnStageParticles(
         occupiedPositions.map((pos, idx) => ({
@@ -405,14 +429,16 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   const handleTriggerMagicToy = () => {
     const toy = activeMagicToy;
+    const wx = activeWindowHotspot.leftPct;
+    const wy = activeWindowHotspot.topPct;
     const spots = [
-      { leftPct: 36, topPct: 28 },
-      { leftPct: 50, topPct: 22 },
-      { leftPct: 64, topPct: 28 },
-      { leftPct: 43, topPct: 42 },
-      { leftPct: 57, topPct: 42 },
-      { leftPct: 28, topPct: 38 },
-      { leftPct: 72, topPct: 38 },
+      { leftPct: wx - 10, topPct: wy - 4 },
+      { leftPct: wx, topPct: wy - 10 },
+      { leftPct: wx + 10, topPct: wy - 4 },
+      { leftPct: wx - 16, topPct: wy + 12 },
+      { leftPct: wx - 4, topPct: wy + 10 },
+      { leftPct: wx + 8, topPct: wy + 12 },
+      { leftPct: Math.max(24, wx - 28), topPct: wy + 18 },
     ];
     spawnStageParticles(
       spots.map((spot, idx) => ({
@@ -589,42 +615,42 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     : null;
 
   return (
-    <div className="space-y-3">
-      {/* Compact Header + Daily Care Status + Single-Row Horizontal 8-Room Switcher */}
-      <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-3.5 sm:p-4 space-y-2.5">
+    <div className="space-y-2">
+      {/* Streamlined Single-Card Header + 8-Room Switcher (keeps the entire 2.5D diorama + controls above the fold on iPad) */}
+      <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 sm:px-4 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
-              <Home className="h-5 w-5 text-[#DB2777] shrink-0" />
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] flex items-center gap-1.5 whitespace-nowrap">
+              <Home className="h-4.5 w-4.5 text-[#DB2777] shrink-0" />
               <span>My Critter Room</span>
             </h2>
-            <p className="text-xs font-semibold text-[#57534E]">
-              8 cozy rooms · Reach Lv.5 Friendship for a Golden Crown, +15 Star Dust &amp; Arcade battle boosts!
-            </p>
+            <span className="hidden md:inline text-xs font-bold text-[#78716C] truncate">
+              · {activeTheme.emoji} {activeTheme.zhName}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2.5 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
-              <Cookie className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C] tabular-nums">
+              <Cookie className="h-3 w-3" />
               Treats {dailyStatus.treatsRemaining}/{dailyStatus.treatsTotal}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
-              <Coins className="h-3.5 w-3.5 text-[#D97706]" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
+              <Coins className="h-3 w-3 text-[#D97706]" />
               Today {dailyStatus.tokensEarnedToday}/{dailyStatus.dailyTokenCap}
             </span>
             <span
               data-testid="room-quiz-xp-badge"
-              className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 text-[11px] font-extrabold text-[#1D4ED8] tabular-nums"
             >
               Quiz XP {dailyStatus.quizXpEarnedToday}/{dailyStatus.quizXpCap}
             </span>
-            <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-2.5 py-1 text-xs font-extrabold text-[#BE185D] tabular-nums">
+            <span className="rounded-full bg-[#FDF2F8] border border-[#F9A8D4] px-2 py-0.5 text-[11px] font-extrabold text-[#BE185D] tabular-nums">
               Buddies {placedCount}/{CRITTER_ROOM_SLOT_COUNT}
             </span>
           </div>
         </div>
 
-        {/* Sleek Single-Row Horizontal 8-Room Theme Bar (keeps entire room SVG above the fold on iPad!) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {/* Sleek Single-Row Horizontal 8-Room Theme Bar */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {CRITTER_ROOM_THEMES.map((theme) => {
             const isSelected = theme.id === activeTheme.id;
             const stats = roomOccupancyByTheme[theme.id];
@@ -634,14 +660,14 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 type="button"
                 title={theme.zhName}
                 onClick={() => handleSwitchTheme(theme.id)}
-                className={`qv-btn shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-left transition-all ${
+                className={`qv-btn shrink-0 inline-flex min-h-[34px] items-center gap-1.5 rounded-2xl border-2 px-2.5 py-0.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#1C1917] shadow-[0_3px_0_#1C1917]'
+                    ? 'border-[#1C1917] shadow-[0_2px_0_#1C1917]'
                     : 'border-[#E5DFD3] bg-[#FAF8F4]'
                 }`}
                 style={isSelected ? { backgroundColor: theme.badgeBg } : undefined}
               >
-                <span className="text-base shrink-0">{theme.emoji}</span>
+                <span className="text-sm shrink-0">{theme.emoji}</span>
                 <span className="font-display text-xs font-extrabold text-[#1C1917] whitespace-nowrap">
                   {theme.name}
                 </span>
@@ -870,57 +896,6 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
       )}
 
-      {/* Room Interactive Controls Bar: Cozy Night Lights, Party Dance, Theme Magic Toy */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="room-lights-toggle"
-            aria-pressed={cozyLights}
-            onClick={handleToggleCozyLights}
-            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-              cozyLights
-                ? 'border-[#1C1917] bg-[#312E81] text-[#FEF08A] shadow-[0_2px_0_#1C1917]'
-                : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:bg-[#EEF2FF]'
-            }`}
-          >
-            {cozyLights ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5 text-[#4F46E5]" />}
-            <span>{cozyLights ? 'Daylight' : 'Night Lights'}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="room-party-btn"
-            aria-pressed={partyMode}
-            onClick={handleStartParty}
-            className={`qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-              partyMode
-                ? 'border-[#1C1917] bg-[#EC4899] text-white shadow-[0_2px_0_#1C1917]'
-                : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
-            }`}
-          >
-            <Music className="h-3.5 w-3.5" />
-            <span>{partyMode ? 'Party Dancing!' : 'Party Dance'}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="room-magic-btn"
-            onClick={handleTriggerMagicToy}
-            className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309] hover:bg-[#FEF3C7]"
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-            <span>
-              {activeMagicToy.emoji} {activeMagicToy.label}
-            </span>
-          </button>
-        </div>
-
-        <span className="text-[11px] font-bold text-[#78716C]">
-          ✨ Tap the room window for magic too!
-        </span>
-      </div>
-
       {roomNotice && (
         <div
           data-testid="room-interactive-notice"
@@ -930,359 +905,524 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
       )}
 
-      {/* Interactive Room Stage */}
-      <div className="relative overflow-hidden rounded-3xl border-3 border-[#1C1917] shadow-[0_6px_0_#1C1917] aspect-[16/10] sm:aspect-[16/9] select-none">
-        <CritterRoomBackdrop
-          themeId={activeTheme.id}
-          decorIds={activeDecorIds}
-          cozyLights={cozyLights}
-          partyMode={partyMode}
-        />
+      {/* Interactive 2.5D Storybook Diorama Stage + Sleek Attached Footer Controls (centered so stage + toolbar fit above the fold on iPad) */}
+      <div className="mx-auto w-full max-w-[780px] xl:max-w-[920px] overflow-hidden rounded-3xl border-3 border-[#1C1917] bg-[#FAF7F2] shadow-[0_6px_0_#1C1917]">
+        <div className="relative isolate overflow-hidden aspect-[16/9] select-none">
+          <CritterRoomBackdrop
+            themeId={activeTheme.id}
+            decorIds={activeDecorIds}
+            cozyLights={cozyLights}
+            partyMode={partyMode}
+          />
 
-        {/* Clickable Center Window Hotspot (strictly z-[5] below z-10 critter slots so slots are never blocked) */}
-        <button
-          type="button"
-          data-testid="room-window-hotspot"
-          onClick={handleTriggerMagicToy}
-          aria-label={`${activeMagicToy.zhLabel} (${activeMagicToy.label})`}
-          title={`點窗戶試試：${activeMagicToy.zhLabel}`}
-          style={{ left: '50%', top: '26%', width: '16%', height: '24%' }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-[5] rounded-full bg-transparent hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 transition-colors cursor-pointer"
-        />
+          {/* Clickable Theme-Aligned Window Hotspot (strictly z-[5] below critter slots) */}
+          <button
+            type="button"
+            data-testid="room-window-hotspot"
+            onClick={handleTriggerMagicToy}
+            aria-label={`${activeMagicToy.zhLabel} (${activeMagicToy.label})`}
+            title={`點窗戶試試：${activeMagicToy.zhLabel}`}
+            style={{
+              left: `${activeWindowHotspot.leftPct}%`,
+              top: `${activeWindowHotspot.topPct}%`,
+              width: `${activeWindowHotspot.widthPct}%`,
+              height: `${activeWindowHotspot.heightPct}%`,
+            }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 z-[5] rounded-full bg-transparent hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 transition-colors cursor-pointer"
+          />
 
-        {/* 8 Interactive Placement Slots */}
-        {ROOM_SLOT_POSITIONS.map((pos) => {
-          const cid = activeSlots[pos.slotIndex] ?? null;
-          const item = cid ? getCollectibleById(cid) : null;
-          const isShiny = Boolean(cid && (player.vault[cid] ?? 0) > 0 && player.shinyVault?.[cid]);
-          const isBouncing = selectedBuddy?.slotIndex === pos.slotIndex;
-          const isPickingThis = pickingSlot === pos.slotIndex;
-          const buddyLvl = cid
-            ? getFriendshipProgress(player.critterFriendship?.[cid]?.xp ?? 0).level
-            : 1;
-          const isLv5 = buddyLvl >= 5;
+          {/* 8 Interactive 2.5D Furniture Slots (1%-resolution Y-depth sorted + perspective scaled) */}
+          {activeRoomSlots.map((pos) => {
+            const cid = activeSlots[pos.slotIndex] ?? null;
+            const item = cid ? getCollectibleById(cid) : null;
+            const isShiny = Boolean(cid && (player.vault[cid] ?? 0) > 0 && player.shinyVault?.[cid]);
+            const isBouncing = selectedBuddy?.slotIndex === pos.slotIndex;
+            const isPickingThis = pickingSlot === pos.slotIndex;
+            const buddyLvl = cid
+              ? getFriendshipProgress(player.critterFriendship?.[cid]?.xp ?? 0).level
+              : 1;
+            const isLv5 = buddyLvl >= 5;
+            const depthZ = isBouncing ? 110 : cid ? 11 + Math.round(pos.topPct) : 10;
 
-          return (
-            <button
-              key={pos.slotIndex}
-              type="button"
-              onClick={() => {
-                if (cid && item) {
-                  handleTapPlacedCritter(pos.slotIndex, cid);
-                } else {
-                  setSelectedBuddy(null);
-                  setActiveQuiz(null);
-                  setPickingSlot(pos.slotIndex);
-                  audioService.playToken();
-                }
-              }}
-              aria-label={
-                item
-                  ? `${item.name} in ${pos.label}`
-                  : `Place critter in slot ${pos.slotIndex + 1}`
-              }
-              style={{
-                left: `${pos.leftPct}%`,
-                top: `${pos.topPct}%`,
-              }}
-              className={`absolute -translate-x-1/2 z-10 flex flex-col items-center justify-center transition-transform duration-200 ${
-                isBouncing
-                  ? 'scale-95 sm:scale-110 -translate-y-[60%]'
-                  : 'scale-[0.82] sm:scale-100 -translate-y-1/2 hover:scale-90 sm:hover:scale-105'
-              }`}
-            >
-              {cid && item ? (
-                <div
-                  className={partyMode ? 'qv-critter-party' : 'qv-critter-idle'}
-                  style={{ animationDelay: `${(pos.slotIndex % 4) * 0.35}s` }}
-                >
-                  <div
-                    data-testid={isLv5 ? `room-slot-lv5-${cid}` : undefined}
-                    className={`relative rounded-2xl p-1 ${
-                      isLv5
-                        ? 'bg-gradient-to-b from-[#FEF9C3]/95 to-[#FEF3C7]/90 ring-2 ring-[#D97706] shadow-[0_0_20px_rgba(245,158,11,0.8)]'
-                        : isShiny
-                          ? 'bg-[#FFFBEB]/90 ring-2 ring-[#F59E0B] shadow-[0_0_16px_rgba(251,191,36,0.7)]'
-                          : 'bg-white/60 backdrop-blur-[1px] shadow-[0_4px_10px_rgba(28,25,23,0.12)]'
-                    }`}
-                  >
-                    <CollectibleArt id={cid} size={58} shiny={isShiny} />
-                    {isLv5 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-1.5 -top-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1C1917] bg-[#F59E0B] text-[10px] shadow-xs"
-                      >
-                        👑
-                      </span>
-                    )}
-                    {isShiny && (
-                      <Sparkles className="absolute -right-1 -top-1 h-4 w-4 text-[#F59E0B] fill-[#FDE047]" />
-                    )}
-                    <span
-                      className={`absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-[#1C1917] px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap ${
-                        isLv5 ? 'bg-[#FEF08A] text-[#78350F]' : 'bg-[#FDF2F8] text-[#BE185D]'
-                      }`}
-                    >
-                      {isLv5 ? '👑Lv.5' : `♥Lv.${buddyLvl}`}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className={`flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border-2 border-dashed transition-colors ${
-                    isPickingThis
-                      ? 'border-[#1C1917] bg-[#FEF3C7] text-[#1C1917]'
-                      : 'border-white/90 bg-black/20 text-white hover:bg-black/35'
-                  }`}
-                >
-                  <Plus className="h-5 w-5" />
-                </div>
-              )}
-            </button>
-          );
-        })}
-
-        {/* Floating Emoji Particle Bursts Layer */}
-        {burstParticles.length > 0 && (
-          <div
-            data-testid="room-particle-layer"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
-          >
-            {burstParticles.map((particle) => (
-              <span
-                key={particle.id}
-                className="qv-particle-pop absolute -translate-x-1/2 -translate-y-1/2 text-xl sm:text-2xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]"
-                style={{
-                  left: `${particle.leftPct}%`,
-                  top: `${particle.topPct}%`,
-                  animationDelay: `${particle.delayMs}ms`,
+            return (
+              <button
+                key={pos.slotIndex}
+                type="button"
+                onClick={() => {
+                  if (cid && item && !arrangeMode) {
+                    handleTapPlacedCritter(pos.slotIndex, cid);
+                  } else {
+                    setSelectedBuddy(null);
+                    setActiveQuiz(null);
+                    setPickingSlot(pos.slotIndex);
+                    audioService.playToken();
+                  }
                 }}
+                aria-label={
+                  item
+                    ? `${item.name} in ${pos.label}`
+                    : `Place critter in slot ${pos.slotIndex + 1}`
+                }
+                title={
+                  item
+                    ? arrangeMode
+                      ? `點選更換或移出：${item.name}（${pos.zhLabel}）`
+                      : `${item.name} · ${pos.zhLabel}`
+                    : `${pos.zhLabel} (${pos.label})`
+                }
+                style={{
+                  left: `${pos.leftPct}%`,
+                  top: `${pos.topPct}%`,
+                  zIndex: depthZ,
+                }}
+                className={`group absolute -translate-x-1/2 flex flex-col items-center justify-center transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] rounded-full ${
+                  isBouncing
+                    ? 'scale-[0.86] sm:scale-110 -translate-y-[58%]'
+                    : 'scale-[0.72] sm:scale-100 -translate-y-1/2 hover:scale-[0.82] sm:hover:scale-105'
+                }`}
               >
-                {particle.emoji}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Tap-to-Place Critter Drawer */}
-      {pickingSlot !== null && (
-        <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-4 sm:p-5 shadow-[0_5px_0_#1C1917] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-                Choose a Critter for {activeTheme.name} Spot #{pickingSlot + 1}
-              </h3>
-              <p className="text-xs font-semibold text-[#78716C]">
-                Each critter lives in 1 room at a time. Unhoused buddies appear first — tap a buddy from another room to move them here!
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPickingSlot(null)}
-              className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]"
-              aria-label="Close critter picker"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          {ownedItems.length === 0 ? (
-            <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center text-sm font-bold text-[#78716C]">
-              You haven’t collected any critters yet! Open Mystery Packs in the Market first 🎁
-            </div>
-          ) : (
-            <>
-              {/* Picker Filter Bar: Search + Unhoused-Only Toggle + Multi-Select Rarity Pills */}
-              <div className="space-y-2 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] p-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#78716C]" />
-                    <input
-                      type="text"
-                      data-testid="room-picker-search"
-                      value={pickerSearch}
-                      onChange={(e) => setPickerSearch(e.target.value)}
-                      aria-label="Search owned critters for room"
-                      placeholder="Search owned critters by name or rarity..."
-                      className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
-                    />
-                    {pickerSearch && (
-                      <button
-                        type="button"
-                        aria-label="Clear room picker search"
-                        onClick={() => setPickerSearch('')}
-                        className="qv-btn absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="room-picker-unhoused-toggle"
-                    aria-pressed={pickerUnhousedOnly}
-                    onClick={() => setPickerUnhousedOnly((prev) => !prev)}
-                    className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all shrink-0 ${
-                      pickerUnhousedOnly
-                        ? 'border-[#1C1917] bg-[#059669] text-white shadow-[0_2px_0_#1C1917]'
-                        : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                    }`}
-                  >
-                    <Check className="h-3.5 w-3.5 stroke-[3]" />
-                    <span>Unhoused Only ({unhousedOwnedCount})</span>
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold text-[#78716C]">Rarity:</span>
-                  {RARITY_ORDER.map((r) => {
-                    const cfg = RARITY_CONFIGS[r];
-                    const isSelected = pickerRarities.includes(r);
-                    const isChroma = r === 'chroma';
-                    const countInPicker = pickerRarityCounts[r];
-                    return (
-                      <button
-                        key={r}
-                        type="button"
-                        data-testid={`room-picker-rarity-${r}`}
-                        aria-pressed={isSelected}
-                        onClick={() => togglePickerRarity(r)}
-                        className={`qv-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold border-2 transition-all ${
-                          isSelected
-                            ? `border-[#1C1917] text-white ${isChroma ? 'qv-chroma-bg' : ''}`
-                            : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPicker === 0 ? 'opacity-50' : ''}`
+                {cid && item ? (
+                  <div style={{ transform: `scale(${pos.scale})` }}>
+                    <div
+                      className={partyMode ? 'qv-critter-party' : 'qv-critter-idle'}
+                      style={{ animationDelay: `${(pos.slotIndex % 4) * 0.35}s` }}
+                    >
+                      <div
+                        data-testid={isLv5 ? `room-slot-lv5-${cid}` : undefined}
+                        className={`relative flex flex-col items-center rounded-2xl transition-shadow ${
+                          arrangeMode
+                            ? 'ring-2 ring-dashed ring-[#F59E0B] ring-offset-1 ring-offset-white/60 bg-[#FFFBEB]/25 px-1 pt-0.5'
+                            : ''
                         }`}
-                        style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
                       >
-                        {!isSelected && (
+                        {isLv5 && (
                           <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
-                            style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 z-[3] inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#1C1917] bg-[#F59E0B] text-[10px] shadow-sm"
+                          >
+                            👑
+                          </span>
+                        )}
+                        {isLv5 && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 h-4 w-14 rounded-full bg-[#FDE047]/55 blur-[4px]"
                           />
                         )}
-                        <span>{cfg.label}</span>
-                        <span className={`tabular-nums text-[10px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
-                          ({countInPicker})
+                        <CollectibleArt
+                          id={cid}
+                          size={62}
+                          shiny={isShiny}
+                          variant="figurine"
+                        />
+                        {isShiny && (
+                          <Sparkles className="pointer-events-none absolute -right-1 top-0 z-[3] h-4 w-4 text-[#F59E0B] fill-[#FDE047] drop-shadow-xs" />
+                        )}
+                        <span
+                          className={`-mt-1 relative z-[3] rounded-full border border-[#1C1917]/80 px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap shadow-xs transition-opacity ${
+                            arrangeMode
+                              ? 'bg-[#FEF3C7] text-[#92400E]'
+                              : isLv5
+                                ? 'bg-[#FEF08A] text-[#78350F]'
+                                : isBouncing
+                                  ? 'bg-[#FDF2F8] text-[#BE185D]'
+                                  : 'bg-white/90 text-[#57534E] opacity-85 group-hover:opacity-100'
+                          }`}
+                        >
+                          {arrangeMode
+                            ? `⇄ ${pos.zhLabel}`
+                            : isLv5
+                              ? '👑Lv.5'
+                              : `♥Lv.${buddyLvl}`}
                         </span>
-                      </button>
-                    );
-                  })}
-                  {(pickerRarities.length > 0 || pickerUnhousedOnly || pickerSearch) && (
+                      </div>
+                    </div>
+                  </div>
+                ) : arrangeMode || isPickingThis ? (
+                  <div
+                    className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm transition-all ${
+                      isPickingThis
+                        ? 'border-[#1C1917] bg-[#FEF08A] text-[#1C1917] scale-105'
+                        : 'border-[#1C1917]/85 bg-[#FFFDF8]/95 text-[#1C1917] hover:bg-[#FEF3C7]'
+                    }`}
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[#DB2777] shrink-0" />
+                    <span>{pos.zhLabel}</span>
+                  </div>
+                ) : (
+                  <div className="relative flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="qv-room-spot-pulse absolute h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#FFFBEB]/45 blur-[2px]"
+                    />
+                    <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border-2 border-white/95 bg-[#1C1917]/30 text-white backdrop-blur-[2px] shadow-sm transition-all group-hover:bg-[#DB2777]/85 group-hover:scale-110">
+                      <Plus className="h-3.5 w-3.5 stroke-[2.8]" />
+                    </span>
+                    <span className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-[#1C1917]/80 px-2 py-0.5 text-[9px] font-extrabold text-white whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100">
+                      {pos.zhLabel}
+                    </span>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+
+          {/* Floating Particle Bursts Layer */}
+          {burstParticles.length > 0 && (
+            <div
+              data-testid="room-particle-layer"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-[120] overflow-hidden"
+            >
+              {burstParticles.map((particle) => (
+                <span
+                  key={particle.id}
+                  className="qv-particle-pop absolute -translate-x-1/2 -translate-y-1/2 text-xl sm:text-2xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]"
+                  style={{
+                    left: `${particle.leftPct}%`,
+                    top: `${particle.topPct}%`,
+                    animationDelay: `${particle.delayMs}ms`,
+                  }}
+                >
+                  {particle.emoji}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Attached Sleek Stage Controls Strip: Cozy Night Lights, Party Dance, Theme Magic Toy, Arrange Mode */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              data-testid="room-lights-toggle"
+              aria-pressed={cozyLights}
+              onClick={handleToggleCozyLights}
+              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+                cozyLights
+                  ? 'border-[#1C1917] bg-[#312E81] text-[#FEF08A] shadow-[0_2px_0_#1C1917]'
+                  : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:bg-[#EEF2FF]'
+              }`}
+            >
+              {cozyLights ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5 text-[#4F46E5]" />}
+              <span>{cozyLights ? 'Daylight' : 'Night Lights'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="room-party-btn"
+              aria-pressed={partyMode}
+              onClick={handleStartParty}
+              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+                partyMode
+                  ? 'border-[#1C1917] bg-[#EC4899] text-white shadow-[0_2px_0_#1C1917]'
+                  : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" />
+              <span>{partyMode ? 'Party Dancing!' : 'Party Dance'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="room-magic-btn"
+              onClick={handleTriggerMagicToy}
+              className="qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-1 text-xs font-extrabold text-[#B45309] hover:bg-[#FEF3C7]"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>
+                {activeMagicToy.emoji} {activeMagicToy.label}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="room-arrange-toggle"
+              aria-pressed={arrangeMode}
+              onClick={() => {
+                const next = !arrangeMode;
+                setArrangeMode(next);
+                if (next) {
+                  setSelectedBuddy(null);
+                  setActiveQuiz(null);
+                }
+                audioService.playToken();
+              }}
+              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+                arrangeMode
+                  ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917] shadow-[0_2px_0_#1C1917]'
+                  : 'border-[#E5DFD3] bg-white text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>{arrangeMode ? 'Done Arranging' : 'Arrange Spots'}</span>
+            </button>
+          </div>
+
+          <span className="text-[11px] font-bold text-[#78716C]">
+            {arrangeMode
+              ? '⇄ 點選任意位置或夥伴即可更換／移出'
+              : '✨ Tap window for magic · Lv.5 unlocks 👑'}
+          </span>
+        </div>
+      </div>
+
+      {/* Tap-to-Place Critter Accessible Modal (no off-screen scrolling on iPad) */}
+      {pickingSlot !== null && (() => {
+        const targetPos = activeRoomSlots[pickingSlot];
+        const occupiedId = activeSlots[pickingSlot] ?? null;
+        return (
+          <div
+            ref={pickerDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Choose a Critter for ${activeTheme.name} Spot #${pickingSlot + 1}`}
+            tabIndex={-1}
+            onClick={() => setPickingSlot(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/55 backdrop-blur-[2px] p-3 sm:p-4 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl rounded-3xl border-3 border-[#1C1917] bg-white p-4 sm:p-5 shadow-[0_8px_0_#1C1917] space-y-3 my-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
+                    Choose a Critter for {activeTheme.name} Spot #{pickingSlot + 1}
+                    {targetPos ? ` · ${targetPos.zhLabel}` : ''}
+                  </h3>
+                  <p className="text-xs font-semibold text-[#78716C]">
+                    Each critter lives in 1 room at a time. Unhoused buddies appear first — tap a buddy from another room to move them here!
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {occupiedId && (
                     <button
                       type="button"
-                      data-testid="room-picker-reset"
+                      data-testid="room-picker-remove-btn"
+                      aria-label="Remove critter from slot"
                       onClick={() => {
-                        setPickerRarities([]);
-                        setPickerUnhousedOnly(false);
-                        setPickerSearch('');
+                        onPlaceRoomCritter(pickingSlot, null);
+                        setSelectedBuddy(null);
+                        setActiveQuiz(null);
+                        setPickingSlot(null);
+                        audioService.playToken();
                       }}
-                      className="qv-btn inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]"
+                      className="qv-btn inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border-2 border-[#FECACA] bg-[#FEF2F2] px-2.5 text-xs font-extrabold text-[#DC2626] hover:bg-[#FEE2E2]"
                     >
-                      <X className="h-2.5 w-2.5" />
-                      <span>Reset</span>
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>移出</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setPickingSlot(null)}
+                    className="qv-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]"
+                    aria-label="Close critter picker"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
 
-              {pickerItems.length === 0 ? (
-                <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center space-y-2">
-                  <p className="text-xs sm:text-sm font-bold text-[#78716C]">
-                    No owned critters match these filters!
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPickerRarities([]);
-                      setPickerUnhousedOnly(false);
-                      setPickerSearch('');
-                    }}
-                    className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917]"
-                  >
-                    Show All {ownedItems.length} Owned Critters
-                  </button>
+              {ownedItems.length === 0 ? (
+                <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center text-sm font-bold text-[#78716C]">
+                  You haven’t collected any critters yet! Open Mystery Packs in the Market first 🎁
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-72 overflow-y-auto pr-1">
-                  {pickerItems.map((item) => {
-                    const isShiny = Boolean(player.shinyVault?.[item.id]);
-                    const assign = roomAssignments.get(item.id);
-                    const inThisRoomSlot =
-                      assign && assign.themeId === activeTheme.id ? assign.slotIndex : -1;
-                    const otherRoomTheme =
-                      assign && assign.themeId !== activeTheme.id
-                        ? themeById.get(assign.themeId)
-                        : undefined;
-                    const lvl = getFriendshipProgress(player.critterFriendship?.[item.id]?.xp ?? 0).level;
-                    const rarityCfg = RARITY_CONFIGS[item.rarity];
-                    const isChroma = item.rarity === 'chroma';
-
-                    return (
+                <>
+                  {/* Picker Filter Bar: Search + Unhoused-Only Toggle + Multi-Select Rarity Pills */}
+                  <div className="space-y-2 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] p-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="relative flex-1 min-w-0">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#78716C]" />
+                        <input
+                          type="text"
+                          data-testid="room-picker-search"
+                          value={pickerSearch}
+                          onChange={(e) => setPickerSearch(e.target.value)}
+                          aria-label="Search owned critters for room"
+                          placeholder="Search owned critters by name or rarity..."
+                          className="w-full min-h-[38px] rounded-xl border-2 border-[#E5DFD3] bg-white pl-8 pr-8 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
+                        />
+                        {pickerSearch && (
+                          <button
+                            type="button"
+                            aria-label="Clear room picker search"
+                            onClick={() => setPickerSearch('')}
+                            className="qv-btn absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
                       <button
-                        key={item.id}
                         type="button"
-                        title={
-                          otherRoomTheme
-                            ? `Currently in ${otherRoomTheme.name} — tap to move to ${activeTheme.name}`
-                            : undefined
-                        }
-                        onClick={() => handleSelectCritter(item.id)}
-                        className={`qv-btn rounded-2xl border-2 p-2.5 text-center transition-all ${
-                          isShiny
-                            ? 'border-[#F59E0B] bg-[#FFFBEB]'
-                            : otherRoomTheme
-                              ? 'border-[#FDE68A] bg-[#FFFDF5]'
-                              : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                        data-testid="room-picker-unhoused-toggle"
+                        aria-pressed={pickerUnhousedOnly}
+                        onClick={() => setPickerUnhousedOnly((prev) => !prev)}
+                        className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all shrink-0 ${
+                          pickerUnhousedOnly
+                            ? 'border-[#1C1917] bg-[#059669] text-white shadow-[0_2px_0_#1C1917]'
+                            : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <span
-                            className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold text-white ${
-                              isChroma ? 'qv-chroma-bg' : ''
-                            }`}
-                            style={!isChroma ? { backgroundColor: rarityCfg.colorHex } : undefined}
-                          >
-                            {rarityCfg.label}
-                          </span>
-                          <span className="rounded-full bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D]">
-                            ♥Lv.{lvl}
-                          </span>
-                        </div>
-                        <div className="mx-auto flex justify-center">
-                          <CollectibleArt id={item.id} size={46} shiny={isShiny} />
-                        </div>
-                        <p className="mt-1 truncate text-xs font-extrabold text-[#1C1917]">
-                          {item.name}
-                        </p>
-                        <div className="mt-1 flex items-center justify-center">
-                          {inThisRoomSlot !== -1 ? (
-                            <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[9px] font-extrabold text-[#4338CA]">
-                              Here #{inThisRoomSlot + 1}
-                            </span>
-                          ) : otherRoomTheme ? (
-                            <span
-                              data-testid={`picker-resident-badge-${item.id}`}
-                              className="max-w-full truncate rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0.5 text-[9px] font-extrabold text-[#C2410C]"
-                            >
-                              {otherRoomTheme.emoji} In {otherRoomTheme.name}
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[9px] font-extrabold text-[#047857]">
-                              Unhoused
-                            </span>
-                          )}
-                        </div>
+                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        <span>Unhoused Only ({unhousedOwnedCount})</span>
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-extrabold text-[#78716C]">Rarity:</span>
+                      {RARITY_ORDER.map((r) => {
+                        const cfg = RARITY_CONFIGS[r];
+                        const isSelected = pickerRarities.includes(r);
+                        const isChroma = r === 'chroma';
+                        const countInPicker = pickerRarityCounts[r];
+                        return (
+                          <button
+                            key={r}
+                            type="button"
+                            data-testid={`room-picker-rarity-${r}`}
+                            aria-pressed={isSelected}
+                            onClick={() => togglePickerRarity(r)}
+                            className={`qv-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold border-2 transition-all ${
+                              isSelected
+                                ? `border-[#1C1917] text-white ${isChroma ? 'qv-chroma-bg' : ''}`
+                                : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPicker === 0 ? 'opacity-50' : ''}`
+                            }`}
+                            style={isSelected && !isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                          >
+                            {!isSelected && (
+                              <span
+                                className={`h-2 w-2 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
+                                style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                              />
+                            )}
+                            <span>{cfg.label}</span>
+                            <span className={`tabular-nums text-[10px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
+                              ({countInPicker})
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {(pickerRarities.length > 0 || pickerUnhousedOnly || pickerSearch) && (
+                        <button
+                          type="button"
+                          data-testid="room-picker-reset"
+                          onClick={() => {
+                            setPickerRarities([]);
+                            setPickerUnhousedOnly(false);
+                            setPickerSearch('');
+                          }}
+                          className="qv-btn inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[10px] font-extrabold text-[#57534E]"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {pickerItems.length === 0 ? (
+                    <div className="rounded-2xl bg-[#FAF8F4] border border-[#E5DFD3] p-4 text-center space-y-2">
+                      <p className="text-xs sm:text-sm font-bold text-[#78716C]">
+                        No owned critters match these filters!
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickerRarities([]);
+                          setPickerUnhousedOnly(false);
+                          setPickerSearch('');
+                        }}
+                        className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#1C1917] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917]"
+                      >
+                        Show All {ownedItems.length} Owned Critters
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-[52vh] overflow-y-auto pr-1">
+                      {pickerItems.map((item) => {
+                        const isShiny = Boolean(player.shinyVault?.[item.id]);
+                        const assign = roomAssignments.get(item.id);
+                        const inThisRoomSlot =
+                          assign && assign.themeId === activeTheme.id ? assign.slotIndex : -1;
+                        const otherRoomTheme =
+                          assign && assign.themeId !== activeTheme.id
+                            ? themeById.get(assign.themeId)
+                            : undefined;
+                        const lvl = getFriendshipProgress(player.critterFriendship?.[item.id]?.xp ?? 0).level;
+                        const rarityCfg = RARITY_CONFIGS[item.rarity];
+                        const isChroma = item.rarity === 'chroma';
+
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            title={
+                              otherRoomTheme
+                                ? `Currently in ${otherRoomTheme.name} — tap to move to ${activeTheme.name}`
+                                : undefined
+                            }
+                            onClick={() => handleSelectCritter(item.id)}
+                            className={`qv-btn rounded-2xl border-2 p-2.5 text-center transition-all ${
+                              isShiny
+                                ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                                : otherRoomTheme
+                                  ? 'border-[#FDE68A] bg-[#FFFDF5]'
+                                  : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-1">
+                              <span
+                                className={`rounded-full px-1.5 py-0.2 text-[9px] font-extrabold text-white ${
+                                  isChroma ? 'qv-chroma-bg' : ''
+                                }`}
+                                style={!isChroma ? { backgroundColor: rarityCfg.colorHex } : undefined}
+                              >
+                                {rarityCfg.label}
+                              </span>
+                              <span className="rounded-full bg-[#FDF2F8] px-1.5 py-0.2 text-[9px] font-extrabold text-[#BE185D]">
+                                ♥Lv.{lvl}
+                              </span>
+                            </div>
+                            <div className="mx-auto flex justify-center">
+                              <CollectibleArt id={item.id} size={46} shiny={isShiny} variant="figurine" />
+                            </div>
+                            <p className="mt-1 truncate text-xs font-extrabold text-[#1C1917]">
+                              {item.name}
+                            </p>
+                            <div className="mt-1 flex items-center justify-center">
+                              {inThisRoomSlot !== -1 ? (
+                                <span className="rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[9px] font-extrabold text-[#4338CA]">
+                                  Here #{inThisRoomSlot + 1}
+                                </span>
+                              ) : otherRoomTheme ? (
+                                <span
+                                  data-testid={`picker-resident-badge-${item.id}`}
+                                  className="max-w-full truncate rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0.5 text-[9px] font-extrabold text-[#C2410C]"
+                                >
+                                  {otherRoomTheme.emoji} In {otherRoomTheme.name}
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[9px] font-extrabold text-[#047857]">
+                                  Unhoused
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
-      )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Furniture & Decor Stickers Drawer (16 items, max 6 active per room) */}
       <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-4 sm:p-5 space-y-3">

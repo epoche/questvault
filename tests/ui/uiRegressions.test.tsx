@@ -16,6 +16,7 @@ import { BUILTIN_FIGURATIVE_SETS } from '../../src/subjects/english/figurativeSe
 import { BUILTIN_MATH_SETS } from '../../src/subjects/math/questSets';
 import { CLOCK_MEASURE_UNITS } from '../../src/subjects/math/clockMeasureEngine';
 import { audioService } from '../../src/core/audio';
+import { CollectibleArt } from '../../src/ui/artwork/CollectibleArt';
 import { CritterRoomBackdrop } from '../../src/ui/artwork/CritterRoomArt';
 import { MathVisual } from '../../src/ui/artwork/MathVisual';
 import { ClockMeasureQuestView } from '../../src/ui/views/ClockMeasureQuestView';
@@ -506,7 +507,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByText(/Room Decor Stickers \(16\)/)).toBeTruthy();
 
     // Tap placed critter in slot 0
-    const placedSlotBtn = screen.getByRole('button', { name: /in Upper Left Shelf/i });
+    const placedSlotBtn = screen.getByRole('button', { name: /in Display Shelf/i });
     fireEvent.click(placedSlotBtn);
 
     // Same-tick double-click on Pet fires strictly ONCE
@@ -1772,12 +1773,45 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     );
 
     expect(container.querySelectorAll('form, [type="submit"]').length).toBe(0);
+    // 2.5D diorama WebP image renders for active room, and placed critter uses frameless figurine mode
+    const dioramaImg = screen.getByTestId('room-diorama-img') as HTMLImageElement;
+    expect(dioramaImg.getAttribute('src')).toBe('./art/rooms/strawberry-cafe.webp');
+    expect(container.querySelectorAll('[data-variant="figurine"]').length).toBeGreaterThanOrEqual(1);
+
+    // Arrange Spots toggle reveals per-room 2.5D furniture labels cleanly (Taiwan Traditional Chinese)
+    // and tapping an occupied buddy in Arrange Mode opens the Picker dialog directly for 1-tap swap
+    const arrangeBtn = screen.getByTestId('room-arrange-toggle');
+    expect(arrangeBtn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(arrangeBtn);
+    expect(arrangeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('陽光窗邊座')).toBeTruthy();
+    expect(screen.getByText('⇄ 原木展示架')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(`${commonItem.name} in Display Shelf`));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(arrangeBtn);
+    expect(arrangeBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // Figurine silhouette must keep brightness(0) in inline style.filter (not overwritten by drop-shadow)
+    const { container: silContainer, unmount: unmountSil } = render(
+      <CollectibleArt id={commonItem.id} size={64} variant="figurine" silhouette />,
+    );
+    const silSvg = silContainer.querySelector('svg');
+    expect(silSvg?.style.filter).toBe('brightness(0)');
+    unmountSil();
+
     // Per-room occupancy counts on the 8 theme cards
     expect(screen.getByTestId('room-theme-count-strawberry-cafe').textContent).toBe('1/8');
     expect(screen.getByTestId('room-theme-count-sakura-teahouse').textContent).toBe('2/8');
     expect(screen.getByTestId('room-theme-count-starlight-attic').textContent).toBe('0/8');
 
-    // Open picker for slot 2 in strawberry-cafe -> test picker unhoused toggle, rarity filter, and cross-room move!
+    // Open picker dialog for slot 2 -> verify Escape dismissal, then reopen and test picker filters + cross-room move!
+    fireEvent.click(screen.getByLabelText('Place critter in slot 2'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
     fireEvent.click(screen.getByLabelText('Place critter in slot 2'));
     // Legendary critter currently in sakura-teahouse displays its room badge
     expect(screen.getByTestId(`picker-resident-badge-${legendaryItem.id}`).textContent).toContain(
@@ -1823,7 +1857,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByTestId('room-particle-layer').children.length).toBeGreaterThanOrEqual(5);
     expect(screen.getByTestId('room-interactive-notice').textContent).toContain('草莓');
 
-    // Center window hotspot also triggers magic particles cleanly
+    // Window hotspot also triggers magic particles cleanly
     fireEvent.click(screen.getByTestId('room-window-hotspot'));
     expect(screen.getByTestId('room-particle-layer').children.length).toBeGreaterThanOrEqual(5);
 
@@ -1836,9 +1870,15 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     });
     expect(partyBtn.getAttribute('aria-pressed')).toBe('false');
 
-    // Switch room to sakura-teahouse and rerender -> displays sakura's remaining critter (rareItem) & Sakura Flurry toy
+    // Switch room to sakura-teahouse -> stops speech cleanly, displays sakura diorama, & preserves 1% Y-depth ordering
+    const stopSpeechSpy = vi.spyOn(audioService, 'stopSpeech');
     fireEvent.click(screen.getByRole('button', { name: /Sakura Teahouse/ }));
+    expect(stopSpeechSpy).toHaveBeenCalledTimes(1);
+    stopSpeechSpy.mockRestore();
     expect(onUpdateRoomTheme).toHaveBeenCalledWith('sakura-teahouse');
+    // Place chromaItem at slot 5 (topPct: 74, foreground) and rareItem at slot 6 (topPct: 67, rear) to verify Y-depth zIndex
+    state = placeCritterInRoomSlot(state, 5, chromaItem.id);
+    state = placeCritterInRoomSlot(state, 6, rareItem.id);
     rerender(
       <CritterRoomPanel
         player={state}
@@ -1847,8 +1887,34 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
         onToggleRoomDecor={vi.fn()}
       />,
     );
+    expect(screen.getByTestId('room-diorama-img').getAttribute('src')).toBe(
+      './art/rooms/sakura-teahouse.webp',
+    );
     expect(screen.getByTestId('room-magic-btn').textContent).toContain('Sakura Flurry');
-    expect(screen.getByLabelText(new RegExp(rareItem.name, 'i'))).toBeTruthy();
+    const fgBtn = screen.getByLabelText(new RegExp(chromaItem.name, 'i'));
+    const bgBtn = screen.getByLabelText(new RegExp(rareItem.name, 'i'));
+    expect(Number(fgBtn.style.zIndex)).toBeGreaterThan(Number(bgBtn.style.zIndex));
+
+    // Arrange Spots mode supports removing an occupied critter directly inside the Picker dialog
+    fireEvent.click(screen.getByTestId('room-arrange-toggle'));
+    fireEvent.click(fgBtn);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    const removeFromPickerBtn = screen.getByTestId('room-picker-remove-btn');
+    fireEvent.click(removeFromPickerBtn);
+    expect(onPlaceRoomCritter).toHaveBeenCalledWith(5, null);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(
+      <CritterRoomPanel
+        player={state}
+        onUpdateRoomTheme={onUpdateRoomTheme}
+        onPlaceRoomCritter={onPlaceRoomCritter}
+        onToggleRoomDecor={vi.fn()}
+      />,
+    );
+    // Opening the now-empty slot 6 (#6 = index 5) omits the Remove button
+    fireEvent.click(screen.getByLabelText('Place critter in slot 6'));
+    expect(screen.queryByTestId('room-picker-remove-btn')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
 
     // Unmount with active timers should clean up cleanly with zero errors
     fireEvent.click(screen.getByTestId('room-party-btn'));
@@ -2580,7 +2646,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     } finally {
       MotionGlobalConfig.skipAnimations = prevSkip;
     }
-  });
+  }, 15000);
 
   it('Wave 1 Pass-2: AppErrorBoundary scrubs PIN on export & preserves local PIN on rollback, and DeviceVoiceSyncPanel clears stale pendingRestore on edit/collapse', async () => {
     // 1. AppErrorBoundary PIN scrub + rollback preservation

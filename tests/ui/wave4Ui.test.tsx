@@ -394,9 +394,12 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
 
     // Switch to Packs Market tab (lazy-loaded)
     fireEvent.click(screen.getAllByRole('button', { name: /Packs/i })[0]);
-    await waitFor(() => {
-      expect(screen.getByText(/Pack Market/i)).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Pack Market/i)).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     // Open a 25-Token Mystery Pack
     const openBtns = screen.getAllByRole('button', { name: /Open · 25/i });

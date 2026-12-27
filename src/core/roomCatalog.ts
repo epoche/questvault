@@ -106,29 +106,28 @@ export interface RoomDecorItem {
 
 /**
  * 16 cute original SVG furniture & decor stickers for My Critter Room (12 starter + 4 Phase 9B).
- * Coordinates are deliberately placed in open scenic zones clear of the 8 critter slots:
- * Critter slots are at x≈128/312/496/672, y≈148 (upper) and y≈330–342 (lower).
+ * Coordinates are placed in open scenic zones clear of the 2.5D furniture critter slots.
  */
 export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
-  { id: 'decor-boba-lamp', name: 'Boba Desk Lamp', zhName: '珍珠小檯燈', emoji: '🧋', x: 60, y: 244 },
-  { id: 'decor-star-mobile', name: 'Starry Mobile', zhName: '星星吊飾', emoji: '⭐', x: 224, y: 62 },
-  { id: 'decor-sakura-bonsai', name: 'Sakura Bonsai', zhName: '櫻花小盆栽', emoji: '🌸', x: 736, y: 246 },
-  { id: 'decor-plush-cushion', name: 'Cloud Cushion', zhName: '雲朵抱枕', emoji: '☁️', x: 404, y: 406 },
-  { id: 'decor-mini-bookshelf', name: 'Storybook Shelf', zhName: '迷你繪本架', emoji: '📚', x: 222, y: 244 },
-  { id: 'decor-tea-set', name: 'Cozy Tea Set', zhName: '下午茶組', emoji: '🫖', x: 404, y: 256 },
-  { id: 'decor-rainbow-banner', name: 'Rainbow Bunting', zhName: '彩虹掛旗', emoji: '🌈', x: 400, y: 42 },
-  { id: 'decor-music-box', name: 'Star Music Box', zhName: '星星音樂盒', emoji: '🎵', x: 584, y: 246 },
-  { id: 'decor-lantern-pair', name: 'Night Lanterns', zhName: '夜市小燈籠', emoji: '🏮', x: 582, y: 62 },
-  { id: 'decor-shell-fountain', name: 'Pearl Shell Lamp', zhName: '珍珠貝殼燈', emoji: '🐚', x: 222, y: 406 },
-  { id: 'decor-cocoa-mug', name: 'Warm Cocoa Mug', zhName: '熱可可杯', emoji: '☕', x: 586, y: 406 },
-  { id: 'decor-flower-garland', name: 'Flower Garland', zhName: '四季花環', emoji: '💐', x: 400, y: 120 },
+  { id: 'decor-boba-lamp', name: 'Boba Desk Lamp', zhName: '珍珠小檯燈', emoji: '🧋', x: 68, y: 168 },
+  { id: 'decor-star-mobile', name: 'Starry Mobile', zhName: '星星吊飾', emoji: '⭐', x: 290, y: 52 },
+  { id: 'decor-sakura-bonsai', name: 'Sakura Bonsai', zhName: '櫻花小盆栽', emoji: '🌸', x: 732, y: 166 },
+  { id: 'decor-plush-cushion', name: 'Cloud Cushion', zhName: '雲朵抱枕', emoji: '☁️', x: 536, y: 420 },
+  { id: 'decor-mini-bookshelf', name: 'Storybook Shelf', zhName: '迷你繪本架', emoji: '📚', x: 66, y: 294 },
+  { id: 'decor-tea-set', name: 'Cozy Tea Set', zhName: '下午茶組', emoji: '🫖', x: 128, y: 182 },
+  { id: 'decor-rainbow-banner', name: 'Rainbow Bunting', zhName: '彩虹掛旗', emoji: '🌈', x: 416, y: 46 },
+  { id: 'decor-music-box', name: 'Star Music Box', zhName: '星星音樂盒', emoji: '🎵', x: 494, y: 162 },
+  { id: 'decor-lantern-pair', name: 'Night Lanterns', zhName: '夜市小燈籠', emoji: '🏮', x: 566, y: 56 },
+  { id: 'decor-shell-fountain', name: 'Pearl Shell Lamp', zhName: '珍珠貝殼燈', emoji: '🐚', x: 66, y: 354 },
+  { id: 'decor-cocoa-mug', name: 'Warm Cocoa Mug', zhName: '熱可可杯', emoji: '☕', x: 648, y: 162 },
+  { id: 'decor-flower-garland', name: 'Flower Garland', zhName: '四季花環', emoji: '💐', x: 424, y: 128 },
   {
     id: 'decor-golden-trophy',
     name: 'Golden Crown Trophy',
     zhName: '黃金皇冠獎盃',
     emoji: '🏆',
-    x: 68,
-    y: 64,
+    x: 74,
+    y: 56,
     adventureReward: true,
   },
   {
@@ -136,8 +135,8 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
     name: 'Rainbow Star Lights',
     zhName: '彩虹星星燈串',
     emoji: '🌟',
-    x: 726,
-    y: 60,
+    x: 716,
+    y: 56,
     adventureReward: true,
   },
   {
@@ -146,7 +145,7 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
     zhName: '迷你珍奶吧台',
     emoji: '🧋',
     x: 736,
-    y: 406,
+    y: 416,
     adventureReward: true,
   },
   {
@@ -154,8 +153,8 @@ export const ROOM_DECOR_ITEMS: readonly RoomDecorItem[] = [
     name: 'Magic Star Orrery',
     zhName: '魔法星球儀',
     emoji: '🪐',
-    x: 66,
-    y: 406,
+    x: 64,
+    y: 414,
     adventureReward: true,
   },
 ];
