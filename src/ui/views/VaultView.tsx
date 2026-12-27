@@ -295,13 +295,13 @@ export const VaultView: React.FC<VaultViewProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      {/* Header & Stats — Hardcover Collector Binder Spine */}
+      <div className="rounded-3xl border-2 border-[#E5D9C3] bg-gradient-to-r from-[#FFFDF8] via-[#FAF4E8] to-[#FFFDF8] px-4 py-3 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
             Vault
           </h1>
-          <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-sm font-extrabold text-[#57534E] tabular-nums">
+          <span className="rounded-full border border-[#E5D9C3] bg-white px-3 py-1 text-sm font-extrabold text-[#57534E] tabular-nums">
             {totalDiscovered} / {COLLECTIBLES.length}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
@@ -451,81 +451,87 @@ export const VaultView: React.FC<VaultViewProps> = ({
             </div>
           </div>
 
-          {/* Single-Row Scrollable Category + Quick Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {PACK_CATEGORIES.map((cat) => (
+          {/* Single-Row Scrollable Category + Quick Filter Strip with Subtle Fade Cue */}
+          <div className="relative">
+            <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pr-9">
+              {PACK_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter(cat.id);
+                    setFilter('all');
+                  }}
+                  className={`qv-btn shrink-0 min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                    categoryFilter === cat.id && !isSpecialFilter
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
               <button
-                key={cat.id}
                 type="button"
                 onClick={() => {
-                  setCategoryFilter(cat.id);
-                  setFilter('all');
+                  setOwnedOnly(false);
+                  setFilter('unowned');
                 }}
-                className={`qv-btn shrink-0 min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                  categoryFilter === cat.id && !isSpecialFilter
-                    ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                    : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                  filter === 'unowned'
+                    ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
+                    : 'border-[#E5DFD3] bg-white text-[#6D28D9]'
                 }`}
               >
-                {cat.label}
+                <Wand2 className="h-3.5 w-3.5" />
+                <span>Wish List ({COLLECTIBLES.length - totalDiscovered})</span>
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setOwnedOnly(false);
-                setFilter('unowned');
-              }}
-              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                filter === 'unowned'
-                  ? 'border-[#7C3AED] bg-[#F5F3FF] text-[#6D28D9]'
-                  : 'border-[#E5DFD3] bg-white text-[#6D28D9]'
-              }`}
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              <span>Wish List ({COLLECTIBLES.length - totalDiscovered})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('shiny')}
-              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                filter === 'shiny'
-                  ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
-                  : 'border-[#E5DFD3] bg-white text-[#B45309]'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Shiny ({totalShiny})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('favorites')}
-              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                filter === 'favorites'
-                  ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
-                  : 'border-[#E5DFD3] bg-white text-[#BE185D]'
-              }`}
-            >
-              <Star className="h-3.5 w-3.5" />
-              <span>Favorites ({favoriteItems.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('craftable')}
-              className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                filter === 'craftable'
-                  ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
-                  : 'border-[#E5DFD3] bg-white text-[#C2410C]'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Craft 3→1 ({craftableCount})</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setFilter('shiny')}
+                className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                  filter === 'shiny'
+                    ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                    : 'border-[#E5DFD3] bg-white text-[#B45309]'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Shiny ({totalShiny})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('favorites')}
+                className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                  filter === 'favorites'
+                    ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
+                    : 'border-[#E5DFD3] bg-white text-[#BE185D]'
+                }`}
+              >
+                <Star className="h-3.5 w-3.5" />
+                <span>Favorites ({favoriteItems.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('craftable')}
+                className={`qv-btn shrink-0 inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                  filter === 'craftable'
+                    ? 'border-[#EA580C] bg-[#FFF7ED] text-[#C2410C]'
+                    : 'border-[#E5DFD3] bg-white text-[#C2410C]'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Craft 3→1 ({craftableCount})</span>
+              </button>
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-[#FAF7F2] via-[#FAF7F2]/85 to-transparent"
+            />
           </div>
 
-          {/* Compact Multi-Select Colored Rarity Filter Pills + Sort Switcher */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Compact Multi-Select Colored Rarity Filter Pills + Sort Switcher (fits 1 single row at 1024px iPad) */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 rounded-2xl border border-[#E5D9C3] bg-[#FFFDF9] px-2.5 py-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
+            <div className="flex flex-wrap items-center gap-1">
               <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">Rarity:</span>
               {RARITY_ORDER.map((r) => {
                 const cfg = RARITY_CONFIGS[r];
@@ -539,7 +545,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     data-testid={`vault-rarity-filter-${r}`}
                     aria-pressed={isSelected}
                     onClick={() => toggleRarityFilter(r)}
-                    className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold border-2 transition-all ${
+                    className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold border-2 whitespace-nowrap transition-all ${
                       isSelected
                         ? `border-[#1C1917] text-white shadow-[0_2px_0_#1C1917] ${isChroma ? 'qv-chroma-bg' : ''}`
                         : `border-[#E5DFD3] bg-white text-[#1C1917] ${countInPool === 0 ? 'opacity-55' : ''}`
@@ -550,12 +556,12 @@ export const VaultView: React.FC<VaultViewProps> = ({
                       <Check className="h-3 w-3 stroke-[3]" />
                     ) : (
                       <span
-                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
+                        className={`h-2 w-2 rounded-full shrink-0 ${isChroma ? 'qv-chroma-bg' : ''}`}
                         style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
                       />
                     )}
                     <span>{cfg.label}</span>
-                    <span className={`tabular-nums text-[11px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
+                    <span className={`tabular-nums text-[10px] ${isSelected ? 'text-white/90' : 'text-[#78716C]'}`}>
                       ({countInPool})
                     </span>
                   </button>
@@ -566,7 +572,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   type="button"
                   data-testid="vault-rarity-clear"
                   onClick={() => setSelectedRarities([])}
-                  className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+                  className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] whitespace-nowrap"
                 >
                   <X className="h-3 w-3" />
                   <span>Clear</span>
@@ -574,9 +580,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 shrink-0">
               <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#78716C]">
-                <ArrowUpDown className="h-3.5 w-3.5" />
+                <ArrowUpDown className="h-3 w-3" />
                 <span>Sort:</span>
               </span>
               {(
@@ -592,7 +598,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   data-testid={opt.testId}
                   aria-pressed={sortMode === opt.id}
                   onClick={() => setSortMode(opt.id)}
-                  className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                  className={`qv-btn min-h-[34px] rounded-xl border px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
                     sortMode === opt.id
                       ? 'border-[#1C1917] bg-[#1C1917] text-white'
                       : 'border-[#E5DFD3] bg-white text-[#57534E]'
@@ -604,9 +610,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
             </div>
           </div>
 
-          {/* ⭐ My Favorite 6-Slot Showcase Shelf (Compact 1-line strip when empty so cards sit above the fold) */}
+          {/* ⭐ My Favorite 6-Slot Showcase Shelf — Warm Hardcover Collector Binder Pocket */}
           {favoriteItems.length === 0 ? (
-            <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-2xl border-2 border-[#E5D9C3] bg-gradient-to-r from-[#FFFDF9] via-[#FAF4E8] to-[#FFFDF9] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#57534E]">
                 <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
                 <span>My Favorite Shelf (0/{MAX_FAVORITE_COLLECTIBLES})</span>
@@ -616,14 +622,14 @@ export const VaultView: React.FC<VaultViewProps> = ({
               </div>
             </div>
           ) : (
-            <section className="qv-surface rounded-3xl p-3.5 sm:p-4 space-y-2.5 border-2 border-[#E7E2D8]">
+            <section className="rounded-3xl border-2 border-[#E5D9C3] bg-gradient-to-b from-[#FFFDF9] to-[#F7F1E4] p-3.5 sm:p-4 space-y-2.5 shadow-[0_3px_0_rgba(28,25,23,0.06)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B]" />
                   <h2 className="font-display text-base font-extrabold text-[#1C1917]">
                     My Favorite Shelf
                   </h2>
-                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] tabular-nums">
+                  <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B]/40 px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] tabular-nums">
                     {favoriteItems.length} / {MAX_FAVORITE_COLLECTIBLES}
                   </span>
                 </div>
@@ -639,9 +645,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     return (
                       <div
                         key={`empty-${idx}`}
-                        className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DDD5C7] bg-[#FAF7F2] py-3 px-2 text-center min-h-[96px]"
+                        className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DDD1BC] bg-[#FFFDF8]/75 py-3 px-2 text-center min-h-[96px]"
                       >
-                        <Star className="h-4 w-4 text-[#D6CFC2]" />
+                        <Star className="h-4 w-4 text-[#D6C8B0]" />
                         <span className="mt-1 text-[11px] font-bold text-[#A8A29E]">Slot {idx + 1}</span>
                       </div>
                     );

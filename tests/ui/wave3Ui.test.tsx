@@ -1,10 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MotionConfig } from 'motion/react';
 import { audioService } from '../../src/core/audio';
+import { ROOM_TREATS } from '../../src/core/critterCare';
 import { createInitialPlayerState } from '../../src/core/economy';
 import { COLLECTIBLES, getCollectiblesByPack, MYSTERY_PACKS, PACK_COST } from '../../src/core/packs';
 import { PackEnvelopeArt } from '../../src/ui/artwork/CollectibleArt';
+import { ROOM_MAGIC_TOYS } from '../../src/ui/artwork/CritterRoomArt';
+import {
+  hasMappedParticleToken,
+  resolveVectorParticle,
+  VectorParticleSvg,
+  type VectorParticleKind,
+} from '../../src/ui/artwork/SparkleParticles';
 import { CollectibleCardFrame } from '../../src/ui/components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../../src/ui/components/CritterRoomPanel';
 import { PackOpeningModal } from '../../src/ui/components/PackOpeningModal';
@@ -674,5 +683,152 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
     fireEvent.click(openMultiAgainBtn);
     fireEvent.click(openMultiAgainBtn);
     expect(onOpenMulti).toHaveBeenCalledTimes(1);
+  });
+
+  it('Phase 3 SparkleParticles: maps every Room magic toy, treat, party, and care token to warm-ink SVG particles with zero static SVG ids', () => {
+    const allTokens = new Set<string>([
+      '🎵',
+      '🎶',
+      '✨',
+      '🎉',
+      '💖',
+      '⭐',
+      '👑',
+      '💛',
+      '😋',
+      '🌟',
+      ...ROOM_TREATS.map((t) => t.emoji),
+      ...Object.values(ROOM_MAGIC_TOYS).flatMap((toy) => [...toy.particles]),
+    ]);
+
+    for (const token of allTokens) {
+      expect(hasMappedParticleToken(token)).toBe(true);
+      const style = resolveVectorParticle(token);
+      expect(style.kind).toBeTruthy();
+      expect(style.fill).toMatch(/^#[0-9A-F]{6}$/i);
+    }
+
+    // Unknown token safely falls back to sparkle
+    expect(resolveVectorParticle('🛸').kind).toBe('sparkle');
+
+    // Every one of the 14 VectorParticleKind glyphs renders cleanly with zero static `id` attributes
+    const allKinds: VectorParticleKind[] = [
+      'sparkle',
+      'star',
+      'heart',
+      'note',
+      'petal',
+      'bubble',
+      'snowflake',
+      'leaf',
+      'crown',
+      'rainbow',
+      'berry',
+      'moon',
+      'gem',
+      'cloud',
+    ];
+    for (const kind of allKinds) {
+      const { container, unmount } = render(<VectorParticleSvg kind={kind} size={24} />);
+      const svg = container.querySelector(`svg[data-particle-kind="${kind}"]`);
+      expect(svg).toBeTruthy();
+      expect(container.querySelector('[id]')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('Phase 3 CritterRoomPanel & PackOpeningModal render bespoke vector particles for room magic and Rare+ reveals (and respect reduced motion)', () => {
+    vi.useFakeTimers();
+
+    // 1. CritterRoomPanel magic button spawns bespoke <svg data-particle-kind> particles instead of raw emoji text
+    const player = createInitialPlayerState();
+    const { unmount: unmountRoom } = render(
+      <CritterRoomPanel
+        player={player}
+        onUpdateRoomTheme={vi.fn()}
+        onPlaceRoomCritter={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('room-magic-btn'));
+    const layer = screen.getByTestId('room-particle-layer');
+    const svgs = layer.querySelectorAll('svg[data-particle-kind]');
+    expect(svgs.length).toBeGreaterThanOrEqual(5);
+    expect(layer.textContent?.trim()).toBe('');
+    unmountRoom();
+
+    // 2. PackOpeningModal renders CelebrationBurstLayer for Rare and Chroma, omits for Common and reduced motion
+    const commonItem = COLLECTIBLES.find((c) => c.rarity === 'common')!;
+    const rareItem = COLLECTIBLES.find((c) => c.rarity === 'rare')!;
+    const chromaItem = COLLECTIBLES.find((c) => c.rarity === 'chroma')!;
+
+    const { container, rerender, unmount: unmountModal } = render(
+      <PackOpeningModal
+        pull={{ packId: commonItem.packId, collectible: commonItem, isNew: true, newCount: 1 }}
+        tokensRemaining={100}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={vi.fn()}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(container.querySelector('[data-burst-rarity]')).toBeNull();
+
+    rerender(
+      <PackOpeningModal
+        pull={{ packId: rareItem.packId, collectible: rareItem, isNew: true, newCount: 1 }}
+        tokensRemaining={100}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={vi.fn()}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    const rareBurst = container.querySelector('[data-burst-rarity="rare"]');
+    expect(rareBurst).toBeTruthy();
+    expect(rareBurst?.querySelectorAll('svg[data-particle-kind]').length).toBe(6);
+
+    rerender(
+      <PackOpeningModal
+        pull={{ packId: chromaItem.packId, collectible: chromaItem, isNew: true, newCount: 1 }}
+        tokensRemaining={100}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={vi.fn()}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
+    const chromaBurst = container.querySelector('[data-burst-rarity="chroma"]');
+    expect(chromaBurst).toBeTruthy();
+    expect(chromaBurst?.querySelectorAll('svg[data-particle-kind]').length).toBe(10);
+    unmountModal();
+
+    // Reduced motion immediately reveals Chroma card (no shake/tear delay) AND suppresses radial burst
+    const { container: reducedContainer } = render(
+      <MotionConfig reducedMotion="always">
+        <PackOpeningModal
+          pull={{ packId: chromaItem.packId, collectible: chromaItem, isNew: true, newCount: 1 }}
+          tokensRemaining={100}
+          isEquipped={false}
+          onClose={vi.fn()}
+          onOpenAnother={vi.fn()}
+          onEquip={vi.fn()}
+          onSellDuplicate={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+    expect(reducedContainer.querySelector('[data-testid="pack-hero-card-frame"]')).toBeTruthy();
+    expect(reducedContainer.querySelector('[data-burst-rarity]')).toBeNull();
   });
 });

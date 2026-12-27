@@ -71,7 +71,8 @@ export const MarketView: React.FC<MarketViewProps> = ({
     () => new Set<string>(player.claimedPackCompletionIds ?? []),
     [player.claimedPackCompletionIds],
   );
-  const pityCount = Math.max(0, Math.floor(player.packPityCounter ?? 0));
+  const rawPity = player.packPityCounter ?? 0;
+  const pityCount = Number.isFinite(rawPity) ? Math.max(0, Math.floor(rawPity)) : 0;
 
   const visiblePacks = useMemo(() => {
     const filtered =
@@ -107,42 +108,61 @@ export const MarketView: React.FC<MarketViewProps> = ({
   const previewItems = previewPack ? getCollectiblesByPack(previewPack.id) : [];
   const previewOwnedCount = previewItems.filter((i) => (player.vault[i.id] ?? 0) > 0).length;
 
+  const pityProgressPct = Math.min(
+    100,
+    Math.round((pityCount / Math.max(1, PACK_EPIC_PITY_THRESHOLD)) * 100),
+  );
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+    <div className="space-y-4">
+      <div className="rounded-3xl border-2 border-[#E7DEC9] bg-gradient-to-br from-[#FFFDF7] via-[#FFF9EC] to-[#FFF2D9] px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
             Pack Market · {MYSTERY_PACKS.length} Themes
           </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {completedPackCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309] tabular-nums">
                 <Crown className="h-3.5 w-3.5 text-[#D97706]" />
                 {completedPackCount}/{MYSTERY_PACKS.length} Packs Completed
               </span>
             )}
             <span
               data-testid="market-pity-badge"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
                 pityCount >= PACK_SOFT_PITY_START
                   ? 'border-[#D97706] bg-[#FEF08A] text-[#78350F]'
-                  : 'border-[#DDD6FE] bg-[#FAF5FF] text-[#6D28D9]'
+                  : 'border-[#DDD6FE] bg-white/90 text-[#6D28D9]'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {pityCount >= PACK_EPIC_PITY_THRESHOLD
-                ? 'Next Pull: Guaranteed Epic+!'
-                : pityCount >= PACK_SOFT_PITY_START
-                  ? `2× Epic+ Boost Active (${pityCount}/${PACK_EPIC_PITY_THRESHOLD})`
-                  : `Lucky Boost: ${pityCount}/${PACK_EPIC_PITY_THRESHOLD} to Epic+`}
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {pityCount >= PACK_EPIC_PITY_THRESHOLD
+                  ? 'Next Pull: Guaranteed Epic+!'
+                  : pityCount >= PACK_SOFT_PITY_START
+                    ? `2× Epic+ Boost Active (${pityCount}/${PACK_EPIC_PITY_THRESHOLD})`
+                    : `Lucky Boost: ${pityCount}/${PACK_EPIC_PITY_THRESHOLD} to Epic+`}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-1.5 w-12 overflow-hidden rounded-full bg-[#E7E2D8]/80"
+              >
+                <span
+                  className="block h-full rounded-full transition-all"
+                  style={{
+                    width: `${pityProgressPct}%`,
+                    backgroundColor: pityCount >= PACK_SOFT_PITY_START ? '#D97706' : '#7C3AED',
+                  }}
+                />
+              </span>
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowOdds((v) => !v)}
-            className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border border-[#E7E2D8] bg-white px-3 py-2 text-xs font-bold text-[#57534E]"
+            className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DAC2] bg-white/95 px-3.5 py-2 text-xs font-extrabold text-[#57534E] shadow-[0_2px_0_rgba(28,25,23,0.05)]"
           >
             <Info className="h-3.5 w-3.5" />
             <span>{showOdds ? 'Hide Odds' : 'Drop Rates'}</span>
@@ -232,55 +252,66 @@ export const MarketView: React.FC<MarketViewProps> = ({
         );
       })()}
 
-      {/* Category filter pills + Sort Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {PACK_CATEGORIES.map((cat) => {
-            const active = category === cat.id;
-            return (
+      {/* Boutique Counter Category Ribbon + Sort Bar */}
+      <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] p-2.5 space-y-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
+        <div className="relative">
+          <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8">
+            {PACK_CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
+                  className={`qv-btn shrink-0 min-h-[38px] rounded-2xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
+                      : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#FFFDF9] via-[#FFFDF9]/85 to-transparent"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEAE0] pt-2">
+          <span className="text-xs font-extrabold text-[#78716C] tabular-nums">
+            Showing {visiblePacks.length} {visiblePacks.length === 1 ? 'theme pack' : 'theme packs'}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#78716C]">
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span>Sort:</span>
+            </span>
+            {(
+              [
+                { id: 'default', label: 'Default', testId: 'market-sort-default' },
+                { id: 'closest', label: 'Almost Complete', testId: 'market-sort-closest' },
+                { id: 'price', label: 'Price ↑', testId: 'market-sort-price' },
+              ] as const
+            ).map((opt) => (
               <button
-                key={cat.id}
+                key={opt.id}
                 type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`qv-btn min-h-[40px] rounded-2xl border-2 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors ${
-                  active
+                data-testid={opt.testId}
+                aria-pressed={sortMode === opt.id}
+                onClick={() => setSortMode(opt.id)}
+                className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                  sortMode === opt.id
                     ? 'border-[#1C1917] bg-[#1C1917] text-white'
                     : 'border-[#E7E2D8] bg-white text-[#57534E]'
                 }`}
               >
-                {cat.label}
+                {opt.label}
               </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#78716C]">
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            <span>Sort:</span>
-          </span>
-          {(
-            [
-              { id: 'default', label: 'Default', testId: 'market-sort-default' },
-              { id: 'closest', label: 'Almost Complete', testId: 'market-sort-closest' },
-              { id: 'price', label: 'Price ↑', testId: 'market-sort-price' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              data-testid={opt.testId}
-              aria-pressed={sortMode === opt.id}
-              onClick={() => setSortMode(opt.id)}
-              className={`qv-btn min-h-[38px] rounded-xl border px-3 py-1 text-xs font-extrabold ${
-                sortMode === opt.id
-                  ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                  : 'border-[#E7E2D8] bg-white text-[#57534E]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

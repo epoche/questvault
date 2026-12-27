@@ -12,6 +12,8 @@
   --qv-emerald: #059669;
   --qv-coral: #e11d48;
   --qv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --qv-font-sans: 'Plus Jakarta Sans', 'PingFang TC', 'Noto Sans TC', 'Hiragino Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --qv-font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
 }
 
 html {
@@ -20,7 +22,7 @@ html {
   overscroll-behavior: none;
   background-color: var(--qv-canvas);
   color: var(--qv-ink);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--qv-font-sans);
 }
 
 body {
@@ -33,8 +35,22 @@ body {
 }
 
 h1, h2, h3, .font-display {
-  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
-  letter-spacing: -0.025em;
+  font-family: var(--qv-font-display);
+  letter-spacing: -0.02em;
+}
+
+ruby rt {
+  font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.qv-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.qv-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 ::selection {
@@ -386,6 +402,27 @@ button, a, [role="button"] {
   }
 }
 
+@keyframes qv-burst-spark {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, -48px)), 0) scale(1.08) rotate(var(--brot, 24deg));
+    opacity: 0;
+  }
+}
+.qv-burst-spark {
+  will-change: transform, opacity;
+  animation: qv-burst-spark 960ms var(--qv-ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qv-chroma-bg,
   .qv-chroma-bg::before,
@@ -409,8 +446,12 @@ button, a, [role="button"] {
   .qv-pack-body-recoil,
   .qv-pack-sheen-ambient::after,
   .qv-holo-sheen::after,
-  .qv-holo-sheen-prism::after {
+  .qv-holo-sheen-prism::after,
+  .qv-burst-spark {
     animation: none;
+  }
+  .qv-burst-spark {
+    display: none;
   }
   .qv-btn,
   .qv-hover-lift,

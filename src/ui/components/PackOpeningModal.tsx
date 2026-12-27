@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { Check, Coins, Crown, RefreshCw, Sparkles, UserCheck, Wand2, X } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import {
@@ -11,6 +11,7 @@ import {
 import { getPackById, PACK_COST, RARITY_CONFIGS, RARITY_ORDER } from '../../core/packs';
 import type { Collectible, PackId, Rarity } from '../../core/types';
 import { PackEnvelopeArt } from '../artwork/CollectibleArt';
+import { CelebrationBurstLayer } from '../artwork/SparkleParticles';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { CollectibleCardFrame } from './CollectibleCardFrame';
@@ -82,7 +83,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   onCraftShiny,
   onMeltAllDupes,
 }) => {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const { clearAll, scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const activeEntry: PackPullViewData | MultiPackPullViewData | null = pull ?? multiPull;
   const [phaseState, setPhaseState] = useState<{
@@ -454,6 +455,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     )}
 
                     <motion.div
+                      className="relative z-10"
                       initial={
                         prefersReduced
                           ? { opacity: 0 }
@@ -472,6 +474,10 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         shiny={effectiveShiny}
                       />
                     </motion.div>
+
+                    {!prefersReduced && (activeRarity === 'rare' || isHighRarity) && (
+                      <CelebrationBurstLayer rarity={activeRarity} />
+                    )}
                   </div>
 
                   {/* Status + New/Duplicate/Lucky pills */}

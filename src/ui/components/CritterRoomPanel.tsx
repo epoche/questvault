@@ -56,6 +56,7 @@ import {
   ROOM_DECOR_ITEMS,
   ROOM_MAGIC_TOYS,
 } from '../artwork/CritterRoomArt';
+import { resolveVectorParticle, VectorParticleSvg } from '../artwork/SparkleParticles';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { RubyWord } from './RubyWord';
 
@@ -650,40 +651,46 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
 
         {/* Sleek Single-Row Horizontal 8-Room Theme Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {CRITTER_ROOM_THEMES.map((theme) => {
-            const isSelected = theme.id === activeTheme.id;
-            const stats = roomOccupancyByTheme[theme.id];
-            return (
-              <button
-                key={theme.id}
-                type="button"
-                title={theme.zhName}
-                onClick={() => handleSwitchTheme(theme.id)}
-                className={`qv-btn shrink-0 inline-flex min-h-[34px] items-center gap-1.5 rounded-2xl border-2 px-2.5 py-0.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-[#1C1917] shadow-[0_2px_0_#1C1917]'
-                    : 'border-[#E5DFD3] bg-[#FAF8F4]'
-                }`}
-                style={isSelected ? { backgroundColor: theme.badgeBg } : undefined}
-              >
-                <span className="text-sm shrink-0">{theme.emoji}</span>
-                <span className="font-display text-xs font-extrabold text-[#1C1917] whitespace-nowrap">
-                  {theme.name}
-                </span>
-                <span
-                  data-testid={`room-theme-count-${theme.id}`}
-                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                    stats.placed > 0
-                      ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#BE185D]'
-                      : 'bg-white/80 border border-[#E5DFD3] text-[#78716C]'
+        <div className="relative">
+          <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-7">
+            {CRITTER_ROOM_THEMES.map((theme) => {
+              const isSelected = theme.id === activeTheme.id;
+              const stats = roomOccupancyByTheme[theme.id];
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  title={theme.zhName}
+                  onClick={() => handleSwitchTheme(theme.id)}
+                  className={`qv-btn shrink-0 inline-flex min-h-[34px] items-center gap-1.5 rounded-2xl border-2 px-2.5 py-0.5 text-left transition-all ${
+                    isSelected
+                      ? 'border-[#1C1917] shadow-[0_2px_0_#1C1917]'
+                      : 'border-[#E5DFD3] bg-[#FAF8F4]'
                   }`}
+                  style={isSelected ? { backgroundColor: theme.badgeBg } : undefined}
                 >
-                  {stats.placed}/{CRITTER_ROOM_SLOT_COUNT}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="text-sm shrink-0">{theme.emoji}</span>
+                  <span className="font-display text-xs font-extrabold text-[#1C1917] whitespace-nowrap">
+                    {theme.name}
+                  </span>
+                  <span
+                    data-testid={`room-theme-count-${theme.id}`}
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      stats.placed > 0
+                        ? 'bg-[#FDF2F8] border border-[#F9A8D4] text-[#BE185D]'
+                        : 'bg-white/80 border border-[#E5DFD3] text-[#78716C]'
+                    }`}
+                  >
+                    {stats.placed}/{CRITTER_ROOM_SLOT_COUNT}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-white via-white/85 to-transparent"
+          />
         </div>
       </div>
 
@@ -1067,26 +1074,34 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             );
           })}
 
-          {/* Floating Particle Bursts Layer */}
+          {/* Floating Vector Particle Bursts Layer (bespoke warm-ink SVG glyphs) */}
           {burstParticles.length > 0 && (
             <div
               data-testid="room-particle-layer"
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-[120] overflow-hidden"
             >
-              {burstParticles.map((particle) => (
-                <span
-                  key={particle.id}
-                  className="qv-particle-pop absolute -translate-x-1/2 -translate-y-1/2 text-xl sm:text-2xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.25)]"
-                  style={{
-                    left: `${particle.leftPct}%`,
-                    top: `${particle.topPct}%`,
-                    animationDelay: `${particle.delayMs}ms`,
-                  }}
-                >
-                  {particle.emoji}
-                </span>
-              ))}
+              {burstParticles.map((particle) => {
+                const resolved = resolveVectorParticle(particle.emoji);
+                return (
+                  <span
+                    key={particle.id}
+                    className="qv-particle-pop absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center"
+                    style={{
+                      left: `${particle.leftPct}%`,
+                      top: `${particle.topPct}%`,
+                      animationDelay: `${particle.delayMs}ms`,
+                    }}
+                  >
+                    <VectorParticleSvg
+                      kind={resolved.kind}
+                      fill={resolved.fill}
+                      accent={resolved.accent}
+                      size={26}
+                    />
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>

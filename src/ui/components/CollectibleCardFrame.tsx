@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotionConfig } from 'motion/react';
 import { Sparkles } from 'lucide-react';
 import { RARITY_CONFIGS } from '../../core/packs';
 import type { Collectible, Rarity } from '../../core/types';
@@ -222,7 +222,7 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
   interactiveTilt,
   className = '',
 }) => {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const rCfg = RARITY_CONFIGS[collectible.rarity];
   const spec = RARITY_CARD_VISUALS[collectible.rarity];
   const isChroma = collectible.rarity === 'chroma';
