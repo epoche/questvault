@@ -165,6 +165,7 @@ export interface AudioService {
   playNudge(): void;
   playChest(): void;
   playPackShake(): void;
+  playPackTear(): void;
   playPackReveal(rarity: Rarity): void;
   playToken(): void;
   playFishingSplash(): void;
@@ -539,6 +540,14 @@ class BrowserAudioService implements AudioService {
     this.tone(280, 0.07, 'triangle', 0.08, 0);
     this.tone(330, 0.07, 'triangle', 0.09, 0.11);
     this.tone(392, 0.09, 'triangle', 0.1, 0.22);
+  }
+
+  playPackTear(): void {
+    // Crisp foil zip ascending sweep + airy top shimmer
+    this.tone(520, 0.045, 'sawtooth', 0.055, 0);
+    this.tone(760, 0.05, 'sawtooth', 0.06, 0.035);
+    this.tone(1080, 0.06, 'triangle', 0.08, 0.075);
+    this.tone(1480, 0.12, 'sine', 0.09, 0.12);
   }
 
   playPackReveal(rarity: Rarity): void {

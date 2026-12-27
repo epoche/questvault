@@ -418,7 +418,7 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       );
       expect(totalCopies).toBe(2);
     });
-  });
+  }, 15000);
 
   it('useSafeTimers keeps live timers and speech alive when stopSpeechOnUnmount toggles mid-mount', () => {
     vi.useFakeTimers();

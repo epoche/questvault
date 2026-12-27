@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { audioService } from '../../src/core/audio';
 import { createInitialPlayerState } from '../../src/core/economy';
-import { COLLECTIBLES, getCollectiblesByPack } from '../../src/core/packs';
+import { COLLECTIBLES, getCollectiblesByPack, MYSTERY_PACKS, PACK_COST } from '../../src/core/packs';
+import { PackEnvelopeArt } from '../../src/ui/artwork/CollectibleArt';
+import { CollectibleCardFrame } from '../../src/ui/components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../../src/ui/components/CritterRoomPanel';
 import { PackOpeningModal } from '../../src/ui/components/PackOpeningModal';
 import { BlitzView } from '../../src/ui/views/BlitzView';
@@ -15,6 +18,7 @@ import { TowerDefenseView } from '../../src/ui/views/TowerDefenseView';
 import { VaultView } from '../../src/ui/views/VaultView';
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
 });
 
@@ -441,5 +445,234 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
     fireEvent.click(screen.getByRole('button', { name: /Pet/i }));
     expect(room.container.textContent).toContain('+15 Star Dust');
     room.unmount();
+  });
+
+  it('Phase 2: renders Mini/Standard/Deluxe 3D foil pouches with globally unique SVG useId defs and transform-free tear animations', () => {
+    const miniPack = MYSTERY_PACKS.find((p) => p.cost < PACK_COST)!;
+    const standardPack = MYSTERY_PACKS.find((p) => p.cost === PACK_COST)!;
+    const deluxePack = MYSTERY_PACKS.find((p) => p.cost > PACK_COST)!;
+
+    const { container } = render(
+      <div>
+        <PackEnvelopeArt packId={miniPack.id} size={116} foilSheen />
+        <PackEnvelopeArt packId={miniPack.id} size={116} torn seamGlowColor="#34D399" />
+        <PackEnvelopeArt packId={standardPack.id} size={116} foilSheen />
+        <PackEnvelopeArt packId={deluxePack.id} size={116} torn seamGlowColor="#EC4899" foilSheen />
+      </div>,
+    );
+
+    const tierEls = Array.from(container.querySelectorAll('[data-pack-tier]'));
+    expect(tierEls.map((el) => el.getAttribute('data-pack-tier'))).toEqual([
+      'mini',
+      'mini',
+      'standard',
+      'deluxe',
+    ]);
+
+    // Every <linearGradient> / <clipPath> id across concurrent instances must be globally unique
+    const svgIds = Array.from(container.querySelectorAll('svg [id]')).map((el) =>
+      el.getAttribute('id'),
+    );
+    expect(svgIds.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(svgIds).size).toBe(svgIds.length);
+
+    // Tear-off strip & body recoil groups must NEVER combine SVG transform with CSS animation class
+    const tearGroups = Array.from(container.querySelectorAll('.qv-pack-tear-strip'));
+    const recoilGroups = Array.from(container.querySelectorAll('.qv-pack-body-recoil'));
+    expect(tearGroups.length).toBe(2);
+    expect(recoilGroups.length).toBe(2);
+    for (const g of [...tearGroups, ...recoilGroups]) {
+      expect(g.getAttribute('transform')).toBeNull();
+    }
+  });
+
+  it('Phase 2: runs 3-stage pack tear ritual (shaking -> tearing -> revealed), supports mid-tear skip, and cleans up timers on unmount', () => {
+    vi.useFakeTimers();
+    const shakeSpy = vi.spyOn(audioService, 'playPackShake').mockImplementation(() => {});
+    const tearSpy = vi.spyOn(audioService, 'playPackTear').mockImplementation(() => {});
+    const revealSpy = vi.spyOn(audioService, 'playPackReveal').mockImplementation(() => {});
+
+    const sample = COLLECTIBLES.find((c) => c.rarity === 'rare')!;
+    const { rerender, unmount } = render(
+      <PackOpeningModal
+        pull={{ packId: sample.packId, collectible: sample, isNew: true, newCount: 1 }}
+        tokensRemaining={100}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={vi.fn()}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+
+    // Stage 1: shaking
+    expect(screen.getByTestId('pack-opening-stage').getAttribute('data-opening-phase')).toBe(
+      'shaking',
+    );
+    expect(shakeSpy).toHaveBeenCalledTimes(1);
+    expect(tearSpy).toHaveBeenCalledTimes(0);
+
+    // Stage 2: tearing (380ms -> foil tear strip rips off + playPackTear SFX)
+    act(() => {
+      vi.advanceTimersByTime(390);
+    });
+    expect(screen.getByTestId('pack-opening-stage').getAttribute('data-opening-phase')).toBe(
+      'tearing',
+    );
+    expect(tearSpy).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('.qv-pack-tear-strip').length).toBe(1);
+
+    // Stage 3: revealed (after +280ms -> hero 6-tier Collector Card + single semantic <h2>)
+    act(() => {
+      vi.advanceTimersByTime(290);
+    });
+    expect(revealSpy).toHaveBeenCalledWith('rare');
+    const heroCard = screen.getByTestId('pack-hero-card-frame');
+    expect(heroCard.getAttribute('data-card-rarity')).toBe('rare');
+    const headings = document.querySelectorAll('[role="dialog"] h2');
+    expect(headings.length).toBe(1);
+    expect(headings[0].textContent).toContain(sample.name);
+
+    // Unmount mid-shake on a fresh pull must cancel pending tear/reveal timers cleanly
+    const chromaItem = COLLECTIBLES.find((c) => c.rarity === 'chroma')!;
+    rerender(
+      <PackOpeningModal
+        pull={{ packId: chromaItem.packId, collectible: chromaItem, isNew: true, newCount: 1 }}
+        tokensRemaining={100}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={vi.fn()}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('pack-opening-stage').getAttribute('data-opening-phase')).toBe(
+      'shaking',
+    );
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(tearSpy).toHaveBeenCalledTimes(1);
+    expect(revealSpy).toHaveBeenCalledTimes(1);
+
+    shakeSpy.mockRestore();
+    tearSpy.mockRestore();
+    revealSpy.mockRestore();
+  });
+
+  it('Phase 2: renders 6-tier CollectibleCardFrame with selective GPU holo sheen (Epic+/Chroma/Shiny) and Vault collector windows', () => {
+    const commonItem = COLLECTIBLES.find((c) => c.rarity === 'common')!;
+    const epicItem = COLLECTIBLES.find((c) => c.rarity === 'epic')!;
+    const chromaItem = COLLECTIBLES.find((c) => c.rarity === 'chroma')!;
+
+    const { container: commonBox } = render(
+      <CollectibleCardFrame collectible={commonItem} variant="hero" />,
+    );
+    expect(commonBox.querySelector('.qv-holo-sheen')).toBeNull();
+
+    const { container: shinyCommonBox } = render(
+      <CollectibleCardFrame collectible={commonItem} variant="hero" shiny />,
+    );
+    expect(shinyCommonBox.querySelector('.qv-holo-sheen-prism')).toBeTruthy();
+
+    const { container: epicBox } = render(
+      <CollectibleCardFrame collectible={epicItem} variant="hero" />,
+    );
+    expect(epicBox.querySelector('.qv-holo-sheen')).toBeTruthy();
+    expect(epicBox.querySelector('.qv-holo-sheen-prism')).toBeNull();
+
+    const { container: chromaBox } = render(
+      <CollectibleCardFrame collectible={chromaItem} variant="hero" />,
+    );
+    expect(chromaBox.querySelector('.qv-holo-sheen-prism')).toBeTruthy();
+  });
+
+  it('Phase 2 audit regressions: falls back safely on unknown packId, guards Open Again / Open x5 Again against double-click, and never flashes stale revealed state on 2nd pull', () => {
+    vi.useFakeTimers();
+
+    // 1. Unknown/legacy packId must render cleanly without throwing TypeError
+    const { container: unknownWrap, unmount: unmountUnknown } = render(
+      <PackEnvelopeArt packId={'legacy-unknown-pack' as unknown as typeof MYSTERY_PACKS[number]['id']} size={116} />,
+    );
+    expect(unknownWrap.querySelector('[data-pack-tier="standard"]')).toBeTruthy();
+    unmountUnknown();
+
+    // 2. Synchronous re-entry lock on Open Again + ×5 + Open ×5 Again, AND zero stale revealed state on 2nd pull
+    const firstItem = COLLECTIBLES[0];
+    const secondItem = COLLECTIBLES[1];
+    const onOpenAnother = vi.fn();
+    const onOpenMulti = vi.fn();
+
+    const { rerender } = render(
+      <PackOpeningModal
+        pull={{ packId: firstItem.packId, collectible: firstItem, isNew: false, newCount: 2 }}
+        tokensRemaining={500}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={onOpenAnother}
+        onOpenMulti={onOpenMulti}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+        onMeltDuplicate={vi.fn()}
+      />,
+    );
+
+    // Reveal first pull
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.getByTestId('pack-hero-card-frame')).toBeTruthy();
+
+    // Same-tick double-click on Open Again (25) must invoke callback strictly once
+    const openAgainBtn = screen.getByRole('button', { name: /Open Again/i });
+    fireEvent.click(openAgainBtn);
+    fireEvent.click(openAgainBtn);
+    expect(onOpenAnother).toHaveBeenCalledTimes(1);
+
+    // Transitioning to a fresh 2nd pull must immediately enter 'shaking' (no revealed card visible)
+    rerender(
+      <PackOpeningModal
+        pull={{ packId: secondItem.packId, collectible: secondItem, isNew: true, newCount: 1 }}
+        tokensRemaining={475}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={onOpenAnother}
+        onOpenMulti={onOpenMulti}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('pack-hero-card-frame')).toBeNull();
+    expect(screen.getByTestId('pack-opening-stage').getAttribute('data-opening-phase')).toBe(
+      'shaking',
+    );
+
+    // 5-pack Open ×5 Again must also be guarded by synchronous re-entry lock
+    const packItems = getCollectiblesByPack(firstItem.packId);
+    rerender(
+      <PackOpeningModal
+        pull={null}
+        multiPull={{
+          packId: firstItem.packId,
+          packJustCompleted: false,
+          pulls: packItems.slice(0, 5).map((c) => ({ collectible: c, isNew: true, newCount: 1 })),
+        }}
+        tokensRemaining={500}
+        isEquipped={false}
+        onClose={vi.fn()}
+        onOpenAnother={onOpenAnother}
+        onOpenMulti={onOpenMulti}
+        onEquip={vi.fn()}
+        onSellDuplicate={vi.fn()}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    const openMultiAgainBtn = screen.getByRole('button', { name: /Open ×5 Again/i });
+    fireEvent.click(openMultiAgainBtn);
+    fireEvent.click(openMultiAgainBtn);
+    expect(onOpenMulti).toHaveBeenCalledTimes(1);
   });
 });

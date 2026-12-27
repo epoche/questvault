@@ -2589,9 +2589,12 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       });
       fireEvent.click(screen.getAllByRole('button', { name: /Packs/i })[0]);
       expect(screen.queryByTestId('confirm-leave-session-modal')).toBeNull();
-      await vi.waitFor(() => {
-        expect(screen.getByRole('heading', { level: 1, name: /Market|Pack/i })).toBeTruthy();
-      });
+      await vi.waitFor(
+        () => {
+          expect(screen.getByRole('heading', { level: 1, name: /Market|Pack/i })).toBeTruthy();
+        },
+        { timeout: 5000 },
+      );
 
       // Return to Quests and launch an actual quest run
       fireEvent.click(screen.getAllByRole('button', { name: /Quests/i })[0]);

@@ -10,8 +10,10 @@ import {
 } from '../../core/economy';
 import { getPackById, PACK_COST, RARITY_CONFIGS, RARITY_ORDER } from '../../core/packs';
 import type { Collectible, PackId, Rarity } from '../../core/types';
-import { CollectibleArt, PackEnvelopeArt } from '../artwork/CollectibleArt';
+import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useSafeTimers } from '../hooks/useSafeTimers';
+import { CollectibleCardFrame } from './CollectibleCardFrame';
 
 export interface PackPullViewData {
   packId: PackId;
@@ -53,6 +55,18 @@ function getHighestRarity(pulls: MultiPackPullEntry[]): Rarity {
   return RARITY_ORDER[bestIdx] ?? 'common';
 }
 
+/** Organic shrinking wave delays (in seconds) for 5-pack card reveal — reads as a wave, not a metronome. */
+const MULTI_CARD_WAVE_DELAYS = [0, 0.065, 0.12, 0.165, 0.2] as const;
+
+const SEAM_GLOW_BY_RARITY: Record<Rarity, string> = {
+  common: '#E2E8F0',
+  uncommon: '#34D399',
+  rare: '#60A5FA',
+  epic: '#A78BFA',
+  legendary: '#F59E0B',
+  chroma: '#EC4899',
+};
+
 export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   pull,
   multiPull = null,
@@ -69,13 +83,35 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   onMeltAllDupes,
 }) => {
   const prefersReduced = useReducedMotion();
-  const [phase, setPhase] = useState<'shaking' | 'revealed'>('shaking');
-  const [dupAction, setDupAction] = useState<'none' | 'sold' | 'melted' | 'crafted'>('none');
-  const [meltedAllMulti, setMeltedAllMulti] = useState(false);
-  const timerRef = React.useRef<number | null>(null);
+  const { clearAll, scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
+  const activeEntry: PackPullViewData | MultiPackPullViewData | null = pull ?? multiPull;
+  const [phaseState, setPhaseState] = useState<{
+    entry: PackPullViewData | MultiPackPullViewData | null;
+    phase: 'shaking' | 'tearing' | 'revealed';
+  }>({ entry: null, phase: 'shaking' });
+  const [dupActionState, setDupActionState] = useState<{
+    entry: PackPullViewData | MultiPackPullViewData | null;
+    action: 'none' | 'sold' | 'melted' | 'crafted';
+  }>({ entry: null, action: 'none' });
+  const [meltedAllState, setMeltedAllState] = useState<{
+    entry: PackPullViewData | MultiPackPullViewData | null;
+    melted: boolean;
+  }>({ entry: null, melted: false });
   const revealedRef = React.useRef(false);
   const dupActionLockRef = React.useRef(false);
   const meltedAllLockRef = React.useRef(false);
+  const openLockRef = React.useRef(false);
+
+  const phase: 'shaking' | 'tearing' | 'revealed' =
+    phaseState.entry === activeEntry
+      ? phaseState.phase
+      : prefersReduced
+        ? 'revealed'
+        : 'shaking';
+  const dupAction: 'none' | 'sold' | 'melted' | 'crafted' =
+    dupActionState.entry === activeEntry ? dupActionState.action : 'none';
+  const meltedAllMulti: boolean =
+    meltedAllState.entry === activeEntry ? meltedAllState.melted : false;
 
   const activePackId = pull?.packId ?? multiPull?.packId ?? null;
   const activeRarity: Rarity = useMemo(() => {
@@ -86,52 +122,55 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
   const isDramaticRarity = activeRarity === 'legendary' || activeRarity === 'chroma';
 
-  const revealNow = React.useCallback((rarity: Rarity) => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    if (revealedRef.current) return;
-    revealedRef.current = true;
-    setPhase('revealed');
-    audioService.playPackReveal(rarity);
-  }, []);
+  const revealNow = React.useCallback(
+    (rarity: Rarity, entry: PackPullViewData | MultiPackPullViewData | null) => {
+      clearAll();
+      if (revealedRef.current) return;
+      revealedRef.current = true;
+      setPhaseState({ entry, phase: 'revealed' });
+      audioService.playPackReveal(rarity);
+    },
+    [clearAll],
+  );
 
   useEffect(() => {
-    if (!pull && !multiPull) {
-      revealedRef.current = false;
-      dupActionLockRef.current = false;
-      meltedAllLockRef.current = false;
-      return;
-    }
+    clearAll();
     revealedRef.current = false;
     dupActionLockRef.current = false;
     meltedAllLockRef.current = false;
-    setDupAction('none');
-    setMeltedAllMulti(false);
+    openLockRef.current = false;
+
+    if (!activeEntry) {
+      setPhaseState({ entry: null, phase: 'shaking' });
+      return;
+    }
 
     if (prefersReduced) {
       revealedRef.current = true;
-      setPhase('revealed');
+      setPhaseState({ entry: activeEntry, phase: 'revealed' });
       audioService.playPackReveal(activeRarity);
       return;
     }
 
-    setPhase('shaking');
+    setPhaseState({ entry: activeEntry, phase: 'shaking' });
     audioService.playPackShake();
 
-    const shakeDurationMs = isDramaticRarity ? 850 : 520;
-    timerRef.current = window.setTimeout(() => {
-      revealNow(activeRarity);
+    const shakeDurationMs = isDramaticRarity ? 560 : 380;
+    const tearDurationMs = 280;
+
+    scheduleTimeout(() => {
+      if (revealedRef.current) return;
+      setPhaseState({ entry: activeEntry, phase: 'tearing' });
+      audioService.playPackTear();
+      scheduleTimeout(() => {
+        revealNow(activeRarity, activeEntry);
+      }, tearDurationMs);
     }, shakeDurationMs);
 
     return () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+      clearAll();
     };
-  }, [activeRarity, isDramaticRarity, multiPull, prefersReduced, pull, revealNow]);
+  }, [activeEntry, activeRarity, clearAll, isDramaticRarity, prefersReduced, revealNow, scheduleTimeout]);
 
   const isOpen = Boolean(pull || multiPull);
   const dialogRef = useDialogA11y<HTMLDivElement>({
@@ -141,6 +180,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   });
 
   const rarityInfo = RARITY_CONFIGS[activeRarity];
+  const seamGlowHex = SEAM_GLOW_BY_RARITY[activeRarity];
   const packCost = activePackId ? (getPackById(activePackId)?.cost ?? PACK_COST) : PACK_COST;
   const multiCost = packCost * PACK_MULTI_OPEN_COUNT;
   const isHighRarity =
@@ -166,6 +206,8 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     () => multiDupeEntries.reduce((sum, p) => sum + getMeltStarDustValue(p.collectible), 0),
     [multiDupeEntries],
   );
+
+  const isOpeningStage = phase === 'shaking' || phase === 'tearing';
 
   return (
     <AnimatePresence>
@@ -194,42 +236,82 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
             className={`relative w-full ${
-              multiPull ? 'max-w-2xl' : 'max-w-md'
+              multiPull ? 'max-w-3xl' : 'max-w-md'
             } rounded-3xl border-2 border-[#1C1917] bg-[#FAF7F2] p-5 sm:p-6 text-center shadow-2xl overflow-hidden my-auto`}
           >
             <button
               type="button"
               onClick={onClose}
               aria-label="Close reveal"
-              className="qv-btn absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
+              className="qv-btn absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
             >
               <X className="h-4 w-4" />
             </button>
 
-            {phase === 'shaking' ? (
-              <div className="py-10 flex flex-col items-center">
+            {isOpeningStage ? (
+              <div
+                data-testid="pack-opening-stage"
+                data-opening-phase={phase}
+                className="py-9 flex flex-col items-center"
+              >
+                {/* Keep pack stage as immediate previousElementSibling of the status <p> for instant tap-to-reveal */}
                 <motion.div
-                  animate={{
-                    rotate: isDramaticRarity
-                      ? [0, -9, 9, -12, 12, -14, 14, 0]
-                      : [0, -7, 7, -9, 9, 0],
-                    scale: isDramaticRarity
-                      ? [1, 1.05, 1.08, 1.12, 1.16, 1.22]
-                      : [1, 1.04, 1.06, 1.09, 1.12, 1.16],
+                  animate={
+                    phase === 'tearing'
+                      ? { rotate: 0, scale: 1.1 }
+                      : {
+                          rotate: isDramaticRarity
+                            ? [0, -8, 8, -11, 11, -13, 13, 0]
+                            : [0, -6, 6, -8, 8, 0],
+                          scale: isDramaticRarity
+                            ? [1, 1.04, 1.07, 1.11, 1.15]
+                            : [1, 1.03, 1.06, 1.09],
+                        }
+                  }
+                  transition={{
+                    duration: phase === 'tearing' ? 0.24 : isDramaticRarity ? 0.54 : 0.36,
+                    ease: 'easeInOut',
                   }}
-                  transition={{ duration: isDramaticRarity ? 0.82 : 0.5, ease: 'easeInOut' }}
-                  onClick={() => revealNow(activeRarity)}
-                  className="cursor-pointer relative"
+                  onClick={() => revealNow(activeRarity, activeEntry)}
+                  className="cursor-pointer relative flex items-center justify-center"
                 >
-                  {isDramaticRarity && (
-                    <div
-                      className={`pointer-events-none absolute -inset-4 rounded-full blur-xl opacity-55 ${
-                        isChroma ? 'qv-chroma-bg' : 'bg-[#F59E0B]'
+                  {/* Ambient rarity glow behind the foil pouch */}
+                  {(isHighRarity || phase === 'tearing') && (
+                    <motion.div
+                      initial={{ scale: 0.72, opacity: 0.35 }}
+                      animate={
+                        phase === 'tearing'
+                          ? { scale: 1.65, opacity: 0.85 }
+                          : { scale: [0.9, 1.16, 0.96], opacity: [0.35, 0.62, 0.45] }
+                      }
+                      transition={{ duration: phase === 'tearing' ? 0.26 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      className={`pointer-events-none absolute -inset-5 rounded-full blur-xl ${
+                        isChroma ? 'qv-chroma-bg' : ''
                       }`}
+                      style={!isChroma ? { backgroundColor: seamGlowHex } : undefined}
                     />
                   )}
-                  <PackEnvelopeArt packId={activePackId} size={142} />
+
+                  {/* Burst ring shooting out of the top foil tear seam during Stage 2 */}
+                  {phase === 'tearing' && (
+                    <motion.div
+                      initial={{ scale: 0.35, opacity: 0.95 }}
+                      animate={{ scale: 1.8, opacity: 0 }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute -top-2 h-24 w-24 rounded-full border-4"
+                      style={{ borderColor: seamGlowHex }}
+                    />
+                  )}
+
+                  <PackEnvelopeArt
+                    packId={activePackId}
+                    size={146}
+                    torn={phase === 'tearing'}
+                    seamGlowColor={isHighRarity || phase === 'tearing' ? seamGlowHex : '#FEF08A'}
+                    foilSheen
+                  />
                 </motion.div>
+
                 <p className="mt-5 font-display text-xl font-extrabold text-[#1C1917]">
                   {isDramaticRarity
                     ? '✨ Something ULTRA RARE is glowing...'
@@ -237,9 +319,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                       ? `Opening ${multiPull.pulls.length} Packs...`
                       : 'Ripping open pack...'}
                 </p>
+                <span className="mt-1 text-xs font-bold text-[#78716C]">
+                  Tap the pack to reveal right away
+                </span>
               </div>
             ) : multiPull ? (
-              /* ═══════════ 5-PACK MULTI-OPEN REVEAL ═══════════ */
+              /* ═══════════ 5-PACK MULTI-OPEN WAVE REVEAL ═══════════ */
               <div className="pt-2 space-y-4">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1917] px-3 py-1 text-xs font-extrabold text-white">
@@ -259,51 +344,38 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
                 <div
                   data-testid="multi-pack-grid"
-                  className="grid grid-cols-2 sm:grid-cols-5 gap-2.5"
+                  className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-stretch"
+                  style={{ perspective: '900px' }}
                 >
                   {multiPull.pulls.map((entry, idx) => {
-                    const rCfg = RARITY_CONFIGS[entry.collectible.rarity];
-                    const itemChroma = entry.collectible.rarity === 'chroma';
+                    const waveDelay = prefersReduced
+                      ? 0
+                      : (MULTI_CARD_WAVE_DELAYS[idx] ?? 0.2);
                     return (
-                      <div
+                      <motion.div
                         key={`${entry.collectible.id}-${idx}`}
-                        className="rounded-2xl border-2 p-2.5 flex flex-col items-center justify-between gap-1.5 bg-white"
-                        style={{
-                          borderColor: itemChroma ? '#C026D3' : rCfg.colorHex,
-                          backgroundColor: rCfg.bgTintHex,
+                        initial={
+                          prefersReduced
+                            ? { opacity: 0 }
+                            : { opacity: 0, rotateY: 64, scale: 0.86, y: 14 }
+                        }
+                        animate={{ opacity: 1, rotateY: 0, scale: 1, y: 0 }}
+                        transition={{
+                          delay: waveDelay,
+                          duration: prefersReduced ? 0.12 : 0.34,
+                          ease: [0.22, 1, 0.36, 1],
                         }}
+                        className="flex"
                       >
-                        <div className="flex flex-wrap items-center justify-center gap-1">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white ${
-                              itemChroma ? 'qv-chroma-bg' : ''
-                            }`}
-                            style={!itemChroma ? { backgroundColor: rCfg.colorHex } : undefined}
-                          >
-                            {rCfg.label}
-                          </span>
-                          {entry.isNew ? (
-                            <span className="rounded-full bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                              NEW
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#57534E] tabular-nums">
-                              ×{entry.newCount}
-                            </span>
-                          )}
-                        </div>
-                        <div className="rounded-xl bg-white p-1">
-                          <CollectibleArt id={entry.collectible.id} size={74} />
-                        </div>
-                        <div className="font-display text-xs font-extrabold text-[#1C1917] leading-tight line-clamp-2">
-                          {entry.collectible.name}
-                        </div>
-                        {entry.pityTriggered && (
-                          <span className="rounded-full bg-[#FEF08A] px-1.5 py-0.5 text-[9px] font-extrabold text-[#78350F]">
-                            ✨ LUCKY
-                          </span>
-                        )}
-                      </div>
+                        <CollectibleCardFrame
+                          collectible={entry.collectible}
+                          variant="compact"
+                          isNew={entry.isNew}
+                          count={entry.newCount}
+                          pityTriggered={entry.pityTriggered}
+                          interactiveTilt={false}
+                        />
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -318,7 +390,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         if (meltedAllLockRef.current || meltedAllMulti) return;
                         meltedAllLockRef.current = true;
                         onMeltAllDupes(multiDupeEntries.map((p) => p.collectible.id));
-                        setMeltedAllMulti(true);
+                        setMeltedAllState({ entry: activeEntry, melted: true });
                       }}
                       className={`qv-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 px-4 py-2 text-sm font-extrabold tabular-nums ${
                         meltedAllMulti
@@ -338,7 +410,11 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                   {onOpenMulti && tokensRemaining >= multiCost && (
                     <button
                       type="button"
-                      onClick={() => onOpenMulti(multiPull.packId)}
+                      onClick={() => {
+                        if (openLockRef.current) return;
+                        openLockRef.current = true;
+                        onOpenMulti(multiPull.packId);
+                      }}
                       className="qv-arcade-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-5 py-2 font-display text-sm font-extrabold text-white tabular-nums"
                       style={{ borderBottomColor: '#4C1D95' }}
                     >
@@ -357,17 +433,20 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                 </div>
               </div>
             ) : (
-              /* ═══════════ SINGLE PACK REVEAL ═══════════ */
+              /* ═══════════ SINGLE PACK 3D CARD FLIP REVEAL ═══════════ */
               pull && (
-                <div className="pt-2 flex flex-col items-center">
-                  {/* Soft rarity burst ring behind Collectible */}
-                  <div className="relative flex items-center justify-center my-2">
+                <div className="pt-1 flex flex-col items-center">
+                  {/* Soft rarity light burst behind physical Collector Card */}
+                  <div
+                    className="relative flex items-center justify-center my-1.5"
+                    style={{ perspective: '920px' }}
+                  >
                     {!prefersReduced && isHighRarity && (
                       <motion.div
-                        initial={{ scale: 0.5, opacity: 0.9 }}
-                        animate={{ scale: 1.45, opacity: 0 }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        className={`pointer-events-none absolute h-36 w-36 rounded-full ${
+                        initial={{ scale: 0.45, opacity: 0.92 }}
+                        animate={{ scale: 1.65, opacity: 0 }}
+                        transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
+                        className={`pointer-events-none absolute h-44 w-44 rounded-full ${
                           isChroma ? 'qv-chroma-bg' : ''
                         }`}
                         style={!isChroma ? { backgroundColor: rarityInfo.colorHex } : undefined}
@@ -375,55 +454,46 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     )}
 
                     <motion.div
-                      initial={prefersReduced ? { opacity: 0 } : { scale: 0.55, y: 18, opacity: 0 }}
-                      animate={{ scale: 1, y: 0, opacity: 1 }}
-                      transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                      className={`rounded-3xl p-1.5 ${isChroma ? 'qv-chroma-bg' : ''}`}
-                      style={
-                        !isChroma
-                          ? {
-                              backgroundColor: rarityInfo.bgTintHex,
-                              border: `2.5px solid ${rarityInfo.colorHex}`,
-                            }
-                          : undefined
+                      initial={
+                        prefersReduced
+                          ? { opacity: 0 }
+                          : { rotateY: 82, scale: 0.76, y: 20, opacity: 0 }
+                      }
+                      animate={{ rotateY: 0, scale: 1, y: 0, opacity: 1 }}
+                      transition={
+                        prefersReduced
+                          ? { duration: 0.14 }
+                          : { type: 'spring', stiffness: 310, damping: 22 }
                       }
                     >
-                      <div className="rounded-[20px] bg-white p-2">
-                        <CollectibleArt id={pull.collectible.id} size={136} shiny={effectiveShiny} />
-                      </div>
+                      <CollectibleCardFrame
+                        collectible={pull.collectible}
+                        variant="hero"
+                        shiny={effectiveShiny}
+                      />
                     </motion.div>
                   </div>
 
-                  {/* Rarity + New/Duplicate/Lucky pills */}
+                  {/* Status + New/Duplicate/Lucky pills */}
                   <motion.div
                     initial={prefersReduced ? { opacity: 0 } : { y: 8, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: prefersReduced ? 0 : 0.14, duration: 0.25 }}
-                    className="mt-3 flex flex-wrap items-center justify-center gap-2"
+                    transition={{ delay: prefersReduced ? 0 : 0.1, duration: 0.22 }}
+                    className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5"
                   >
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white ${
-                        isChroma ? 'qv-chroma-bg' : ''
-                      }`}
-                      style={!isChroma ? { backgroundColor: rarityInfo.colorHex } : undefined}
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {rarityInfo.label}
-                    </span>
-
                     {pull.pityTriggered && (
-                      <span className="inline-flex items-center rounded-full border border-[#D97706] bg-[#FEF08A] px-2.5 py-1 text-xs font-extrabold text-[#78350F]">
+                      <span className="inline-flex items-center rounded-full border border-[#D97706] bg-[#FEF08A] px-2.5 py-0.5 text-xs font-extrabold text-[#78350F]">
                         ✨ LUCKY BOOST!
                       </span>
                     )}
 
                     {pull.isNew ? (
-                      <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#047857]">
+                      <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-extrabold text-[#047857]">
                         NEW IN VAULT
                       </span>
                     ) : (
                       <>
-                        <span className="inline-flex items-center rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-bold text-[#57534E] tabular-nums">
+                        <span className="inline-flex items-center rounded-full bg-[#F3EFE7] px-3 py-0.5 text-xs font-bold text-[#57534E] tabular-nums">
                           Owned ×
                           {dupAction === 'sold' || dupAction === 'melted'
                             ? Math.max(1, pull.newCount - 1)
@@ -434,13 +504,13 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         {effectiveShiny ? (
                           <span
                             data-testid="pack-already-shiny-badge"
-                            className="inline-flex items-center rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-1 text-[11px] font-extrabold text-[#92400E]"
+                            className="inline-flex items-center rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]"
                           >
                             ✨ {dupAction === 'crafted' ? 'Shiny Foil Crafted!' : 'Already Shiny!'}
                           </span>
                         ) : (
                           dupAction === 'none' && (
-                            <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-extrabold text-[#B45309] tabular-nums">
+                            <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
                               {pull.newCount >= SHINY_CRAFT_COPIES_REQUIRED
                                 ? '✨ Ready for Shiny!'
                                 : `${pull.newCount}/${SHINY_CRAFT_COPIES_REQUIRED} toward ✨ Shiny`}
@@ -458,21 +528,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     </div>
                   )}
 
-                  <motion.h2
-                    initial={prefersReduced ? { opacity: 0 } : { y: 8, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: prefersReduced ? 0 : 0.18, duration: 0.25 }}
-                    className="mt-3 font-display text-3xl font-extrabold text-[#1C1917]"
-                  >
-                    {effectiveShiny ? `✨ ${pull.collectible.name}` : pull.collectible.name}
-                  </motion.h2>
-
-                  <p className="mt-1 max-w-xs text-sm text-[#57534E]">
+                  <p className="mt-2 max-w-xs text-xs sm:text-sm font-medium text-[#57534E]">
                     {pull.collectible.tagline}
                   </p>
 
-                  {/* Immediate interactive actions */}
-                  <div className="mt-5 flex w-full flex-col gap-2.5">
+                  {/* Immediate interactive actions (never delayed or blocked by choreography) */}
+                  <div className="mt-4 flex w-full flex-col gap-2">
                     {canCraftSingleShiny && (
                       <button
                         type="button"
@@ -481,9 +542,9 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           if (dupActionLockRef.current) return;
                           dupActionLockRef.current = true;
                           onCraftShiny?.(pull.collectible.id);
-                          setDupAction('crafted');
+                          setDupActionState({ entry: activeEntry, action: 'crafted' });
                         }}
-                        className="qv-arcade-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-gradient-to-r from-[#FEF08A] to-[#FDE047] px-4 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
+                        className="qv-arcade-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-gradient-to-r from-[#FEF08A] to-[#FDE047] px-4 py-2 font-display text-sm font-extrabold text-[#1C1917]"
                         style={{ borderBottomColor: '#B45309' }}
                       >
                         <Sparkles className="h-4 w-4 text-[#B45309]" />
@@ -501,7 +562,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                               if (dupActionLockRef.current) return;
                               dupActionLockRef.current = true;
                               onMeltDuplicate(pull.collectible.id);
-                              setDupAction('melted');
+                              setDupActionState({ entry: activeEntry, action: 'melted' });
                             }}
                             className="qv-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F5F3FF] px-3 py-2 text-sm font-extrabold text-[#6D28D9] tabular-nums"
                           >
@@ -517,7 +578,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                             if (dupActionLockRef.current) return;
                             dupActionLockRef.current = true;
                             onSellDuplicate(pull.collectible.id);
-                            setDupAction('sold');
+                            setDupActionState({ entry: activeEntry, action: 'sold' });
                           }}
                           className="qv-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-3 py-2 text-sm font-extrabold text-[#1C1917] tabular-nums"
                         >
@@ -577,7 +638,11 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                       <div className="flex gap-2">
                         <button
                           type="button"
-                          onClick={() => onOpenAnother(pull.packId)}
+                          onClick={() => {
+                            if (openLockRef.current) return;
+                            openLockRef.current = true;
+                            onOpenAnother(pull.packId);
+                          }}
                           className="qv-btn flex-1 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2.5 font-display text-sm sm:text-base font-extrabold text-white tabular-nums"
                         >
                           <RefreshCw className="h-4 w-4" />
@@ -586,7 +651,11 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         {onOpenMulti && tokensRemaining >= multiCost && (
                           <button
                             type="button"
-                            onClick={() => onOpenMulti(pull.packId)}
+                            onClick={() => {
+                              if (openLockRef.current) return;
+                              openLockRef.current = true;
+                              onOpenMulti(pull.packId);
+                            }}
                             className="qv-btn inline-flex min-h-[48px] items-center justify-center gap-1 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-3.5 py-2.5 font-display text-sm font-extrabold text-white tabular-nums"
                           >
                             <span>×{PACK_MULTI_OPEN_COUNT}</span>
@@ -612,4 +681,5 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     </AnimatePresence>
   );
 };
+
 

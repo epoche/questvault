@@ -48,8 +48,12 @@ import type {
   Rarity,
 } from '../../core/types';
 import type { CritterCareResult, RoomTreatItem } from '../../core/critterCare';
-import { CollectibleArt } from '../artwork/CollectibleArt';
 import { AchievementWall } from '../components/AchievementWall';
+import {
+  CollectibleArtWindow,
+  getVaultCollectorCardStyle,
+  RARITY_CARD_VISUALS,
+} from '../components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../components/CritterRoomPanel';
 
 interface VaultViewProps {
@@ -643,20 +647,21 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     );
                   }
                   const isShiny = Boolean(player.shinyVault?.[fav.id]);
+                  const favStyle = getVaultCollectorCardStyle(fav.rarity, true, isShiny);
                   return (
                     <div
                       key={fav.id}
-                      className={`relative flex flex-col items-center justify-center rounded-2xl border-2 p-2 text-center min-h-[96px] ${
-                        isShiny
-                          ? 'border-[#F59E0B] bg-[#FFFDF5]'
-                          : 'border-[#1C1917] bg-white'
-                      }`}
+                      style={{
+                        borderColor: favStyle.borderColor,
+                        background: favStyle.background,
+                      }}
+                      className="relative flex flex-col items-center justify-center rounded-2xl border-2 p-2 text-center min-h-[100px]"
                     >
                       <button
                         type="button"
                         aria-label={`Remove ${fav.name} from favorites`}
                         onClick={() => onToggleFavorite(fav.id)}
-                        className="qv-btn absolute right-0.5 top-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7]/90 text-[#57534E] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+                        className="qv-btn absolute right-0.5 top-0.5 z-[3] inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7]/90 text-[#57534E] hover:bg-[#FEE2E2] hover:text-[#DC2626]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -666,7 +671,13 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         title={`Equip ${fav.name}`}
                         className="flex flex-col items-center"
                       >
-                        <CollectibleArt id={fav.id} size={52} shiny={isShiny} />
+                        <CollectibleArtWindow
+                          collectibleId={fav.id}
+                          rarity={fav.rarity}
+                          size={44}
+                          owned
+                          shiny={isShiny}
+                        />
                         <span className="mt-1 text-[11px] font-extrabold text-[#1C1917] line-clamp-1">
                           {fav.name}
                         </span>
@@ -895,13 +906,19 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   const canWish = !owned && starDust >= wishCost;
                   const roomAssign = owned ? roomAssignments.get(item.id) : undefined;
                   const residentTheme = roomAssign ? themeById.get(roomAssign.themeId) : undefined;
+                  const cardTheme = getVaultCollectorCardStyle(item.rarity, owned, isShiny);
+                  const cardVisual = RARITY_CARD_VISUALS[item.rarity];
 
                   return (
                     <div
                       key={item.id}
                       data-testid={`vault-card-${item.id}`}
-                      className={`qv-surface rounded-3xl p-3.5 sm:p-4 flex flex-col items-center text-center justify-between gap-2.5 ${
-                        !owned ? 'opacity-90 bg-[#F7F4ED]' : isShiny ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF5]' : ''
+                      style={{
+                        borderColor: cardTheme.borderColor,
+                        background: cardTheme.background,
+                      }}
+                      className={`qv-surface rounded-3xl border-2 p-3.5 sm:p-4 flex flex-col items-center text-center justify-between gap-2.5 ${
+                        !owned ? 'opacity-90' : isShiny ? 'ring-2 ring-[#F59E0B]' : ''
                       }`}
                     >
                       <div className="w-full flex items-center justify-between gap-1">
@@ -947,12 +964,27 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         )}
                       </div>
 
-                      <CollectibleArt id={item.id} size={88} silhouette={!owned} shiny={isShiny} />
+                      <CollectibleArtWindow
+                        collectibleId={item.id}
+                        rarity={item.rarity}
+                        size={86}
+                        owned={owned}
+                        shiny={isShiny}
+                      />
 
                       <div className="w-full space-y-1">
-                        <h3 className="font-display text-base font-extrabold text-[#1C1917]">
+                        <h3 className="font-display text-base font-extrabold text-[#1C1917] leading-tight">
                           {owned ? (isShiny ? `✨ ${item.name}` : item.name) : '???'}
                         </h3>
+                        {owned && (
+                          <div
+                            aria-hidden="true"
+                            style={{ color: isShiny ? '#B45309' : cardVisual.nameplateText }}
+                            className="text-[10px] font-extrabold tracking-widest opacity-80"
+                          >
+                            {isChroma ? '✦ ✦ ✦' : '★'.repeat(cardVisual.stars)}
+                          </div>
+                        )}
                         {residentTheme && (
                           <div className="flex justify-center">
                             <span

@@ -28,7 +28,8 @@ import {
   RARITY_ORDER,
 } from '../../core/packs';
 import type { PackCategory, PackId, PlayerState } from '../../core/types';
-import { CollectibleArt, PackEnvelopeArt } from '../artwork/CollectibleArt';
+import { PackEnvelopeArt } from '../artwork/CollectibleArt';
+import { CollectibleArtWindow, getVaultCollectorCardStyle } from '../components/CollectibleCardFrame';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 
 type MarketSortMode = 'default' | 'closest' | 'price';
@@ -348,7 +349,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
           return (
             <div
               key={pack.id}
-              className={`qv-surface qv-hover-lift rounded-3xl p-5 flex flex-col items-center text-center justify-between gap-3.5 ${
+              className={`group qv-surface qv-hover-lift rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center justify-between gap-3 ${
                 isPinned
                   ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF7]'
                   : isComplete
@@ -394,14 +395,27 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setPreviewPackId(pack.id)}
-                aria-label={`Inspect ${pack.name} critters`}
-                className="qv-float cursor-pointer focus:outline-none"
+              {/* Boutique Collector Shelf Showcase */}
+              <div
+                style={{
+                  background: `linear-gradient(180deg, ${pack.surfaceHex} 0%, #FFFDF9 76%, #EFE5D3 100%)`,
+                }}
+                className="relative w-full rounded-2xl border border-[#EAE2D3] pt-4 pb-3 px-3 flex flex-col items-center justify-end min-h-[184px] overflow-hidden"
               >
-                <PackEnvelopeArt packId={pack.id} size={114} />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPackId(pack.id)}
+                  aria-label={`Inspect ${pack.name} critters`}
+                  className="qv-pack-shelf-tilt relative z-[2] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-2xl"
+                >
+                  <PackEnvelopeArt packId={pack.id} size={116} foilSheen />
+                </button>
+                {/* Warm wooden boutique shelf ledge */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-[#E7D8BE] to-[#D6C19F] border-t border-[#CEB692]"
+                />
+              </div>
 
               <div>
                 <h2 className="font-display text-xl font-extrabold text-[#1C1917]">
@@ -525,11 +539,20 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 const isShiny = Boolean(player.shinyVault?.[item.id]);
                 const rCfg = RARITY_CONFIGS[item.rarity];
                 const itemChroma = item.rarity === 'chroma';
+                const previewCardStyle = getVaultCollectorCardStyle(item.rarity, owned, isShiny);
                 return (
                   <div
                     key={item.id}
+                    style={
+                      owned
+                        ? {
+                            borderColor: previewCardStyle.borderColor,
+                            background: previewCardStyle.background,
+                          }
+                        : undefined
+                    }
                     className={`rounded-2xl border-2 p-2.5 flex flex-col items-center text-center gap-1.5 ${
-                      owned ? 'border-[#E5DFD3] bg-white' : 'border-dashed border-[#D8D0C1] bg-[#F3EFE7]/70'
+                      owned ? '' : 'border-dashed border-[#D8D0C1] bg-[#F3EFE7]/70'
                     }`}
                   >
                     <span
@@ -540,7 +563,13 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     >
                       {rCfg.label} · {rCfg.weight}%
                     </span>
-                    <CollectibleArt id={item.id} size={64} silhouette={!owned} shiny={isShiny} />
+                    <CollectibleArtWindow
+                      collectibleId={item.id}
+                      rarity={item.rarity}
+                      size={60}
+                      owned={owned}
+                      shiny={isShiny}
+                    />
                     <div className="font-display text-xs font-extrabold text-[#1C1917] leading-tight">
                       {owned ? item.name : '???'}
                     </div>
