@@ -306,6 +306,10 @@ export interface SessionRouterHandlers {
   ) => void;
   onRenameExternalLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
+  onUpdateReturnTaiwanBlueprint?: (
+    patch: Partial<import('../core/types').ReturnTaiwanBlueprintConfig>,
+  ) => void;
+  onApplyRecommendedPaces?: () => void;
   onReviewExternalLesson?: (
     courseId: string,
     lessonId: string,
@@ -458,6 +462,8 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onUpdateExternalLessonFlashcards={handlers.onUpdateExternalLessonFlashcards}
           onRenameExternalLesson={handlers.onRenameExternalLesson}
           onSetReturnTaiwanTargetDate={handlers.onSetReturnTaiwanTargetDate}
+          onUpdateReturnTaiwanBlueprint={handlers.onUpdateReturnTaiwanBlueprint}
+          onApplyRecommendedPaces={handlers.onApplyRecommendedPaces}
           onReviewExternalLesson={handlers.onReviewExternalLesson}
           onLaunchPlacement={(subj) => handlers.setSession({ kind: 'placement', subjectId: subj })}
           onRecordBackup={handlers.onRecordBackup}

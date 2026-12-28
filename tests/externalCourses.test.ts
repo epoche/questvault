@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialPlayerState } from '../src/core/economy';
 import {
   acknowledgeParentVerifiedBonus,
+  applyRecommendedPacesToCourses,
   completeDelayedRecallReview,
   completeExternalLessonCheckIn,
   computeReturnTaiwanProgress,
@@ -13,12 +14,14 @@ import {
   getPendingVoiceReviewLessons,
   getRecommendedStartGradeForSubject,
   markDelayedReviewCompleted,
+  OFFICIAL_ONESTUDY_LESSON_COUNTS,
   parseCustomFlashcardsText,
   removeLessonFromCourseTrack,
   renameExternalLesson,
   resolveDelayedReviewModeForLesson,
   reviewExternalLessonByParent,
   sanitizeExternalUrl,
+  setReturnTaiwanBlueprint,
   setReturnTaiwanTargetDate,
   updateExternalLessonVerification,
   upsertExternalCourseTrack,
@@ -65,35 +68,54 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const player = createInitialPlayerState('Chloe');
     const validIds = new Set(listAllSchedulableQuests(player).map((q) => q.questSetId));
 
-    // Must cover all 3 Taiwan textbook publishers (30 books each: G2 上/下 國數生 + G3-G5 上/下 國數自社) + generic
+    // Must cover all 3 Taiwan textbook publishers (38 books each = 114 official: G2 上/下 國數生 + G3-G6 上/下 國數自社) + generic
     const byPub = {
       nani: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'nani'),
       kanghsuan: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'kanghsuan'),
       hanlin: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'hanlin'),
       generic: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'generic'),
     };
-    expect(byPub.nani.length).toBe(30);
-    expect(byPub.kanghsuan.length).toBe(30);
-    expect(byPub.hanlin.length).toBe(30);
-    expect(byPub.generic.length).toBeGreaterThanOrEqual(8);
+    expect(byPub.nani.length).toBe(38);
+    expect(byPub.kanghsuan.length).toBe(38);
+    expect(byPub.hanlin.length).toBe(38);
+    expect(byPub.generic.length).toBeGreaterThanOrEqual(10);
 
-    // Spot-check verbatim OneStudy+ 115 titles across all 3 publishers
+    // Single-source-of-truth invariant: compact OFFICIAL_ONESTUDY_LESSON_COUNTS MUST match every official template 100%
+    for (const pub of ['nani', 'kanghsuan', 'hanlin'] as const) {
+      for (const tpl of byPub[pub]) {
+        if (tpl.gradeLevel === 'custom') continue;
+        expect(OFFICIAL_ONESTUDY_LESSON_COUNTS[pub][tpl.gradeLevel]?.[tpl.subjectId]).toBe(
+          tpl.lessons.length,
+        );
+      }
+    }
+
+    // Spot-check verbatim OneStudy+ 115 titles across G2-G6 and all 3 publishers
     const naniG2Zh = byPub.nani.find((t) => t.id === 'os115-nani-chinese-g2-1');
     const khG3Zh = byPub.kanghsuan.find((t) => t.id === 'os115-kanghsuan-chinese-g3-1');
     const hlG5Zh = byPub.hanlin.find((t) => t.id === 'os115-hanlin-chinese-g5-2');
     const naniG4Sci = byPub.nani.find((t) => t.id === 'os115-nani-science-g4-2');
+    const naniG6Zh1 = byPub.nani.find((t) => t.id === 'os115-nani-chinese-g6-1');
+    const naniG6Math1 = byPub.nani.find((t) => t.id === 'os115-nani-math-g6-1');
+    const khG6Zh2 = byPub.kanghsuan.find((t) => t.id === 'os115-kanghsuan-chinese-g6-2');
+    const hlG6Sci2 = byPub.hanlin.find((t) => t.id === 'os115-hanlin-science-g6-2');
     expect(naniG2Zh?.lessons[0].title).toBe('L01 打招呼');
     expect(khG3Zh?.lessons[0].title).toBe('L01 字的小旅行');
     expect(hlG5Zh?.lessons[0].title).toBe('L01 鵝鑾鼻詩');
     expect(naniG4Sci?.lessons.length).toBe(4);
     expect(naniG4Sci?.lessons[3].title).toBe('第4單元 了解臺灣的環境');
+    expect(naniG6Zh1?.lessons[0].title).toBe('L01 在天晴了的時候');
+    expect(naniG6Math1?.lessons[0].title).toBe('第1單元 質因數分解和短除法');
+    expect(khG6Zh2?.lessons[0].title).toBe('L01 馬達加斯加，出發！');
+    expect(hlG6Sci2?.lessons[0].title).toBe('第1單元 簡單機械');
 
-    // Must cover flexible starting points across G2, G3, G4, G5
+    // Must cover flexible starting points across G2, G3, G4, G5, G6
     const grades = new Set(TAIWAN_EXTERNAL_COURSE_TEMPLATES.map((t) => t.gradeLevel.slice(0, 2)));
     expect(grades.has('g2')).toBe(true);
     expect(grades.has('g3')).toBe(true);
     expect(grades.has('g4')).toBe(true);
     expect(grades.has('g5')).toBe(true);
+    expect(grades.has('g6')).toBe(true);
 
     for (const tpl of TAIWAN_EXTERNAL_COURSE_TEMPLATES) {
       const track = instantiateExternalTemplate(tpl, player, '2026-12-28T08:00:00Z');
@@ -352,12 +374,24 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const trackSci = instantiateExternalTemplate(tplSci, player);
     player = upsertExternalCourseTrack(player, trackZh);
     player = upsertExternalCourseTrack(player, trackSci);
-    player = setReturnTaiwanTargetDate(player, '2027-06-01');
+    player = setReturnTaiwanTargetDate(player, '2027-06-01', '2026-12-28');
 
-    const prog = computeReturnTaiwanProgress(player, '2026-12-28');
-    expect(prog.hasCourses).toBe(true);
-    expect(prog.bySubject.length).toBe(2);
-    expect(prog.paceStatus).toBe('ahead');
+    // In 'imported-only' mode, only the 2 imported tracks are counted -> ahead of 5-month target
+    const importedOnlyPlayer = setReturnTaiwanBlueprint(
+      player,
+      { mode: 'imported-only' },
+      '2026-12-28',
+    );
+    const progImported = computeReturnTaiwanProgress(importedOnlyPlayer, '2026-12-28');
+    expect(progImported.hasCourses).toBe(true);
+    expect(progImported.bySubject.length).toBe(2);
+    expect(progImported.paceStatus).toBe('ahead');
+
+    // In default 'blueprint' mode (g2-2 -> g6-2 across 4 subjects in only 5 months), realistically warns 'behind'!
+    const progBlueprint = computeReturnTaiwanProgress(player, '2026-12-28');
+    expect(progBlueprint.bySubject.length).toBe(4);
+    expect(progBlueprint.plannedFutureSemesters).toBeGreaterThan(20);
+    expect(progBlueprint.paceStatus).toBe('behind');
 
     // Smart weekly schedule weaves external lessons spread across Mon–Fri
     const mon = new Date(2026, 11, 28, 9, 0, 0);
@@ -383,12 +417,108 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const reloaded = repo.load();
     expect(reloaded.externalCourses?.length).toBe(2);
     expect(reloaded.returnTaiwanTargetDate).toBe('2027-06-01');
+    expect(reloaded.returnTaiwanBlueprint?.endGrade).toBe('g6-2');
 
     // Deleting a course cleans its schedules & delayed reviews
     const afterDel = deleteExternalCourseTrack(reloaded, trackZh.id);
     expect(afterDel.externalCourses?.length).toBe(1);
     const exported = JSON.parse(exportPlayerStateJson(afterDel));
     expect(exported.externalCourses?.length).toBe(1);
+  });
+
+  it('computes 3-year realistic effective study weeks (70%/80%/88% + pre-move buffer), per-subject weekly slots, applyRecommendedPaces, and Parent Overview alerts', () => {
+    const today = '2026-12-28';
+    const threeYearsLater = '2029-12-28'; // 1096 days = 156.6 calendar weeks
+    let player = createInitialPlayerState('Chloe');
+
+    // Import just 1 book (南一小四上國語, 12 lessons, low pace 0.5/wk)
+    const tplG4Zh = TAIWAN_EXTERNAL_COURSE_TEMPLATES.find((t) => t.id === 'os115-nani-chinese-g4-1')!;
+    const track = {
+      ...instantiateExternalTemplate(tplG4Zh, player, '2026-12-28T08:00:00Z'),
+      lessonsPerWeek: 0.5,
+    };
+    player = upsertExternalCourseTrack(player, track);
+    player = setReturnTaiwanTargetDate(player, threeYearsLater, today);
+    player = setReturnTaiwanBlueprint(
+      player,
+      {
+        mode: 'blueprint',
+        publisher: 'nani',
+        startGrade: 'g4-1',
+        endGrade: 'g6-2',
+        subjects: ['chinese', 'math', 'science', 'social'],
+        bufferPreset: 'standard',
+        planStartDate: today,
+      },
+      today,
+    );
+
+    const std = computeReturnTaiwanProgress(player, today);
+    // 156.6 cal wks - 4 pre-move wks = 152.6 * 0.8 = 122.1 effective study weeks (NOT 156!)
+    expect(std.calendarWeeksRemaining).toBeCloseTo(156.6, 1);
+    expect(std.effectiveStudyWeeks).toBeCloseTo(122.1, 1);
+    expect(std.bufferWeeksReserved).toBeGreaterThanOrEqual(34);
+    // G4-1..G6-2 南一 4 subjects = 69 (zh) + 54 (math) + 23 (sci) + 25 (soc) = 171 lessons total
+    expect(std.totalLessons).toBe(171);
+    expect(std.importedTotalLessons).toBe(12);
+    expect(std.plannedFutureLessons).toBe(159);
+    expect(std.bySubject.length).toBe(4);
+    // Chinese at 0.5 lessons/wk needs 138 active weeks > 122.1 effective weeks -> behind!
+    const zh = std.bySubject.find((s) => s.subjectId === 'chinese')!;
+    expect(zh.status).toBe('behind');
+    expect(std.paceStatus).toBe('behind');
+    expect(zh.recommendedWeeklySlot).toBe(1); // ceil(69/122.1 = 0.57 -> 1.0 in 0.5 steps)
+
+    // Parent Overview alerts must surface the Return-to-Taiwan behind alert!
+    const alerts = buildParentActionAlerts(player, '2026-12-28T12:00:00Z');
+    expect(alerts.some((a) => a.id === 'return-taiwan-behind')).toBe(true);
+
+    // Switching to 'relaxed' (70%, 6-wk pre-move buffer) shrinks effectiveStudyWeeks further
+    const relaxedPlayer = setReturnTaiwanBlueprint(player, { bufferPreset: 'relaxed' }, today);
+    const rel = computeReturnTaiwanProgress(relaxedPlayer, today);
+    expect(rel.effectiveStudyWeeks!).toBeLessThan(std.effectiveStudyWeeks!);
+
+    // One-click applyRecommendedPacesToCourses upgrades Chinese track from 0.5 -> 1.0 so it's no longer behind!
+    const applied = applyRecommendedPacesToCourses(player, today);
+    expect(applied.externalCourses?.[0]?.lessonsPerWeek).toBe(1);
+    const afterApply = computeReturnTaiwanProgress(applied, today);
+    expect(afterApply.paceStatus).not.toBe('behind');
+
+    // Audit #2: G6 Social '第3單元 戰後臺灣的經濟與城鄉發展' must pair to soc-g5-modern-democracy (NOT G3 smart-shopping!)
+    const g6SocTpl = TAIWAN_EXTERNAL_COURSE_TEMPLATES.find((t) => t.id === 'os115-nani-social-g6-1')!;
+    const g6SocTrack = instantiateExternalTemplate(g6SocTpl, player, '2026-12-28T08:00:00Z');
+    const unit3 = g6SocTrack.lessons.find((l) => l.title.includes('戰後臺灣的經濟與城鄉發展'));
+    expect(unit3?.pairedQuestSetId).toBe('soc-g5-modern-democracy');
+
+    // Audit #3: Dynamic endGrade label in Parent Overview alert (not hardcoded 小六下)
+    const g5EndPlayer = setReturnTaiwanTargetDate(
+      setReturnTaiwanBlueprint(player, { endGrade: 'g5-2' }, today),
+      '2028-06-01',
+      today,
+    );
+    const g5Alerts = buildParentActionAlerts(g5EndPlayer, '2026-12-28T12:00:00Z');
+    const rtAlert = g5Alerts.find((a) => a.id === 'return-taiwan-behind');
+    expect(rtAlert?.detail).toContain('小五下');
+    expect(rtAlert?.detail).not.toContain('小六下');
+
+    // Audit #4: Impossible calendar dates rejected & future-dated completions excluded from recent velocity
+    const badDatePlayer = setReturnTaiwanTargetDate(player, '2026-02-31', today);
+    expect(badDatePlayer.returnTaiwanTargetDate).toBeUndefined();
+    const badGradePlayer = setReturnTaiwanBlueprint(
+      player,
+      { startGrade: 'g99-1' as unknown as 'g4-1' },
+      today,
+    );
+    expect(badGradePlayer.returnTaiwanBlueprint?.startGrade).toBe('g4-1');
+    const futureDonePlayer = completeExternalLessonCheckIn(player, {
+      courseId: track.id,
+      lessonId: track.lessons[0].id,
+      selfRating: 'got-it',
+      teachBackNote: 'future test',
+      now: new Date(2027, 0, 10, 12, 0, 0),
+    }).state;
+    const futureProg = computeReturnTaiwanProgress(futureDonePlayer, today);
+    expect(futureProg.actualRecentTotalPerWeek).toBe(0);
   });
 
   it('Layer 2 Audit Regressions: domain isolation, removeLesson cleanup, Tier-1 Day+3 guard, needs-review re-open, overdue paceStatus & flashcard override', () => {
@@ -404,8 +534,12 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
       expect(l.pairedQuestSetId?.startsWith('soc-')).not.toBe(true);
     }
 
-    // #7: 0 courses with future target date must be 'no-target' (not 'ahead'); overdue date with remaining lessons must be 'behind'
-    const emptyWithTarget = setReturnTaiwanTargetDate(player, '2027-06-01');
+    // #7: 0 courses with future target date in 'imported-only' mode must be 'no-target' (not 'ahead'); overdue date with remaining lessons must be 'behind'
+    const emptyWithTarget = setReturnTaiwanBlueprint(
+      setReturnTaiwanTargetDate(player, '2027-06-01', '2026-12-28'),
+      { mode: 'imported-only' },
+      '2026-12-28',
+    );
     expect(computeReturnTaiwanProgress(emptyWithTarget, '2026-12-28').paceStatus).toBe('no-target');
 
     player = upsertExternalCourseTrack(player, {

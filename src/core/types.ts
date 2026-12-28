@@ -352,7 +352,25 @@ export type ExternalGradeLevel =
   | 'g4-2'
   | 'g5-1'
   | 'g5-2'
+  | 'g6-1'
+  | 'g6-2'
   | 'custom';
+
+export type ReturnTaiwanBufferPreset = 'relaxed' | 'standard' | 'intensive';
+
+export type ReturnTaiwanBlueprintSubject = 'chinese' | 'math' | 'science' | 'social';
+
+export interface ReturnTaiwanBlueprintConfig {
+  /** 'blueprint' includes future unimported semesters up to endGrade; 'imported-only' counts only imported tracks */
+  mode: 'blueprint' | 'imported-only';
+  publisher: Exclude<ExternalPublisherId, 'generic'>;
+  startGrade: Exclude<ExternalGradeLevel, 'custom'>;
+  endGrade: Exclude<ExternalGradeLevel, 'custom'>;
+  subjects: ReturnTaiwanBlueprintSubject[];
+  bufferPreset: ReturnTaiwanBufferPreset;
+  /** Baseline YYYY-MM-DD when the multi-year transition plan started (anchors expected % line) */
+  planStartDate?: string;
+}
 
 export type ExternalLessonReviewStatus =
   | 'pending-review'
@@ -605,6 +623,8 @@ export interface PlayerState {
   delayedReviews?: DelayedReviewItem[];
   /** Optional target date (YYYY-MM-DD) for Return-to-Taiwan school transition countdown */
   returnTaiwanTargetDate?: string;
+  /** Multi-year Return-to-Taiwan transition blueprint & realistic effective-weeks buffer settings */
+  returnTaiwanBlueprint?: ReturnTaiwanBlueprintConfig;
   /** Daily anti-farming tracker for external lesson teach-back check-ins */
   externalDailyTokens?: ExternalDailyCheckInTracker;
   /** Pending parent-verified teach-back celebration notice shown to the child on HomeView */

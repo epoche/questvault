@@ -4,14 +4,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createInitialPlayerState } from '../../src/core/economy';
 import {
   completeExternalLessonCheckIn,
+  computeReturnTaiwanProgress,
   makeExternalScheduleQuestSetId,
+  setReturnTaiwanTargetDate,
   upsertExternalCourseTrack,
 } from '../../src/core/externalCourses';
 import { computeTodayMissions, saveWeeklySchedule } from '../../src/core/weeklySchedule';
+import { ReturnTaiwanSubjectProgressSvg } from '../../src/ui/artwork/ParentTrendSvg';
 import { DelayedRecallModal } from '../../src/ui/components/DelayedRecallModal';
 import { ExternalLessonCheckInModal } from '../../src/ui/components/ExternalLessonCheckInModal';
 import { TodayMissionBoard } from '../../src/ui/components/TodayMissionBoard';
 import { ParentExternalCoursesPanel } from '../../src/ui/views/parent/ParentExternalCoursesPanel';
+import { ParentWeeklyScheduleEditor } from '../../src/ui/views/parent/ParentWeeklyScheduleEditor';
 
 afterEach(() => {
   cleanup();
@@ -301,5 +305,71 @@ describe('Return-to-Taiwan External Courses, Voice Teach-Back & 3-Tier Delayed R
     await waitFor(() => {
       expect(onUpsert).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('renders Grade 6 templates, 3-year realistic pacing alert, blueprint controls, dual-instance subject SVG isolation, and Planner alert', async () => {
+    let player = createInitialPlayerState('Chloe');
+    player = setReturnTaiwanTargetDate(player, '2029-12-28', '2026-12-28');
+    const onSetTarget = vi.fn();
+    const onUpdateBlueprint = vi.fn();
+    const onApplyPaces = vi.fn();
+
+    const { unmount } = render(
+      <ParentExternalCoursesPanel
+        player={player}
+        onUpsertCourse={vi.fn()}
+        onDeleteCourse={vi.fn()}
+        onUpdateCoursePace={vi.fn()}
+        onToggleSkipLesson={vi.fn()}
+        onRemoveLesson={vi.fn()}
+        onUpdateLessonFlashcards={vi.fn()}
+        onSetReturnTargetDate={onSetTarget}
+        onUpdateBlueprint={onUpdateBlueprint}
+        onApplyRecommendedPaces={onApplyPaces}
+        onReviewExternalLesson={vi.fn()}
+      />,
+    );
+
+    // Pacing alert & subject progress SVG chart immediately appear when target date is set
+    expect(screen.getByTestId('return-taiwan-pacing-alert').textContent).toContain('實際有效排課');
+    expect(screen.getByTestId('return-taiwan-subject-chart')).toBeTruthy();
+
+    // Quick 3-year target preset & buffer preset callbacks fire cleanly
+    fireEvent.click(screen.getByTestId('return-tw-preset-3y'));
+    expect(onSetTarget).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('rt-buffer-relaxed'));
+    expect(onUpdateBlueprint).toHaveBeenCalledWith({ bufferPreset: 'relaxed' });
+
+    fireEvent.click(screen.getByTestId('rt-mode-imported-only'));
+    expect(onUpdateBlueprint).toHaveBeenCalledWith({ mode: 'imported-only' });
+
+    // Open template drawer and filter to 小六 (g6)
+    fireEvent.click(screen.getByTestId('toggle-tw-templates-btn'));
+    const g6Pill = await waitFor(() => screen.getByTestId('tpl-grade-g6'), { timeout: 5000 });
+    fireEvent.click(g6Pill);
+    await waitFor(() => {
+      expect(screen.getByTestId('import-tpl-os115-nani-chinese-g6-1')).toBeTruthy();
+      expect(screen.getByText(/L01 在天晴了的時候/)).toBeTruthy();
+    });
+    unmount();
+
+    // Dual-instance ReturnTaiwanSubjectProgressSvg useId() isolation test
+    const summary = computeReturnTaiwanProgress(player, '2026-12-28');
+    const { container, unmount: unmountSvg } = render(
+      <div>
+        <ReturnTaiwanSubjectProgressSvg summary={summary} />
+        <ReturnTaiwanSubjectProgressSvg summary={summary} />
+      </div>,
+    );
+    const idNodes = Array.from(container.querySelectorAll('[id]'));
+    expect(idNodes.length).toBeGreaterThanOrEqual(8);
+    const ids = idNodes.map((n) => n.getAttribute('id'));
+    expect(new Set(ids).size).toBe(ids.length);
+    unmountSvg();
+
+    // ParentWeeklyScheduleEditor displays live Return-to-Taiwan pacing alert above Mon-Fri grid
+    render(<ParentWeeklyScheduleEditor player={player} onApplyRecommendedPaces={onApplyPaces} />);
+    expect(screen.getByTestId('planner-return-taiwan-alert').textContent).toContain('有效排課剩');
   });
 });

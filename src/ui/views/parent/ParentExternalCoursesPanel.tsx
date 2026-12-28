@@ -27,10 +27,14 @@ import {
   EXTERNAL_SUBJECT_META,
   getPendingVoiceReviewLessons,
   getRecommendedStartGradeForSubject,
+  ORDERED_EXTERNAL_GRADES,
   parseCustomFlashcardsText,
+  RETURN_TAIWAN_BUFFER_PRESETS,
   resolveDelayedReviewModeForLesson,
+  VALID_BLUEPRINT_SUBJECTS,
 } from '../../../core/externalCourses';
 import type { ExternalCourseTemplate } from '../../../core/externalCourseTemplates';
+import { getLocalDateKey } from '../../../core/date';
 import { loadVoiceMemo } from '../../../core/voiceMemoStore';
 import type {
   ExternalCourseTrack,
@@ -39,8 +43,12 @@ import type {
   ExternalPublisherId,
   ExternalSubjectId,
   PlayerState,
+  ReturnTaiwanBlueprintConfig,
+  ReturnTaiwanBlueprintSubject,
+  ReturnTaiwanBufferPreset,
   SubjectId,
 } from '../../../core/types';
+import { ReturnTaiwanSubjectProgressSvg } from '../../artwork/ParentTrendSvg';
 
 interface ParentExternalCoursesPanelProps {
   player: PlayerState;
@@ -56,6 +64,8 @@ interface ParentExternalCoursesPanelProps {
   ) => void;
   onRenameLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTargetDate: (dateKey: string | undefined) => void;
+  onUpdateBlueprint?: (patch: Partial<ReturnTaiwanBlueprintConfig>) => void;
+  onApplyRecommendedPaces?: () => void;
   onReviewExternalLesson: (
     courseId: string,
     lessonId: string,
@@ -76,10 +86,25 @@ const GRADE_OPTIONS: ExternalGradeLevel[] = [
   'g4-2',
   'g5-1',
   'g5-2',
+  'g6-1',
+  'g6-2',
   'custom',
 ];
 
 const SUBJECT_OPTIONS: ExternalSubjectId[] = ['chinese', 'math', 'life', 'science', 'social', 'english'];
+
+const PACE_OPTIONS: readonly { value: number; label: string }[] = [
+  { value: 0.5, label: '每 2 週 1 課 (0.5)' },
+  { value: 1, label: '每週 1 課' },
+  { value: 1.5, label: '每週 1.5 課' },
+  { value: 2, label: '每週 2 課' },
+  { value: 2.5, label: '每週 2.5 課' },
+  { value: 3, label: '每週 3 課' },
+  { value: 3.5, label: '每週 3.5 課' },
+  { value: 4, label: '每週 4 課' },
+  { value: 4.5, label: '每週 4.5 課' },
+  { value: 5, label: '每週 5 課' },
+];
 
 const PUBLISHER_TABS: readonly {
   id: ExternalPublisherId;
@@ -108,6 +133,8 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   onUpdateLessonFlashcards,
   onRenameLesson,
   onSetReturnTargetDate,
+  onUpdateBlueprint,
+  onApplyRecommendedPaces,
   onReviewExternalLesson,
   onLaunchPlacement,
   onApplyCoursesToWeeklySchedule,
@@ -118,7 +145,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   const [templates, setTemplates] = useState<readonly ExternalCourseTemplate[]>([]);
   const [tplPublisherFilter, setTplPublisherFilter] = useState<ExternalPublisherId>('nani');
   const [tplSubjectFilter, setTplSubjectFilter] = useState<ExternalSubjectId | 'all'>('all');
-  const [tplGradeFilter, setTplGradeFilter] = useState<'all' | 'g2' | 'g3' | 'g4' | 'g5'>('all');
+  const [tplGradeFilter, setTplGradeFilter] = useState<'all' | 'g2' | 'g3' | 'g4' | 'g5' | 'g6'>('all');
   const [expandedCourseIds, setExpandedCourseIds] = useState<Record<string, boolean>>({});
   const [editingFlashcardKey, setEditingFlashcardKey] = useState<string | null>(null);
   const [flashcardDraft, setFlashcardDraft] = useState('');
@@ -289,27 +316,349 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             )}
           </div>
           <p className="text-xs font-semibold text-[#57534E]">
-            匯入小二～小五全學期目錄，自動拆解進週一～週五課表；看完影片交 60 秒小老師語音、3 天後自動驗收（內建配對／自訂抽考卡／30 秒盲考語音三層保底）。
+            匯入小二～小六（銜接國一）全學期目錄，自動拆解進週一～週五課表；看完影片交 60 秒小老師語音、3 天後自動驗收（內建配對／自訂抽考卡／30 秒盲考語音三層保底）。
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label
-            htmlFor="return-tw-target-date"
-            className="text-xs font-extrabold text-[#57534E] inline-flex items-center gap-1"
-          >
-            <Target className="h-3.5 w-3.5 text-[#BE185D]" />
-            <span>返台目標日：</span>
-          </label>
-          <input
-            id="return-tw-target-date"
-            type="date"
-            value={player.returnTaiwanTargetDate ?? ''}
-            onChange={(e) => onSetReturnTargetDate(e.target.value || undefined)}
-            className="rounded-xl border-2 border-[#E5DFD3] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#1C1917] focus:border-[#2563EB] focus:outline-none"
-          />
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="return-tw-target-date"
+              className="text-xs font-extrabold text-[#57534E] inline-flex items-center gap-1"
+            >
+              <Target className="h-3.5 w-3.5 text-[#BE185D]" />
+              <span>返台目標日：</span>
+            </label>
+            <input
+              id="return-tw-target-date"
+              data-testid="return-tw-target-date-input"
+              type="date"
+              value={player.returnTaiwanTargetDate ?? ''}
+              onChange={(e) => onSetReturnTargetDate(e.target.value || undefined)}
+              className="rounded-xl border-2 border-[#E5DFD3] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#1C1917] focus:border-[#2563EB] focus:outline-none"
+            />
+            {player.returnTaiwanTargetDate && (
+              <button
+                type="button"
+                onClick={() => onSetReturnTargetDate(undefined)}
+                className="rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] px-2 py-1 text-[10px] font-extrabold text-[#78716C] hover:text-[#1C1917]"
+              >
+                清除
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                { years: 1, label: '1年後' },
+                { years: 2, label: '2年後' },
+                { years: 3, label: '3年後・銜接國一' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.years}
+                type="button"
+                data-testid={`return-tw-preset-${opt.years}y`}
+                onClick={() => {
+                  const base = new Date();
+                  const target = new Date(
+                    base.getFullYear() + opt.years,
+                    base.getMonth(),
+                    base.getDate(),
+                    12,
+                    0,
+                    0,
+                  );
+                  onSetReturnTargetDate(getLocalDateKey(target));
+                }}
+                className="rounded-full border border-[#FBCFE8] bg-[#FDF2F8] px-2 py-0.5 text-[10px] font-extrabold text-[#BE185D] hover:bg-[#FCE7F3]"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* 🎯 Return-to-Taiwan Realistic Pacing Alert Banner */}
+      {progress.targetDate && progress.effectiveStudyWeeks !== null ? (
+        <div
+          data-testid="return-taiwan-pacing-alert"
+          className={`rounded-2xl border-2 p-4 space-y-2.5 ${
+            progress.paceStatus === 'behind'
+              ? 'border-[#FCA5A5] bg-[#FEF2F2]'
+              : progress.paceStatus === 'ahead' || progress.paceStatus === 'completed'
+                ? 'border-[#86EFAC] bg-[#ECFDF5]'
+                : 'border-[#93C5FD] bg-[#EFF6FF]'
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="space-y-1">
+              <div
+                className={`font-display text-sm sm:text-base font-extrabold ${
+                  progress.paceStatus === 'behind'
+                    ? 'text-[#991B1B]'
+                    : progress.paceStatus === 'ahead' || progress.paceStatus === 'completed'
+                      ? 'text-[#065F46]'
+                      : 'text-[#1E40AF]'
+                }`}
+              >
+                {progress.paceStatus === 'completed'
+                  ? '🎉 返台銜接目標課程已全數完成！'
+                  : progress.paceStatus === 'behind'
+                    ? `🚨 返台排課警示：目前節奏落後${
+                        progress.weeksAheadOrBehind !== null && progress.weeksAheadOrBehind < 0
+                          ? `約 ${Math.abs(Math.round(progress.weeksAheadOrBehind))} 週`
+                          : ''
+                      }，建議調整每週堂數`
+                    : progress.paceStatus === 'ahead'
+                      ? `🚀 返台節奏超前${
+                          progress.weeksAheadOrBehind !== null && progress.weeksAheadOrBehind > 0
+                            ? `約 ${Math.round(progress.weeksAheadOrBehind)} 週`
+                            : ''
+                        }！穩定維持就能順利完成至${EXTERNAL_GRADE_LABELS[progress.blueprint.endGrade]}`
+                      : '✅ 符合返台銜接節奏，照目前步調即可如期完成'}
+              </div>
+              <p className="text-xs font-bold text-[#44403C]">
+                距離 {progress.targetDate}：日曆剩{' '}
+                <strong className="tabular-nums">{progress.calendarWeeksRemaining} 週</strong> →
+                扣除假期生病（{progress.bufferMeta.shortZh}）與返台前{' '}
+                <strong>{progress.bufferMeta.preMoveBufferWeeks} 週</strong>搬家緩衝，
+                <strong className="text-[#1C1917] underline decoration-[#F59E0B] decoration-2 underline-offset-2">
+                  實際有效排課約 {progress.effectiveStudyWeeks} 週
+                </strong>
+                （預留 {progress.bufferWeeksReserved} 週彈性不抓滿！）。
+              </p>
+            </div>
+
+            {onApplyRecommendedPaces && progress.hasCourses && progress.remainingLessons > 0 && (
+              <button
+                type="button"
+                data-testid="apply-recommended-paces-btn"
+                onClick={() => {
+                  onApplyRecommendedPaces();
+                  setFeedbackBanner(
+                    '已依返台有效排課週數，自動調整各科已匯入課程的「每週建議堂數」！',
+                  );
+                }}
+                className="qv-arcade-btn shrink-0 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1.5 text-xs font-extrabold text-[#1C1917]"
+                style={{ borderBottomColor: '#78716C' }}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                <span>一鍵套用建議節奏</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="rounded-xl bg-white/90 border border-[#E5DFD3] px-3 py-2">
+              <div className="text-[10px] font-extrabold text-[#78716C]">剩餘總課量</div>
+              <div className="font-display text-base font-extrabold text-[#1C1917] tabular-nums">
+                {progress.remainingLessons} 堂
+              </div>
+              <div className="text-[10px] font-bold text-[#78716C]">
+                {progress.plannedFutureSemesters > 0
+                  ? `含未來 ${progress.plannedFutureSemesters} 學期 ${progress.plannedFutureLessons} 堂`
+                  : `已匯入清單共 ${progress.totalLessons} 堂`}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/90 border border-[#E5DFD3] px-3 py-2">
+              <div className="text-[10px] font-extrabold text-[#78716C]">建議每週總排課</div>
+              <div
+                data-testid="rt-recommended-weekly-total"
+                className="font-display text-base font-extrabold text-[#BE185D] tabular-nums"
+              >
+                約 {progress.totalRecommendedWeeklySlots} 堂/週
+              </div>
+              <div className="text-[10px] font-bold text-[#78716C]">
+                精算需求 {progress.totalRequiredLessonsPerWeek ?? 0} 堂/有效週
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/90 border border-[#E5DFD3] px-3 py-2">
+              <div className="text-[10px] font-extrabold text-[#78716C]">目前設定 / 實作速度</div>
+              <div className="font-display text-base font-extrabold text-[#1D4ED8] tabular-nums">
+                {progress.totalConfiguredLessonsPerWeek} / {progress.actualRecentTotalPerWeek} 堂
+              </div>
+              <div className="text-[10px] font-bold text-[#78716C]">
+                設定每週 vs 近 8 週實作均速
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/90 border border-[#E5DFD3] px-3 py-2">
+              <div className="text-[10px] font-extrabold text-[#78716C]">現實預估完課日</div>
+              <div className="font-display text-sm font-extrabold text-[#047857] tabular-nums">
+                {progress.projectedFinishDate ?? '—'}
+              </div>
+              <div className="text-[10px] font-bold text-[#78716C]">
+                今日基準應達 {progress.expectedPctToday ?? 0}%（實達 {progress.overallPct}%）
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          data-testid="return-taiwan-no-target-hint"
+          className="rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FDF2F8]/60 px-4 py-2.5 text-xs font-bold text-[#9D174D]"
+        >
+          💡 點上方「<strong>3年後・銜接國一</strong>」或自選返台目標日，系統會立即扣除每年假期／生病與返台前搬家緩衝，幫你精算每週各科建議排幾堂、以及目前超前或落後！
+        </div>
+      )}
+
+      {/* 🗺️ 3-Year Blueprint & Realistic Buffer Settings Bar */}
+      {onUpdateBlueprint && (
+        <div
+          data-testid="return-taiwan-blueprint-bar"
+          className="rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] p-3.5 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-[#57534E]">📐 估算範圍：</span>
+              {(
+                [
+                  {
+                    id: 'blueprint' as const,
+                    label: `🗺️ 完整銜接藍圖（含未匯入至${EXTERNAL_GRADE_LABELS[progress.blueprint.endGrade]}）`,
+                  },
+                  { id: 'imported-only' as const, label: '📚 僅算目前清單' },
+                ] as const
+              ).map((m) => {
+                const active = progress.blueprint.mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    data-testid={`rt-mode-${m.id}`}
+                    aria-pressed={active}
+                    onClick={() => onUpdateBlueprint({ mode: m.id })}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold border transition-colors ${
+                      active
+                        ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                        : 'border-[#E5DFD3] bg-white text-[#57534E] hover:bg-[#F5F5F4]'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[11px] font-extrabold text-[#57534E]">🌴 現實緩衝：</span>
+              {(['relaxed', 'standard', 'intensive'] as ReturnTaiwanBufferPreset[]).map((bid) => {
+                const meta = RETURN_TAIWAN_BUFFER_PRESETS[bid];
+                const active = progress.blueprint.bufferPreset === bid;
+                return (
+                  <button
+                    key={bid}
+                    type="button"
+                    data-testid={`rt-buffer-${bid}`}
+                    aria-pressed={active}
+                    title={meta.detailZh}
+                    onClick={() => onUpdateBlueprint({ bufferPreset: bid })}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold border transition-colors ${
+                      active
+                        ? 'border-[#047857] bg-[#047857] text-white'
+                        : 'border-[#E5DFD3] bg-white text-[#57534E] hover:bg-[#ECFDF5]'
+                    }`}
+                  >
+                    {meta.shortZh}（{meta.approxWeeksPerYear}週/年）
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {progress.blueprint.mode === 'blueprint' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5DFD3] text-[11px] font-extrabold text-[#57534E]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span>規劃學程：</span>
+                <select
+                  aria-label="銜接起點年級"
+                  data-testid="rt-start-grade-select"
+                  value={progress.blueprint.startGrade}
+                  onChange={(e) =>
+                    onUpdateBlueprint({
+                      startGrade: e.target.value as Exclude<ExternalGradeLevel, 'custom'>,
+                    })
+                  }
+                  className="rounded-lg border border-[#D6D3D1] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#1C1917]"
+                >
+                  {ORDERED_EXTERNAL_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {EXTERNAL_GRADE_LABELS[g]}
+                    </option>
+                  ))}
+                </select>
+                <span>→</span>
+                <select
+                  aria-label="銜接終點年級"
+                  data-testid="rt-end-grade-select"
+                  value={progress.blueprint.endGrade}
+                  onChange={(e) =>
+                    onUpdateBlueprint({
+                      endGrade: e.target.value as Exclude<ExternalGradeLevel, 'custom'>,
+                    })
+                  }
+                  className="rounded-lg border border-[#D6D3D1] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#1C1917]"
+                >
+                  {ORDERED_EXTERNAL_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {EXTERNAL_GRADE_LABELS[g]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="預設對照出版社"
+                  data-testid="rt-publisher-select"
+                  value={progress.blueprint.publisher}
+                  onChange={(e) =>
+                    onUpdateBlueprint({
+                      publisher: e.target.value as 'nani' | 'kanghsuan' | 'hanlin',
+                    })
+                  }
+                  className="rounded-lg border border-[#D6D3D1] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#1C1917]"
+                >
+                  <option value="nani">南一版課數</option>
+                  <option value="kanghsuan">康軒版課數</option>
+                  <option value="hanlin">翰林版課數</option>
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                <span>追蹤科目：</span>
+                {VALID_BLUEPRINT_SUBJECTS.map((subj) => {
+                  const selected = progress.blueprint.subjects.includes(subj);
+                  const meta = EXTERNAL_SUBJECT_META[subj];
+                  return (
+                    <button
+                      key={subj}
+                      type="button"
+                      data-testid={`rt-subject-toggle-${subj}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        const cur = progress.blueprint.subjects;
+                        const next: ReturnTaiwanBlueprintSubject[] = selected
+                          ? cur.length > 1
+                            ? cur.filter((s) => s !== subj)
+                            : cur
+                          : [...cur, subj];
+                        onUpdateBlueprint({ subjects: next });
+                      }}
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold border transition-colors ${
+                        selected
+                          ? 'border-[#1C1917] text-white'
+                          : 'border-[#E5DFD3] bg-white text-[#78716C]'
+                      }`}
+                      style={selected ? { backgroundColor: meta.accentHex } : undefined}
+                    >
+                      {meta.emoji} {meta.labelZh}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Placement-Aware Starting Grade Guidance (Flexible G2–G5) */}
       <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -508,51 +857,23 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
         </div>
       )}
 
-      {/* 4-Subject Return-to-Taiwan Progress Overview */}
-      {progress.hasCourses && (
-        <div className="rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] p-4 space-y-3">
+      {/* 📊 Per-Subject Completion Percentage SVG Chart */}
+      {(progress.hasCourses || Boolean(progress.targetDate)) && progress.bySubject.length > 0 && (
+        <div
+          data-testid="return-taiwan-subject-chart"
+          className="rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] p-3.5 space-y-2.5"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[#1C1917]">
             <span>
-              返台銜接總進度：{progress.completedLessons} / {progress.totalLessons} 堂（
-              {progress.overallPct}%） · 爸媽認證真懂 {progress.verifiedLessons} 堂
+              📊 各科返台銜接完成率（{EXTERNAL_GRADE_LABELS[progress.blueprint.startGrade]} ～{' '}
+              {EXTERNAL_GRADE_LABELS[progress.blueprint.endGrade]}
+              {progress.blueprint.mode === 'imported-only' ? ' · 僅計已匯入' : ' · 含未來學期藍圖'}）
             </span>
-            <span className="text-[#57534E] tabular-nums">
-              預估還需 {progress.estimatedWeeksToFinish} 週
-              {progress.projectedFinishDate ? `（預計 ${progress.projectedFinishDate} 完課）` : ''}
+            <span className="text-[11px] font-bold text-[#57534E]">
+              爸媽真懂認證 {progress.verifiedLessons}/{progress.totalLessons} 堂（{progress.verifiedPct}%）
             </span>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {progress.bySubject.map((sub) => {
-              const meta = EXTERNAL_SUBJECT_META[sub.subjectId];
-              return (
-                <div
-                  key={sub.subjectId}
-                  className="rounded-xl border bg-white p-3 space-y-1.5"
-                  style={{ borderColor: meta.borderHex }}
-                >
-                  <div className="flex items-center justify-between text-xs font-extrabold">
-                    <span style={{ color: meta.accentHex }}>
-                      {sub.emoji} {sub.labelZh}
-                    </span>
-                    <span className="tabular-nums text-[#1C1917]">
-                      {sub.completedLessons}/{sub.totalLessons}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3EFE7]">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${sub.pct}%`, backgroundColor: meta.accentHex }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-bold text-[#78716C]">
-                    <span>真懂 {sub.verifiedCount} 堂</span>
-                    <span>約 {sub.estimatedWeeksLeft} 週</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ReturnTaiwanSubjectProgressSvg summary={progress} />
         </div>
       )}
 
@@ -664,7 +985,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             <p className="text-[11px] font-semibold text-[#57534E]">
               {tplPublisherFilter === 'generic'
                 ? '🧭 通用範本不綁定單一出版社，適合尚未選定版本或跨平台自學者；匯入後皆可隨時改課名或貼生字。'
-                : '✅ 以下章節直接對照 OneStudy+ 官網 115 學年度公開目錄（小二為國語、數學、生活；小三～小五為國語、數學、自然、社會），匯入後仍可隨時微調單課。'}
+                : '✅ 以下章節直接對照 OneStudy+ 官網 115 學年度公開目錄（小二為國語、數學、生活；小三～小六為國語、數學、自然、社會，共 114 冊一路銜接國一），匯入後仍可隨時微調單課。'}
             </p>
           </div>
 
@@ -688,7 +1009,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
               ))}
             </div>
             <div className="flex flex-wrap gap-1">
-              {(['all', 'g2', 'g3', 'g4', 'g5'] as const).map((g) => (
+              {(['all', 'g2', 'g3', 'g4', 'g5', 'g6'] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
@@ -708,7 +1029,9 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                         ? '小三'
                         : g === 'g4'
                           ? '小四'
-                          : '小五'}
+                          : g === 'g5'
+                            ? '小五'
+                            : '小六'}
                 </button>
               ))}
             </div>
@@ -834,10 +1157,11 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                 onChange={(e) => setCustomPace(Number(e.target.value))}
                 className="w-full rounded-xl border border-[#E5DFD3] bg-white px-2.5 py-1.5 font-extrabold text-[#1C1917]"
               >
-                <option value={0.5}>每 2 週 1 課 (0.5)</option>
-                <option value={1}>每週 1 課</option>
-                <option value={2}>每週 2 課</option>
-                <option value={3}>每週 3 課</option>
+                {PACE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -910,7 +1234,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             尚未加入 OneStudy+ 或外部線上課程
           </div>
           <p className="text-xs font-semibold text-[#78716C]">
-            點上方「一鍵匯入 108 課綱範本（小二～小五）」或「貼上自訂目錄」，系統就會自動幫孩子排進每日任務與 3 天後驗收！
+            點上方「一鍵匯入 108 課綱範本（小二～小六）」或「貼上自訂目錄」，系統就會自動幫孩子排進每日任務與 3 天後驗收！
           </p>
         </div>
       ) : (
@@ -967,10 +1291,11 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                       onChange={(e) => onUpdateCoursePace(course.id, Number(e.target.value))}
                       className="rounded-xl border border-[#E5DFD3] bg-white px-2 py-1 text-[11px] font-extrabold text-[#1C1917]"
                     >
-                      <option value={0.5}>每 2 週 1 課</option>
-                      <option value={1}>每週 1 課</option>
-                      <option value={2}>每週 2 課</option>
-                      <option value={3}>每週 3 課</option>
+                      {PACE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                     <button
                       type="button"

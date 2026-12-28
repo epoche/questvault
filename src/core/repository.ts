@@ -19,10 +19,12 @@ import {
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
 import {
+  isValidExternalDateKey,
   MAX_DELAYED_REVIEWS,
   MAX_EXTERNAL_COURSES,
   sanitizeDelayedReviewItem,
   sanitizeExternalCourseTrack,
+  sanitizeReturnTaiwanBlueprint,
 } from './externalCourses';
 import {
   MAX_ITEMS_PER_WEEKLY_SCHEDULE,
@@ -1482,9 +1484,13 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     })(),
     ...(keptExternalCourses.length > 0 ? { externalCourses: keptExternalCourses } : {}),
     ...(keptDelayedReviews.length > 0 ? { delayedReviews: keptDelayedReviews } : {}),
-    ...(typeof obj.returnTaiwanTargetDate === 'string' && DATE_KEY_RE.test(obj.returnTaiwanTargetDate)
+    ...(isValidExternalDateKey(obj.returnTaiwanTargetDate)
       ? { returnTaiwanTargetDate: obj.returnTaiwanTargetDate }
       : {}),
+    ...(() => {
+      const bp = sanitizeReturnTaiwanBlueprint(obj.returnTaiwanBlueprint);
+      return bp ? { returnTaiwanBlueprint: bp } : {};
+    })(),
     ...(() => {
       if (
         isRecord(obj.externalDailyTokens) &&

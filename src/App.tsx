@@ -80,9 +80,11 @@ import {
   acknowledgeParentVerifiedBonus,
   completeDelayedRecallReview,
   completeExternalLessonCheckIn,
+  applyRecommendedPacesToCourses,
   deleteExternalCourseTrack,
   removeLessonFromCourseTrack,
   reviewExternalLessonByParent,
+  setReturnTaiwanBlueprint,
   setReturnTaiwanTargetDate,
   toggleSkipExternalLesson,
   updateExternalCoursePace,
@@ -1859,6 +1861,16 @@ export const App: React.FC = () => {
     commitPlayer((prev) => setReturnTaiwanTargetDate(prev, dateKey));
   };
 
+  const handleUpdateReturnTaiwanBlueprint = (
+    patch: Partial<import('./core/types').ReturnTaiwanBlueprintConfig>,
+  ) => {
+    commitPlayer((prev) => setReturnTaiwanBlueprint(prev, patch));
+  };
+
+  const handleApplyRecommendedPaces = () => {
+    commitPlayer((prev) => applyRecommendedPacesToCourses(prev));
+  };
+
   const handleReviewExternalLesson = (
     courseId: string,
     lessonId: string,
@@ -1967,6 +1979,8 @@ export const App: React.FC = () => {
     onUpdateExternalLessonFlashcards: handleUpdateExternalLessonFlashcards,
     onRenameExternalLesson: handleRenameExternalLesson,
     onSetReturnTaiwanTargetDate: handleSetReturnTaiwanTargetDate,
+    onUpdateReturnTaiwanBlueprint: handleUpdateReturnTaiwanBlueprint,
+    onApplyRecommendedPaces: handleApplyRecommendedPaces,
     onReviewExternalLesson: handleReviewExternalLesson,
     onRecordBackup: () =>
       commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),

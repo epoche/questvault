@@ -90,6 +90,10 @@ interface ParentViewProps {
   ) => void;
   onRenameExternalLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
+  onUpdateReturnTaiwanBlueprint?: (
+    patch: Partial<import('../../core/types').ReturnTaiwanBlueprintConfig>,
+  ) => void;
+  onApplyRecommendedPaces?: () => void;
   onReviewExternalLesson?: (
     courseId: string,
     lessonId: string,
@@ -140,6 +144,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onUpdateExternalLessonFlashcards,
   onRenameExternalLesson,
   onSetReturnTaiwanTargetDate,
+  onUpdateReturnTaiwanBlueprint,
+  onApplyRecommendedPaces,
   onReviewExternalLesson,
   onLaunchPlacement,
   onRecordBackup,
@@ -773,6 +779,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
                 onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
                 onRenameLesson={onRenameExternalLesson}
                 onSetReturnTargetDate={onSetReturnTaiwanTargetDate}
+                onUpdateBlueprint={onUpdateReturnTaiwanBlueprint}
+                onApplyRecommendedPaces={onApplyRecommendedPaces}
                 onReviewExternalLesson={onReviewExternalLesson}
                 onLaunchPlacement={onLaunchPlacement}
                 onApplyCoursesToWeeklySchedule={handleSyncExternalCoursesToCurrentWeek}
@@ -788,6 +796,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               onDeleteWeeklySchedule={onDeleteWeeklySchedule}
               onSetRolloverPolicy={onSetScheduleRolloverPolicy}
               onToggleDeferToWeekend={onToggleDeferScheduleItemToWeekend}
+              onApplyRecommendedPaces={onApplyRecommendedPaces}
               focusCurrentWeekSignal={focusCurrentWeekSignal}
               externalSyncSummary={externalSyncSummary}
             />

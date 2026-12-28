@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { computeReturnTaiwanProgress } from '../../../core/externalCourses';
 import { getIsoWeekKey, getNextWeekStartTimestamp, getWeekStartTimestamp } from '../../../core/playerHelpers';
 import type {
   SchedulableQuestOption,
@@ -48,6 +49,7 @@ interface ParentWeeklyScheduleEditorProps {
   onDeleteWeeklySchedule?: (weekKey: string) => void;
   onSetRolloverPolicy?: (policy: ScheduleRolloverPolicy) => void;
   onToggleDeferToWeekend?: (weekKey: string, itemId: string) => void;
+  onApplyRecommendedPaces?: () => void;
   /** Incremented by ParentExternalCoursesPanel sync button to switch view to current week */
   focusCurrentWeekSignal?: number;
   externalSyncSummary?: string | null;
@@ -73,6 +75,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   onDeleteWeeklySchedule,
   onSetRolloverPolicy,
   onToggleDeferToWeekend,
+  onApplyRecommendedPaces,
   focusCurrentWeekSignal = 0,
   externalSyncSummary,
 }) => {
@@ -80,6 +83,10 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   const currentWeekKey = useMemo(() => getIsoWeekKey(now), [now]);
   const nextWeekKey = useMemo(() => getNextIsoWeekKey(now), [now]);
   const weekday = useMemo(() => getWeekdayIndex(now), [now]);
+  const returnTaiwanSummary = useMemo(
+    () => (player.returnTaiwanTargetDate ? computeReturnTaiwanProgress(player) : null),
+    [player],
+  );
 
   // On Fri–Sun, default to planning Next Week if current week already has a schedule
   const [selectedTarget, setSelectedTarget] = useState<'current' | 'next'>(() => {
@@ -564,6 +571,82 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
             </div>
           )}
         </div>
+
+        {returnTaiwanSummary &&
+          returnTaiwanSummary.remainingLessons > 0 &&
+          returnTaiwanSummary.effectiveStudyWeeks !== null && (
+            <div
+              data-testid="planner-return-taiwan-alert"
+              className={`rounded-2xl border-2 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 ${
+                returnTaiwanSummary.paceStatus === 'behind'
+                  ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]'
+                  : returnTaiwanSummary.paceStatus === 'ahead'
+                    ? 'border-[#86EFAC] bg-[#ECFDF5] text-[#065F46]'
+                    : 'border-[#93C5FD] bg-[#EFF6FF] text-[#1E40AF]'
+              }`}
+            >
+              <div className="space-y-0.5 text-xs font-extrabold">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span>
+                    {returnTaiwanSummary.paceStatus === 'behind'
+                      ? '🚨 返台排課警示：'
+                      : returnTaiwanSummary.paceStatus === 'ahead'
+                        ? '🚀 返台排課超前：'
+                        : '🎯 返台排課節奏：'}
+                  </span>
+                  <span>
+                    距離 {returnTaiwanSummary.targetDate} 有效排課剩{' '}
+                    {returnTaiwanSummary.effectiveStudyWeeks} 週（已扣假期與返台前{' '}
+                    {returnTaiwanSummary.bufferMeta.preMoveBufferWeeks} 週緩衝）
+                  </span>
+                </div>
+                <div className="text-[11px] font-bold opacity-90">
+                  剩餘 {returnTaiwanSummary.remainingLessons} 堂 → 建議每週共排 OneStudy+{' '}
+                  <strong>{returnTaiwanSummary.totalRecommendedWeeklySlots} 堂</strong>（
+                  {returnTaiwanSummary.bySubject
+                    .filter((s) => s.remainingLessons > 0)
+                    .map((s) => `${s.labelZh} ${s.recommendedWeeklySlot}`)
+                    .join('、')}
+                  ）
+                  {returnTaiwanSummary.paceStatus === 'behind' &&
+                  (returnTaiwanSummary.weeksAheadOrBehind === null ||
+                    returnTaiwanSummary.weeksAheadOrBehind >= -1.5) ? (
+                    <>
+                      {' · '}
+                      優先補強低於基準線科目：
+                      {returnTaiwanSummary.bySubject
+                        .filter((s) => s.status === 'behind')
+                        .map((s) => s.labelZh)
+                        .join('、') || '請檢視各科進度'}
+                    </>
+                  ) : returnTaiwanSummary.weeksAheadOrBehind !== null ? (
+                    <>
+                      {' · '}
+                      {returnTaiwanSummary.weeksAheadOrBehind < -1.5
+                        ? `目前設定速度約落後 ${Math.abs(Math.round(returnTaiwanSummary.weeksAheadOrBehind))} 週`
+                        : returnTaiwanSummary.weeksAheadOrBehind >= 3
+                          ? `目前設定速度超前約 ${Math.round(returnTaiwanSummary.weeksAheadOrBehind)} 週`
+                          : '目前設定節奏準時達標'}
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              {onApplyRecommendedPaces && returnTaiwanSummary.hasCourses && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onApplyRecommendedPaces();
+                    setStatusMsg(
+                      '✨ 已依返台有效週數自動調整各科 OneStudy+ 每週建議堂數，點上方「一鍵智慧排好課表」即可套用！',
+                    );
+                  }}
+                  className="qv-btn shrink-0 rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1C1917]"
+                >
+                  ✨ 套用建議節奏
+                </button>
+              )}
+            </div>
+          )}
 
         {statusMsg && (
           <div

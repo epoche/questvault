@@ -18,6 +18,9 @@ import type {
   ExternalPublisherId,
   ExternalSubjectId,
   PlayerState,
+  ReturnTaiwanBlueprintConfig,
+  ReturnTaiwanBlueprintSubject,
+  ReturnTaiwanBufferPreset,
   SubjectId,
 } from './types';
 
@@ -26,7 +29,7 @@ export const EXTERNAL_PARENT_VERIFY_BONUS = 15;
 export const DELAYED_RECALL_TOKENS = 20;
 export const EXTERNAL_DAILY_CHECKIN_CAP = 3;
 export const DELAYED_REVIEW_OFFSET_DAYS = 3;
-export const MAX_EXTERNAL_COURSES = 16;
+export const MAX_EXTERNAL_COURSES = 36;
 export const MAX_LESSONS_PER_COURSE = 40;
 export const MAX_FLASHCARDS_PER_LESSON = 8;
 export const MAX_DELAYED_REVIEWS = 240;
@@ -81,7 +84,7 @@ export const EXTERNAL_PUBLISHER_META: Record<
   },
 };
 
-export const VALID_EXTERNAL_GRADES = new Set<string>([
+export const ORDERED_EXTERNAL_GRADES: readonly Exclude<ExternalGradeLevel, 'custom'>[] = [
   'g2-1',
   'g2-2',
   'g3-1',
@@ -90,8 +93,112 @@ export const VALID_EXTERNAL_GRADES = new Set<string>([
   'g4-2',
   'g5-1',
   'g5-2',
+  'g6-1',
+  'g6-2',
+];
+
+export const VALID_EXTERNAL_GRADES = new Set<string>([
+  ...ORDERED_EXTERNAL_GRADES,
   'custom',
 ]);
+
+export const VALID_BLUEPRINT_SUBJECTS: readonly ReturnTaiwanBlueprintSubject[] = [
+  'chinese',
+  'math',
+  'science',
+  'social',
+];
+
+export interface ReturnTaiwanBufferPresetMeta {
+  id: ReturnTaiwanBufferPreset;
+  effectiveRatio: number;
+  approxWeeksPerYear: number;
+  preMoveBufferWeeks: number;
+  shortZh: string;
+  labelZh: string;
+  detailZh: string;
+}
+
+export const RETURN_TAIWAN_BUFFER_PRESETS: Record<
+  ReturnTaiwanBufferPreset,
+  ReturnTaiwanBufferPresetMeta
+> = {
+  relaxed: {
+    id: 'relaxed',
+    effectiveRatio: 0.7,
+    approxWeeksPerYear: 36,
+    preMoveBufferWeeks: 6,
+    shortZh: '寬鬆 70%',
+    labelZh: '寬鬆緩衝（70% · 約 36 週/年）',
+    detailZh: '每年預留約 16 週旅遊／長假／生病空檔，且返台前最後 6 週不排新課（打包與總複習）',
+  },
+  standard: {
+    id: 'standard',
+    effectiveRatio: 0.8,
+    approxWeeksPerYear: 42,
+    preMoveBufferWeeks: 4,
+    shortZh: '標準 80%',
+    labelZh: '標準現實（80% · 約 42 週/年）',
+    detailZh: '每年預留約 10 週旅遊／假期／生病空檔，且返台前最後 4 週不排新課（搬家與調時差）',
+  },
+  intensive: {
+    id: 'intensive',
+    effectiveRatio: 0.88,
+    approxWeeksPerYear: 46,
+    preMoveBufferWeeks: 2,
+    shortZh: '積極 88%',
+    labelZh: '積極推進（88% · 約 46 週/年）',
+    detailZh: '每年預留約 6 週彈性空檔，返台前最後 2 週留作總複習緩衝',
+  },
+};
+
+/**
+ * Compact verified OneStudy+ 115 學年度 lesson-count lookup table (G2–G6 across 南一/康軒/翰林).
+ * Kept lightweight inside `externalCourses.ts` so Overview & Schedule views can compute exact
+ * 3-year transition blueprints without pulling `externalCourseTemplates.ts` into the entry bundle.
+ * Invariant-verified against `TAIWAN_EXTERNAL_COURSE_TEMPLATES` in `tests/externalCourses.test.ts`.
+ */
+export const OFFICIAL_ONESTUDY_LESSON_COUNTS: Record<
+  Exclude<ExternalPublisherId, 'generic'>,
+  Record<Exclude<ExternalGradeLevel, 'custom'>, Partial<Record<ExternalSubjectId, number>>>
+> = {
+  nani: {
+    'g2-1': { chinese: 12, math: 11, life: 6 },
+    'g2-2': { chinese: 12, math: 10, life: 6 },
+    'g3-1': { chinese: 12, math: 9, science: 4, social: 5 },
+    'g3-2': { chinese: 12, math: 10, science: 4, social: 4 },
+    'g4-1': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g4-2': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g5-1': { chinese: 12, math: 10, science: 4, social: 4 },
+    'g5-2': { chinese: 12, math: 10, science: 4, social: 4 },
+    'g6-1': { chinese: 12, math: 8, science: 4, social: 4 },
+    'g6-2': { chinese: 9, math: 6, science: 3, social: 3 },
+  },
+  kanghsuan: {
+    'g2-1': { chinese: 12, math: 10, life: 4 },
+    'g2-2': { chinese: 12, math: 10, life: 6 },
+    'g3-1': { chinese: 12, math: 9, science: 4, social: 5 },
+    'g3-2': { chinese: 12, math: 9, science: 4, social: 7 },
+    'g4-1': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g4-2': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g5-1': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g5-2': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g6-1': { chinese: 12, math: 9, science: 4, social: 5 },
+    'g6-2': { chinese: 9, math: 6, science: 3, social: 3 },
+  },
+  hanlin: {
+    'g2-1': { chinese: 12, math: 10, life: 3 },
+    'g2-2': { chinese: 12, math: 10, life: 6 },
+    'g3-1': { chinese: 12, math: 9, science: 4, social: 5 },
+    'g3-2': { chinese: 12, math: 9, science: 4, social: 6 },
+    'g4-1': { chinese: 12, math: 10, science: 4, social: 6 },
+    'g4-2': { chinese: 12, math: 10, science: 4, social: 6 },
+    'g5-1': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g5-2': { chinese: 12, math: 10, science: 4, social: 5 },
+    'g6-1': { chinese: 12, math: 8, science: 4, social: 5 },
+    'g6-2': { chinese: 9, math: 6, science: 3, social: 4 },
+  },
+};
 
 export const VALID_EXTERNAL_REVIEW_STATUSES = new Set<string>([
   'pending-review',
@@ -168,10 +275,28 @@ export const EXTERNAL_GRADE_LABELS: Record<ExternalGradeLevel, string> = {
   'g4-2': '小四下',
   'g5-1': '小五上',
   'g5-2': '小五下',
+  'g6-1': '小六上',
+  'g6-2': '小六下',
   custom: '自訂年級',
 };
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isValidExternalDateKey(
+  dk: unknown,
+  opts: { minYear?: number; maxYear?: number } = {},
+): dk is string {
+  if (typeof dk !== 'string' || !DATE_KEY_RE.test(dk)) return false;
+  const y = Number(dk.slice(0, 4));
+  const m = Number(dk.slice(5, 7));
+  const d = Number(dk.slice(8, 10));
+  const curYear = new Date().getFullYear();
+  const minYear = opts.minYear ?? 2020;
+  const maxYear = opts.maxYear ?? curYear + 10;
+  if (y < minYear || y > maxYear || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d, 12, 0, 0, 0);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
 
 /** Safe HTTP/HTTPS URL validator — blocks javascript:, data:, vbscript:, etc. */
 export function sanitizeExternalUrl(raw: unknown): string | undefined {
@@ -679,17 +804,195 @@ export function renameExternalLesson(
   };
 }
 
+function inferEarliestExternalDateKey(
+  courses: readonly ExternalCourseTrack[] | undefined,
+  fallbackTodayKey: string,
+): string {
+  let earliest: string | null = null;
+  for (const c of courses ?? []) {
+    const candidates: (string | undefined)[] = [c.createdAt];
+    for (const l of c.lessons) {
+      if (l.completedAt) candidates.push(l.completedAt);
+    }
+    for (const iso of candidates) {
+      if (!iso) continue;
+      const ts = Date.parse(iso);
+      if (!Number.isFinite(ts)) continue;
+      const dk = getLocalDateKey(new Date(ts));
+      if (!earliest || dk < earliest) earliest = dk;
+    }
+  }
+  return earliest && earliest <= fallbackTodayKey ? earliest : fallbackTodayKey;
+}
+
+export function resolveReturnTaiwanBlueprint(
+  state: Pick<PlayerState, 'externalCourses' | 'returnTaiwanBlueprint' | 'activeTier' | 'subjectBaselineTiers'>,
+  todayKey: string = getLocalDateKey(),
+): ReturnTaiwanBlueprintConfig {
+  const saved = state.returnTaiwanBlueprint;
+  const courses = state.externalCourses ?? [];
+
+  // Infer publisher from first official imported course, defaulting to 'nani'
+  const inferredPub =
+    courses.find(
+      (c): c is ExternalCourseTrack & { publisher: 'nani' | 'kanghsuan' | 'hanlin' } =>
+        c.publisher === 'nani' || c.publisher === 'kanghsuan' || c.publisher === 'hanlin',
+    )?.publisher ?? 'nani';
+
+  // Infer starting grade from earliest imported official grade, or baseline tier
+  let inferredStart: Exclude<ExternalGradeLevel, 'custom'> = 'g4-1';
+  let minIdx = Number.POSITIVE_INFINITY;
+  for (const c of courses) {
+    if (c.gradeLevel === 'custom') continue;
+    const idx = ORDERED_EXTERNAL_GRADES.indexOf(c.gradeLevel);
+    if (idx >= 0 && idx < minIdx) {
+      minIdx = idx;
+      inferredStart = c.gradeLevel;
+    }
+  }
+  if (!Number.isFinite(minIdx)) {
+    const zhTier = state.subjectBaselineTiers?.chinese ?? state.activeTier ?? 3;
+    inferredStart =
+      zhTier <= 1 ? 'g2-1' : zhTier === 2 ? 'g3-1' : zhTier === 3 ? 'g4-1' : 'g5-1';
+  }
+
+  const startGrade = saved?.startGrade ?? inferredStart;
+  const rawEnd = saved?.endGrade ?? 'g6-2';
+  const startIdx = ORDERED_EXTERNAL_GRADES.indexOf(startGrade);
+  const endIdx = ORDERED_EXTERNAL_GRADES.indexOf(rawEnd);
+  const endGrade = endIdx >= startIdx ? rawEnd : startGrade;
+
+  const subjects: ReturnTaiwanBlueprintSubject[] =
+    saved?.subjects && saved.subjects.length > 0
+      ? saved.subjects
+      : ['chinese', 'math', 'science', 'social'];
+
+  return {
+    mode: saved?.mode ?? 'blueprint',
+    publisher: saved?.publisher ?? inferredPub,
+    startGrade,
+    endGrade,
+    subjects,
+    bufferPreset: saved?.bufferPreset ?? 'standard',
+    planStartDate:
+      saved?.planStartDate && isValidExternalDateKey(saved.planStartDate, { maxYear: new Date().getFullYear() + 1 })
+        ? saved.planStartDate
+        : inferEarliestExternalDateKey(courses, todayKey),
+  };
+}
+
 export function setReturnTaiwanTargetDate(
   state: PlayerState,
   targetDate: string | undefined,
+  todayKey: string = getLocalDateKey(),
 ): PlayerState {
-  if (!targetDate || !DATE_KEY_RE.test(targetDate)) {
+  if (!isValidExternalDateKey(targetDate)) {
     const { returnTaiwanTargetDate: _omit, ...rest } = state;
     return rest;
   }
+  const resolved = resolveReturnTaiwanBlueprint(state, todayKey);
   return {
     ...state,
     returnTaiwanTargetDate: targetDate,
+    returnTaiwanBlueprint: state.returnTaiwanBlueprint
+      ? {
+          ...resolved,
+          planStartDate: state.returnTaiwanBlueprint.planStartDate ?? resolved.planStartDate,
+        }
+      : resolved,
+  };
+}
+
+export function setReturnTaiwanBlueprint(
+  state: PlayerState,
+  patch: Partial<ReturnTaiwanBlueprintConfig>,
+  todayKey: string = getLocalDateKey(),
+): PlayerState {
+  const current = resolveReturnTaiwanBlueprint(state, todayKey);
+  const isOfficialGrade = (v: unknown): v is Exclude<ExternalGradeLevel, 'custom'> =>
+    typeof v === 'string' && (ORDERED_EXTERNAL_GRADES as readonly string[]).includes(v);
+  const nextStart: Exclude<ExternalGradeLevel, 'custom'> = isOfficialGrade(patch.startGrade)
+    ? patch.startGrade
+    : current.startGrade;
+  const rawEnd: Exclude<ExternalGradeLevel, 'custom'> = isOfficialGrade(patch.endGrade)
+    ? patch.endGrade
+    : current.endGrade;
+  const startIdx = ORDERED_EXTERNAL_GRADES.indexOf(nextStart);
+  const endIdx = ORDERED_EXTERNAL_GRADES.indexOf(rawEnd);
+  const nextEnd = endIdx >= startIdx ? rawEnd : nextStart;
+
+  const nextSubjects =
+    patch.subjects && patch.subjects.length > 0
+      ? Array.from(
+          new Set(
+            patch.subjects.filter((s): s is ReturnTaiwanBlueprintSubject =>
+              VALID_BLUEPRINT_SUBJECTS.includes(s),
+            ),
+          ),
+        )
+      : current.subjects;
+
+  return {
+    ...state,
+    returnTaiwanBlueprint: {
+      mode: patch.mode === 'imported-only' || patch.mode === 'blueprint' ? patch.mode : current.mode,
+      publisher:
+        patch.publisher === 'nani' || patch.publisher === 'kanghsuan' || patch.publisher === 'hanlin'
+          ? patch.publisher
+          : current.publisher,
+      startGrade: nextStart,
+      endGrade: nextEnd,
+      subjects: nextSubjects.length > 0 ? nextSubjects : ['chinese'],
+      bufferPreset:
+        patch.bufferPreset && patch.bufferPreset in RETURN_TAIWAN_BUFFER_PRESETS
+          ? patch.bufferPreset
+          : current.bufferPreset,
+      planStartDate:
+        isValidExternalDateKey(patch.planStartDate, { maxYear: new Date().getFullYear() + 1 })
+          ? patch.planStartDate
+          : current.planStartDate,
+    },
+  };
+}
+
+/**
+ * One-click helper: adjusts every active imported course's `lessonsPerWeek` (in 0.5-lesson steps,
+ * clamped 0.5..5) to match the realistic effective-weeks recommended pace for its subject.
+ */
+export function applyRecommendedPacesToCourses(
+  state: PlayerState,
+  todayKey: string = getLocalDateKey(),
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const courses = state.externalCourses ?? [];
+  if (courses.length === 0) return state;
+  const summary = computeReturnTaiwanProgress(state, todayKey);
+  if (summary.effectiveStudyWeeks === null) return state;
+
+  const recBySubj = new Map<ExternalSubjectId, number>();
+  for (const s of summary.bySubject) {
+    if (s.recommendedWeeklySlot > 0) {
+      recBySubj.set(s.subjectId, s.recommendedWeeklySlot);
+    }
+  }
+  if (recBySubj.size === 0) return state;
+
+  let changed = false;
+  const nextCourses = courses.map((c) => {
+    const activeRemaining = c.lessons.filter((l) => !l.skipped && !l.completedAt).length;
+    if (activeRemaining === 0) return c;
+    const rec = recBySubj.get(c.subjectId);
+    if (rec === undefined) return c;
+    const clamped = Math.max(0.5, Math.min(5, rec));
+    if (Math.abs(c.lessonsPerWeek - clamped) < 0.01) return c;
+    changed = true;
+    return { ...c, lessonsPerWeek: clamped, updatedAt: nowIso };
+  });
+
+  if (!changed) return state;
+  return {
+    ...state,
+    externalCourses: nextCourses,
   };
 }
 
@@ -1282,23 +1585,58 @@ export function getNextUncompletedLessonsForCourse(
     .slice(0, Math.max(0, limit));
 }
 
+export type SubjectPaceStatus = 'no-target' | 'completed' | 'ahead' | 'on-track' | 'behind';
+
 export interface SubjectTransitionProgress {
   subjectId: ExternalSubjectId;
   labelZh: string;
   emoji: string;
+  accentHex: string;
   completedLessons: number;
+  importedTotalLessons: number;
+  plannedFutureLessons: number;
+  plannedFutureSemesters: number;
   totalLessons: number;
   verifiedCount: number;
   remainingLessons: number;
   pct: number;
+  verifiedPct: number;
+  /** Expected completion % today along the plan timeline (null when no target date is set) */
+  expectedPctToday: number | null;
+  /** Positive = ahead of schedule by N lessons; negative = behind schedule by N lessons */
+  deltaLessonsVsSchedule: number | null;
+  /** Current configured lessons/week across active courses in this subject */
+  currentPacePerWeek: number;
+  /** Actual average lessons completed per week over the past 8 weeks */
+  actualRecentLessonsPerWeek: number;
+  /** Exact required lessons per effective study week to finish before the pre-move buffer */
+  requiredLessonsPerWeek: number | null;
+  /** Recommended practical weekly slot (rounded up to 0.5-lesson steps, 0.5..5) */
+  recommendedWeeklySlot: number;
+  /** Needed active study weeks at current configured pace */
   estimatedWeeksLeft: number;
+  /** Positive = weeks ahead of realistic effective study weeks; negative = weeks behind */
+  weeksAheadOrBehind: number | null;
+  status: SubjectPaceStatus;
 }
 
 export interface ReturnTaiwanProgressSummary {
   hasCourses: boolean;
+  blueprint: ReturnTaiwanBlueprintConfig;
+  bufferMeta: ReturnTaiwanBufferPresetMeta;
   targetDate?: string;
   daysUntilTarget: number | null;
+  /** Raw calendar weeks until targetDate (rounded to 1 decimal) */
+  calendarWeeksRemaining: number | null;
+  /** Floor integer calendar weeks until targetDate (backward-compatible) */
   weeksUntilTarget: number | null;
+  /** Realistic effective study weeks after deducting holiday/sick buffer & pre-move buffer */
+  effectiveStudyWeeks: number | null;
+  /** Total weeks reserved for vacations, sick days, and pre-move final buffer */
+  bufferWeeksReserved: number | null;
+  importedTotalLessons: number;
+  plannedFutureLessons: number;
+  plannedFutureSemesters: number;
   totalLessons: number;
   completedLessons: number;
   remainingLessons: number;
@@ -1306,80 +1644,303 @@ export interface ReturnTaiwanProgressSummary {
   pendingReviewCount: number;
   dueDelayedReviewCount: number;
   overallPct: number;
+  verifiedPct: number;
+  /** Expected overall completion % today along [planStartDate .. targetDate - preMoveBuffer] */
+  expectedPctToday: number | null;
+  /** Positive = ahead of schedule by N lessons; negative = behind by N lessons */
+  deltaLessonsVsSchedule: number | null;
+  /** Sum of required lessons/effective-week across all tracked subjects */
+  totalRequiredLessonsPerWeek: number | null;
+  /** Sum of practical recommended weekly slots (0.5 steps) across all tracked subjects */
+  totalRecommendedWeeklySlots: number;
+  /** Sum of currently configured lessonsPerWeek across subjects */
+  totalConfiguredLessonsPerWeek: number;
+  /** Actual average total lessons completed per week over the last 8 weeks */
+  actualRecentTotalPerWeek: number;
+  /** Needed active study weeks (bottleneck subject) at current configured pace */
   estimatedWeeksToFinish: number;
+  /** Realistic calendar projected finish date (accounting for effectiveRatio) */
   projectedFinishDate: string | null;
+  /** Positive = weeks ahead of effective study weeks; negative = weeks behind */
+  weeksAheadOrBehind: number | null;
   paceStatus: 'no-target' | 'completed' | 'ahead' | 'on-track' | 'behind';
   bySubject: SubjectTransitionProgress[];
 }
 
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function roundUpHalfStep(n: number): number {
+  if (n <= 0) return 0;
+  return Math.min(5, Math.max(0.5, Math.ceil(n * 2) / 2));
+}
+
 export function computeReturnTaiwanProgress(
-  state: Pick<PlayerState, 'externalCourses' | 'delayedReviews' | 'returnTaiwanTargetDate'>,
+  state: Pick<
+    PlayerState,
+    | 'externalCourses'
+    | 'delayedReviews'
+    | 'returnTaiwanTargetDate'
+    | 'returnTaiwanBlueprint'
+    | 'activeTier'
+    | 'subjectBaselineTiers'
+  >,
   todayKey: string = getLocalDateKey(),
 ): ReturnTaiwanProgressSummary {
   const courses = state.externalCourses ?? [];
-  const subjects: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'life', 'english'];
+  const blueprint = resolveReturnTaiwanBlueprint(state, todayKey);
+  const bufferMeta = RETURN_TAIWAN_BUFFER_PRESETS[blueprint.bufferPreset];
 
+  const targetDate = isValidExternalDateKey(state.returnTaiwanTargetDate)
+    ? state.returnTaiwanTargetDate
+    : undefined;
+  const daysUntilTarget = targetDate ? daysBetweenDateKeys(todayKey, targetDate) : null;
+  const calendarWeeksRemaining =
+    daysUntilTarget !== null ? Math.max(0, round1(daysUntilTarget / 7)) : null;
+  const weeksUntilTarget =
+    daysUntilTarget !== null ? Math.max(0, Math.floor(daysUntilTarget / 7)) : null;
+
+  // Deduct pre-move final buffer weeks FIRST, then apply realistic active-week ratio (e.g. 80%)
+  const effectiveStudyWeeks =
+    calendarWeeksRemaining !== null
+      ? Math.max(
+          0,
+          round1(
+            Math.max(0, calendarWeeksRemaining - bufferMeta.preMoveBufferWeeks) *
+              bufferMeta.effectiveRatio,
+          ),
+        )
+      : null;
+  const bufferWeeksReserved =
+    calendarWeeksRemaining !== null && effectiveStudyWeeks !== null
+      ? Math.max(0, Math.round(calendarWeeksRemaining - effectiveStudyWeeks))
+      : null;
+
+  // Expected completion % today along [planStartDate .. studyDeadlineDate]
+  let expectedPctToday: number | null = null;
+  if (targetDate) {
+    const planStart = blueprint.planStartDate ?? todayKey;
+    const studyDeadline = addDaysToDateKey(targetDate, -bufferMeta.preMoveBufferWeeks * 7);
+    const totalSpanDays = daysBetweenDateKeys(planStart, studyDeadline);
+    if (totalSpanDays <= 0) {
+      expectedPctToday = 100;
+    } else {
+      const elapsedDays = Math.max(0, Math.min(totalSpanDays, daysBetweenDateKeys(planStart, todayKey)));
+      expectedPctToday = Math.round((elapsedDays / totalSpanDays) * 100);
+    }
+  }
+
+  // Recent 8-week velocity window
+  const recentWindowStart = addDaysToDateKey(todayKey, -55);
+  const planAgeDays = blueprint.planStartDate
+    ? Math.max(7, Math.min(56, daysBetweenDateKeys(blueprint.planStartDate, todayKey) + 1))
+    : 56;
+  const recentWeeksDivisor = Math.max(1, planAgeDays / 7);
+
+  // Determine active grade range for blueprint future-semester projection
+  const startIdx = Math.max(0, ORDERED_EXTERNAL_GRADES.indexOf(blueprint.startGrade));
+  const endIdx = Math.max(startIdx, ORDERED_EXTERNAL_GRADES.indexOf(blueprint.endGrade));
+  const blueprintGrades = ORDERED_EXTERNAL_GRADES.slice(startIdx, endIdx + 1);
+  const blueprintSubjectSet = new Set<ExternalSubjectId>(blueprint.subjects);
+
+  const allSubjects: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'life', 'english'];
+
+  let importedTotalLessons = 0;
+  let plannedFutureLessons = 0;
+  let plannedFutureSemesters = 0;
   let totalLessons = 0;
   let completedLessons = 0;
   let verifiedLessons = 0;
   let maxWeeksNeeded = 0;
+  let totalConfiguredLessonsPerWeek = 0;
+  let totalRequiredRaw = 0;
+  let totalRecommendedWeeklySlots = 0;
+  let actualRecentTotalLessons = 0;
 
   const bySubject: SubjectTransitionProgress[] = [];
 
-  for (const subj of subjects) {
+  for (const subj of allSubjects) {
     const subjCourses = courses.filter((c) => c.subjectId === subj);
-    if (subjCourses.length === 0) continue;
+    const includeFuture =
+      blueprint.mode === 'blueprint' && blueprintSubjectSet.has(subj);
+    if (subjCourses.length === 0 && !includeFuture) continue;
 
-    let subTotal = 0;
+    let subImportedTotal = 0;
     let subDone = 0;
     let subVerified = 0;
-    let subWeeks = 0;
+    let subRecentDone = 0;
+    let subConfiguredPace = 0;
+    let subImportedRemaining = 0;
+    const importedGradeSet = new Set<string>();
 
     for (const c of subjCourses) {
+      if (c.gradeLevel !== 'custom') importedGradeSet.add(c.gradeLevel);
       const activeLessons = c.lessons.filter((l) => !l.skipped);
-      const done = activeLessons.filter((l) => Boolean(l.completedAt)).length;
+      const doneLessons = activeLessons.filter((l) => Boolean(l.completedAt));
+      const done = doneLessons.length;
       const verified = activeLessons.filter((l) => l.reviewStatus === 'verified-mastered').length;
       const remaining = Math.max(0, activeLessons.length - done);
-      subTotal += activeLessons.length;
+
+      for (const l of doneLessons) {
+        if (!l.completedAt) continue;
+        const ts = Date.parse(l.completedAt);
+        if (Number.isFinite(ts)) {
+          const dk = getLocalDateKey(new Date(ts));
+          if (dk >= recentWindowStart && dk <= todayKey) {
+            subRecentDone += 1;
+          }
+        }
+      }
+
+      subImportedTotal += activeLessons.length;
       subDone += done;
       subVerified += verified;
-      subWeeks += remaining > 0 ? Math.ceil(remaining / Math.max(0.5, c.lessonsPerWeek)) : 0;
+      subImportedRemaining += remaining;
+      if (remaining > 0 && subConfiguredPace === 0) {
+        subConfiguredPace = Math.max(0.5, c.lessonsPerWeek);
+      }
     }
 
+    // Fallback configured pace if all imported books are finished or none imported yet
+    if (subConfiguredPace === 0) {
+      const latestCourse = subjCourses[subjCourses.length - 1];
+      subConfiguredPace = latestCourse
+        ? Math.max(0.5, latestCourse.lessonsPerWeek)
+        : subj === 'chinese' || subj === 'math'
+          ? 2
+          : 1;
+    }
+
+    let subFutureLessons = 0;
+    let subFutureSemesters = 0;
+    if (includeFuture) {
+      const pubCounts = OFFICIAL_ONESTUDY_LESSON_COUNTS[blueprint.publisher];
+      for (const gr of blueprintGrades) {
+        if (importedGradeSet.has(gr)) continue;
+        const cnt = pubCounts[gr]?.[subj] ?? 0;
+        if (cnt > 0) {
+          subFutureLessons += cnt;
+          subFutureSemesters += 1;
+        }
+      }
+    }
+
+    const subTotal = subImportedTotal + subFutureLessons;
+    if (subTotal === 0) continue;
+
+    const subRemaining = Math.max(0, subImportedRemaining + subFutureLessons);
+    const subWeeksNeeded =
+      subRemaining > 0 ? Math.ceil(subRemaining / Math.max(0.5, subConfiguredPace)) : 0;
+    const subPct = Math.round((subDone / subTotal) * 100);
+    const subVerifiedPct = Math.round((subVerified / subTotal) * 100);
+    const subRecentRate = round1(subRecentDone / recentWeeksDivisor);
+
+    const subRequiredPace =
+      effectiveStudyWeeks !== null
+        ? subRemaining === 0
+          ? 0
+          : effectiveStudyWeeks > 0
+            ? round1(subRemaining / effectiveStudyWeeks)
+            : subRemaining
+        : null;
+    const subRecSlot = subRequiredPace !== null ? roundUpHalfStep(subRequiredPace) : 0;
+
+    const subDeltaLessons =
+      expectedPctToday !== null
+        ? Math.round(subDone - subTotal * (expectedPctToday / 100))
+        : null;
+
+    const subWeeksDelta =
+      effectiveStudyWeeks !== null
+        ? round1(effectiveStudyWeeks - subWeeksNeeded)
+        : null;
+
+    let subStatus: SubjectPaceStatus = 'no-target';
+    if (subRemaining === 0) {
+      subStatus = 'completed';
+    } else if (daysUntilTarget !== null && daysUntilTarget < 0) {
+      subStatus = 'behind';
+    } else if (effectiveStudyWeeks !== null && subWeeksDelta !== null) {
+      const behindExpectedLine =
+        expectedPctToday !== null && expectedPctToday >= 10 && subPct < expectedPctToday - 8;
+      if (behindExpectedLine || subWeeksDelta < -1.5) {
+        subStatus = 'behind';
+      } else if (subWeeksDelta >= 3 && (expectedPctToday === null || subPct >= expectedPctToday - 2)) {
+        subStatus = 'ahead';
+      } else {
+        subStatus = 'on-track';
+      }
+    }
+
+    importedTotalLessons += subImportedTotal;
+    plannedFutureLessons += subFutureLessons;
+    plannedFutureSemesters += subFutureSemesters;
     totalLessons += subTotal;
     completedLessons += subDone;
     verifiedLessons += subVerified;
-    maxWeeksNeeded = Math.max(maxWeeksNeeded, subWeeks);
+    actualRecentTotalLessons += subRecentDone;
+    maxWeeksNeeded = Math.max(maxWeeksNeeded, subWeeksNeeded);
+    if (subRemaining > 0) {
+      totalConfiguredLessonsPerWeek += subConfiguredPace;
+      if (subRequiredPace !== null) totalRequiredRaw += subRequiredPace;
+      totalRecommendedWeeklySlots += subRecSlot;
+    }
 
     const meta = EXTERNAL_SUBJECT_META[subj];
     bySubject.push({
       subjectId: subj,
       labelZh: meta.labelZh,
       emoji: meta.emoji,
+      accentHex: meta.accentHex,
       completedLessons: subDone,
+      importedTotalLessons: subImportedTotal,
+      plannedFutureLessons: subFutureLessons,
+      plannedFutureSemesters: subFutureSemesters,
       totalLessons: subTotal,
       verifiedCount: subVerified,
-      remainingLessons: Math.max(0, subTotal - subDone),
-      pct: subTotal > 0 ? Math.round((subDone / subTotal) * 100) : 0,
-      estimatedWeeksLeft: subWeeks,
+      remainingLessons: subRemaining,
+      pct: subPct,
+      verifiedPct: subVerifiedPct,
+      expectedPctToday,
+      deltaLessonsVsSchedule: subDeltaLessons,
+      currentPacePerWeek: subConfiguredPace,
+      actualRecentLessonsPerWeek: subRecentRate,
+      requiredLessonsPerWeek: subRequiredPace,
+      recommendedWeeklySlot: subRecSlot,
+      estimatedWeeksLeft: subWeeksNeeded,
+      weeksAheadOrBehind: subWeeksDelta,
+      status: subStatus,
     });
   }
 
   const remainingLessons = Math.max(0, totalLessons - completedLessons);
   const overallPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  const verifiedPct = totalLessons > 0 ? Math.round((verifiedLessons / totalLessons) * 100) : 0;
   const pendingReviewCount = getPendingVoiceReviewLessons(state).length;
   const dueDelayedReviewCount = getDueDelayedReviews(state, todayKey).length;
 
-  const targetDate =
-    state.returnTaiwanTargetDate && DATE_KEY_RE.test(state.returnTaiwanTargetDate)
-      ? state.returnTaiwanTargetDate
-      : undefined;
-  const daysUntilTarget = targetDate ? daysBetweenDateKeys(todayKey, targetDate) : null;
-  const weeksUntilTarget =
-    daysUntilTarget !== null ? Math.max(0, Math.floor(daysUntilTarget / 7)) : null;
-
+  // Convert needed active study weeks to realistic calendar weeks using effectiveRatio
+  const realisticCalendarWeeksToFinish =
+    remainingLessons > 0
+      ? Math.ceil(maxWeeksNeeded / Math.max(0.5, bufferMeta.effectiveRatio))
+      : 0;
   const projectedFinishDate =
-    remainingLessons > 0 ? addDaysToDateKey(todayKey, maxWeeksNeeded * 7) : todayKey;
+    totalLessons > 0
+      ? remainingLessons > 0
+        ? addDaysToDateKey(todayKey, realisticCalendarWeeksToFinish * 7)
+        : todayKey
+      : null;
+
+  const deltaLessonsVsSchedule =
+    expectedPctToday !== null && totalLessons > 0
+      ? Math.round(completedLessons - totalLessons * (expectedPctToday / 100))
+      : null;
+
+  const weeksAheadOrBehind =
+    effectiveStudyWeeks !== null && totalLessons > 0
+      ? round1(effectiveStudyWeeks - maxWeeksNeeded)
+      : null;
 
   let paceStatus: ReturnTaiwanProgressSummary['paceStatus'] = 'no-target';
   if (totalLessons === 0) {
@@ -1388,21 +1949,35 @@ export function computeReturnTaiwanProgress(
     paceStatus = 'completed';
   } else if (daysUntilTarget !== null && daysUntilTarget < 0) {
     paceStatus = 'behind';
-  } else if (weeksUntilTarget !== null) {
-    if (maxWeeksNeeded <= Math.max(0, weeksUntilTarget - 2)) {
-      paceStatus = 'ahead';
-    } else if (maxWeeksNeeded <= weeksUntilTarget + 1) {
-      paceStatus = 'on-track';
-    } else {
+  } else if (effectiveStudyWeeks !== null && weeksAheadOrBehind !== null) {
+    const anySubjectBehind = bySubject.some((s) => s.status === 'behind');
+    const behindExpectedLine =
+      expectedPctToday !== null && expectedPctToday >= 10 && overallPct < expectedPctToday - 8;
+    if (behindExpectedLine || anySubjectBehind || weeksAheadOrBehind < -1.5) {
       paceStatus = 'behind';
+    } else if (
+      weeksAheadOrBehind >= 3 &&
+      (expectedPctToday === null || overallPct >= expectedPctToday - 2)
+    ) {
+      paceStatus = 'ahead';
+    } else {
+      paceStatus = 'on-track';
     }
   }
 
   return {
     hasCourses: courses.length > 0,
+    blueprint,
+    bufferMeta,
     ...(targetDate ? { targetDate } : {}),
     daysUntilTarget,
+    calendarWeeksRemaining,
     weeksUntilTarget,
+    effectiveStudyWeeks,
+    bufferWeeksReserved,
+    importedTotalLessons,
+    plannedFutureLessons,
+    plannedFutureSemesters,
     totalLessons,
     completedLessons,
     remainingLessons,
@@ -1410,8 +1985,17 @@ export function computeReturnTaiwanProgress(
     pendingReviewCount,
     dueDelayedReviewCount,
     overallPct,
+    verifiedPct,
+    expectedPctToday,
+    deltaLessonsVsSchedule,
+    totalRequiredLessonsPerWeek:
+      effectiveStudyWeeks !== null ? round1(totalRequiredRaw) : null,
+    totalRecommendedWeeklySlots: round1(totalRecommendedWeeklySlots),
+    totalConfiguredLessonsPerWeek: round1(totalConfiguredLessonsPerWeek),
+    actualRecentTotalPerWeek: round1(actualRecentTotalLessons / recentWeeksDivisor),
     estimatedWeeksToFinish: maxWeeksNeeded,
-    projectedFinishDate: courses.length > 0 ? projectedFinishDate : null,
+    projectedFinishDate,
+    weeksAheadOrBehind,
     paceStatus,
     bySubject,
   };
@@ -1645,5 +2229,62 @@ export function sanitizeDelayedReviewItem(raw: unknown): DelayedReviewItem | nul
     ...(typeof obj.rewardGrantedAt === 'string' && Number.isFinite(Date.parse(obj.rewardGrantedAt))
       ? { rewardGrantedAt: obj.rewardGrantedAt }
       : {}),
+  };
+}
+
+export function sanitizeReturnTaiwanBlueprint(
+  raw: unknown,
+): ReturnTaiwanBlueprintConfig | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const mode = obj.mode === 'imported-only' ? 'imported-only' : 'blueprint';
+  const publisher =
+    obj.publisher === 'kanghsuan' || obj.publisher === 'hanlin' ? obj.publisher : 'nani';
+  const isOfficialGrade = (v: unknown): v is Exclude<ExternalGradeLevel, 'custom'> =>
+    typeof v === 'string' &&
+    (ORDERED_EXTERNAL_GRADES as readonly string[]).includes(v);
+  const startGrade: Exclude<ExternalGradeLevel, 'custom'> = isOfficialGrade(obj.startGrade)
+    ? obj.startGrade
+    : 'g4-1';
+  const rawEnd: Exclude<ExternalGradeLevel, 'custom'> = isOfficialGrade(obj.endGrade)
+    ? obj.endGrade
+    : 'g6-2';
+  const startIdx = ORDERED_EXTERNAL_GRADES.indexOf(startGrade);
+  const endIdx = ORDERED_EXTERNAL_GRADES.indexOf(rawEnd);
+  const endGrade = endIdx >= startIdx ? rawEnd : startGrade;
+
+  const rawSubjects = Array.isArray(obj.subjects)
+    ? Array.from(
+        new Set(
+          obj.subjects.filter(
+            (s): s is ReturnTaiwanBlueprintSubject =>
+              typeof s === 'string' &&
+              (VALID_BLUEPRINT_SUBJECTS as readonly string[]).includes(s),
+          ),
+        ),
+      )
+    : [];
+  const subjects: ReturnTaiwanBlueprintSubject[] =
+    rawSubjects.length > 0 ? rawSubjects : ['chinese', 'math', 'science', 'social'];
+
+  const bufferPreset: ReturnTaiwanBufferPreset =
+    obj.bufferPreset === 'relaxed' || obj.bufferPreset === 'intensive'
+      ? obj.bufferPreset
+      : 'standard';
+
+  const planStartDate = isValidExternalDateKey(obj.planStartDate, {
+    maxYear: new Date().getFullYear() + 1,
+  })
+    ? obj.planStartDate
+    : undefined;
+
+  return {
+    mode,
+    publisher,
+    startGrade,
+    endGrade,
+    subjects,
+    bufferPreset,
+    ...(planStartDate ? { planStartDate } : {}),
   };
 }

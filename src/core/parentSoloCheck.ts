@@ -18,7 +18,12 @@ import { BAR_MODEL_UNITS } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS } from '../subjects/math/clockMeasureEngine';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import { getWeakSpotRadar } from './analytics';
-import { getPendingVoiceReviewLessons } from './externalCourses';
+import { getLocalDateKey } from './date';
+import {
+  computeReturnTaiwanProgress,
+  EXTERNAL_GRADE_LABELS,
+  getPendingVoiceReviewLessons,
+} from './externalCourses';
 import { resetWordsToDue } from './mastery';
 import { isBackupOverdue } from './playerHelpers';
 import {
@@ -506,6 +511,56 @@ export function buildParentActionAlerts(
   nowIso: string = new Date().toISOString(),
 ): ParentActionAlert[] {
   const alerts: ParentActionAlert[] = [];
+
+  if (player.returnTaiwanTargetDate) {
+    const parsedNow = Date.parse(nowIso);
+    const todayKey = getLocalDateKey(new Date(Number.isFinite(parsedNow) ? parsedNow : Date.now()));
+    const rt = computeReturnTaiwanProgress(player, todayKey);
+    if (rt.remainingLessons > 0 && rt.effectiveStudyWeeks !== null) {
+      const behindSubjects = rt.bySubject.filter((s) => s.status === 'behind');
+      const perSubjSummary = rt.bySubject
+        .filter((s) => s.remainingLessons > 0 && s.requiredLessonsPerWeek !== null)
+        .slice(0, 4)
+        .map((s) => `${s.labelZh} ${s.recommendedWeeklySlot} 堂`)
+        .join('、');
+      if (rt.paceStatus === 'behind') {
+        const lagText =
+          rt.weeksAheadOrBehind !== null && rt.weeksAheadOrBehind < 0
+            ? `目前排課速度約落後 ${Math.abs(Math.round(rt.weeksAheadOrBehind))} 週`
+            : '進度落後於返台基準線';
+        const scopeLabel =
+          rt.blueprint.mode === 'imported-only'
+            ? '僅計目前已匯入清單'
+            : `含規劃至${EXTERNAL_GRADE_LABELS[rt.blueprint.endGrade]}`;
+        alerts.push({
+          id: 'return-taiwan-behind',
+          tone: 'rose',
+          emoji: '🚨',
+          title: `返台倒數警示：有效排課剩 ${rt.effectiveStudyWeeks} 週，${lagText}`,
+          detail: `剩餘 ${rt.remainingLessons} 堂（${scopeLabel}），建議每週共排 ${rt.totalRecommendedWeeklySlots} 堂（${perSubjSummary}）${
+            behindSubjects.length > 0
+              ? `；優先補強：${behindSubjects.map((s) => s.labelZh).join('、')}`
+              : ''
+          }。`,
+          actionTab: 'planner',
+          actionLabel: '調整返台排課節奏',
+        });
+      } else if (rt.paceStatus === 'on-track' || rt.paceStatus === 'ahead') {
+        alerts.push({
+          id: 'return-taiwan-pace',
+          tone: rt.paceStatus === 'ahead' ? 'emerald' : 'blue',
+          emoji: rt.paceStatus === 'ahead' ? '🚀' : '🎯',
+          title: `返台目標進度 ${rt.overallPct}%（有效排課剩 ${rt.effectiveStudyWeeks} 週，${
+            rt.paceStatus === 'ahead' ? '進度超前' : '符合節奏'
+          }）`,
+          detail: `扣除假期與返台前 ${rt.bufferMeta.preMoveBufferWeeks} 週緩衝後，建議每週排約 ${rt.totalRecommendedWeeklySlots} 堂（${perSubjSummary}）。`,
+          actionTab: 'planner',
+          actionLabel: '查看返台總控台',
+        });
+      }
+    }
+  }
+
   const pendingVoices = getPendingVoiceReviewLessons(player);
   if (pendingVoices.length > 0) {
     alerts.push({

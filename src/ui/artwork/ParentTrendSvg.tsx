@@ -516,3 +516,334 @@ export const FlexibleTrendSvg: React.FC<FlexibleTrendSvgProps> = ({ trend }) => 
   );
 };
 
+interface ReturnTaiwanSubjectProgressSvgProps {
+  summary: import('../../core/externalCourses').ReturnTaiwanProgressSummary;
+}
+
+const SUBJECT_BAR_COLORS: Record<string, { start: string; end: string }> = {
+  chinese: { start: '#F472B6', end: '#BE185D' },
+  math: { start: '#34D399', end: '#047857' },
+  science: { start: '#38BDF8', end: '#0369A1' },
+  social: { start: '#FBBF24', end: '#B45309' },
+  life: { start: '#4ADE80', end: '#15803D' },
+  english: { start: '#60A5FA', end: '#1D4ED8' },
+};
+
+const STATUS_PILL_STYLE: Record<
+  import('../../core/externalCourses').SubjectPaceStatus,
+  { bg: string; stroke: string; text: string; label: string }
+> = {
+  completed: { bg: '#ECFDF5', stroke: '#6EE7B7', text: '#047857', label: '已完課' },
+  ahead: { bg: '#ECFDF5', stroke: '#6EE7B7', text: '#047857', label: '超前' },
+  'on-track': { bg: '#EFF6FF', stroke: '#93C5FD', text: '#1D4ED8', label: '符合節奏' },
+  behind: { bg: '#FEF2F2', stroke: '#FCA5A5', text: '#B91C1C', label: '需加速' },
+  'no-target': { bg: '#F5F5F4', stroke: '#D6D3D1', text: '#57534E', label: '未設目標' },
+};
+
+/**
+ * Horizontal per-subject Return-to-Taiwan completion percentage SVG chart.
+ * Displays completed %, parent-verified mastery %, realistic weekly slot guidance,
+ * and a vertical dashed "today expected %" benchmark line across all subjects.
+ */
+export const ReturnTaiwanSubjectProgressSvg: React.FC<ReturnTaiwanSubjectProgressSvgProps> = ({
+  summary,
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const rows = summary.bySubject;
+  const width = 680;
+  const headerH = 44;
+  const rowH = 52;
+  const footerH = 22;
+  const height = headerH + Math.max(1, rows.length) * rowH + footerH;
+
+  const labelX = 16;
+  const barX = 162;
+  const barW = 284;
+  const barH = 18;
+  const rightX = barX + barW + 14;
+  const verifiedGradId = `rt-ver-${uid}`;
+
+  const expectedPct = summary.expectedPctToday;
+  const expectedLineX =
+    expectedPct !== null ? barX + (Math.max(0, Math.min(100, expectedPct)) / 100) * barW : null;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      data-chart-kind="return-taiwan-subjects"
+      aria-label={`返台銜接各科目進度百分比圖表，總進度 ${summary.overallPct}%`}
+      className="w-full h-auto block select-none"
+    >
+      <defs>
+        <linearGradient id={verifiedGradId} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#047857" />
+        </linearGradient>
+        {rows.map((row) => {
+          const colors = SUBJECT_BAR_COLORS[row.subjectId] ?? { start: '#60A5FA', end: '#1D4ED8' };
+          return (
+            <linearGradient
+              key={row.subjectId}
+              id={`rt-bar-${uid}-${row.subjectId}`}
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <stop offset="0%" stopColor={colors.start} />
+              <stop offset="100%" stopColor={colors.end} />
+            </linearGradient>
+          );
+        })}
+      </defs>
+
+      {/* Surface frame */}
+      <rect
+        x="0.75"
+        y="0.75"
+        width={width - 1.5}
+        height={height - 1.5}
+        rx="18"
+        fill="#FFFDF9"
+        stroke="#E5DFD3"
+        strokeWidth="1.5"
+      />
+
+      {/* Top Legend */}
+      <g fontSize="10.5" fontWeight="800" fill="#57534E">
+        <rect x="16" y="13" width="10" height="10" rx="3" fill="#EC4899" />
+        <text x="31" y="21.5">
+          各科已完成 %
+        </text>
+        <rect x="114" y="13" width="10" height="10" rx="3" fill={`url(#${verifiedGradId})`} />
+        <text x="129" y="21.5">
+          家長真懂認證 %
+        </text>
+        {expectedPct !== null && (
+          <>
+            <line
+              x1="234"
+              y1="13"
+              x2="234"
+              y2="24"
+              stroke="#EA580C"
+              strokeWidth="2"
+              strokeDasharray="3 2"
+            />
+            <text x="242" y="21.5" fill="#C2410C">
+              今日應達基準線（{expectedPct}%）
+            </text>
+          </>
+        )}
+        <text x={width - 16} y="21.5" textAnchor="end" fill="#78716C">
+          總進度 {summary.completedLessons}/{summary.totalLessons} 堂（{summary.overallPct}%）
+        </text>
+      </g>
+
+      {/* Background percentage gridlines (25%, 50%, 75%, 100%) */}
+      {[0, 25, 50, 75, 100].map((mark) => {
+        const gx = barX + (mark / 100) * barW;
+        return (
+          <g key={`grid-${mark}`}>
+            <line
+              x1={gx}
+              y1={headerH - 4}
+              x2={gx}
+              y2={height - footerH + 2}
+              stroke="#EFECE6"
+              strokeWidth="1"
+              strokeDasharray={mark === 0 || mark === 100 ? undefined : '3 3'}
+            />
+            <text
+              x={gx}
+              y={height - 7}
+              textAnchor="middle"
+              fontSize="9"
+              fontWeight="700"
+              fill="#A8A29E"
+            >
+              {mark}%
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Subject rows */}
+      {rows.length === 0 ? (
+        <text
+          x={width / 2}
+          y={headerH + rowH / 2}
+          textAnchor="middle"
+          fontSize="12"
+          fontWeight="800"
+          fill="#78716C"
+        >
+          請選擇至少一個科目或匯入課程，即可顯示各科返台進度百分比圖表。
+        </text>
+      ) : (
+        rows.map((row, idx) => {
+          const rowTop = headerH + idx * rowH;
+          const barY = rowTop + 14;
+          const fillW = Math.max(0, Math.min(barW, (row.pct / 100) * barW));
+          const verW = Math.max(0, Math.min(fillW, (row.verifiedPct / 100) * barW));
+          const pill = STATUS_PILL_STYLE[row.status];
+
+          return (
+            <g key={row.subjectId}>
+              <title>
+                {`${row.labelZh}：已完成 ${row.completedLessons}/${row.totalLessons} 堂（${row.pct}%），家長真懂認證 ${row.verifiedCount} 堂${
+                  row.plannedFutureLessons > 0 ? `，含未來規劃 ${row.plannedFutureLessons} 堂` : ''
+                }${
+                  row.requiredLessonsPerWeek !== null
+                    ? `，建議每週 ${row.recommendedWeeklySlot} 堂（需求 ${row.requiredLessonsPerWeek} 堂/有效週）`
+                    : ''
+                }`}
+              </title>
+
+              {idx > 0 && (
+                <line
+                  x1="16"
+                  y1={rowTop}
+                  x2={width - 16}
+                  y2={rowTop}
+                  stroke="#F5F2EB"
+                  strokeWidth="1"
+                />
+              )}
+
+              {/* Left label: Emoji + Subject + counts */}
+              <text x={labelX} y={rowTop + 21} fontSize="13" fontWeight="900" fill="#1C1917">
+                {row.emoji} {row.labelZh}
+              </text>
+              <text x={labelX} y={rowTop + 37} fontSize="9.8" fontWeight="700" fill="#78716C">
+                {row.completedLessons}/{row.totalLessons} 堂
+                {row.plannedFutureSemesters > 0 ? ` · 含後${row.plannedFutureSemesters}學期` : ''}
+              </text>
+
+              {/* Progress bar track */}
+              <rect
+                x={barX}
+                y={barY}
+                width={barW}
+                height={barH}
+                rx="9"
+                fill="#F3EFE7"
+                stroke="#E5DFD3"
+                strokeWidth="1"
+              />
+
+              {/* Completed % bar */}
+              {fillW > 0 && (
+                <rect
+                  x={barX}
+                  y={barY}
+                  width={Math.max(8, fillW)}
+                  height={barH}
+                  rx="9"
+                  fill={`url(#rt-bar-${uid}-${row.subjectId})`}
+                />
+              )}
+
+              {/* Parent-verified mastery bottom stripe */}
+              {verW > 0 && (
+                <rect
+                  x={barX}
+                  y={barY + barH - 5}
+                  width={Math.max(6, verW)}
+                  height="5"
+                  rx="2.5"
+                  fill={`url(#${verifiedGradId})`}
+                />
+              )}
+
+              {/* Right column: Percentage + Status pill + Recommended pace */}
+              <text
+                x={rightX + 32}
+                y={rowTop + 23}
+                textAnchor="end"
+                fontSize="13"
+                fontWeight="900"
+                fill="#1C1917"
+              >
+                {row.pct}%
+              </text>
+
+              <rect
+                x={rightX + 40}
+                y={rowTop + 10}
+                width="54"
+                height="18"
+                rx="9"
+                fill={pill.bg}
+                stroke={pill.stroke}
+                strokeWidth="1"
+              />
+              <text
+                x={rightX + 67}
+                y={rowTop + 22}
+                textAnchor="middle"
+                fontSize="9.5"
+                fontWeight="800"
+                fill={pill.text}
+              >
+                {pill.label}
+              </text>
+
+              <text
+                x={width - 16}
+                y={rowTop + 22}
+                textAnchor="end"
+                fontSize="10.2"
+                fontWeight="800"
+                fill={row.status === 'behind' ? '#B91C1C' : '#57534E'}
+              >
+                {row.remainingLessons === 0
+                  ? '全數完成'
+                  : row.requiredLessonsPerWeek !== null
+                    ? `建議 ${row.recommendedWeeklySlot} 堂/週`
+                    : `目前 ${row.currentPacePerWeek} 堂/週`}
+              </text>
+
+              {/* Sub-note: ahead/behind delta when target is set */}
+              {row.deltaLessonsVsSchedule !== null && row.remainingLessons > 0 && (
+                <text
+                  x={width - 16}
+                  y={rowTop + 38}
+                  textAnchor="end"
+                  fontSize="9.2"
+                  fontWeight="700"
+                  fill={row.status === 'behind' ? '#DC2626' : '#78716C'}
+                >
+                  {row.deltaLessonsVsSchedule > 0
+                    ? `較基準線超前 +${row.deltaLessonsVsSchedule} 堂`
+                    : row.deltaLessonsVsSchedule < 0
+                      ? `較基準線落後 ${Math.abs(row.deltaLessonsVsSchedule)} 堂`
+                      : `尚餘 ${row.remainingLessons} 堂`}
+                </text>
+              )}
+            </g>
+          );
+        })
+      )}
+
+      {/* Vertical dashed Expected Progress Benchmark Line across all rows */}
+      {expectedLineX !== null && rows.length > 0 && (
+        <g>
+          <line
+            x1={expectedLineX}
+            y1={headerH - 4}
+            x2={expectedLineX}
+            y2={height - footerH + 2}
+            stroke="#EA580C"
+            strokeWidth="2.2"
+            strokeDasharray="4 3"
+          />
+          <circle cx={expectedLineX} cy={headerH - 4} r="3.5" fill="#EA580C" />
+        </g>
+      )}
+    </svg>
+  );
+};
+
+
