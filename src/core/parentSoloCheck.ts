@@ -499,7 +499,7 @@ export interface ParentActionAlert {
   emoji: string;
   title: string;
   detail: string;
-  actionTab: 'activity' | 'planner' | 'settings';
+  actionTab: 'activity' | 'onestudy' | 'planner' | 'settings';
   actionLabel: string;
 }
 
@@ -542,7 +542,7 @@ export function buildParentActionAlerts(
               ? `；優先補強：${behindSubjects.map((s) => s.labelZh).join('、')}`
               : ''
           }。`,
-          actionTab: 'planner',
+          actionTab: 'onestudy',
           actionLabel: '調整返台排課節奏',
         });
       } else if (rt.paceStatus === 'on-track' || rt.paceStatus === 'ahead') {
@@ -554,7 +554,7 @@ export function buildParentActionAlerts(
             rt.paceStatus === 'ahead' ? '進度超前' : '符合節奏'
           }）`,
           detail: `扣除假期與返台前 ${rt.bufferMeta.preMoveBufferWeeks} 週緩衝後，建議每週排約 ${rt.totalRecommendedWeeklySlots} 堂（${perSubjSummary}）。`,
-          actionTab: 'planner',
+          actionTab: 'onestudy',
           actionLabel: '查看返台總控台',
         });
       }
@@ -572,7 +572,7 @@ export function buildParentActionAlerts(
         .slice(0, 2)
         .map((p) => p.lesson.title)
         .join('、')}${pendingVoices.length > 2 ? ' 等' : ''}。花 30 秒聽聽孩子講解就能驗收真懂／假懂。`,
-      actionTab: 'planner',
+      actionTab: 'onestudy',
       actionLabel: '前往抽聽驗收',
     });
   }

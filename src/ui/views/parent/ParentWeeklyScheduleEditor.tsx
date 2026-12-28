@@ -50,6 +50,7 @@ interface ParentWeeklyScheduleEditorProps {
   onSetRolloverPolicy?: (policy: ScheduleRolloverPolicy) => void;
   onToggleDeferToWeekend?: (weekKey: string, itemId: string) => void;
   onApplyRecommendedPaces?: () => void;
+  onOpenOneStudyTab?: () => void;
   /** Incremented by ParentExternalCoursesPanel sync button to switch view to current week */
   focusCurrentWeekSignal?: number;
   externalSyncSummary?: string | null;
@@ -76,6 +77,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   onSetRolloverPolicy,
   onToggleDeferToWeekend,
   onApplyRecommendedPaces,
+  onOpenOneStudyTab,
   focusCurrentWeekSignal = 0,
   externalSyncSummary,
 }) => {
@@ -96,6 +98,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   const targetWeekKey = selectedTarget === 'current' ? currentWeekKey : nextWeekKey;
 
   const [pace, setPace] = useState<SchedulePaceId>('steady');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'questvault' | 'onestudy'>('all');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<SchedulableQuestOption[] | null>(null);
   const [recap, setRecap] = useState<WeeklyScheduleRecap | null>(null);
@@ -106,6 +109,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   useEffect(() => {
     if (focusCurrentWeekSignal > 0) {
       setSelectedTarget('current');
+      setSourceFilter('all');
       if (externalSyncSummary) {
         setStatusMsg(externalSyncSummary);
       }
@@ -154,6 +158,19 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   const weekStartMs = useMemo(() => getWeekStartTimestamp(now), [now]);
   const weekEndMs = useMemo(() => getNextWeekStartTimestamp(now), [now]);
 
+  const sourceCounts = useMemo(() => {
+    let questvault = 0;
+    let onestudy = 0;
+    for (const item of activeSchedule?.items ?? []) {
+      if (item.kind === 'external' || item.kind === 'delayed-review') {
+        onestudy += 1;
+      } else {
+        questvault += 1;
+      }
+    }
+    return { all: questvault + onestudy, questvault, onestudy };
+  }, [activeSchedule]);
+
   const itemsByDay = useMemo(() => {
     const map: Record<ScheduleDayIndex, WeeklyScheduleItem[]> = {
       1: [],
@@ -163,10 +180,13 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
       5: [],
     };
     for (const item of activeSchedule?.items ?? []) {
+      const isExt = item.kind === 'external' || item.kind === 'delayed-review';
+      if (sourceFilter === 'questvault' && isExt) continue;
+      if (sourceFilter === 'onestudy' && !isExt) continue;
       map[item.dayIndex].push(item);
     }
     return map;
-  }, [activeSchedule]);
+  }, [activeSchedule, sourceFilter]);
 
   const scheduledQuestIds = useMemo(
     () => new Set((activeSchedule?.items ?? []).map((i) => i.questSetId)),
@@ -631,20 +651,32 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                   ) : null}
                 </div>
               </div>
-              {onApplyRecommendedPaces && returnTaiwanSummary.hasCourses && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onApplyRecommendedPaces();
-                    setStatusMsg(
-                      '✨ 已依返台有效週數自動調整各科 OneStudy+ 每週建議堂數，點上方「一鍵智慧排好課表」即可套用！',
-                    );
-                  }}
-                  className="qv-btn shrink-0 rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1C1917]"
-                >
-                  ✨ 套用建議節奏
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {onApplyRecommendedPaces && returnTaiwanSummary.hasCourses && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onApplyRecommendedPaces();
+                      setStatusMsg(
+                        '✨ 已依返台有效週數自動調整各科 OneStudy+ 每週建議堂數，點上方「一鍵智慧排好課表」即可套用！',
+                      );
+                    }}
+                    className="qv-btn shrink-0 rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#1C1917]"
+                  >
+                    ✨ 套用建議節奏
+                  </button>
+                )}
+                {onOpenOneStudyTab && (
+                  <button
+                    type="button"
+                    onClick={onOpenOneStudyTab}
+                    data-testid="planner-jump-onestudy-btn"
+                    className="qv-btn shrink-0 rounded-xl border border-[#1C1917]/25 bg-white/90 px-3 py-1.5 text-[11px] font-extrabold text-[#1C1917]"
+                  >
+                    📺 管理 OneStudy+ 課表 →
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -656,6 +688,47 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
             {statusMsg}
           </div>
         )}
+
+        {/* Quick Source Filter Pills (All / QuestVault / OneStudy+) */}
+        <div
+          data-testid="schedule-source-filter-bar"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] px-3.5 py-2"
+        >
+          <span className="text-[11px] font-extrabold text-[#57534E]">
+            🔍 篩選課表來源（檢視用，小朋友首頁仍會整合為一份今日清單）：
+          </span>
+          <div className="inline-flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all' as const, label: `全部 (${sourceCounts.all})` },
+                { id: 'questvault' as const, label: `🎮 QuestVault (${sourceCounts.questvault})` },
+                { id: 'onestudy' as const, label: `📺 OneStudy+ (${sourceCounts.onestudy})` },
+              ] as const
+            ).map((pill) => {
+              const active = sourceFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  data-testid={`schedule-source-filter-${pill.id}`}
+                  aria-pressed={active}
+                  onClick={() => setSourceFilter(pill.id)}
+                  className={`qv-btn rounded-xl border-2 px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                    active
+                      ? pill.id === 'onestudy'
+                        ? 'border-[#6D28D9] bg-[#F5F3FF] text-[#5B21B6]'
+                        : pill.id === 'questvault'
+                          ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1E40AF]'
+                          : 'border-[#1C1917] bg-[#1C1917] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E] hover:bg-white/80'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Mon–Fri 5-Day Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -689,7 +762,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
 
                   {dayItems.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-[#D6D3D1] bg-white/70 p-2.5 text-[11px] font-semibold text-[#78716C] text-center">
-                      尚未安排關卡
+                      {sourceFilter === 'all' ? '尚未安排關卡' : '此篩選下無項目'}
                     </p>
                   ) : (
                     <div className="space-y-2">

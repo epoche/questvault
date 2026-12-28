@@ -26,6 +26,7 @@ import {
   sanitizeExternalCourseTrack,
   sanitizeReturnTaiwanBlueprint,
 } from './externalCourses';
+import { sanitizeWeeklyReportEmailConfig } from './weeklyReport';
 import {
   MAX_ITEMS_PER_WEEKLY_SCHEDULE,
   MAX_STORED_WEEKLY_SCHEDULES,
@@ -1537,39 +1538,70 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       }
       return {};
     })(),
+    ...(() => {
+      const emailCfg = sanitizeWeeklyReportEmailConfig(obj.weeklyReportEmailConfig);
+      return emailCfg ? { weeklyReportEmailConfig: emailCfg } : {};
+    })(),
     muted: Boolean(obj.muted),
   };
 }
 
-export function exportPlayerStateJson(state: PlayerState): string {
-  // Never include the parent PIN or PIN hash in portable JSON backups
-  const { parentPinHash: _omittedPinHash, ...exportable } = state;
+function stripLocalSecretsForExport(state: PlayerState): Omit<PlayerState, 'parentPinHash'> {
+  // Never include the parent PIN hash or private Google Apps Script webhook URL in portable exports
+  const { parentPinHash: _omittedPinHash, weeklyReportEmailConfig, ...rest } = state;
   void _omittedPinHash;
-  return JSON.stringify(exportable, null, 2);
+  if (!weeklyReportEmailConfig) {
+    return rest;
+  }
+  const cleanRecipients = weeklyReportEmailConfig.recipients;
+  if (cleanRecipients.length === 0) {
+    return rest;
+  }
+  return {
+    ...rest,
+    weeklyReportEmailConfig: { recipients: [...cleanRecipients] },
+  };
+}
+
+export function exportPlayerStateJson(state: PlayerState): string {
+  return JSON.stringify(stripLocalSecretsForExport(state), null, 2);
 }
 
 export function exportPlayerStateCompactJson(state: PlayerState): string {
-  // Compact single-line export without PIN hash for serverless QV1 sync codes
-  const { parentPinHash: _omittedPinHash, ...exportable } = state;
-  void _omittedPinHash;
-  return JSON.stringify(exportable);
+  // Compact single-line export without PIN hash or private webhook URL for serverless QV1 sync codes
+  return JSON.stringify(stripLocalSecretsForExport(state));
 }
 
 /**
- * Preserves the destination device's existing Parent PIN hash when restoring a portable
- * backup, sync code, or rollback snapshot — and strips any untrusted PIN hash from incoming
- * payloads so an un-gated restore can never overwrite or plant a Parent PIN.
+ * Preserves the destination device's existing Parent PIN hash and private webhook URL when
+ * restoring a portable backup, sync code, or rollback snapshot — and strips any untrusted PIN hash
+ * or webhook URL from incoming payloads so an un-gated restore can never overwrite or plant secrets.
  */
 export function mergePreservedLocalSecurity(
   current: PlayerState,
   incoming: PlayerState,
 ): PlayerState {
-  const { parentPinHash: _incomingPinHash, ...cleanIncoming } = incoming;
+  const { parentPinHash: _incomingPinHash, weeklyReportEmailConfig: incomingEmailCfg, ...restIncoming } = incoming;
   void _incomingPinHash;
-  if (current.parentPinHash) {
-    return { ...cleanIncoming, parentPinHash: current.parentPinHash };
-  }
-  return cleanIncoming;
+  const localWebhook = current.weeklyReportEmailConfig?.webhookUrl;
+  const incomingRecipients = incomingEmailCfg?.recipients ?? [];
+  const mergedRecipients =
+    incomingRecipients.length > 0
+      ? [...incomingRecipients]
+      : [...(current.weeklyReportEmailConfig?.recipients ?? [])];
+  const mergedEmailCfg =
+    mergedRecipients.length > 0 || localWebhook
+      ? {
+          recipients: mergedRecipients,
+          ...(localWebhook ? { webhookUrl: localWebhook } : {}),
+        }
+      : undefined;
+
+  return {
+    ...restIncoming,
+    ...(current.parentPinHash ? { parentPinHash: current.parentPinHash } : {}),
+    ...(mergedEmailCfg ? { weeklyReportEmailConfig: mergedEmailCfg } : {}),
+  };
 }
 
 export function importPlayerStateJson(

@@ -316,6 +316,9 @@ export interface SessionRouterHandlers {
     decision: 'verified-mastered' | 'needs-review',
     note?: string,
   ) => void;
+  onUpdateWeeklyReportEmailConfig?: (
+    config: import('../core/types').WeeklyReportEmailConfig | undefined,
+  ) => void;
   onRecordBackup: () => void;
   onImportState: (nextState: PlayerState) => void;
   onChangeSpeechRateMode: (mode: SpeechRateMode) => void;
@@ -465,6 +468,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onUpdateReturnTaiwanBlueprint={handlers.onUpdateReturnTaiwanBlueprint}
           onApplyRecommendedPaces={handlers.onApplyRecommendedPaces}
           onReviewExternalLesson={handlers.onReviewExternalLesson}
+          onUpdateWeeklyReportEmailConfig={handlers.onUpdateWeeklyReportEmailConfig}
           onLaunchPlacement={(subj) => handlers.setSession({ kind: 'placement', subjectId: subj })}
           onRecordBackup={handlers.onRecordBackup}
           onImportState={handlers.onImportState}

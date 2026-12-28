@@ -7,12 +7,14 @@ import {
   Check,
   ClipboardList,
   Copy,
+  FileText,
   Flame,
   Lightbulb,
-  Printer,
+  Mail,
   Settings,
   Sparkles,
   Target,
+  Tv,
 } from 'lucide-react';
 import { getAdventureMapSnapshot } from '../../core/adventureMap';
 import {
@@ -35,6 +37,7 @@ import type {
   SpeechRateMode,
   SubjectId,
   WeeklyGoalConfig,
+  WeeklyReportEmailConfig,
   WeeklySchedule,
 } from '../../core/types';
 import type { ChineseWordSet } from '../../subjects/chinese/types';
@@ -46,6 +49,7 @@ import type { TrendScope } from '../../core/learningTrends';
 import { getIsoWeekKey } from '../../core/playerHelpers';
 import { SCHEDULE_DAY_LABELS } from '../../core/weeklySchedule';
 import { PrintableCertificateModal } from '../components/PrintableCertificateModal';
+import { WeeklyReportModal } from '../components/WeeklyReportModal';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { ParentActivityReviewTab } from './parent/ParentActivityReviewTab';
 import { ParentCustomListsPanel } from './parent/ParentCustomListsPanel';
@@ -57,7 +61,7 @@ import { ParentTrendDashboard } from './parent/ParentTrendDashboard';
 import { ParentWeeklyPlanner } from './parent/ParentWeeklyPlanner';
 import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor';
 
-export type ParentTabId = 'overview' | 'activity' | 'planner' | 'settings';
+export type ParentTabId = 'overview' | 'onestudy' | 'planner' | 'activity' | 'settings';
 
 interface ParentViewProps {
   player: PlayerState;
@@ -100,6 +104,7 @@ interface ParentViewProps {
     decision: 'verified-mastered' | 'needs-review',
     note?: string,
   ) => void;
+  onUpdateWeeklyReportEmailConfig?: (config: WeeklyReportEmailConfig | undefined) => void;
   onLaunchPlacement?: (subjectId: SubjectId) => void;
   onRecordBackup?: () => void;
   onImportState?: (nextState: PlayerState) => void;
@@ -147,6 +152,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onUpdateReturnTaiwanBlueprint,
   onApplyRecommendedPaces,
   onReviewExternalLesson,
+  onUpdateWeeklyReportEmailConfig,
   onLaunchPlacement,
   onRecordBackup,
   onImportState,
@@ -164,8 +170,15 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const [activeTab, setActiveTab] = useState<ParentTabId>('overview');
   const [focusedAccordion, setFocusedAccordion] = useState<LabAccordionId | null>(null);
   const [showCertificate, setShowCertificate] = useState(false);
+  const [weeklyReportOpen, setWeeklyReportOpen] = useState(false);
+  const [weeklyReportInitialSettings, setWeeklyReportInitialSettings] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
+
+  const openWeeklyReportModal = (openSettings = false) => {
+    setWeeklyReportInitialSettings(openSettings);
+    setWeeklyReportOpen(true);
+  };
 
   const snapshot = useMemo(() => computeWeeklySnapshot(player), [player]);
   const trend14d = useMemo(() => compute14DayTrend(player, getLocalDateKey()), [player]);
@@ -189,16 +202,6 @@ export const ParentView: React.FC<ParentViewProps> = ({
       // Fall through to inline copy box in strict sandbox environments
     }
     setCopyFallbackText(reportText);
-  };
-
-  const handlePrint = () => {
-    try {
-      if (typeof window.print === 'function') {
-        window.print();
-      }
-    } catch {
-      // Safe no-op in restricted sandbox
-    }
   };
 
   const handleJumpToLabAccordion = (labId: string) => {
@@ -293,7 +296,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
         onSaveWeeklySchedule(finalSchedule);
 
-        // Build crisp summary of scheduled OneStudy+ / delayed items and scroll down to weekly grid
+        // Build crisp summary of scheduled OneStudy+ / delayed items, switch to Planner tab & scroll
         const extItems = finalSchedule.items.filter(
           (it) => it.kind === 'external' || it.kind === 'delayed-review',
         );
@@ -306,6 +309,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
             ? `✅ 已排入本週（${targetWeekKey}）：${preview}${extItems.length > 4 ? ` 等共 ${extItems.length} 堂` : ''}。可在下方自由左右調整天數或移入「🌴 週末緩衝區」！`
             : `✅ 已同步更新本週（${targetWeekKey}）智慧課表！`,
         );
+        setActiveTab('planner');
         setFocusCurrentWeekSignal((n) => n + 1);
         scheduleTimeout(() => {
           weeklyScheduleRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
@@ -331,6 +335,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
   const adv = getAdventureMapSnapshot(player, getLocalDateKey());
   const pendingSoloCount = snapshot.pendingSoloCheckCount;
+  const savedReportRecipients = player.weeklyReportEmailConfig?.recipients ?? [];
+  const hasReportWebhook = Boolean(player.weeklyReportEmailConfig?.webhookUrl);
 
   const tabs: {
     id: ParentTabId;
@@ -341,20 +347,21 @@ export const ParentView: React.FC<ParentViewProps> = ({
   }[] = [
     { id: 'overview', label: '本週總覽', icon: BarChart3 },
     {
+      id: 'onestudy',
+      label: '返台 OneStudy+',
+      icon: Tv,
+      ...(pendingVoiceCount > 0 ? { badge: pendingVoiceCount, badgeTone: 'amber' as const } : {}),
+    },
+    { id: 'planner', label: '每週排課', icon: Target },
+    {
       id: 'activity',
       label: '學習紀錄與複驗',
       icon: ClipboardList,
       ...(pendingSoloCount > 0 ? { badge: pendingSoloCount, badgeTone: 'amber' as const } : {}),
     },
     {
-      id: 'planner',
-      label: '排課與返台銜接',
-      icon: Target,
-      ...(pendingVoiceCount > 0 ? { badge: pendingVoiceCount, badgeTone: 'amber' as const } : {}),
-    },
-    {
       id: 'settings',
-      label: '備份與安全',
+      label: '備份與設定',
       icon: Settings,
       ...(backupStatus.overdue ? { badge: '!', badgeTone: 'rose' as const } : {}),
     },
@@ -378,12 +385,22 @@ export const ParentView: React.FC<ParentViewProps> = ({
               家長檢視室 · {player.displayName}
             </h1>
             <p className="text-xs font-semibold text-[#57534E]">
-              分頁化儀表板：獨立精熟洞察、親子共學複驗、排課進度與本機備份
+              分頁化儀表板：返台進度、每週排課、親子共學複驗與 PDF／Email 週報
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openWeeklyReportModal(false)}
+            data-testid="open-weekly-report-modal-btn"
+            className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#4F46E5] px-3.5 py-2 text-xs font-extrabold text-white"
+            style={{ borderBottomColor: '#312E81' }}
+          >
+            <FileText className="h-4 w-4" />
+            <span>每週總覽報告（PDF / Email）</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowCertificate(true)}
@@ -400,14 +417,6 @@ export const ParentView: React.FC<ParentViewProps> = ({
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             <span>{copied ? '已複製週報！' : '複製文字週報'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5DFD3] bg-white px-3.5 py-2 text-xs font-extrabold text-[#1C1917]"
-          >
-            <Printer className="h-4 w-4" />
-            <span>列印</span>
           </button>
         </div>
       </div>
@@ -436,11 +445,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       )}
 
-      {/* 4-Tab Navigation Bar */}
+      {/* 5-Tab Navigation Bar */}
       <div
         role="tablist"
         aria-label="家長檢視室分頁"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1.5"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1.5"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -455,7 +464,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               aria-controls={`parent-panel-${tab.id}`}
               data-testid={`parent-tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`qv-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-display text-xs sm:text-sm font-extrabold transition-colors ${
+              className={`qv-btn inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2 sm:px-2.5 py-2 font-display text-xs lg:text-[13px] font-extrabold transition-colors ${
                 active
                   ? 'bg-[#1C1917] text-white shadow-xs'
                   : 'bg-transparent text-[#57534E] hover:bg-white/70 hover:text-[#1C1917]'
@@ -737,10 +746,92 @@ export const ParentView: React.FC<ParentViewProps> = ({
               </div>
             </div>
           </section>
+          {/* Quick Weekly Summary Report Card (PDF / Email / Apps Script) */}
+          <section
+            data-testid="overview-weekly-report-card"
+            className="qv-surface rounded-3xl p-4 sm:p-5 border-2 border-[#C7D2FE] bg-gradient-to-r from-[#EEF2FF] to-[#F8FAFC] flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                <h3 className="font-display text-sm sm:text-base font-extrabold text-[#1E1B4B]">
+                  每週學習總覽報告（含本週延後清單、下週課表、返台進度與弱點）
+                </h3>
+              </div>
+              <p className="text-xs font-semibold text-[#475569]">
+                {savedReportRecipients.length > 0
+                  ? `已設定收件人：${savedReportRecipients.join('、')}${
+                      hasReportWebhook ? ' · 已啟用 Apps Script 一鍵背景直寄' : ''
+                    }`
+                  : '支援一鍵匯出乾淨 A4 PDF、開啟郵件 App 寄出、貼到 LINE，或設定免費 Gmail 一鍵背景直寄。'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openWeeklyReportModal(false)}
+                className="qv-arcade-btn inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#4F46E5] px-4 py-2 font-display text-xs font-extrabold text-white"
+                style={{ borderBottomColor: '#312E81' }}
+              >
+                <FileText className="h-4 w-4" />
+                <span>檢視週報 / 匯出 PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openWeeklyReportModal(true)}
+                className="qv-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#C7D2FE] bg-white px-3 py-2 text-xs font-extrabold text-[#3730A3]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>設定收件 Email</span>
+              </button>
+            </div>
+          </section>
         </div>
       )}
 
-      {/* ═══════════ TAB 2: ACTIVITY LOG, SOLO VERIFICATION, WEAK SPOTS & WRITING ═══════════ */}
+      {/* ═══════════ TAB 2: RETURN-TO-TAIWAN & ONESTUDY+ HUB ═══════════ */}
+      {activeTab === 'onestudy' && (
+        <div
+          id="parent-panel-onestudy"
+          role="tabpanel"
+          aria-labelledby="parent-tab-onestudy"
+          className="space-y-6"
+          data-testid="parent-tab-panel-onestudy"
+        >
+          {onUpsertExternalCourse &&
+          onDeleteExternalCourse &&
+          onUpdateExternalCoursePace &&
+          onToggleSkipExternalLesson &&
+          onRemoveExternalLesson &&
+          onUpdateExternalLessonFlashcards &&
+          onSetReturnTaiwanTargetDate &&
+          onReviewExternalLesson ? (
+            <ParentExternalCoursesPanel
+              player={player}
+              onUpsertCourse={onUpsertExternalCourse}
+              onDeleteCourse={onDeleteExternalCourse}
+              onUpdateCoursePace={onUpdateExternalCoursePace}
+              onToggleSkipLesson={onToggleSkipExternalLesson}
+              onRemoveLesson={onRemoveExternalLesson}
+              onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
+              onRenameLesson={onRenameExternalLesson}
+              onSetReturnTargetDate={onSetReturnTaiwanTargetDate}
+              onUpdateBlueprint={onUpdateReturnTaiwanBlueprint}
+              onApplyRecommendedPaces={onApplyRecommendedPaces}
+              onReviewExternalLesson={onReviewExternalLesson}
+              onLaunchPlacement={onLaunchPlacement}
+              onApplyCoursesToWeeklySchedule={handleSyncExternalCoursesToCurrentWeek}
+              onOpenOneStudyTrend={handleOpenOneStudyTrend}
+            />
+          ) : (
+            <section className="qv-surface rounded-3xl p-6 text-sm font-bold text-[#57534E]">
+              目前尚未啟用 OneStudy+ 外部課程管理功能。
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* ═══════════ TAB 3: ACTIVITY LOG, SOLO VERIFICATION, WEAK SPOTS & WRITING ═══════════ */}
       {activeTab === 'activity' && (
         <ParentActivityReviewTab
           player={player}
@@ -752,7 +843,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         />
       )}
 
-      {/* ═══════════ TAB 3: WEEKLY SCHEDULE, PLANNER, CUSTOM LISTS & LAB ACCORDION ═══════════ */}
+      {/* ═══════════ TAB 4: WEEKLY SCHEDULE, PLANNER, CUSTOM LISTS & LAB ACCORDION ═══════════ */}
       {activeTab === 'planner' && (
         <div
           id="parent-panel-planner"
@@ -761,33 +852,6 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-6"
           data-testid="parent-tab-panel-planner"
         >
-          {onUpsertExternalCourse &&
-            onDeleteExternalCourse &&
-            onUpdateExternalCoursePace &&
-            onToggleSkipExternalLesson &&
-            onRemoveExternalLesson &&
-            onUpdateExternalLessonFlashcards &&
-            onSetReturnTaiwanTargetDate &&
-            onReviewExternalLesson && (
-              <ParentExternalCoursesPanel
-                player={player}
-                onUpsertCourse={onUpsertExternalCourse}
-                onDeleteCourse={onDeleteExternalCourse}
-                onUpdateCoursePace={onUpdateExternalCoursePace}
-                onToggleSkipLesson={onToggleSkipExternalLesson}
-                onRemoveLesson={onRemoveExternalLesson}
-                onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
-                onRenameLesson={onRenameExternalLesson}
-                onSetReturnTargetDate={onSetReturnTaiwanTargetDate}
-                onUpdateBlueprint={onUpdateReturnTaiwanBlueprint}
-                onApplyRecommendedPaces={onApplyRecommendedPaces}
-                onReviewExternalLesson={onReviewExternalLesson}
-                onLaunchPlacement={onLaunchPlacement}
-                onApplyCoursesToWeeklySchedule={handleSyncExternalCoursesToCurrentWeek}
-                onOpenOneStudyTrend={handleOpenOneStudyTrend}
-              />
-            )}
-
           <div ref={weeklyScheduleRef}>
             <ParentWeeklyScheduleEditor
               player={player}
@@ -797,6 +861,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               onSetRolloverPolicy={onSetScheduleRolloverPolicy}
               onToggleDeferToWeekend={onToggleDeferScheduleItemToWeekend}
               onApplyRecommendedPaces={onApplyRecommendedPaces}
+              onOpenOneStudyTab={() => setActiveTab('onestudy')}
               focusCurrentWeekSignal={focusCurrentWeekSignal}
               externalSyncSummary={externalSyncSummary}
             />
@@ -824,7 +889,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       )}
 
-      {/* ═══════════ TAB 4: BACKUP, SYNC & PIN SECURITY ═══════════ */}
+      {/* ═══════════ TAB 5: BACKUP, SYNC, EMAIL REPORT & PIN SECURITY ═══════════ */}
       {activeTab === 'settings' && (
         <div
           id="parent-panel-settings"
@@ -833,6 +898,35 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-5"
           data-testid="parent-tab-panel-settings"
         >
+          <section
+            data-testid="settings-weekly-report-email-card"
+            className="qv-surface rounded-3xl p-5 border-2 border-[#C7D2FE] bg-[#F8FAFF] flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                <h2 className="font-display text-base font-extrabold text-[#1C1917]">
+                  每週總覽報告 Email 與一鍵直寄設定
+                </h2>
+              </div>
+              <p className="text-xs font-semibold text-[#57534E]">
+                {savedReportRecipients.length > 0
+                  ? `目前收件信箱：${savedReportRecipients.join('、')}${
+                      hasReportWebhook ? '（已綁定本機 Google Apps Script 一鍵直寄）' : '（使用系統郵件 App 寄送）'
+                    }`
+                  : '尚未設定收件人 Email。設定後可一鍵將每週摘要與下週課表寄到家長信箱。'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openWeeklyReportModal(true)}
+              className="qv-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-white px-3.5 py-2 text-xs font-extrabold text-[#1C1917]"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>管理收件人與 Apps Script</span>
+            </button>
+          </section>
+
           <ParentPinSettingsPanel
             player={player}
             hasSavedPin={hasSavedPin}
@@ -858,6 +952,14 @@ export const ParentView: React.FC<ParentViewProps> = ({
           onClose={() => setShowCertificate(false)}
         />
       )}
+
+      <WeeklyReportModal
+        open={weeklyReportOpen}
+        onClose={() => setWeeklyReportOpen(false)}
+        player={player}
+        initialOpenSettings={weeklyReportInitialSettings}
+        onSaveEmailConfig={(cfg) => onUpdateWeeklyReportEmailConfig?.(cfg)}
+      />
     </div>
   );
 };

@@ -514,6 +514,13 @@ export interface WeeklySchedule {
   items: WeeklyScheduleItem[];
 }
 
+export interface WeeklyReportEmailConfig {
+  /** Comma/list of saved parent recipient email addresses (max 5) */
+  recipients: string[];
+  /** Optional parent-owned Google Apps Script Web App HTTPS URL for 1-click direct HTML email */
+  webhookUrl?: string;
+}
+
 export interface PlayerState {
   version: 1;
   displayName: string;
@@ -625,6 +632,8 @@ export interface PlayerState {
   returnTaiwanTargetDate?: string;
   /** Multi-year Return-to-Taiwan transition blueprint & realistic effective-weeks buffer settings */
   returnTaiwanBlueprint?: ReturnTaiwanBlueprintConfig;
+  /** Saved parent recipient emails and optional Google Apps Script webhook URL for weekly reports */
+  weeklyReportEmailConfig?: WeeklyReportEmailConfig;
   /** Daily anti-farming tracker for external lesson teach-back check-ins */
   externalDailyTokens?: ExternalDailyCheckInTracker;
   /** Pending parent-verified teach-back celebration notice shown to the child on HomeView */

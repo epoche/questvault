@@ -583,3 +583,59 @@ button, a, [role="button"] {
   margin: 0.09em 0;
 }
 
+@page qv-weekly-report {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body.qv-printing-report {
+    background: #ffffff !important;
+  }
+
+  body.qv-printing-report > *:not(.qv-weekly-report-portal) {
+    display: none !important;
+  }
+
+  body.qv-printing-report .qv-weekly-report-portal {
+    page: qv-weekly-report;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.qv-printing-report .qv-weekly-report-dialog {
+    position: static !important;
+    max-width: none !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.qv-printing-report .qv-print-hidden {
+    display: none !important;
+  }
+
+  body.qv-printing-report .qv-printable-weekly-report {
+    overflow: visible !important;
+    max-height: none !important;
+    padding: 0 !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.qv-printing-report .qv-print-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

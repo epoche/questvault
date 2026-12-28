@@ -92,6 +92,7 @@ import {
   updateExternalLessonVerification,
   upsertExternalCourseTrack,
 } from './core/externalCourses';
+import { setWeeklyReportEmailConfig } from './core/weeklyReport';
 import {
   claimDailyMissionChest,
   deleteWeeklySchedule,
@@ -1871,6 +1872,12 @@ export const App: React.FC = () => {
     commitPlayer((prev) => applyRecommendedPacesToCourses(prev));
   };
 
+  const handleUpdateWeeklyReportEmailConfig = (
+    config: import('./core/types').WeeklyReportEmailConfig | undefined,
+  ) => {
+    commitPlayer((prev) => setWeeklyReportEmailConfig(prev, config));
+  };
+
   const handleReviewExternalLesson = (
     courseId: string,
     lessonId: string,
@@ -1982,6 +1989,7 @@ export const App: React.FC = () => {
     onUpdateReturnTaiwanBlueprint: handleUpdateReturnTaiwanBlueprint,
     onApplyRecommendedPaces: handleApplyRecommendedPaces,
     onReviewExternalLesson: handleReviewExternalLesson,
+    onUpdateWeeklyReportEmailConfig: handleUpdateWeeklyReportEmailConfig,
     onRecordBackup: () =>
       commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
     onImportState: handleImportState,
