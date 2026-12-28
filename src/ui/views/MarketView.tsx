@@ -384,7 +384,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
           const canAffordPack = player.tokens >= pack.cost;
           const canAffordMulti = Boolean(onOpenPackMulti) && player.tokens >= pack.cost * PACK_MULTI_OPEN_COUNT;
           const sizeBadge = pack.editionTag
-            ? { label: `${pack.editionTag} · ${items.length}張`, cls: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]' }
+            ? { label: pack.editionTag, cls: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]' }
             : pack.cost < PACK_COST
               ? { label: `Mini · ${items.length}`, cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
               : pack.cost > PACK_COST
@@ -407,14 +407,22 @@ export const MarketView: React.FC<MarketViewProps> = ({
                       : ''
               }`}
             >
-              <div className="w-full flex items-center justify-between gap-1.5 text-xs font-extrabold text-[#57534E] tabular-nums">
-                <span className={isComplete ? 'inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[#B45309]' : ''}>
+              <div className="w-full flex items-center justify-between gap-1 text-xs font-extrabold text-[#57534E] tabular-nums">
+                <span
+                  className={
+                    isComplete
+                      ? 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[#B45309]'
+                      : 'shrink-0 whitespace-nowrap'
+                  }
+                >
                   {isComplete && <Crown className="h-3.5 w-3.5 text-[#D97706]" />}
                   {ownedCount}/{items.length}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 shrink-0">
                   {sizeBadge && (
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${sizeBadge.cls}`}>
+                    <span
+                      className={`whitespace-nowrap shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${sizeBadge.cls}`}
+                    >
                       {sizeBadge.label}
                     </span>
                   )}
@@ -423,7 +431,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     data-testid={`pack-preview-${pack.id}`}
                     onClick={() => setPreviewPackId(pack.id)}
                     aria-label={`Preview critters inside ${pack.name}`}
-                    className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#E7E2D8] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
+                    className="qv-btn inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E7E2D8] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
                   >
                     <Eye className="h-3 w-3" />
                     <span>Preview</span>
@@ -433,7 +441,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                       type="button"
                       onClick={() => onToggleWishlistPack(pack.id)}
                       aria-label={isPinned ? `Unpin ${pack.name} wishlist` : `Pin ${pack.name} as wishlist`}
-                      className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
+                      className={`qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
                         isPinned
                           ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
                           : 'border-[#E7E2D8] bg-white text-[#78716C] hover:border-[#F59E0B] hover:text-[#B45309]'
@@ -489,12 +497,12 @@ export const MarketView: React.FC<MarketViewProps> = ({
                         );
                       }
                     }}
-                    className="qv-arcade-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-3 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917] tabular-nums"
+                    className="qv-arcade-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-2.5 py-2 font-display text-xs font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
                     style={{ borderBottomColor: '#B45309' }}
                   >
-                    <Gift className="h-4 w-4" />
+                    <Gift className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      Claim Set Bonus (+{setReward.tokens} 🪙 +{setReward.starDust} ✨)
+                      Claim Set Bonus · +{setReward.tokens}🪙 +{setReward.starDust}✨
                     </span>
                   </button>
                 )}
@@ -549,23 +557,23 @@ export const MarketView: React.FC<MarketViewProps> = ({
           <div className="space-y-6">
             {storybookPacks.length > 0 && (
               <section
-                aria-label="台灣繪本典藏系列"
+                aria-label="繪本典藏系列"
                 data-testid="market-storybook-showcase"
                 className="rounded-3xl border-2 border-[#E5C185] bg-gradient-to-br from-[#FFFDF7] via-[#FEF7E7] to-[#FDF2D6] p-4 sm:p-5 space-y-4 shadow-[0_3px_0_rgba(92,64,51,0.08)]"
               >
                 <div className="space-y-0.5">
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C185] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
                     <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-                    <span>NEW · 與 2.5D 小屋 100% 同畫風</span>
+                    <span>NEW · 與 2.5D 小屋 100% 同畫風 · {storybookPacks.length} 大主題</span>
                   </div>
                   <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#3F2A1D]">
-                    🎨 台灣繪本典藏系列 · 全幅水彩收藏卡
+                    🎨 繪本典藏系列 · 全幅水彩收藏卡
                   </h2>
                   <p className="text-xs font-bold text-[#786557]">
                     一卡三享：全幅水彩閃卡 ＋ 3D 翻面聽雙語小百科 ＋ 去背水彩小屋夥伴！
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {storybookPacks.map(renderPackCard)}
                 </div>
               </section>

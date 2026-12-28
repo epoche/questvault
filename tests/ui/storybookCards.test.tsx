@@ -30,27 +30,40 @@ afterAll(() => {
 });
 
 describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion & Room Integration', () => {
-  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across dual instances', () => {
+  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across Wave 1 + Wave 2 packs', () => {
     const { container } = render(
       <div>
         <PackEnvelopeArt packId="tw-nightmarket" size={116} foilSheen />
         <PackEnvelopeArt packId="tw-nightmarket" size={116} foilSheen />
         <PackEnvelopeArt packId="tw-wildlife" size={116} foilSheen />
+        <PackEnvelopeArt packId="tw-landmarks" size={116} foilSheen />
+        <PackEnvelopeArt packId="world-sweets" size={116} foilSheen />
+        <PackEnvelopeArt packId="jp-seasons" size={116} foilSheen />
+        <PackEnvelopeArt packId="starlight-myths" size={116} foilSheen />
       </div>,
     );
 
     const pouches = container.querySelectorAll('[data-pack-edition="storybook"]');
-    expect(pouches).toHaveLength(3);
+    expect(pouches).toHaveLength(7);
     expect(pouches[0].getAttribute('data-pack-texture')).toBe('tw-nightmarket');
-    expect(pouches[2].getAttribute('data-pack-texture')).toBe('tw-wildlife');
+    expect(pouches[3].getAttribute('data-pack-texture')).toBe('tw-landmarks');
+    expect(pouches[4].getAttribute('data-pack-texture')).toBe('world-sweets');
+    expect(pouches[5].getAttribute('data-pack-texture')).toBe('jp-seasons');
+    expect(pouches[6].getAttribute('data-pack-texture')).toBe('starlight-myths');
 
     const images = Array.from(container.querySelectorAll('svg image')).map((el) =>
       el.getAttribute('href'),
     );
     expect(images).toContain('./art/packs/tw-nightmarket.webp');
     expect(images).toContain('./art/packs/tw-wildlife.webp');
-    expect(images).toContain('./art/figurines/twnm-boba-bear.webp');
-    expect(images).toContain('./art/figurines/twwl-black-bear.webp');
+    expect(images).toContain('./art/packs/tw-landmarks.webp');
+    expect(images).toContain('./art/packs/world-sweets.webp');
+    expect(images).toContain('./art/packs/jp-seasons.webp');
+    expect(images).toContain('./art/packs/starlight-myths.webp');
+    expect(images).toContain('./art/figurines/twlm-taipei101-cat.webp');
+    expect(images).toContain('./art/figurines/wswt-macaron-frenchie.webp');
+    expect(images).toContain('./art/figurines/jpsn-sakura-fox.webp');
+    expect(images).toContain('./art/figurines/stmy-galaxy-owl.webp');
 
     // Verify 0 duplicate SVG defs IDs when mounted concurrently
     const ids = Array.from(container.querySelectorAll('svg [id]')).map((el) => el.getAttribute('id'));
@@ -58,21 +71,31 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('displays the Taiwan Storybook showcase in MarketView without duplicating cards and filters cleanly via 🎨 繪本典藏', () => {
+  it('displays all 6 Storybook packs in MarketView showcase without duplicating cards and filters cleanly via 🎨 繪本典藏', () => {
     const player = { ...createInitialPlayerState('Mina'), tokens: 200 };
     const onOpenPack = vi.fn();
 
     render(<MarketView player={player} onOpenPack={onOpenPack} onGoToQuests={vi.fn()} />);
 
     expect(screen.getByTestId('market-storybook-showcase')).toBeTruthy();
-    // Each Storybook pack card appears strictly once on screen (no duplicate between showcase and classic grid)
-    expect(screen.getAllByTestId('market-pack-card-tw-nightmarket')).toHaveLength(1);
-    expect(screen.getAllByTestId('market-pack-card-tw-wildlife')).toHaveLength(1);
+    // Each of the 6 Storybook pack cards appears strictly once on screen (no duplicate between showcase and classic grid)
+    for (const id of [
+      'tw-nightmarket',
+      'tw-wildlife',
+      'tw-landmarks',
+      'world-sweets',
+      'jp-seasons',
+      'starlight-myths',
+    ]) {
+      expect(screen.getAllByTestId(`market-pack-card-${id}`)).toHaveLength(1);
+    }
 
     fireEvent.click(screen.getByTestId('market-category-storybook'));
-    expect(screen.getByText('Showing 2 theme packs')).toBeTruthy();
-    expect(screen.getByTestId('market-pack-card-tw-nightmarket')).toBeTruthy();
-    expect(screen.getByTestId('market-pack-card-tw-wildlife')).toBeTruthy();
+    expect(screen.getByText('Showing 6 theme packs')).toBeTruthy();
+    expect(screen.getByTestId('market-pack-card-tw-landmarks')).toBeTruthy();
+    expect(screen.getByTestId('market-pack-card-world-sweets')).toBeTruthy();
+    expect(screen.getByTestId('market-pack-card-jp-seasons')).toBeTruthy();
+    expect(screen.getByTestId('market-pack-card-starlight-myths')).toBeTruthy();
   });
 
   it('flips Full-Art Storybook card to bilingual lore back, toggles Zhuyin ruby, speaks via audioService, and stops speech on flip-back & unmount', () => {
@@ -332,5 +355,37 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(avatarContainer.querySelector('img')?.getAttribute('src')).toBe(
       './art/figurines/twwl-leopard-cat.webp',
     );
+  });
+
+  it('aligns per-character Zhuyin on mixed CJK + digit Wave 2 titles (台北101煙火貓) and displays 繪本小百科 header', () => {
+    const taipeiCat = getCollectibleById('twlm-taipei101-cat')!;
+    const { container } = render(
+      <MotionConfig reducedMotion="always">
+        <CollectibleCardFrame
+          collectible={taipeiCat}
+          variant="hero"
+          flippable
+          showZhuyin
+          onToggleZhuyin={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+
+    fireEvent.click(screen.getByTestId('storybook-card-flip-btn'));
+    expect(screen.getByTestId('storybook-card-lore-back')).toBeTruthy();
+    expect(screen.getByText(/繪本小百科/)).toBeTruthy();
+
+    // Title heading must align 5 individual <ruby> tags for 台/北/煙/火/貓 around inline "101"
+    const heading = container.querySelector('[data-testid="storybook-card-lore-back"] h2')!;
+    expect(heading.querySelectorAll('ruby')).toHaveLength(5);
+    expect(heading.textContent).toContain('101');
+    expect(screen.getByRole('button', { name: '國語朗讀繪本小百科' })).toBeTruthy();
+
+    // RubySentence must keep multi-digit numbers ("101", "660") atomic (never split into 1-char flex items)
+    const loreSpans = Array.from(
+      container.querySelectorAll('[data-testid="storybook-card-lore-back"] p span'),
+    ).map((el) => el.textContent);
+    expect(loreSpans).toContain('101');
+    expect(loreSpans).toContain('660');
   });
 });

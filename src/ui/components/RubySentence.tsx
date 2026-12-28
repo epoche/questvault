@@ -2,6 +2,7 @@ import React from 'react';
 
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const TRAILING_PUNCT_RE = /^[，。！？、；：」』）\s]$/;
+const ALNUM_RUN_RE = /^[0-9A-Za-z.%+-]$/;
 
 interface RubySentenceProps {
   text: string;
@@ -14,7 +15,7 @@ interface RubySentenceProps {
 /**
  * Renders a Traditional Chinese sentence with optional Taiwan MOE per-character Zhuyin
  * aligned 1-to-1 with every CJK Han character, keeping trailing punctuation bound to
- * the preceding character so punctuation never wraps orphaned onto a new line.
+ * the preceding character and multi-digit runs intact so neither wraps orphaned onto a new line.
  */
 export const RubySentence: React.FC<RubySentenceProps> = ({
   text,
@@ -35,20 +36,27 @@ export const RubySentence: React.FC<RubySentenceProps> = ({
     return <span className={className}>{text}</span>;
   }
 
-  // Group each CJK char with any immediate trailing punctuation so 。/， never orphan on a new line
-  const groups: { ch: string; syl?: string; trailing: string }[] = [];
+  // Group each CJK char with immediate trailing punctuation and keep multi-digit runs atomic
+  const groups: { ch: string; syl?: string; trailing: string; isAlnumRun?: boolean }[] = [];
   let sylIdx = 0;
 
   for (const ch of chars) {
+    const last = groups[groups.length - 1];
     if (CJK_CHAR_RE.test(ch)) {
       groups.push({ ch, syl: syllables[sylIdx], trailing: '' });
       sylIdx += 1;
+    } else if (ALNUM_RUN_RE.test(ch)) {
+      if (last && last.isAlnumRun && !last.trailing) {
+        last.ch += ch;
+      } else {
+        groups.push({ ch, trailing: '', isAlnumRun: true });
+      }
     } else if (
       TRAILING_PUNCT_RE.test(ch) &&
-      groups.length > 0 &&
-      Boolean(groups[groups.length - 1].syl)
+      last &&
+      (Boolean(last.syl) || Boolean(last.isAlnumRun))
     ) {
-      groups[groups.length - 1].trailing += ch;
+      last.trailing += ch;
     } else {
       groups.push({ ch, trailing: '' });
     }
@@ -70,7 +78,10 @@ export const RubySentence: React.FC<RubySentenceProps> = ({
             {g.trailing && <span className="leading-none">{g.trailing}</span>}
           </span>
         ) : (
-          <span key={`p-${idx}`} className="leading-none">
+          <span
+            key={`p-${idx}`}
+            className={g.isAlnumRun ? 'leading-none whitespace-nowrap tabular-nums' : 'leading-none'}
+          >
             {g.ch}
             {g.trailing}
           </span>

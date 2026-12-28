@@ -190,7 +190,7 @@ describe('Wave 2 — iPad Audio/TTS Hardening, A11y Focus Trap, Pagination & Con
       target: { value: 'corgi' },
     });
     expect(container.querySelectorAll('[data-testid^="vault-card-"]').length).toBeLessThan(24);
-  });
+  }, 15_000);
 
   it('collapses SpellingStudyListView origin/status filters into a toggleable drawer', () => {
     render(

@@ -71,7 +71,11 @@ export type PackId =
   | 'robosquad'
   | 'origami'
   | 'tw-nightmarket'
-  | 'tw-wildlife';
+  | 'tw-wildlife'
+  | 'tw-landmarks'
+  | 'world-sweets'
+  | 'jp-seasons'
+  | 'starlight-myths';
 
 export interface RarityConfig {
   id: Rarity;

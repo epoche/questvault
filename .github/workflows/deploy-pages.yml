@@ -126,6 +126,7 @@ jobs:
             const expectedPackCats = [
               "food", "pets", "squishy", "classic", "nature", "adventure", "holidays", "arts",
               "tw-nightmarket", "tw-wildlife",
+              "tw-landmarks", "world-sweets", "jp-seasons", "starlight-myths",
             ];
             let maxPack = 0;
             for (const cat of expectedPackCats) {
@@ -160,6 +161,38 @@ jobs:
               "twwl-salmon-sprite",
               "twwl-black-bear",
               "twwl-mikado-pheasant",
+              "twlm-gaomei-crab",
+              "twlm-tamsui-fox",
+              "twlm-sunmoon-bunny",
+              "twlm-taroko-deer",
+              "twlm-penghu-turtle",
+              "twlm-lanyu-dolphin",
+              "twlm-taipei101-cat",
+              "twlm-eluanbi-whale",
+              "wswt-macaron-frenchie",
+              "wswt-matcha-shiba",
+              "wswt-waffle-bunny",
+              "wswt-churro-alpaca",
+              "wswt-scone-corgi",
+              "wswt-tiramisu-cat",
+              "wswt-strudel-squirrel",
+              "wswt-eclair-unicorn",
+              "jpsn-nara-deer",
+              "jpsn-lavender-bear",
+              "jpsn-bamboo-redpanda",
+              "jpsn-okinawa-turtle",
+              "jpsn-kanazawa-bunny",
+              "jpsn-sakura-fox",
+              "jpsn-shirakawa-ferret",
+              "jpsn-fuji-crane",
+              "stmy-moon-mouse",
+              "stmy-cloud-sheep",
+              "stmy-galaxy-owl",
+              "stmy-pearl-seal",
+              "stmy-astro-fox",
+              "stmy-constellation-cat",
+              "stmy-aurora-wolf",
+              "stmy-eclipse-pegasus",
             ];
             let maxCard = 0;
             let maxFig = 0;

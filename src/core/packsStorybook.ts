@@ -1,8 +1,18 @@
 import type { Collectible, MysteryPack } from './types';
+import {
+  STORYBOOK_WAVE2_COLLECTIBLES,
+  STORYBOOK_WAVE2_ENVELOPE_THEMES,
+  STORYBOOK_WAVE2_PACK_IDS,
+  STORYBOOK_WAVE2_PACKS,
+} from './packsStorybookWave2';
 
 export const STORYBOOK_PACK_COST = 35;
 
-export const STORYBOOK_PACK_IDS = ['tw-nightmarket', 'tw-wildlife'] as const;
+export const STORYBOOK_PACK_IDS = [
+  'tw-nightmarket',
+  'tw-wildlife',
+  ...STORYBOOK_WAVE2_PACK_IDS,
+] as const;
 
 export type StorybookPackId = (typeof STORYBOOK_PACK_IDS)[number];
 
@@ -26,6 +36,7 @@ export const STORYBOOK_ENVELOPE_THEMES: Record<StorybookPackId, StorybookEnvelop
     accent: '#ECFDF5',
     emblem: 'twwl-black-bear',
   },
+  ...STORYBOOK_WAVE2_ENVELOPE_THEMES,
 };
 
 export const STORYBOOK_PACKS: MysteryPack[] = [
@@ -51,9 +62,10 @@ export const STORYBOOK_PACKS: MysteryPack[] = [
     coverArtPath: './art/packs/tw-wildlife.webp',
     editionTag: '🎨 繪本典藏',
   },
+  ...STORYBOOK_WAVE2_PACKS,
 ];
 
-export const STORYBOOK_COLLECTIBLES: Collectible[] = [
+const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
   // ────────── 49. 台灣夜市點心繪本 (8) ──────────
   {
     id: 'twnm-sweet-potato-hamster',
@@ -441,4 +453,9 @@ export const STORYBOOK_COLLECTIBLES: Collectible[] = [
         'ㄅㄟˋ ㄔㄥ ㄨㄟˊ ㄨˋ ㄓㄨㄥ ㄨㄤˊ ㄓㄜˇ ˙ㄉㄜ ㄊㄞˊ ㄨㄢ ㄉㄧˋ ㄓˋ ㄔㄤˊ ㄗㄞˋ ㄩˋ ㄕㄢ ㄩㄣˊ ㄨˋ ㄌㄧㄠˊ ㄖㄠˋ ˙ㄉㄜ ㄑㄧㄥ ㄔㄣˊ ㄧㄡ ㄧㄚˇ ㄒㄧㄢˋ ㄕㄣ ㄏㄨㄚˊ ㄌㄧˋ ㄕㄣ ㄧㄥˇ ㄐㄧㄡˋ ㄧㄣˋ ㄗㄞˋ ㄒㄧㄣ ㄊㄞˊ ㄅㄧˋ ㄩㄢˊ ㄔㄠ ㄆㄧㄠˋ ㄅㄟˋ ㄇㄧㄢˋ',
     },
   },
+];
+
+export const STORYBOOK_COLLECTIBLES: Collectible[] = [
+  ...STORYBOOK_WAVE1_COLLECTIBLES,
+  ...STORYBOOK_WAVE2_COLLECTIBLES,
 ];

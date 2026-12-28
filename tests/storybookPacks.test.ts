@@ -31,11 +31,11 @@ import { getPackCoverUrl, getPackFoilTier } from '../src/ui/artwork/packFoilDeta
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
 
-describe('Taiwan Storybook Editions — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
-  it('ships 2 deluxe Storybook packs (35 Tokens) with 16 unique collectibles & full rarity curves', () => {
+describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
+  it('ships 6 deluxe Storybook packs (35 Tokens) with 48 unique collectibles & full rarity curves', () => {
     expect(STORYBOOK_PACK_COST).toBe(35);
-    expect(STORYBOOK_PACKS).toHaveLength(2);
-    expect(STORYBOOK_COLLECTIBLES).toHaveLength(16);
+    expect(STORYBOOK_PACKS).toHaveLength(6);
+    expect(STORYBOOK_COLLECTIBLES).toHaveLength(48);
     expect(PACK_CATEGORIES.some((c) => c.id === 'storybook')).toBe(true);
 
     for (const packId of STORYBOOK_PACK_IDS) {
@@ -65,12 +65,12 @@ describe('Taiwan Storybook Editions — Catalog, MOE Zhuyin, WebP Budgets & Econ
       });
     }
 
-    // Ensure classic 48 packs remain intact alongside the 2 new Storybook packs
+    // Ensure classic 48 packs remain intact alongside the 6 Storybook packs
     expect(MYSTERY_PACKS.filter((p) => p.category !== 'storybook')).toHaveLength(48);
     expect(COLLECTIBLES.filter((c) => c.artStyle !== 'storybook')).toHaveLength(390);
   });
 
-  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 16 cards', () => {
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 48 cards', () => {
     const cardNumbers = new Set<string>();
     const zhNames = new Set<string>();
 
@@ -104,12 +104,20 @@ describe('Taiwan Storybook Editions — Catalog, MOE Zhuyin, WebP Budgets & Econ
       expect(allZh).not.toMatch(FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE);
     }
 
-    // Verify Taiwan MOE neutral-tone (輕聲) Zhuyin accuracy on key nouns
+    // Verify Taiwan MOE readings & neutral-tone (輕聲) Zhuyin accuracy on Wave 1 + Wave 2 nouns
     expect(getCollectibleById('twnm-aiyu-bunny')?.lore?.zhZhuyin).toContain('ㄓㄨㄥˇ ˙ㄗ');
     expect(getCollectibleById('twnm-lantern-fox')?.lore?.zhNameZhuyin).toContain('ㄏㄨˊ ˙ㄌㄧ');
     expect(getCollectibleById('twnm-jiufen-dragon')?.lore?.zhZhuyin).toContain('ㄉㄥ ˙ㄌㄨㄥ');
     expect(getCollectibleById('twwl-blue-magpie')?.lore?.zhZhuyin).toContain('ㄨㄟˇ ˙ㄅㄚ');
     expect(getCollectibleById('twwl-black-bear')?.lore?.zhNameZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
+    expect(getCollectibleById('wswt-macaron-frenchie')?.lore?.zhNameZhuyin).toContain('ㄈㄚˋ ㄍㄨㄛˊ');
+    expect(getCollectibleById('wswt-matcha-shiba')?.lore?.zhNameZhuyin).toContain('ㄇㄛˇ ㄔㄚˊ ㄊㄨㄢˊ ˙ㄗ');
+    expect(getCollectibleById('jpsn-okinawa-turtle')?.lore?.zhNameZhuyin).toContain('ㄅㄛ ˙ㄌㄧ');
+    expect(getCollectibleById('stmy-moon-mouse')?.lore?.zhNameZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
+    expect(getCollectibleById('wswt-churro-alpaca')?.lore?.zhZhuyin).toContain('ㄉㄧㄢˇ ˙ㄒㄧㄣ');
+    expect(getCollectibleById('twlm-sunmoon-bunny')?.lore?.zhZhuyin).toContain('ㄏㄨˊ ㄅㄛˊ');
+    expect(getCollectibleById('stmy-pearl-seal')?.lore?.zhZhuyin).toContain('ㄈㄣ ㄅㄧˋ');
+    expect(getCollectibleById('jpsn-bamboo-redpanda')?.lore?.zh).toContain('摩挲');
   });
 
   it('verifies every Storybook pack cover, full-art card, and cutout figurine WebP exists on disk within budget', () => {
@@ -187,14 +195,59 @@ describe('Taiwan Storybook Editions — Catalog, MOE Zhuyin, WebP Budgets & Econ
       state = bonusRes.state;
     }
 
-    // Export & re-import JSON backup preserving Storybook avatar, shiny, vault, room, and claimed bonus
+    // Wave 2 single pull (world-sweets) & 5-pack burst (starlight-myths)
+    state = { ...state, tokens: 300 };
+    const w2Single = openMysteryPack(state, 'world-sweets', () => 0.15);
+    expect(w2Single.ok).toBe(true);
+    if (!w2Single.ok) return;
+    expect(w2Single.state.tokens).toBe(265);
+    expect(w2Single.collectible.packId).toBe('world-sweets');
+    expect(w2Single.collectible.artStyle).toBe('storybook');
+    state = w2Single.state;
+
+    const w2Multi = openMysteryPackMulti(state, 'starlight-myths', 5, () => 0.55);
+    expect(w2Multi.ok).toBe(true);
+    if (!w2Multi.ok) return;
+    expect(w2Multi.state.tokens).toBe(90);
+    expect(w2Multi.pulls).toHaveLength(5);
+    expect(w2Multi.pulls.every((p) => p.collectible.packId === 'starlight-myths')).toBe(true);
+    state = w2Multi.state;
+
+    // House a Wave 2 figurine & complete tw-landmarks
+    const lmItems = getCollectiblesByPack('tw-landmarks');
+    const updatedVault: Record<string, number> = {
+      ...state.vault,
+      'stmy-eclipse-pegasus': 3,
+      'jpsn-sakura-fox': 1,
+    };
+    for (const item of lmItems) {
+      updatedVault[item.id] = 1;
+    }
+    state = { ...state, vault: updatedVault };
+    const pegasusShiny = craftShinyCollectible(state, 'stmy-eclipse-pegasus');
+    expect(pegasusShiny.ok).toBe(true);
+    if (pegasusShiny.ok) state = pegasusShiny.state;
+    state = placeCritterInRoomSlot(state, 1, 'stmy-eclipse-pegasus');
+    const lmBonus = claimPackCompletionReward(state, 'tw-landmarks');
+    expect(lmBonus.ok).toBe(true);
+    if (lmBonus.ok) {
+      expect(lmBonus.tokensAwarded).toBe(50);
+      expect(lmBonus.starDustAwarded).toBe(25);
+      state = lmBonus.state;
+    }
+
+    // Export & re-import JSON backup preserving Wave 1 + Wave 2 Storybook avatars, shiny, vault, room, and claimed bonuses
     const json = exportPlayerStateJson(state);
     const restored = importPlayerStateJson(json);
     expect(restored.ok).toBe(true);
     if (!restored.ok) return;
     expect(restored.state.equippedCollectibleId).toBe('twnm-boba-bear');
     expect(restored.state.shinyVault?.['twnm-boba-bear']).toBe(true);
+    expect(restored.state.shinyVault?.['stmy-eclipse-pegasus']).toBe(true);
+    expect(restored.state.critterRoom?.slots[1]).toBe('stmy-eclipse-pegasus');
     expect(restored.state.claimedPackCompletionIds).toContain('tw-nightmarket');
+    expect(restored.state.claimedPackCompletionIds).toContain('tw-landmarks');
     expect(getCollectibleById('twnm-boba-bear')?.lore?.zhName).toBe('珍珠奶茶小熊');
+    expect(getCollectibleById('stmy-eclipse-pegasus')?.lore?.zhName).toBe('日月雙子星天馬');
   });
 });

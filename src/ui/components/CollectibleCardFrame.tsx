@@ -683,13 +683,13 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                       <div className="rounded-2xl border border-[#EADBC0] bg-white/85 p-2 space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-extrabold text-[#92400E]">
-                            {lore.elementEmoji} 台灣小百科
+                            {lore.elementEmoji} 繪本小百科
                           </span>
                           <button
                             type="button"
                             data-testid="storybook-speak-zh-btn"
                             onClick={() => audioService.speak(lore.zh, 'zh-TW')}
-                            aria-label="國語朗讀台灣小百科"
+                            aria-label="國語朗讀繪本小百科"
                             className="qv-btn inline-flex min-h-[26px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]"
                           >
                             <Volume2 className="h-3 w-3" />
