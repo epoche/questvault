@@ -28,7 +28,7 @@ export interface PlacementQuestionViewModel {
   speechLang: string;
   speechAriaLabel: string;
   correctAnswerDisplay: string;
-  wrongFeedbackText: string;
+  wrongFeedbackText: React.ReactNode;
 }
 
 export interface PlacementShellCopy {
@@ -96,7 +96,7 @@ export function PlacementShell<TSession extends PlacementSessionLike>({
     correct: boolean;
     choiceKey: string;
     answerDisplay: string;
-    wrongText: string;
+    wrongText: React.ReactNode;
     canContinue: boolean;
   } | null>(null);
 

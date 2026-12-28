@@ -42,6 +42,7 @@ import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/ty
 import { CafeFoodArt } from '../artwork/CafeFoodArt';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
@@ -880,10 +881,12 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
               </span>
             )}
             <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
-              {question.prompt}
+              <MathText text={question.prompt} enabled={subjectId === 'math'} />
             </p>
             {question.subHint && (
-              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">{question.subHint}</p>
+              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+                <MathText text={question.subHint} enabled={subjectId === 'math'} />
+              </p>
             )}
             {question.visual && (!question.revealVisualOnFeedback || Boolean(wrongFeedback)) && (
               <div className="pt-1">
@@ -934,7 +937,9 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                         zhuyinClassName="text-white/90"
                       />
                     ) : (
-                      <span>{ch.label}</span>
+                      <span>
+                        <MathText text={ch.label} enabled={subjectId === 'math'} />
+                      </span>
                     )}
                   </span>
                   <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-black/20 text-xs tabular-nums">
@@ -951,7 +956,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                 <span className="font-extrabold text-[#B45309]">
                   {isZh ? '沒關係（顧客耐心微減 2 秒）！看解析：' : 'Nice try (-2s guest patience)! '}
                 </span>
-                {question.explanation}
+                <MathText text={question.explanation} enabled={subjectId === 'math'} />
               </div>
               <button
                 type="button"

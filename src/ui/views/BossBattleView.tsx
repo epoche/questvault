@@ -38,6 +38,7 @@ import type {
 import { BossArt } from '../artwork/BossArt';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
@@ -818,7 +819,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {question.subHint && (
                 <span className="inline-block rounded-full bg-[#F3EFE7] px-3 py-0.5 text-xs font-extrabold text-[#57534E]">
-                  {question.subHint}
+                  <MathText text={question.subHint} enabled={subjectId === 'math'} />
                 </span>
               )}
               {isZh && question.englishPeek && (
@@ -833,7 +834,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               )}
             </div>
             <p className="font-display text-lg sm:text-2xl font-extrabold text-[#1C1917] leading-snug">
-              {question.prompt}
+              <MathText text={question.prompt} enabled={subjectId === 'math'} />
             </p>
           </div>
           {question.speakText && (
@@ -895,7 +896,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                       zhuyinClassName="text-white/95"
                     />
                   ) : (
-                    choice.label
+                    <MathText text={choice.label} enabled={subjectId === 'math'} />
                   )}
                 </span>
               </button>
@@ -909,9 +910,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             <div className="space-y-1">
               <p className="font-display text-sm font-extrabold text-[#BE123C]">
                 💥 Boss Counter-Attack (-1 ❤️)! Correct Answer:{' '}
-                <span className="text-[#1C1917]">{question.correctAnswer}</span>
+                <span className="text-[#1C1917]">
+                  <MathText text={question.correctAnswer} enabled={subjectId === 'math'} />
+                </span>
               </p>
-              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">{question.explanation}</p>
+              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+                <MathText text={question.explanation} enabled={subjectId === 'math'} />
+              </p>
             </div>
             <button
               type="button"

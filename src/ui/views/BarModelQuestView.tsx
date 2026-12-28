@@ -19,6 +19,7 @@ import {
 import { BarModelSvg } from '../artwork/BarModelSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
+import { MathText } from '../components/MathText';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
@@ -254,7 +255,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
 
       <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
         <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
-          {currentQ.storyPrompt}
+          <MathText text={currentQ.storyPrompt} />
         </p>
 
         {/* Original Singapore Math Tape Diagram (Anti-spoiler until answered) */}
@@ -272,7 +273,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
             </button>
             {showStep1Hint && (
               <p className="mt-1.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2 text-xs font-bold text-[#1D4ED8]">
-                🧭 {currentQ.step1Question}
+                🧭 <MathText text={currentQ.step1Question} />
               </p>
             )}
           </div>
@@ -299,7 +300,9 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
                 style={{ backgroundColor: st.bg, borderBottomColor: st.border }}
               >
                 <span className="text-xs opacity-80">{st.shape}</span>
-                <span>{choice}</span>
+                <span>
+                  <MathText text={choice} />
+                </span>
               </button>
             );
           })}
@@ -307,7 +310,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
 
         {correctFeedback && (
           <div className="rounded-2xl border-2 border-[#10B981] bg-[#ECFDF5] p-3.5 text-sm font-extrabold text-[#047857]">
-            {correctFeedback}
+            <MathText text={correctFeedback} />
           </div>
         )}
 
@@ -318,10 +321,18 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
                 🧭 Two-Step Bar Model Solution:
               </p>
               <p className="text-xs sm:text-sm font-bold text-[#1C1917]">
-                • Step 1: <span className="font-extrabold">{currentQ.step1Equation}</span>
-                <br />• Step 2: <span className="font-extrabold">{currentQ.step2Equation}</span>
+                • Step 1:{' '}
+                <span className="font-extrabold">
+                  <MathText text={currentQ.step1Equation} />
+                </span>
+                <br />• Step 2:{' '}
+                <span className="font-extrabold">
+                  <MathText text={currentQ.step2Equation} />
+                </span>
               </p>
-              <p className="text-xs font-semibold text-[#57534E]">{currentQ.explanation}</p>
+              <p className="text-xs font-semibold text-[#57534E]">
+                <MathText text={currentQ.explanation} />
+              </p>
             </div>
             <button
               type="button"

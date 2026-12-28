@@ -29,6 +29,7 @@ import type {
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
+import { MathText } from '../components/MathText';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 
@@ -506,15 +507,15 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
             <div className="space-y-4">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-                {currentConcept.conceptTitle}
+                <MathText text={currentConcept.conceptTitle} />
               </h1>
 
               <div className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF7F2] p-4">
                 <MathVisual spec={currentConcept.visual} revealed />
               </div>
 
-              <span className="inline-block rounded-2xl bg-[#FEF3C7] border-2 border-[#F59E0B] px-5 py-2 font-display text-lg sm:text-xl font-extrabold text-[#92400E] tabular-nums">
-                {currentConcept.conceptFormula}
+              <span className="inline-block rounded-2xl bg-[#FEF3C7] border-2 border-[#F59E0B] px-5 py-2.5 font-display text-lg sm:text-xl font-extrabold text-[#92400E] tabular-nums">
+                <MathText text={currentConcept.conceptFormula} />
               </span>
             </div>
 
@@ -579,7 +580,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
             <div className="rounded-2xl bg-[#FAF7F2] border-2 border-[#E7E2D8] p-5 space-y-4">
               <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug tabular-nums">
-                {currentSprint.question.promptText}
+                <MathText text={currentSprint.question.promptText} />
               </p>
 
               {(() => {
@@ -599,15 +600,17 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               {feedback && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div
-                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-extrabold tabular-nums ${
+                    className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-sm font-extrabold tabular-nums ${
                       feedback.kind === 'correct'
                         ? 'bg-[#ECFDF5] text-[#047857]'
                         : 'bg-[#FFF1F2] text-[#BE123C]'
                     }`}
                   >
-                    {feedback.kind === 'correct'
-                      ? `+${feedback.gain} Tokens!`
-                      : `${feedback.answer} · ${feedback.explanation}`}
+                    {feedback.kind === 'correct' ? (
+                      `+${feedback.gain} Tokens!`
+                    ) : (
+                      <MathText text={`${feedback.answer} · ${feedback.explanation}`} />
+                    )}
                   </div>
 
                   {feedback.kind === 'requeue' && (
@@ -635,15 +638,17 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => handleSprintPick(choice)}
-                    className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-4 text-left font-display text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
+                    className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-3.5 text-left font-display text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
                     style={{
                       backgroundColor: isAnswer ? '#059669' : theme.bg,
                       borderBottomColor: isAnswer ? '#065F46' : theme.border,
                       opacity: feedback && !isAnswer ? 0.45 : 1,
                     }}
                   >
-                    <span>{choice}</span>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
+                    <span>
+                      <MathText text={choice} />
+                    </span>
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
                       {CHOICE_KEYS[idx]}
                     </span>
                   </button>
@@ -710,7 +715,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
             <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-5 space-y-4">
               <p className="font-display text-lg sm:text-xl font-extrabold text-[#1E3A8A] leading-snug">
-                {currentChallenge.question.promptText}
+                <MathText text={currentChallenge.question.promptText} />
               </p>
 
               {currentChallenge.question.visual && (
@@ -721,22 +726,24 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
               {showHint && !feedback && (
                 <div className="rounded-xl bg-[#FFFBEB] border border-[#FCD34D] px-3.5 py-2 text-xs font-bold text-[#92400E]">
-                  Step Hint: {currentChallenge.question.stepHint}
+                  Step Hint: <MathText text={currentChallenge.question.stepHint} />
                 </div>
               )}
 
               {feedback && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div
-                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-extrabold tabular-nums ${
+                    className={`inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-sm font-extrabold tabular-nums ${
                       feedback.kind === 'correct'
                         ? 'bg-[#ECFDF5] text-[#047857]'
                         : 'bg-[#FFF1F2] text-[#BE123C]'
                     }`}
                   >
-                    {feedback.kind === 'correct'
-                      ? `Solved! +${feedback.gain} Tokens`
-                      : `${feedback.answer} · ${feedback.explanation}`}
+                    {feedback.kind === 'correct' ? (
+                      `Solved! +${feedback.gain} Tokens`
+                    ) : (
+                      <MathText text={`${feedback.answer} · ${feedback.explanation}`} />
+                    )}
                   </div>
 
                   {feedback.kind === 'requeue' && (
@@ -764,15 +771,17 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => handleChallengePick(choice)}
-                    className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-4 text-left font-display text-lg sm:text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
+                    className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-3.5 text-left font-display text-lg sm:text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
                     style={{
                       backgroundColor: isAnswer ? '#059669' : theme.bg,
                       borderBottomColor: isAnswer ? '#065F46' : theme.border,
                       opacity: feedback && !isAnswer ? 0.45 : 1,
                     }}
                   >
-                    <span>{choice}</span>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
+                    <span>
+                      <MathText text={choice} />
+                    </span>
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
                       {CHOICE_KEYS[idx]}
                     </span>
                   </button>

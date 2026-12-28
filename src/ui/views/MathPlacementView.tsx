@@ -7,6 +7,7 @@ import {
 } from '../../subjects/math/mathPlacement';
 import { BUILTIN_MATH_SETS, MATH_TIER_META } from '../../subjects/math/questSets';
 import { MathVisual } from '../artwork/MathVisual';
+import { MathText } from '../components/MathText';
 import { PlacementShell, type PlacementShellCopy } from '../components/PlacementShell';
 
 interface MathPlacementViewProps {
@@ -59,16 +60,16 @@ export const MathPlacementView: React.FC<MathPlacementViewProps> = ({
         index: q.index,
         tier: q.tier,
         correctKey: q.correctAnswer,
-        choices: q.choices.map((c) => ({ key: c, content: c })),
+        choices: q.choices.map((c) => ({ key: c, content: <MathText text={c} /> })),
         speechText: q.promptText,
         speechLang: 'en-US',
         speechAriaLabel: 'Read math problem aloud',
         correctAnswerDisplay: q.correctAnswer,
-        wrongFeedbackText: `${q.correctAnswer} · ${q.explanation}`,
+        wrongFeedbackText: <MathText text={`${q.correctAnswer} · ${q.explanation}`} />,
         renderPrompt: () => (
           <>
             <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug tabular-nums">
-              {q.promptText}
+              <MathText text={q.promptText} />
             </p>
             {q.visual && (
               <div className="rounded-xl bg-white border border-[#E7E2D8] p-3">

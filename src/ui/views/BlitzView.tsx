@@ -19,6 +19,7 @@ import { ARCADE_DAILY_TOKEN_CAP, BLITZ_DAILY_TOKEN_CAP } from '../../core/econom
 import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
@@ -544,7 +545,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               {question.subHint && (
                 <span className="inline-block rounded-full bg-[#F3EFE7] px-2.5 py-0.5 text-xs font-bold text-[#57534E]">
-                  {question.subHint}
+                  <MathText text={question.subHint} enabled={subjectId === 'math'} />
                 </span>
               )}
               {question.isSrsBoosted && (
@@ -554,7 +555,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
               )}
             </div>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug">
-              {question.prompt}
+              <MathText text={question.prompt} enabled={subjectId === 'math'} />
             </h2>
           </div>
 
@@ -628,7 +629,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
                       zhuyinClassName="text-white/95"
                     />
                   ) : (
-                    choice.label
+                    <MathText text={choice.label} enabled={subjectId === 'math'} />
                   )}
                 </span>
               </button>
@@ -641,10 +642,16 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
           <div className="rounded-2xl border-2 border-[#E11D48] bg-[#FFF1F2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-sm font-bold text-[#881337]">
               <span className="font-extrabold">
-                {isChinese ? `正解：${question.correctAnswer}` : `Answer: ${question.correctAnswer}`}
+                {isChinese ? (
+                  `正解：${question.correctAnswer}`
+                ) : (
+                  <>
+                    Answer: <MathText text={question.correctAnswer} enabled={subjectId === 'math'} />
+                  </>
+                )}
               </span>
               {' — '}
-              {question.explanation}
+              <MathText text={question.explanation} enabled={subjectId === 'math'} />
             </div>
             <button
               type="button"

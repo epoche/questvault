@@ -36,6 +36,7 @@ import type { DifficultyTier, SubjectId, WordMasteryRecord } from '../../core/ty
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { FishingArt } from '../artwork/FishingArt';
 import { MathVisual } from '../artwork/MathVisual';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
@@ -839,11 +840,11 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                 </div>
 
                 <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
-                  {question.prompt}
+                  <MathText text={question.prompt} enabled={subjectId === 'math'} />
                 </p>
                 {question.subHint && (
                   <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-                    {question.subHint}
+                    <MathText text={question.subHint} enabled={subjectId === 'math'} />
                   </p>
                 )}
                 {question.visual && (!question.revealVisualOnFeedback || Boolean(wrongFeedback)) && (
@@ -887,7 +888,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                           />
                         ) : (
                           <span className="font-display text-base sm:text-lg font-extrabold">
-                            {ch.label}
+                            <MathText text={ch.label} enabled={subjectId === 'math'} />
                           </span>
                         )}
                       </span>
@@ -906,7 +907,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                       {isZh ? '哎呀，魚兒溜走了！看看正確答案：' : 'Splash! The fish got away — check the answer:'}
                     </div>
                     <p className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
-                      {question.explanation}
+                      <MathText text={question.explanation} enabled={subjectId === 'math'} />
                     </p>
                   </div>
                   <button

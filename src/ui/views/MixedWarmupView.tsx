@@ -31,6 +31,7 @@ import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
 import { LogicVisual } from '../artwork/LogicVisual';
 import { MathVisual } from '../artwork/MathVisual';
 import { RubySentence } from '../components/RubySentence';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
@@ -434,12 +435,14 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
                 showZhuyin={showZhuyin}
               />
             ) : (
-              current.prompt
+              <MathText text={current.prompt} enabled={current.subjectTag === 'math'} />
             )}
           </h2>
 
           {current.subHint && (
-            <p className="text-xs sm:text-sm font-bold text-[#78716C]">{current.subHint}</p>
+            <p className="text-xs sm:text-sm font-bold text-[#78716C]">
+              <MathText text={current.subHint} enabled={current.subjectTag === 'math'} />
+            </p>
           )}
         </div>
 
@@ -572,7 +575,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
                       zhuyinClassName="text-white/90"
                     />
                   ) : (
-                    choice.label
+                    <MathText text={choice.label} enabled={current.subjectTag === 'math'} />
                   )}
                 </span>
               </button>
@@ -608,7 +611,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
                     : `正解是選項 ${CHOICE_COLORS[current.correctIndex].badge}，記起來喔：`}
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#1C1917] leading-snug">
-                  {current.explanation}
+                  <MathText text={current.explanation} enabled={current.subjectTag === 'math'} />
                 </p>
               </div>
             </div>

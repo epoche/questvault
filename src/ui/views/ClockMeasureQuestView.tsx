@@ -24,6 +24,7 @@ import {
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
+import { MathText } from '../components/MathText';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
@@ -333,12 +334,14 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
               <span>{unit.title}</span>
             </span>
             <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
-              {currentQ.prompt}
+              <MathText text={currentQ.prompt} />
             </h1>
             {showZhHint && (
               <p className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1.5 text-xs font-bold text-[#92400E]">
                 <Lightbulb className="h-3.5 w-3.5 shrink-0" />
-                <span>{currentQ.zhHint}</span>
+                <span>
+                  <MathText text={currentQ.zhHint} />
+                </span>
               </p>
             )}
           </div>
@@ -479,7 +482,9 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                     borderBottomColor: palette.border,
                   }}
                 >
-                  <span>{choice}</span>
+                  <span>
+                    <MathText text={choice} />
+                  </span>
                 </button>
               );
             })}
@@ -490,9 +495,11 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
         {correctFeedback && (
           <div className="rounded-2xl border-2 border-[#10B981] bg-[#ECFDF5] p-3.5 space-y-1">
             <div className="font-display text-sm font-extrabold text-[#047857]">
-              🎉 Awesome! {correctFeedback}
+              🎉 Awesome! <MathText text={correctFeedback} />
             </div>
-            <p className="text-xs font-bold text-[#065F46]">{currentQ.zhExplanation}</p>
+            <p className="text-xs font-bold text-[#065F46]">
+              <MathText text={currentQ.zhExplanation} />
+            </p>
           </div>
         )}
 
@@ -501,14 +508,21 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
           <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 space-y-2.5">
             <div className="space-y-1">
               <p className="font-display text-sm sm:text-base font-extrabold text-[#92400E]">
-                💡 Good try! Answer: <span className="text-[#047857]">{currentQ.correctChoice}</span>
+                💡 Good try! Answer:{' '}
+                <span className="text-[#047857]">
+                  <MathText text={currentQ.correctChoice} />
+                </span>
                 {currentQ.inputKind === 'set-clock' && ` (You set ${wrongFeedback.chosen})`}
               </p>
-              <p className="text-xs sm:text-sm font-bold text-[#44403C]">{currentQ.explanation}</p>
-              <p className="text-xs font-bold text-[#78350F]">{currentQ.zhExplanation}</p>
+              <p className="text-xs sm:text-sm font-bold text-[#44403C]">
+                <MathText text={currentQ.explanation} />
+              </p>
+              <p className="text-xs font-bold text-[#78350F]">
+                <MathText text={currentQ.zhExplanation} />
+              </p>
               {currentQ.conversionTip && (
                 <div className="inline-block rounded-lg bg-white border border-[#FCD34D] px-2.5 py-1 text-[11px] font-extrabold text-[#B45309]">
-                  📌 Quick Tip: {currentQ.conversionTip}
+                  📌 Quick Tip: <MathText text={currentQ.conversionTip} />
                 </div>
               )}
             </div>

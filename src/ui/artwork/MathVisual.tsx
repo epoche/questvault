@@ -1,5 +1,7 @@
 import React, { useId } from 'react';
 import type { MathVisualSpec } from '../../subjects/math/types';
+import { hasMathFraction } from '../components/MathText';
+import { SvgFraction, SvgMathLabel } from './SvgFraction';
 
 interface MathVisualProps {
   spec: MathVisualSpec;
@@ -64,9 +66,10 @@ export const MathVisual: React.FC<MathVisualProps> = ({
       const barH = 38;
       const segW = barW / spec.denominator;
       const col = spec.color ?? '#0D9488';
+      const labelHasFrac = Boolean(spec.label && hasMathFraction(spec.label));
       return (
         <svg
-          viewBox="0 0 320 74"
+          viewBox={`0 0 320 ${labelHasFrac ? 90 : 74}`}
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
           aria-label={
@@ -99,16 +102,14 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             />
           ))}
           {spec.label && (
-            <text
-              x="160"
-              y="66"
-              textAnchor="middle"
-              fontSize="14"
-              fontWeight="800"
+            <SvgMathLabel
+              text={spec.label}
+              cx={160}
+              cy={labelHasFrac ? 69 : 62}
+              fontSize={13.5}
               fill="#1C1917"
-            >
-              {spec.label}
-            </text>
+              maxWidth={284}
+            />
           )}
         </svg>
       );
@@ -120,14 +121,19 @@ export const MathVisual: React.FC<MathVisualProps> = ({
       const rightSeg = barW / spec.rightDen;
       return (
         <svg
-          viewBox="0 0 320 96"
+          viewBox="0 0 320 100"
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
           aria-label={`Compare ${spec.leftNum}/${spec.leftDen} and ${spec.rightNum}/${spec.rightDen}`}
         >
-          <text x="16" y="33" fontSize="14" fontWeight="800" fill="#1D4ED8">
-            {spec.leftNum}/{spec.leftDen}
-          </text>
+          <SvgFraction
+            cx={34}
+            cy={27}
+            numerator={spec.leftNum}
+            denominator={spec.leftDen}
+            fontSize={14}
+            fill="#1D4ED8"
+          />
           {Array.from({ length: spec.leftDen }).map((_, i) => (
             <rect
               key={`l-${i}`}
@@ -141,14 +147,19 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             />
           ))}
 
-          <text x="16" y="75" fontSize="14" fontWeight="800" fill="#0F766E">
-            {spec.rightNum}/{spec.rightDen}
-          </text>
+          <SvgFraction
+            cx={34}
+            cy={71}
+            numerator={spec.rightNum}
+            denominator={spec.rightDen}
+            fontSize={14}
+            fill="#0F766E"
+          />
           {Array.from({ length: spec.rightDen }).map((_, i) => (
             <rect
               key={`r-${i}`}
               x={64 + i * rightSeg}
-              y="54"
+              y="56"
               width={rightSeg}
               height="30"
               fill={i < spec.rightNum ? '#0D9488' : '#FFFFFF'}
@@ -166,7 +177,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
       const result = spec.op === '+' ? spec.aNum + spec.bNum : Math.max(0, spec.aNum - spec.bNum);
       return (
         <svg
-          viewBox="0 0 320 76"
+          viewBox="0 0 320 94"
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
           aria-label={`${spec.aNum}/${spec.denominator} ${spec.op} ${spec.bNum}/${spec.denominator}`}
@@ -193,9 +204,14 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               />
             );
           })}
-          <text x="160" y="68" textAnchor="middle" fontSize="13" fontWeight="800" fill="#44403C">
-            {spec.aNum}/{spec.denominator} {spec.op} {spec.bNum}/{spec.denominator}
-          </text>
+          <SvgMathLabel
+            text={`${spec.aNum}/${spec.denominator} ${spec.op} ${spec.bNum}/${spec.denominator}`}
+            cx={160}
+            cy={71}
+            fontSize={14}
+            fill="#44403C"
+            maxWidth={284}
+          />
         </svg>
       );
     }
@@ -539,16 +555,24 @@ export const MathVisual: React.FC<MathVisualProps> = ({
     case 'bar-model': {
       const barW = 280;
       const totalWeight = spec.parts.reduce((s, p) => s + (p.weight ?? 1), 0) || 1;
+      const topHasFrac = hasMathFraction(spec.totalLabel);
+      const barY = topHasFrac ? 36 : 26;
+      const barH = 40;
       return (
         <svg
-          viewBox="0 0 320 76"
+          viewBox={`0 0 320 ${barY + barH + 12}`}
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
           aria-label={spec.totalLabel}
         >
-          <text x="160" y="16" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1C1917">
-            {spec.totalLabel}
-          </text>
+          <SvgMathLabel
+            text={spec.totalLabel}
+            cx={160}
+            cy={topHasFrac ? 17 : 14}
+            fontSize={12.5}
+            fill="#1C1917"
+            maxWidth={292}
+          />
           {(() => {
             const rawWidths = spec.parts.map((p) => (barW * Math.max(0.05, p.weight ?? 1)) / totalWeight);
             const minSeg = spec.parts.length <= 3 ? 58 : 34;
@@ -578,27 +602,27 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               const segW = adjusted[idx];
               const x = cx;
               cx += segW;
+              const displayLabel = segW < 50 && part.label.includes('?') ? '?' : part.label;
+              const textFill = part.color === '#E5DFD3' ? '#1C1917' : '#FFFFFF';
               return (
                 <g key={idx}>
                   <rect
                     x={x}
-                    y="26"
+                    y={barY}
                     width={segW}
-                    height="38"
+                    height={barH}
                     fill={part.color}
                     stroke="#1C1917"
                     strokeWidth="1.8"
                   />
-                  <text
-                    x={x + segW / 2}
-                    y="50"
-                    textAnchor="middle"
-                    fontSize={spec.parts.length > 4 || segW < 64 ? '10.5' : '12'}
-                    fontWeight="800"
-                    fill={part.color === '#E5DFD3' ? '#1C1917' : '#FFFFFF'}
-                  >
-                    {segW < 50 && part.label.includes('?') ? '?' : part.label}
-                  </text>
+                  <SvgMathLabel
+                    text={displayLabel}
+                    cx={x + segW / 2}
+                    cy={barY + barH / 2}
+                    fontSize={spec.parts.length > 4 || segW < 64 ? 10.5 : 12}
+                    fill={textFill}
+                    maxWidth={Math.max(26, segW - 8)}
+                  />
                 </g>
               );
             });
@@ -611,9 +635,10 @@ export const MathVisual: React.FC<MathVisualProps> = ({
       const cell = 11;
       const ox = 85;
       const oy = 8;
+      const labelHasFrac = hasMathFraction(spec.label);
       return (
         <svg
-          viewBox="0 0 280 140"
+          viewBox={`0 0 280 ${labelHasFrac ? 152 : 140}`}
           className={`mx-auto max-h-36 w-auto ${className}`}
           role="img"
           aria-label={spec.label}
@@ -635,9 +660,14 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               );
             }),
           )}
-          <text x="140" y="134" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1C1917">
-            {spec.label}
-          </text>
+          <SvgMathLabel
+            text={spec.label}
+            cx={140}
+            cy={labelHasFrac ? 135 : 130}
+            fontSize={13}
+            fill="#1C1917"
+            maxWidth={260}
+          />
         </svg>
       );
     }
@@ -662,9 +692,10 @@ export const MathVisual: React.FC<MathVisualProps> = ({
         : spec.showDegrees
           ? `Angle measuring ${deg} degrees`
           : 'Angle diagram';
+      const angleLabelHasFrac = Boolean(spec.label && hasMathFraction(spec.label));
       return (
         <svg
-          viewBox="0 0 280 130"
+          viewBox={`0 0 280 ${angleLabelHasFrac ? 144 : 130}`}
           className={`mx-auto max-h-36 w-auto ${className}`}
           role="img"
           aria-label={ariaLabel}
@@ -706,9 +737,14 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             </text>
           )}
           {spec.label && (
-            <text x="140" y="124" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#44403C">
-              {spec.label}
-            </text>
+            <SvgMathLabel
+              text={spec.label}
+              cx={140}
+              cy={angleLabelHasFrac ? 124 : 120}
+              fontSize={12.5}
+              fill="#44403C"
+              maxWidth={260}
+            />
           )}
         </svg>
       );
@@ -936,9 +972,10 @@ export const MathVisual: React.FC<MathVisualProps> = ({
       const step = n > 1 ? (x2 - x1) / (n - 1) : 0;
       const maxStack = Math.max(1, ...spec.marks.map((m) => m.count));
       const baseLineY = 26 + maxStack * 16 + 10;
+      const anyMarkHasFrac = spec.marks.some((m) => hasMathFraction(m.label));
       return (
         <svg
-          viewBox={`0 0 320 ${baseLineY + 26}`}
+          viewBox={`0 0 320 ${baseLineY + (anyMarkHasFrac ? 40 : 26)}`}
           className={`mx-auto max-w-xs w-full ${className}`}
           role="img"
           aria-label={spec.title}
@@ -949,12 +986,18 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <line x1="22" y1={baseLineY} x2="298" y2={baseLineY} stroke="#1C1917" strokeWidth="2.6" strokeLinecap="round" />
           {spec.marks.map((m, idx) => {
             const cx = n > 1 ? x1 + idx * step : 160;
+            const markHasFrac = hasMathFraction(m.label);
             return (
               <g key={m.label}>
                 <line x1={cx} y1={baseLineY - 4} x2={cx} y2={baseLineY + 5} stroke="#1C1917" strokeWidth="2" />
-                <text x={cx} y={baseLineY + 19} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#44403C">
-                  {m.label}
-                </text>
+                <SvgMathLabel
+                  text={m.label}
+                  cx={cx}
+                  cy={baseLineY + (markHasFrac ? 22 : 16)}
+                  fontSize={11.5}
+                  fill="#44403C"
+                  maxWidth={n > 1 ? Math.max(42, step - 6) : 120}
+                />
                 {Array.from({ length: m.count }).map((_, k) => (
                   <text
                     key={k}

@@ -48,6 +48,7 @@ import type {
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { TowerDefenseSvg } from '../artwork/TowerDefenseSvg';
+import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 import type { ArcadeWordOutcome } from './BossBattleView';
@@ -835,11 +836,13 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
             <>
               <div className="text-center space-y-1.5">
                 <p className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] leading-snug">
-                  {question.prompt}
+                  <MathText text={question.prompt} enabled={subjectId === 'math'} />
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
                   {question.subHint && (
-                    <p className="text-xs font-bold text-[#57534E]">{question.subHint}</p>
+                    <p className="text-xs font-bold text-[#57534E]">
+                      <MathText text={question.subHint} enabled={subjectId === 'math'} />
+                    </p>
                   )}
                   {isZh && question.englishPeek && (
                     <button
@@ -889,7 +892,9 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
                           zhuyinClassName="text-white/95"
                         />
                       ) : (
-                        <span>{choice.label}</span>
+                        <span>
+                          <MathText text={choice.label} enabled={subjectId === 'math'} />
+                        </span>
                       )}
                     </button>
                   );
@@ -905,10 +910,20 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
               {wrongFeedback && (
                 <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-3.5 space-y-2">
                   <p className="font-display text-xs sm:text-sm font-extrabold text-[#B45309]">
-                    🛡️ {isZh ? `正確答案是「${question.correctAnswer}」` : `Answer: "${question.correctAnswer}"`}
+                    🛡️{' '}
+                    {isZh ? (
+                      `正確答案是「${question.correctAnswer}」`
+                    ) : (
+                      <>
+                        Answer:{' '}
+                        <MathText text={question.correctAnswer} enabled={subjectId === 'math'} />
+                      </>
+                    )}
                   </p>
                   {question.explanation && (
-                    <p className="text-xs font-semibold text-[#57534E]">{question.explanation}</p>
+                    <p className="text-xs font-semibold text-[#57534E]">
+                      <MathText text={question.explanation} enabled={subjectId === 'math'} />
+                    </p>
                   )}
                   <button
                     type="button"
