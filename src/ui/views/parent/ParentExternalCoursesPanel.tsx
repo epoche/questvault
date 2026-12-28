@@ -8,6 +8,7 @@ import {
   Compass,
   FileText,
   Mic,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -21,6 +22,7 @@ import {
   computeReturnTaiwanProgress,
   EXTERNAL_GRADE_LABELS,
   EXTERNAL_PARENT_VERIFY_BONUS,
+  EXTERNAL_PUBLISHER_META,
   EXTERNAL_SUBJECT_META,
   getPendingVoiceReviewLessons,
   getRecommendedStartGradeForSubject,
@@ -33,6 +35,7 @@ import type {
   ExternalCourseTrack,
   ExternalCustomFlashcard,
   ExternalGradeLevel,
+  ExternalPublisherId,
   ExternalSubjectId,
   PlayerState,
   SubjectId,
@@ -50,6 +53,7 @@ interface ParentExternalCoursesPanelProps {
     lessonId: string,
     cards: ExternalCustomFlashcard[],
   ) => void;
+  onRenameLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTargetDate: (dateKey: string | undefined) => void;
   onReviewExternalLesson: (
     courseId: string,
@@ -73,7 +77,18 @@ const GRADE_OPTIONS: ExternalGradeLevel[] = [
   'custom',
 ];
 
-const SUBJECT_OPTIONS: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'english'];
+const SUBJECT_OPTIONS: ExternalSubjectId[] = ['chinese', 'math', 'life', 'science', 'social', 'english'];
+
+const PUBLISHER_TABS: readonly {
+  id: ExternalPublisherId;
+  badge: string;
+  label: string;
+}[] = [
+  { id: 'nani', badge: '📘', label: '南一版（OneStudy+ 115）' },
+  { id: 'kanghsuan', badge: '📗', label: '康軒版（OneStudy+ 115）' },
+  { id: 'hanlin', badge: '📙', label: '翰林版（OneStudy+ 115）' },
+  { id: 'generic', badge: '🧭', label: '108 課綱通用（不限版本）' },
+];
 
 const SELF_RATING_LABEL: Record<string, { label: string; cls: string }> = {
   'got-it': { label: '😎 自評：完全懂了', cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' },
@@ -89,6 +104,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   onToggleSkipLesson,
   onRemoveLesson,
   onUpdateLessonFlashcards,
+  onRenameLesson,
   onSetReturnTargetDate,
   onReviewExternalLesson,
   onLaunchPlacement,
@@ -97,11 +113,14 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   const [templateDrawerOpen, setTemplateDrawerOpen] = useState(false);
   const [customDrawerOpen, setCustomDrawerOpen] = useState(false);
   const [templates, setTemplates] = useState<readonly ExternalCourseTemplate[]>([]);
+  const [tplPublisherFilter, setTplPublisherFilter] = useState<ExternalPublisherId>('nani');
   const [tplSubjectFilter, setTplSubjectFilter] = useState<ExternalSubjectId | 'all'>('all');
   const [tplGradeFilter, setTplGradeFilter] = useState<'all' | 'g2' | 'g3' | 'g4' | 'g5'>('all');
   const [expandedCourseIds, setExpandedCourseIds] = useState<Record<string, boolean>>({});
   const [editingFlashcardKey, setEditingFlashcardKey] = useState<string | null>(null);
   const [flashcardDraft, setFlashcardDraft] = useState('');
+  const [renamingLessonKey, setRenamingLessonKey] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
   // Custom syllabus paste inputs
@@ -159,11 +178,12 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
 
   const filteredTemplates = useMemo(() => {
     return templates.filter((t) => {
+      if (t.publisher !== tplPublisherFilter) return false;
       if (tplSubjectFilter !== 'all' && t.subjectId !== tplSubjectFilter) return false;
       if (tplGradeFilter !== 'all' && !t.gradeLevel.startsWith(tplGradeFilter)) return false;
       return true;
     });
-  }, [templates, tplSubjectFilter, tplGradeFilter]);
+  }, [templates, tplPublisherFilter, tplSubjectFilter, tplGradeFilter]);
 
   const handleLoadAudio = async (memoId: string) => {
     if (loadedAudioUrls[memoId] || loadingAudioIdsRef.current.has(memoId)) return;
@@ -546,7 +566,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
           style={{ borderBottomColor: '#1E3A8A' }}
         >
           <BookMarked className="h-4 w-4" />
-          <span>一鍵匯入 108 課綱範本（小二～小五）</span>
+          <span>一鍵匯入台灣課綱（南一／康軒／翰林）</span>
         </button>
 
         <button
@@ -587,21 +607,60 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
         </div>
       )}
 
-      {/* Drawer A: Taiwan 108 G2–G5 Template Picker */}
+      {/* Drawer A: Taiwan 108 G2–G5 3-Publisher + Generic Template Picker */}
       {templateDrawerOpen && (
         <div
           data-testid="tw-templates-drawer"
           className="rounded-2xl border-2 border-[#BFDBFE] bg-[#F8FAFC] p-4 space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Publisher Tabs */}
+          <div className="space-y-2">
             <div className="text-xs font-extrabold text-[#1D4ED8]">
-              選擇台灣 108 課綱學期範本（涵蓋小二上～小五下，匯入後仍可自由增刪單課）：
+              選擇教科書版本（彈性切換南一／康軒／翰林，或 108 課綱通用起步範本）：
             </div>
+            <div
+              role="tablist"
+              aria-label="選擇教科書版本"
+              className="flex flex-wrap gap-1.5"
+            >
+              {PUBLISHER_TABS.map((tab) => {
+                const active = tplPublisherFilter === tab.id;
+                const pubMeta = EXTERNAL_PUBLISHER_META[tab.id];
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`tpl-publisher-${tab.id}`}
+                    onClick={() => setTplPublisherFilter(tab.id)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-extrabold border-2 transition-colors ${
+                      active
+                        ? 'border-[#1C1917] text-white shadow-sm'
+                        : 'border-[#E5DFD3] bg-white text-[#57534E] hover:bg-[#FAF7F2]'
+                    }`}
+                    style={active ? { backgroundColor: pubMeta.accentHex } : undefined}
+                  >
+                    {tab.badge} {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] font-semibold text-[#57534E]">
+              {tplPublisherFilter === 'generic'
+                ? '🧭 通用範本不綁定單一出版社，適合尚未選定版本或跨平台自學者；匯入後皆可隨時改課名或貼生字。'
+                : '✅ 以下章節直接對照 OneStudy+ 官網 115 學年度公開目錄（小二為國語、數學、生活；小三～小五為國語、數學、自然、社會），匯入後仍可隨時微調單課。'}
+            </p>
+          </div>
+
+          {/* Subject & Grade Filter Pills */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#E2E8F0]">
             <div className="flex flex-wrap gap-1">
-              {(['all', 'chinese', 'math', 'science', 'social'] as const).map((s) => (
+              {(['all', 'chinese', 'math', 'life', 'science', 'social'] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
+                  data-testid={`tpl-subject-${s}`}
                   onClick={() => setTplSubjectFilter(s)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold border ${
                     tplSubjectFilter === s
@@ -612,10 +671,13 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                   {s === 'all' ? '全部科目' : EXTERNAL_SUBJECT_META[s].labelZh}
                 </button>
               ))}
+            </div>
+            <div className="flex flex-wrap gap-1">
               {(['all', 'g2', 'g3', 'g4', 'g5'] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
+                  data-testid={`tpl-grade-${g}`}
                   onClick={() => setTplGradeFilter(g)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold border ${
                     tplGradeFilter === g
@@ -637,42 +699,69 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1">
-            {filteredTemplates.map((tpl) => {
-              const meta = EXTERNAL_SUBJECT_META[tpl.subjectId];
-              return (
-                <div
-                  key={tpl.id}
-                  className="rounded-2xl border border-[#E5DFD3] bg-white p-3 flex flex-col justify-between gap-2"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-1.5 text-[11px] font-extrabold">
-                      <span
-                        className="rounded-full px-2 py-0.5"
-                        style={{ backgroundColor: meta.bgHex, color: meta.accentHex }}
-                      >
-                        {meta.emoji} {meta.labelZh} · {EXTERNAL_GRADE_LABELS[tpl.gradeLevel]}
-                      </span>
-                      <span className="text-[#78716C]">{tpl.lessons.length} 單元</span>
-                    </div>
-                    <div className="font-display text-sm font-extrabold text-[#1C1917]">
-                      {tpl.title}
-                    </div>
-                    <p className="text-[11px] font-semibold text-[#57534E]">{tpl.subtitleZh}</p>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid={`import-tpl-${tpl.id}`}
-                    onClick={() => void handleImportTemplate(tpl)}
-                    className="qv-btn inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#EFF6FF] px-3 py-1 text-xs font-extrabold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+          {filteredTemplates.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white px-4 py-5 text-center text-xs font-bold text-[#64748B]">
+              此版本與篩選條件下沒有對應學期冊別（小二為「生活」科、小三起拆分為「自然／社會」），請切換科目或年級篩選！
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
+              {filteredTemplates.map((tpl) => {
+                const meta = EXTERNAL_SUBJECT_META[tpl.subjectId];
+                const pubMeta = EXTERNAL_PUBLISHER_META[tpl.publisher];
+                const previewTitles = tpl.lessons
+                  .slice(0, 3)
+                  .map((l) => l.title)
+                  .join(' · ');
+                return (
+                  <div
+                    key={tpl.id}
+                    className="rounded-2xl border border-[#E5DFD3] bg-white p-3 flex flex-col justify-between gap-2"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>加入我的學期計畫</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-extrabold">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span
+                            className="rounded-full px-2 py-0.5"
+                            style={{ backgroundColor: meta.bgHex, color: meta.accentHex }}
+                          >
+                            {meta.emoji} {meta.labelZh} · {EXTERNAL_GRADE_LABELS[tpl.gradeLevel]}
+                          </span>
+                          <span
+                            className="rounded-full border px-2 py-0.5 text-[10px]"
+                            style={{
+                              backgroundColor: pubMeta.bgHex,
+                              color: pubMeta.accentHex,
+                              borderColor: pubMeta.borderHex,
+                            }}
+                          >
+                            {pubMeta.shortZh}
+                          </span>
+                        </div>
+                        <span className="text-[#78716C]">{tpl.lessons.length} 單元</span>
+                      </div>
+                      <div className="font-display text-sm font-extrabold text-[#1C1917]">
+                        {tpl.title}
+                      </div>
+                      <p className="text-[11px] font-semibold text-[#57534E]">{tpl.subtitleZh}</p>
+                      <div className="rounded-xl bg-[#FAF7F2] px-2.5 py-1.5 text-[11px] font-bold text-[#44403C] line-clamp-2">
+                        目錄預覽：{previewTitles}
+                        {tpl.lessons.length > 3 ? `…（共 ${tpl.lessons.length} 單元）` : ''}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid={`import-tpl-${tpl.id}`}
+                      onClick={() => void handleImportTemplate(tpl)}
+                      className="qv-btn inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#EFF6FF] px-3 py-1 text-xs font-extrabold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>加入我的學期計畫</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -833,8 +922,22 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                       {meta.emoji} {meta.labelZh} · {EXTERNAL_GRADE_LABELS[course.gradeLevel]}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-display text-sm font-extrabold text-[#1C1917] truncate">
-                        {course.title}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="font-display text-sm font-extrabold text-[#1C1917] truncate">
+                          {course.title}
+                        </div>
+                        {course.publisher && (
+                          <span
+                            className="rounded-full border px-2 py-0.5 text-[10px] font-extrabold shrink-0"
+                            style={{
+                              backgroundColor: EXTERNAL_PUBLISHER_META[course.publisher].bgHex,
+                              color: EXTERNAL_PUBLISHER_META[course.publisher].accentHex,
+                              borderColor: EXTERNAL_PUBLISHER_META[course.publisher].borderHex,
+                            }}
+                          >
+                            {EXTERNAL_PUBLISHER_META[course.publisher].labelZh}
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] font-bold text-[#78716C] tabular-nums">
                         {course.platformName} · 進度 {doneCount}/{activeCount}（{pct}%）
@@ -885,6 +988,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                       const mode = resolveDelayedReviewModeForLesson(lesson);
                       const editKey = `${course.id}:${lesson.id}`;
                       const isEditingCards = editingFlashcardKey === editKey;
+                      const isRenaming = renamingLessonKey === editKey;
                       return (
                         <div
                           key={lesson.id}
@@ -935,6 +1039,25 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                             </div>
 
                             <div className="flex items-center gap-1">
+                              {onRenameLesson && (
+                                <button
+                                  type="button"
+                                  title="編輯單元名稱"
+                                  onClick={() => {
+                                    if (isRenaming) {
+                                      setRenamingLessonKey(null);
+                                    } else {
+                                      setRenameDraft(lesson.title);
+                                      setRenamingLessonKey(editKey);
+                                      setEditingFlashcardKey(null);
+                                    }
+                                  }}
+                                  className="qv-btn inline-flex items-center gap-0.5 rounded-lg border border-[#E5DFD3] bg-white px-2 py-1 text-[10px] font-extrabold text-[#57534E]"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  <span>{isRenaming ? '收合' : '改課名'}</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -946,6 +1069,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                                       .join('\n');
                                     setFlashcardDraft(existingText);
                                     setEditingFlashcardKey(editKey);
+                                    setRenamingLessonKey(null);
                                   }
                                 }}
                                 className="qv-btn rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-1 text-[10px] font-extrabold text-[#6D28D9]"
@@ -973,6 +1097,37 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                               </button>
                             </div>
                           </div>
+
+                          {isRenaming && onRenameLesson && (
+                            <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-2.5 flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={renameDraft}
+                                maxLength={100}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                placeholder="輸入新課名（例如：第1單元 居住的地方）"
+                                className="flex-1 min-w-[200px] rounded-lg border border-[#93C5FD] bg-white px-2.5 py-1 text-xs font-bold text-[#1C1917]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setRenamingLessonKey(null)}
+                                className="qv-btn rounded-lg border border-[#E5DFD3] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+                              >
+                                取消
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!renameDraft.trim()}
+                                onClick={() => {
+                                  onRenameLesson(course.id, lesson.id, renameDraft.trim());
+                                  setRenamingLessonKey(null);
+                                }}
+                                className="qv-btn rounded-lg border border-[#1D4ED8] bg-[#2563EB] px-3 py-1 text-[11px] font-extrabold text-white disabled:opacity-40"
+                              >
+                                儲存課名
+                              </button>
+                            </div>
+                          )}
 
                           {isEditingCards && (
                             <div className="rounded-xl border border-[#DDD6FE] bg-[#F5F3FF]/60 p-2.5 space-y-2">

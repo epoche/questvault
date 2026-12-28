@@ -267,16 +267,30 @@ describe('Return-to-Taiwan External Courses, Voice Teach-Back & 3-Tier Delayed R
     fireEvent.click(screen.getByTestId('verify-mastered-btn-l-v1'));
     expect(onReview).toHaveBeenCalledWith('ext-inbox', 'l-v1', 'verified-mastered');
 
-    // Open G2–G5 Taiwan 108 template drawer and import a G2 Chinese template
+    // Open G2–G5 Taiwan 3-publisher template drawer: defaults to 南一版 (OneStudy+ 115)
     fireEvent.click(screen.getByTestId('toggle-tw-templates-btn'));
-    const importBtn = await waitFor(
-      () => screen.getByTestId('import-tpl-tw-zh-g2-1'),
+    const naniImportBtn = await waitFor(
+      () => screen.getByTestId('import-tpl-os115-nani-chinese-g2-1'),
       { timeout: 5000 },
     );
-    fireEvent.click(importBtn);
+    expect(screen.getByText(/L01 打招呼/)).toBeTruthy();
+    fireEvent.click(naniImportBtn);
     await waitFor(() => {
       expect(onUpsert).toHaveBeenCalledTimes(1);
     });
+
+    // Switch to 康軒版 & 翰林版 and verify verbatim OneStudy+ 115 chapters appear
+    fireEvent.click(screen.getByTestId('tpl-publisher-kanghsuan'));
+    expect(screen.getByTestId('import-tpl-os115-kanghsuan-chinese-g3-1')).toBeTruthy();
+    expect(screen.getByText(/L01 字的小旅行/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('tpl-publisher-hanlin'));
+    expect(screen.getByTestId('import-tpl-os115-hanlin-chinese-g5-2')).toBeTruthy();
+    expect(screen.getByText(/L01 鵝鑾鼻詩/)).toBeTruthy();
+
+    // Switch to 108 課綱通用 tab
+    fireEvent.click(screen.getByTestId('tpl-publisher-generic'));
+    expect(screen.getByTestId('import-tpl-tw-zh-g2-1')).toBeTruthy();
 
     // Open custom syllabus drawer and paste custom lessons
     fireEvent.click(screen.getByTestId('toggle-custom-syllabus-btn'));

@@ -302,6 +302,7 @@ export interface SessionRouterHandlers {
     lessonId: string,
     cards: import('../core/types').ExternalCustomFlashcard[],
   ) => void;
+  onRenameExternalLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
   onReviewExternalLesson?: (
     courseId: string,
@@ -451,6 +452,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onToggleSkipExternalLesson={handlers.onToggleSkipExternalLesson}
           onRemoveExternalLesson={handlers.onRemoveExternalLesson}
           onUpdateExternalLessonFlashcards={handlers.onUpdateExternalLessonFlashcards}
+          onRenameExternalLesson={handlers.onRenameExternalLesson}
           onSetReturnTaiwanTargetDate={handlers.onSetReturnTaiwanTargetDate}
           onReviewExternalLesson={handlers.onReviewExternalLesson}
           onLaunchPlacement={(subj) => handlers.setSession({ kind: 'placement', subjectId: subj })}

@@ -11,6 +11,7 @@ import type {
   ExternalGradeLevel,
   ExternalLessonReviewStatus,
   ExternalLessonSelfRating,
+  ExternalPublisherId,
   ExternalSubjectId,
   PlayerState,
   SubjectId,
@@ -31,8 +32,50 @@ export const VALID_EXTERNAL_SUBJECTS = new Set<string>([
   'math',
   'science',
   'social',
+  'life',
   'english',
 ]);
+
+export const VALID_EXTERNAL_PUBLISHERS = new Set<string>([
+  'nani',
+  'kanghsuan',
+  'hanlin',
+  'generic',
+]);
+
+export const EXTERNAL_PUBLISHER_META: Record<
+  ExternalPublisherId,
+  { labelZh: string; shortZh: string; accentHex: string; bgHex: string; borderHex: string }
+> = {
+  nani: {
+    labelZh: '南一版',
+    shortZh: '南一',
+    accentHex: '#1D4ED8',
+    bgHex: '#EFF6FF',
+    borderHex: '#BFDBFE',
+  },
+  kanghsuan: {
+    labelZh: '康軒版',
+    shortZh: '康軒',
+    accentHex: '#047857',
+    bgHex: '#ECFDF5',
+    borderHex: '#A7F3D0',
+  },
+  hanlin: {
+    labelZh: '翰林版',
+    shortZh: '翰林',
+    accentHex: '#B45309',
+    bgHex: '#FFFBEB',
+    borderHex: '#FDE68A',
+  },
+  generic: {
+    labelZh: '108 課綱通用',
+    shortZh: '通用',
+    accentHex: '#6D28D9',
+    bgHex: '#F5F3FF',
+    borderHex: '#DDD6FE',
+  },
+};
 
 export const VALID_EXTERNAL_GRADES = new Set<string>([
   'g2-1',
@@ -95,6 +138,13 @@ export const EXTERNAL_SUBJECT_META: Record<
     accentHex: '#B45309',
     bgHex: '#FFFBEB',
     borderHex: '#FDE68A',
+  },
+  life: {
+    labelZh: '生活',
+    emoji: '🌱',
+    accentHex: '#15803D',
+    bgHex: '#F0FDF4',
+    borderHex: '#BBF7D0',
   },
   english: {
     labelZh: '英文',
@@ -481,6 +531,106 @@ export function updateExternalLessonVerification(
         }),
       };
     }),
+  };
+}
+
+export function renameExternalLesson(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  newTitle: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const cleanTitle = newTitle.trim().slice(0, 100);
+  if (!cleanTitle) return state;
+  const existing = state.externalCourses ?? [];
+  let changed = false;
+  let oldTitle = '';
+
+  const nextCourses = existing.map((c) => {
+    if (c.id !== courseId) return c;
+    return {
+      ...c,
+      updatedAt: nowIso,
+      lessons: c.lessons.map((l) => {
+        if (l.id !== lessonId || l.title === cleanTitle) return l;
+        changed = true;
+        oldTitle = l.title;
+        return { ...l, title: cleanTitle };
+      }),
+    };
+  });
+
+  if (!changed) return state;
+
+  // Update matching delayed reviews (both sourceLessonTitle AND display title when derived from lesson title)
+  const renamedReviewTitles = new Map<string, string>();
+  let nextReviews = state.delayedReviews;
+  if (state.delayedReviews && state.delayedReviews.length > 0) {
+    let revChanged = false;
+    const updatedReviews = state.delayedReviews.map((r) => {
+      if (r.sourceCourseId === courseId && r.sourceLessonId === lessonId) {
+        revChanged = true;
+        let nextTitle = r.title;
+        if (oldTitle && r.title.startsWith(oldTitle)) {
+          nextTitle = `${cleanTitle}${r.title.slice(oldTitle.length)}`.slice(0, 100);
+        } else if (r.mode === 'blind-recall') {
+          nextTitle = `${cleanTitle} · 30 秒盲考回想`.slice(0, 100);
+        } else if (r.mode === 'custom-flashcards') {
+          nextTitle = `${cleanTitle} · 自訂抽考卡`.slice(0, 100);
+        }
+        if (nextTitle !== r.title) {
+          renamedReviewTitles.set(r.id, nextTitle);
+        }
+        return { ...r, sourceLessonTitle: cleanTitle, title: nextTitle };
+      }
+      return r;
+    });
+    if (revChanged) nextReviews = updatedReviews;
+  }
+
+  // Keep matching weekly schedule items (both external lesson & delayed-review cards) in sync
+  const extQuestId = makeExternalScheduleQuestSetId(courseId, lessonId);
+  let nextSchedules = state.weeklySchedules;
+  if (state.weeklySchedules) {
+    let schedChanged = false;
+    const updatedSchedules: typeof state.weeklySchedules = {};
+    for (const [wk, sched] of Object.entries(state.weeklySchedules)) {
+      let wkChanged = false;
+      const items = sched.items.map((it) => {
+        if (
+          it.kind === 'external' &&
+          (it.questSetId === extQuestId ||
+            (it.externalCourseId === courseId && it.externalLessonId === lessonId))
+        ) {
+          wkChanged = true;
+          return { ...it, title: cleanTitle };
+        }
+        if (
+          it.kind === 'delayed-review' &&
+          it.delayedReviewId &&
+          renamedReviewTitles.has(it.delayedReviewId)
+        ) {
+          wkChanged = true;
+          return { ...it, title: renamedReviewTitles.get(it.delayedReviewId)! };
+        }
+        return it;
+      });
+      if (wkChanged) {
+        schedChanged = true;
+        updatedSchedules[wk] = { ...sched, updatedAt: nowIso, items };
+      } else {
+        updatedSchedules[wk] = sched;
+      }
+    }
+    if (schedChanged) nextSchedules = updatedSchedules;
+  }
+
+  return {
+    ...state,
+    externalCourses: nextCourses,
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+    ...(nextReviews ? { delayedReviews: nextReviews } : {}),
   };
 }
 
@@ -1107,7 +1257,7 @@ export function computeReturnTaiwanProgress(
   todayKey: string = getLocalDateKey(),
 ): ReturnTaiwanProgressSummary {
   const courses = state.externalCourses ?? [];
-  const subjects: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'english'];
+  const subjects: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'life', 'english'];
 
   let totalLessons = 0;
   let completedLessons = 0;
@@ -1346,9 +1496,15 @@ export function sanitizeExternalCourseTrack(raw: unknown): ExternalCourseTrack |
     });
   }
 
+  const publisher =
+    typeof obj.publisher === 'string' && VALID_EXTERNAL_PUBLISHERS.has(obj.publisher)
+      ? (obj.publisher as ExternalPublisherId)
+      : undefined;
+
   return {
     id: obj.id.trim().slice(0, 80),
     platformName,
+    ...(publisher ? { publisher } : {}),
     subjectId: obj.subjectId as ExternalSubjectId,
     gradeLevel,
     title: obj.title.trim().slice(0, 80),

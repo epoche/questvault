@@ -84,6 +84,7 @@ interface ParentViewProps {
     lessonId: string,
     cards: import('../../core/types').ExternalCustomFlashcard[],
   ) => void;
+  onRenameExternalLesson?: (courseId: string, lessonId: string, newTitle: string) => void;
   onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
   onReviewExternalLesson?: (
     courseId: string,
@@ -131,6 +132,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onToggleSkipExternalLesson,
   onRemoveExternalLesson,
   onUpdateExternalLessonFlashcards,
+  onRenameExternalLesson,
   onSetReturnTaiwanTargetDate,
   onReviewExternalLesson,
   onLaunchPlacement,
@@ -720,6 +722,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
                 onToggleSkipLesson={onToggleSkipExternalLesson}
                 onRemoveLesson={onRemoveExternalLesson}
                 onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
+                onRenameLesson={onRenameExternalLesson}
                 onSetReturnTargetDate={onSetReturnTaiwanTargetDate}
                 onReviewExternalLesson={onReviewExternalLesson}
                 onLaunchPlacement={onLaunchPlacement}

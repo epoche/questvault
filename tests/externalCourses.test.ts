@@ -15,6 +15,7 @@ import {
   markDelayedReviewCompleted,
   parseCustomFlashcardsText,
   removeLessonFromCourseTrack,
+  renameExternalLesson,
   resolveDelayedReviewModeForLesson,
   reviewExternalLessonByParent,
   sanitizeExternalUrl,
@@ -60,11 +61,34 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     );
   });
 
-  it('instantiates all G2–G5 Taiwan 108 templates with 100% valid paired QuestVault IDs', () => {
+  it('instantiates all 3-publisher OneStudy+ 115 templates & generic 108 templates with 100% valid paired QuestVault IDs', () => {
     const player = createInitialPlayerState('Chloe');
     const validIds = new Set(listAllSchedulableQuests(player).map((q) => q.questSetId));
 
-    // Must cover flexible starting points across G2, G3, G4, G5 and 4 core Taiwan subjects
+    // Must cover all 3 Taiwan textbook publishers (30 books each: G2 上/下 國數生 + G3-G5 上/下 國數自社) + generic
+    const byPub = {
+      nani: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'nani'),
+      kanghsuan: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'kanghsuan'),
+      hanlin: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'hanlin'),
+      generic: TAIWAN_EXTERNAL_COURSE_TEMPLATES.filter((t) => t.publisher === 'generic'),
+    };
+    expect(byPub.nani.length).toBe(30);
+    expect(byPub.kanghsuan.length).toBe(30);
+    expect(byPub.hanlin.length).toBe(30);
+    expect(byPub.generic.length).toBeGreaterThanOrEqual(8);
+
+    // Spot-check verbatim OneStudy+ 115 titles across all 3 publishers
+    const naniG2Zh = byPub.nani.find((t) => t.id === 'os115-nani-chinese-g2-1');
+    const khG3Zh = byPub.kanghsuan.find((t) => t.id === 'os115-kanghsuan-chinese-g3-1');
+    const hlG5Zh = byPub.hanlin.find((t) => t.id === 'os115-hanlin-chinese-g5-2');
+    const naniG4Sci = byPub.nani.find((t) => t.id === 'os115-nani-science-g4-2');
+    expect(naniG2Zh?.lessons[0].title).toBe('L01 打招呼');
+    expect(khG3Zh?.lessons[0].title).toBe('L01 字的小旅行');
+    expect(hlG5Zh?.lessons[0].title).toBe('L01 鵝鑾鼻詩');
+    expect(naniG4Sci?.lessons.length).toBe(4);
+    expect(naniG4Sci?.lessons[3].title).toBe('第4單元 了解臺灣的環境');
+
+    // Must cover flexible starting points across G2, G3, G4, G5
     const grades = new Set(TAIWAN_EXTERNAL_COURSE_TEMPLATES.map((t) => t.gradeLevel.slice(0, 2)));
     expect(grades.has('g2')).toBe(true);
     expect(grades.has('g3')).toBe(true);
@@ -73,7 +97,8 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
 
     for (const tpl of TAIWAN_EXTERNAL_COURSE_TEMPLATES) {
       const track = instantiateExternalTemplate(tpl, player, '2026-12-28T08:00:00Z');
-      expect(track.lessons.length).toBeGreaterThanOrEqual(4);
+      expect(track.publisher).toBe(tpl.publisher);
+      expect(track.lessons.length).toBeGreaterThanOrEqual(3);
       for (const lesson of track.lessons) {
         if (lesson.pairedQuestSetId) {
           expect(validIds.has(lesson.pairedQuestSetId)).toBe(true);
@@ -483,5 +508,134 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const cleaned = removeLessonFromCourseTrack(pTier1, 'ext-audit', 'l-a1');
     expect(cleaned.delayedReviews ?? []).toHaveLength(0);
     expect(cleaned.weeklySchedules?.['2026-W53']?.items ?? []).toHaveLength(0);
+  });
+
+  it('renames external lessons across tracks, active schedules & delayed reviews, and sanitizes publisher + life subject', () => {
+    const mon = new Date(2026, 11, 28, 10, 0, 0);
+    let player = createInitialPlayerState('Chloe');
+    player = upsertExternalCourseTrack(player, {
+      id: 'ext-kh-soc',
+      platformName: 'OneStudy+',
+      publisher: 'kanghsuan',
+      subjectId: 'social',
+      gradeLevel: 'g3-2',
+      title: 'OneStudy+ 小三下社會（康軒版）',
+      lessonsPerWeek: 1,
+      lessons: [{ id: 'u1', title: '第1單元' }],
+      createdAt: mon.toISOString(),
+      updatedAt: mon.toISOString(),
+    });
+    player = upsertExternalCourseTrack(player, {
+      id: 'ext-nani-life',
+      platformName: 'OneStudy+',
+      publisher: 'nani',
+      subjectId: 'life',
+      gradeLevel: 'g2-1',
+      title: 'OneStudy+ 小二上生活（南一版）',
+      lessonsPerWeek: 1,
+      lessons: [{ id: 't1', title: '主題1 標誌與生活' }],
+      createdAt: mon.toISOString(),
+      updatedAt: mon.toISOString(),
+    });
+
+    // Schedule & check in u1 so both weeklySchedule item & delayedReview exist
+    player = {
+      ...player,
+      weeklySchedules: {
+        '2026-W53': {
+          weekKey: '2026-W53',
+          pace: 'steady',
+          createdAt: mon.toISOString(),
+          updatedAt: mon.toISOString(),
+          items: [
+            {
+              id: 'sched-u1',
+              dayIndex: 1,
+              questSetId: 'ext:ext-kh-soc:u1',
+              subjectId: 'chinese',
+              title: '第1單元',
+              kind: 'external',
+              externalCourseId: 'ext-kh-soc',
+              externalLessonId: 'u1',
+              source: 'external-course',
+            },
+          ],
+        },
+      },
+    };
+    const checked = completeExternalLessonCheckIn(player, {
+      courseId: 'ext-kh-soc',
+      lessonId: 'u1',
+      selfRating: 'got-it',
+      now: mon,
+    });
+    const createdReviewId = checked.state.delayedReviews![0].id;
+    const withScheduledDr = {
+      ...checked.state,
+      weeklySchedules: {
+        ...checked.state.weeklySchedules,
+        '2026-W53': {
+          ...checked.state.weeklySchedules!['2026-W53'],
+          items: [
+            ...checked.state.weeklySchedules!['2026-W53'].items,
+            {
+              id: 'sched-dr-u1',
+              dayIndex: 4 as const,
+              questSetId: `dr:${createdReviewId}`,
+              subjectId: 'chinese' as const,
+              title: checked.state.delayedReviews![0].title,
+              kind: 'delayed-review' as const,
+              externalCourseId: 'ext-kh-soc',
+              externalLessonId: 'u1',
+              delayedReviewId: createdReviewId,
+              source: 'delayed-review' as const,
+            },
+          ],
+        },
+      },
+    };
+    const renamed = renameExternalLesson(
+      withScheduledDr,
+      'ext-kh-soc',
+      'u1',
+      '第1單元 居住的地方',
+      mon.toISOString(),
+    );
+
+    expect(renamed.externalCourses?.find((c) => c.id === 'ext-kh-soc')?.lessons[0].title).toBe(
+      '第1單元 居住的地方',
+    );
+    expect(renamed.weeklySchedules?.['2026-W53']?.items[0].title).toBe('第1單元 居住的地方');
+    expect(renamed.weeklySchedules?.['2026-W53']?.items[1].title).toContain('第1單元 居住的地方');
+    expect(renamed.delayedReviews?.[0].sourceLessonTitle).toBe('第1單元 居住的地方');
+    expect(renamed.delayedReviews?.[0].title).toContain('第1單元 居住的地方');
+
+    // Layer 2 Audit Pass-2 Regressions: verify exact topic pairing with zero substring false positives
+    const checkPair = (tplId: string, lessonPrefix: string) => {
+      const tpl = TAIWAN_EXTERNAL_COURSE_TEMPLATES.find((t) => t.id === tplId)!;
+      const track = instantiateExternalTemplate(tpl, player, mon.toISOString());
+      return track.lessons.find((l) => l.title.startsWith(lessonPrefix))?.pairedQuestSetId;
+    };
+    expect(checkPair('os115-nani-math-g4-2', '第9單元 時間的加減')).toMatch(/^clock-/);
+    expect(checkPair('os115-nani-math-g2-1', '第3單元 幾公分')).toBe('measure-ruler');
+    expect(checkPair('os115-nani-math-g2-1', '第6單元 兩步驟的加減')).toMatch(/^bm-/);
+    expect(checkPair('os115-nani-math-g3-1', '第7單元 公升和毫升')).toMatch(/^(measure-|math-t3-units)/);
+    expect(checkPair('os115-kanghsuan-math-g5-2', 'ch7 表面積')).toBe('math-g5-volume-prisms');
+    expect(checkPair('os115-nani-math-g5-1', '第6單元 異分母分數的加減')).toBe('math-g5-unlike-fractions');
+    expect(checkPair('os115-hanlin-science-g5-2', '第2單元 空氣與燃燒')).toBe('sci-g5-air-fire');
+
+    // Repository sanitization round-trip preserves valid publisher + 'life' subject, strips invalid publisher
+    const exported = JSON.parse(exportPlayerStateJson(renamed));
+    exported.externalCourses[0].publisher = 'kanghsuan';
+    exported.externalCourses[1].publisher = 'invalid-publisher';
+    const storage = makeMemoryStorage();
+    storage.setItem('questvault.player.v1', JSON.stringify(exported));
+    const repo = createLocalStorageRepository(storage);
+    const reloaded = repo.load();
+    expect(reloaded.externalCourses?.[0].publisher).toBe('kanghsuan');
+    expect(reloaded.externalCourses?.[1].subjectId).toBe('life');
+    expect(reloaded.externalCourses?.[1].publisher).toBeUndefined();
+    const prog = computeReturnTaiwanProgress(reloaded, '2026-12-28');
+    expect(prog.bySubject.some((s) => s.subjectId === 'life')).toBe(true);
   });
 });

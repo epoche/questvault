@@ -85,6 +85,7 @@ import {
   setReturnTaiwanTargetDate,
   toggleSkipExternalLesson,
   updateExternalCoursePace,
+  renameExternalLesson,
   updateExternalLessonVerification,
   upsertExternalCourseTrack,
 } from './core/externalCourses';
@@ -1824,6 +1825,10 @@ export const App: React.FC = () => {
     );
   };
 
+  const handleRenameExternalLesson = (courseId: string, lessonId: string, newTitle: string) => {
+    commitPlayer((prev) => renameExternalLesson(prev, courseId, lessonId, newTitle));
+  };
+
   const handleSetReturnTaiwanTargetDate = (dateKey: string | undefined) => {
     commitPlayer((prev) => setReturnTaiwanTargetDate(prev, dateKey));
   };
@@ -1932,6 +1937,7 @@ export const App: React.FC = () => {
     onToggleSkipExternalLesson: handleToggleSkipExternalLesson,
     onRemoveExternalLesson: handleRemoveExternalLesson,
     onUpdateExternalLessonFlashcards: handleUpdateExternalLessonFlashcards,
+    onRenameExternalLesson: handleRenameExternalLesson,
     onSetReturnTaiwanTargetDate: handleSetReturnTaiwanTargetDate,
     onReviewExternalLesson: handleReviewExternalLesson,
     onRecordBackup: () =>

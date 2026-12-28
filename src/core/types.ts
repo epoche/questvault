@@ -339,7 +339,9 @@ export type ScheduleItemSource =
   | 'external-course'
   | 'delayed-review';
 
-export type ExternalSubjectId = 'chinese' | 'math' | 'science' | 'social' | 'english';
+export type ExternalSubjectId = 'chinese' | 'math' | 'science' | 'social' | 'life' | 'english';
+
+export type ExternalPublisherId = 'nani' | 'kanghsuan' | 'hanlin' | 'generic';
 
 export type ExternalGradeLevel =
   | 'g2-1'
@@ -392,6 +394,8 @@ export interface ExternalCourseLesson {
 export interface ExternalCourseTrack {
   id: string;
   platformName: string;
+  /** Taiwan textbook publisher edition (optional for backward compatibility) */
+  publisher?: ExternalPublisherId;
   subjectId: ExternalSubjectId;
   gradeLevel: ExternalGradeLevel;
   title: string;

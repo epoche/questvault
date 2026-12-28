@@ -696,8 +696,15 @@ export function generateSmartWeeklySchedule(
 
   // 0.5. Active External Course tracks (OneStudy+ Syllabus Autopilot — Chinese primary, other subjects rotated)
   const extCourses = (player.externalCourses ?? []).slice().sort((a, b) => {
-    const order = { chinese: 0, math: 1, science: 2, social: 3, english: 4 };
-    return (order[a.subjectId] ?? 5) - (order[b.subjectId] ?? 5);
+    const order: Record<string, number> = {
+      chinese: 0,
+      math: 1,
+      science: 2,
+      social: 3,
+      life: 4,
+      english: 5,
+    };
+    return (order[a.subjectId] ?? 6) - (order[b.subjectId] ?? 6);
   });
   for (const course of extCourses) {
     const weeklyQuota = Math.max(1, Math.min(3, Math.round(course.lessonsPerWeek)));
