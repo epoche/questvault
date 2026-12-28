@@ -39,6 +39,7 @@ import {
   meltDuplicateForStarDust,
   openMysteryPack,
   openMysteryPackMulti,
+  PACK_MULTI_OPEN_COUNT,
   placeCritterInRoomSlot,
   PLACEMENT_BONUS_TOKENS,
   recordDailySubjectCompletion,
@@ -52,6 +53,7 @@ import {
 } from './core/economy';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/clinicCount';
+import { getPackById } from './core/packs';
 import {
   applyArcadeClosedLoop,
   applyExploreUnitCompletion,
@@ -100,6 +102,10 @@ import {
   type SpellingItem,
 } from './subjects/english/spellingTypes';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
+import {
+  ConfirmOpenPackModal,
+  type PendingPackOpenRequest,
+} from './ui/components/ConfirmOpenPackModal';
 import {
   PackOpeningModal,
   type MultiPackPullViewData,
@@ -196,6 +202,12 @@ export const App: React.FC = () => {
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [activePull, setActivePull] = useState<PackPullViewData | null>(null);
   const [activeMultiPull, setActiveMultiPull] = useState<MultiPackPullViewData | null>(null);
+  const [pendingPackOpen, setPendingPackOpen] = useState<PendingPackOpenRequest | null>(null);
+  const pendingPackOpenRef = useRef<PendingPackOpenRequest | null>(null);
+  const setPendingPackOpenSynced = useCallback((next: PendingPackOpenRequest | null) => {
+    pendingPackOpenRef.current = next;
+    setPendingPackOpen(next);
+  }, []);
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
@@ -284,8 +296,9 @@ export const App: React.FC = () => {
     sessionLaunchSeqRef.current += 1;
     audioService.stopSpeech();
     setPendingNavAction(null);
+    setPendingPackOpenSynced(null);
     setSession(null);
-  }, []);
+  }, [setPendingPackOpenSynced]);
 
   const runGuardedNavigation = useCallback(
     (destinationLabel: string, action: () => void) => {
@@ -300,10 +313,11 @@ export const App: React.FC = () => {
 
   const handleImportState = useCallback(
     (incomingState: PlayerState) => {
+      setPendingPackOpenSynced(null);
       saveRollbackSnapshot(playerRef.current);
       commitPlayer((prev) => mergePreservedLocalSecurity(prev, incomingState));
     },
-    [commitPlayer],
+    [commitPlayer, setPendingPackOpenSynced],
   );
 
   const handleEmergencyExport = useCallback(() => {
@@ -325,9 +339,10 @@ export const App: React.FC = () => {
     sessionLaunchSeqRef.current += 1;
     audioService.stopSpeech();
     setPendingNavAction(null);
+    setPendingPackOpenSynced(null);
     setSession(null);
     setActiveTab('market');
-  }, []);
+  }, [setPendingPackOpenSynced]);
 
   const handleSelectSubject = (subjectId: SubjectId) => {
     clearActiveSession();
@@ -359,7 +374,7 @@ export const App: React.FC = () => {
     commitPlayer((prev) => ({ ...prev, showZhuyin: !prev.showZhuyin }));
   };
 
-  const handleOpenPack = (packId: PackId) => {
+  const executeOpenPack = (packId: PackId) => {
     const result = openMysteryPack(playerRef.current, packId);
     if (!result.ok) return;
     commitPlayer(() => result.state);
@@ -374,7 +389,7 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleOpenPackMulti = (packId: PackId) => {
+  const executeOpenPackMulti = (packId: PackId) => {
     const result = openMysteryPackMulti(playerRef.current, packId);
     if (!result.ok) return;
     commitPlayer(() => result.state);
@@ -384,6 +399,30 @@ export const App: React.FC = () => {
       pulls: result.pulls,
       packJustCompleted: result.packJustCompleted,
     });
+  };
+
+  const requestOpenPack = (packId: PackId) => {
+    const pack = getPackById(packId);
+    if (!pack || playerRef.current.tokens < pack.cost) return;
+    audioService.stopSpeech();
+    setPendingPackOpenSynced({ packId, count: 1 });
+  };
+
+  const requestOpenPackMulti = (packId: PackId) => {
+    const pack = getPackById(packId);
+    if (!pack || playerRef.current.tokens < pack.cost * PACK_MULTI_OPEN_COUNT) return;
+    audioService.stopSpeech();
+    setPendingPackOpenSynced({ packId, count: PACK_MULTI_OPEN_COUNT });
+  };
+
+  const handleConfirmOpenPack = (req: PendingPackOpenRequest) => {
+    if (pendingPackOpenRef.current !== req) return;
+    setPendingPackOpenSynced(null);
+    if (req.count > 1) {
+      executeOpenPackMulti(req.packId);
+    } else {
+      executeOpenPack(req.packId);
+    }
   };
 
   const handleClaimPackCompletion = (
@@ -1624,6 +1663,7 @@ export const App: React.FC = () => {
           onOpenParent={() =>
             runGuardedNavigation('家長檢視室', () => {
               audioService.stopSpeech();
+              setPendingPackOpenSynced(null);
               setSession({ kind: 'parent' });
             })
           }
@@ -1740,8 +1780,8 @@ export const App: React.FC = () => {
             ) : activeTab === 'market' ? (
               <MarketView
                 player={player}
-                onOpenPack={handleOpenPack}
-                onOpenPackMulti={handleOpenPackMulti}
+                onOpenPack={requestOpenPack}
+                onOpenPackMulti={requestOpenPackMulti}
                 onClaimPackCompletion={handleClaimPackCompletion}
                 onGoToQuests={() => setActiveTab('quests')}
                 onToggleWishlistPack={handleToggleWishlistPack}
@@ -1803,18 +1843,27 @@ export const App: React.FC = () => {
           }
           isShiny={Boolean(activePull && player.shinyVault?.[activePull.collectible.id])}
           showZhuyin={showZhuyin}
+          confirmDialogOpen={Boolean(pendingPackOpen)}
           onToggleZhuyin={handleToggleZhuyin}
           onClose={() => {
+            setPendingPackOpenSynced(null);
             setActivePull(null);
             setActiveMultiPull(null);
           }}
-          onOpenAnother={handleOpenPack}
-          onOpenMulti={handleOpenPackMulti}
+          onOpenAnother={requestOpenPack}
+          onOpenMulti={requestOpenPackMulti}
           onEquip={handleEquipAvatar}
           onSellDuplicate={handleSellDuplicate}
           onMeltDuplicate={handleMeltForStarDust}
           onCraftShiny={handleCraftShiny}
           onMeltAllDupes={handleMeltAllDupes}
+        />
+
+        <ConfirmOpenPackModal
+          request={pendingPackOpen}
+          currentTokens={player.tokens}
+          onCancel={() => setPendingPackOpenSynced(null)}
+          onConfirm={handleConfirmOpenPack}
         />
 
         {importerSubject && (

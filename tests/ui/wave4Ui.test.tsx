@@ -401,10 +401,23 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       { timeout: 5000 },
     );
 
-    // Open a 25-Token Mystery Pack
+    // Click Open · 25 -> must show confirmation modal first without spending Tokens yet
     const openBtns = screen.getAllByRole('button', { name: /Open · 25/i });
     expect(openBtns.length).toBeGreaterThan(0);
     fireEvent.click(openBtns[0]);
+    expect(screen.getByTestId('confirm-open-pack-modal')).toBeTruthy();
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).tokens).toBe(100);
+
+    // Cancelling confirmation spends 0 Tokens
+    fireEvent.click(screen.getByTestId('confirm-open-pack-cancel'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('confirm-open-pack-modal')).toBeNull();
+    });
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).tokens).toBe(100);
+
+    // Re-click Open · 25 and confirm -> deducts 25 Tokens (75) and adds 2nd collectible!
+    fireEvent.click(openBtns[0]);
+    fireEvent.click(screen.getByTestId('confirm-open-pack-confirm'));
 
     // Verify localStorage persisted the reduced token balance (75) and 2 owned collectibles!
     await waitFor(() => {

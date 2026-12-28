@@ -38,6 +38,8 @@ interface PackOpeningModalProps {
   isEquipped: boolean;
   isShiny?: boolean;
   showZhuyin?: boolean;
+  /** True while ConfirmOpenPackModal is stacked on top of this reveal dialog. */
+  confirmDialogOpen?: boolean;
   onToggleZhuyin?: () => void;
   onClose: () => void;
   onOpenAnother: (packId: PackId) => void;
@@ -77,6 +79,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   isEquipped,
   isShiny = false,
   showZhuyin = false,
+  confirmDialogOpen = false,
   onToggleZhuyin,
   onClose,
   onOpenAnother,
@@ -184,6 +187,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     };
   }, [activeEntry, activeRarity, clearAll, isDramaticRarity, prefersReduced, revealNow, scheduleTimeout]);
 
+  useEffect(() => {
+    if (!confirmDialogOpen) {
+      openLockRef.current = false;
+    }
+  }, [confirmDialogOpen]);
+
   const handleClose = React.useCallback(() => {
     audioService.stopSpeech();
     onClose();
@@ -193,7 +202,8 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   const dialogRef = useDialogA11y<HTMLDivElement>({
     open: isOpen,
     onClose: handleClose,
-    canClose: phase === 'revealed',
+    canClose: phase === 'revealed' && !confirmDialogOpen,
+    suspended: confirmDialogOpen,
   });
 
   const rarityInfo = RARITY_CONFIGS[activeRarity];
@@ -242,7 +252,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
           transition={{ duration: 0.18 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/65 backdrop-blur-xs p-4 overflow-y-auto"
           onClick={() => {
-            if (phase === 'revealed') handleClose();
+            if (phase === 'revealed' && !confirmDialogOpen) handleClose();
           }}
         >
           <motion.div

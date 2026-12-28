@@ -25,6 +25,8 @@ export interface UseDialogA11yOptions {
   onClose: () => void;
   /** Allow Escape key to close the dialog (default: true). */
   canClose?: boolean;
+  /** Temporarily pause Escape/Tab handling when a higher-priority nested dialog is open above this one. */
+  suspended?: boolean;
   /** Optional element to focus immediately when the dialog opens. */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
@@ -35,12 +37,13 @@ export interface UseDialogA11yOptions {
  * - Moves focus into the dialog container (or initialFocusRef) when opened.
  * - Traps Tab / Shift+Tab focus strictly within visible focusable nodes inside the modal
  *   (including when focus is on the dialog container itself via tabIndex=-1).
- * - Handles Escape key when `canClose` is true.
+ * - Handles Escape key when `canClose` is true and not `suspended`.
  */
 export function useDialogA11y<T extends HTMLElement = HTMLDivElement>({
   open,
   onClose,
   canClose = true,
+  suspended = false,
   initialFocusRef,
 }: UseDialogA11yOptions): React.RefObject<T | null> {
   const dialogRef = useRef<T | null>(null);
@@ -48,6 +51,8 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>({
   onCloseRef.current = onClose;
   const canCloseRef = useRef(canClose);
   canCloseRef.current = canClose;
+  const suspendedRef = useRef(suspended);
+  suspendedRef.current = suspended;
 
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;
@@ -87,6 +92,8 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>({
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (suspendedRef.current) return;
+
       if (e.key === 'Escape') {
         if (canCloseRef.current) {
           e.preventDefault();

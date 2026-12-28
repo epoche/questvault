@@ -110,11 +110,18 @@ def main() -> int:
                     page.get_by_role("button", name="Packs").first.click()
                     page.wait_for_selector("text=Pack Market", timeout=10000)
 
-                    # Wave 4 E2E: Open a real 25-Token Mystery Pack (starter player has 25 Tokens), wait for reveal, and close
+                    # Wave 4 + Pack Confirm E2E: Tap Open · 25 -> cancel keeps tokens -> tap again & confirm spends 25 Tokens and reveals card
                     open_pack_btn = page.locator("main button", has_text="Open · 25").first
                     open_pack_btn.wait_for(timeout=5000)
                     open_pack_btn.click()
-                    page.wait_for_selector("[role='dialog'] h2", timeout=5000)
+                    page.wait_for_selector("[data-testid='confirm-open-pack-modal']", timeout=5000)
+                    page.locator("[data-testid='confirm-open-pack-cancel']").click()
+                    page.locator("[data-testid='confirm-open-pack-modal']").wait_for(state="detached", timeout=5000)
+                    # Tokens untouched -> Open · 25 is still enabled; click & confirm now!
+                    open_pack_btn.click()
+                    page.wait_for_selector("[data-testid='confirm-open-pack-confirm']", timeout=5000)
+                    page.locator("[data-testid='confirm-open-pack-confirm']").click()
+                    page.wait_for_selector("[data-testid='pack-hero-card-frame']", timeout=6000)
                     page.keyboard.press("Escape")
                     page.locator("[role='dialog']").wait_for(state="detached", timeout=5000)
 
