@@ -9,6 +9,7 @@ import {
   recordDailyQuestClaim,
   recordDailySubjectCompletion,
 } from './economy';
+import { appendRunsWithArchive } from './dailyLedger';
 import { mergeCaughtFishIds } from './fishingEngine';
 import { recordWordOutcome } from './mastery';
 import { MAX_RUN_HISTORY } from './repository';
@@ -66,27 +67,31 @@ export function applyArcadeClosedLoop(
   }
   const accuracyPct =
     input.attemptsCount > 0 ? Math.round((input.correctCount / input.attemptsCount) * 100) : 0;
-  const nextHistory =
+  const arcadeRunUpdate =
     input.attemptsCount > 0
-      ? [
-          {
-            id: `${input.questSetId}-${Date.now().toString(36)}`,
-            subjectId: input.subjectId,
-            questSetId: input.questSetId,
-            questSetTitle: input.questSetTitle,
-            tokensEarned: input.tokensEarned,
-            maxCombo: input.bestStreak,
-            accuracyPct,
-            completedAt: nowIso,
-          },
-          ...state.runHistory,
-        ].slice(0, MAX_RUN_HISTORY)
-      : state.runHistory;
+      ? appendRunsWithArchive(
+          state,
+          [
+            {
+              id: `${input.questSetId}-${Date.now().toString(36)}`,
+              subjectId: input.subjectId,
+              questSetId: input.questSetId,
+              questSetTitle: input.questSetTitle,
+              tokensEarned: input.tokensEarned,
+              maxCombo: input.bestStreak,
+              accuracyPct,
+              completedAt: nowIso,
+            },
+          ],
+          MAX_RUN_HISTORY,
+        )
+      : { runHistory: state.runHistory, archivedDailyLog: state.archivedDailyLog };
 
   const baseState: PlayerState = {
     ...state,
     wordMastery: nextMastery,
-    runHistory: nextHistory,
+    runHistory: arcadeRunUpdate.runHistory,
+    ...(arcadeRunUpdate.archivedDailyLog ? { archivedDailyLog: arcadeRunUpdate.archivedDailyLog } : {}),
   };
 
   if (input.caughtSpeciesIds && input.caughtSpeciesIds.length > 0) {
@@ -128,12 +133,9 @@ export function applyLogicModuleCompletion(
   const logicPassed = totalQuestions > 0 && correctCount / totalQuestions >= 0.6;
   const accuracyPct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
   const displayTitle = meta?.zhTitle ? `邏輯與空間：${meta.zhTitle}` : `邏輯與空間：${moduleId}`;
-  let withHistory: PlayerState = {
-    ...res.state,
-    ...(nextCompletedLogicIds !== undefined
-      ? { completedLogicModuleIds: nextCompletedLogicIds }
-      : {}),
-    runHistory: [
+  const logicRunUpdate = appendRunsWithArchive(
+    res.state,
+    [
       {
         id: `logic-${moduleId}-${Date.now().toString(36)}`,
         subjectId: 'math' as const,
@@ -147,8 +149,16 @@ export function applyLogicModuleCompletion(
         ...(meta?.tier ? { tier: meta.tier } : {}),
         ...(safeDuration ? { durationSec: safeDuration } : {}),
       },
-      ...res.state.runHistory,
-    ].slice(0, MAX_RUN_HISTORY),
+    ],
+    MAX_RUN_HISTORY,
+  );
+  let withHistory: PlayerState = {
+    ...res.state,
+    ...(nextCompletedLogicIds !== undefined
+      ? { completedLogicModuleIds: nextCompletedLogicIds }
+      : {}),
+    runHistory: logicRunUpdate.runHistory,
+    ...(logicRunUpdate.archivedDailyLog ? { archivedDailyLog: logicRunUpdate.archivedDailyLog } : {}),
   };
   if (assisted && !alreadyCleared) {
     withHistory = addSoloCheckToPlayer(withHistory, {
@@ -262,11 +272,9 @@ export function applyExploreUnitCompletion(
     (input.firstTryCorrect / Math.max(1, input.totalQuestions)) * 100,
   );
   const questTitle = `${input.domain === 'science' ? '自然' : '社會'}：${input.unitTitle}`;
-  let withHistory: PlayerState = {
-    ...res.state,
-    completedExploreUnitIds: nextCompletedExploreIds,
-    wordMastery: updatedMastery,
-    runHistory: [
+  const exploreRunUpdate = appendRunsWithArchive(
+    res.state,
+    [
       {
         id: `explore-${Date.now().toString(36)}`,
         subjectId: 'chinese' as const,
@@ -281,8 +289,17 @@ export function applyExploreUnitCompletion(
         ...(safeDuration ? { durationSec: safeDuration } : {}),
         ...(typeof input.zhuyinOn === 'boolean' ? { zhuyinOn: input.zhuyinOn } : {}),
       },
-      ...res.state.runHistory,
-    ].slice(0, MAX_RUN_HISTORY),
+    ],
+    MAX_RUN_HISTORY,
+  );
+  let withHistory: PlayerState = {
+    ...res.state,
+    completedExploreUnitIds: nextCompletedExploreIds,
+    wordMastery: updatedMastery,
+    runHistory: exploreRunUpdate.runHistory,
+    ...(exploreRunUpdate.archivedDailyLog
+      ? { archivedDailyLog: exploreRunUpdate.archivedDailyLog }
+      : {}),
   };
   if (assisted && !alreadyCleared) {
     withHistory = addSoloCheckToPlayer(withHistory, {
@@ -340,25 +357,32 @@ export function applyMixedWarmupCompletion(
   const res = awardMixedWarmupCompletion(state, mode, outcomes, todayKey);
   const correctCount = outcomes.filter((o) => o.correct).length;
   const accuracyPct = outcomes.length > 0 ? Math.round((correctCount / outcomes.length) * 100) : 0;
-  const withHistory: PlayerState =
-    outcomes.length > 0
-      ? {
-          ...res.state,
-          runHistory: [
-            {
-              id: `mixed-${mode}-${Date.now().toString(36)}`,
-              subjectId: activeSubjectId,
-              questSetId: `mixed-${mode}`,
-              questSetTitle: mode === 'mistake-clinic' ? 'Mistake Clinic' : '5-Min Daily Warm-Up',
-              tokensEarned: res.tokensAwarded,
-              maxCombo: correctCount,
-              accuracyPct,
-              completedAt: nowIso,
-            },
-            ...res.state.runHistory,
-          ].slice(0, MAX_RUN_HISTORY),
-        }
-      : res.state;
+  let withHistory: PlayerState = res.state;
+  if (outcomes.length > 0) {
+    const mixedRunUpdate = appendRunsWithArchive(
+      res.state,
+      [
+        {
+          id: `mixed-${mode}-${Date.now().toString(36)}`,
+          subjectId: activeSubjectId,
+          questSetId: `mixed-${mode}`,
+          questSetTitle: mode === 'mistake-clinic' ? 'Mistake Clinic' : '5-Min Daily Warm-Up',
+          tokensEarned: res.tokensAwarded,
+          maxCombo: correctCount,
+          accuracyPct,
+          completedAt: nowIso,
+        },
+      ],
+      MAX_RUN_HISTORY,
+    );
+    withHistory = {
+      ...res.state,
+      runHistory: mixedRunUpdate.runHistory,
+      ...(mixedRunUpdate.archivedDailyLog
+        ? { archivedDailyLog: mixedRunUpdate.archivedDailyLog }
+        : {}),
+    };
+  }
   const nextState = res.passed ? recordAdventureStamp(withHistory, todayKey, 'warmup') : withHistory;
   return {
     state: nextState,

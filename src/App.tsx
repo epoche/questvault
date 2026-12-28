@@ -67,6 +67,7 @@ import {
   consumeTestOutAttempt,
   type TestOutOutcomeInput,
 } from './core/questCompletion';
+import { appendRunsWithArchive } from './core/dailyLedger';
 import {
   createLocalStorageRepository,
   exportPlayerStateJson,
@@ -93,7 +94,9 @@ import {
   claimDailyMissionChest,
   deleteWeeklySchedule,
   saveWeeklySchedule,
+  setScheduleRolloverPolicy,
   setSubjectBaselineTier,
+  toggleDeferScheduleItemToWeekend,
   verifyDailyMissionChestEligibility,
 } from './core/weeklySchedule';
 import type {
@@ -1185,10 +1188,12 @@ export const App: React.FC = () => {
       tokensEarned: diagRes.totalTokensAwarded,
     };
 
+    const diagRunUpdate = appendRunsWithArchive(diagRes.state, [summary], MAX_RUN_HISTORY);
     let nextState: PlayerState = {
       ...diagRes.state,
       wordMastery: nextMastery,
-      runHistory: [summary, ...diagRes.state.runHistory].slice(0, MAX_RUN_HISTORY),
+      runHistory: diagRunUpdate.runHistory,
+      ...(diagRunUpdate.archivedDailyLog ? { archivedDailyLog: diagRunUpdate.archivedDailyLog } : {}),
     };
     if (diagRes.accuracyPct >= 60 || diagRes.correctCount >= 5) {
       nextState = recordDailySubjectCompletion(nextState, 'english', today);
@@ -1317,10 +1322,12 @@ export const App: React.FC = () => {
         maxCombo: payload.wordOutcomes.filter((w) => w.firstTryCorrect).length,
         tokensEarned: cappedRes.tokensAwarded,
       };
+      const focusRunUpdate = appendRunsWithArchive(cappedRes.state, [summary], MAX_RUN_HISTORY);
       let nextState: PlayerState = {
         ...cappedRes.state,
         wordMastery: nextMastery,
-        runHistory: [summary, ...cappedRes.state.runHistory].slice(0, MAX_RUN_HISTORY),
+        runHistory: focusRunUpdate.runHistory,
+        ...(focusRunUpdate.archivedDailyLog ? { archivedDailyLog: focusRunUpdate.archivedDailyLog } : {}),
       };
       if (payload.accuracyPct >= 60) {
         nextState = recordDailySubjectCompletion(nextState, 'english', today);
@@ -1406,9 +1413,9 @@ export const App: React.FC = () => {
         payload.attemptedCount > 0
           ? Math.round((payload.correctCount / payload.attemptedCount) * 100)
           : 100;
-      nextState = {
-        ...nextState,
-        runHistory: [
+      const spellOffRunUpdate = appendRunsWithArchive(
+        nextState,
+        [
           {
             id: `spelloff-${Date.now().toString(36)}`,
             subjectId: 'english' as const,
@@ -1419,8 +1426,15 @@ export const App: React.FC = () => {
             maxCombo: payload.bestStreak,
             tokensEarned: awarded.tokensAwarded,
           },
-          ...nextState.runHistory,
-        ].slice(0, MAX_RUN_HISTORY),
+        ],
+        MAX_RUN_HISTORY,
+      );
+      nextState = {
+        ...nextState,
+        runHistory: spellOffRunUpdate.runHistory,
+        ...(spellOffRunUpdate.archivedDailyLog
+          ? { archivedDailyLog: spellOffRunUpdate.archivedDailyLog }
+          : {}),
       };
     }
     commitPlayer(() => nextState);
@@ -1506,9 +1520,11 @@ export const App: React.FC = () => {
       accuracyPct: acc,
       completedAt: new Date().toISOString(),
     };
+    const factRunUpdate = appendRunsWithArchive(res.state, [summary], MAX_RUN_HISTORY);
     const withHistory: PlayerState = {
       ...res.state,
-      runHistory: [summary, ...res.state.runHistory].slice(0, MAX_RUN_HISTORY),
+      runHistory: factRunUpdate.runHistory,
+      ...(factRunUpdate.archivedDailyLog ? { archivedDailyLog: factRunUpdate.archivedDailyLog } : {}),
     };
     const finalState =
       acc >= 50
@@ -1773,6 +1789,16 @@ export const App: React.FC = () => {
     commitPlayer((prev) => deleteWeeklySchedule(prev, weekKey));
   };
 
+  const handleSetScheduleRolloverPolicy = (
+    policy: import('./core/types').ScheduleRolloverPolicy,
+  ) => {
+    commitPlayer((prev) => setScheduleRolloverPolicy(prev, policy));
+  };
+
+  const handleToggleDeferScheduleItemToWeekend = (weekKey: string, itemId: string) => {
+    commitPlayer((prev) => toggleDeferScheduleItemToWeekend(prev, weekKey, itemId));
+  };
+
   const handleClaimDailyMissionChest = () => {
     const now = new Date();
     const eligible = verifyDailyMissionChestEligibility(playerRef.current, now);
@@ -1931,6 +1957,8 @@ export const App: React.FC = () => {
     onSetBaselineTier: handleSetBaselineTier,
     onSaveWeeklySchedule: handleSaveWeeklySchedule,
     onDeleteWeeklySchedule: handleDeleteWeeklySchedule,
+    onSetScheduleRolloverPolicy: handleSetScheduleRolloverPolicy,
+    onToggleDeferScheduleItemToWeekend: handleToggleDeferScheduleItemToWeekend,
     onUpsertExternalCourse: handleUpsertExternalCourse,
     onDeleteExternalCourse: handleDeleteExternalCourse,
     onUpdateExternalCoursePace: handleUpdateExternalCoursePace,

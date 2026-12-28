@@ -1,3 +1,4 @@
+import { foldRunsIntoArchivedLog } from './dailyLedger';
 import { exportPlayerStateCompactJson, importPlayerStateJson } from './repository';
 import type { PlayerState } from './types';
 
@@ -9,14 +10,17 @@ const CHECKSUM_RE = /^[0-9a-f]{8}$/;
 
 /**
  * Builds a LINE-friendly compact copy of PlayerState for very large saves (>9,500 chars),
- * preserving 100% of vault, shinyVault, completions, rooms, aquarium, mastery, and tokens
- * while trimming older runHistory (>40) and writingLog (>30) entries.
+ * preserving 100% of vault, shinyVault, completions, rooms, aquarium, mastery, tokens,
+ * and 2-year trend aggregates (folding trimmed runHistory >40 into archivedDailyLog).
  */
 export function buildCompactSyncState(state: PlayerState): PlayerState {
+  const evicted = state.runHistory.slice(40);
+  const archivedDailyLog = foldRunsIntoArchivedLog(state.archivedDailyLog, evicted);
   return {
     ...state,
     runHistory: state.runHistory.slice(0, 40),
     writingLog: state.writingLog.slice(0, 30),
+    ...(archivedDailyLog ? { archivedDailyLog } : {}),
   };
 }
 

@@ -12,6 +12,7 @@ import {
   TEST_OUT_PASS_TOKENS,
   type QuestRewardPolicy,
 } from './economy';
+import { appendRunsWithArchive } from './dailyLedger';
 import { recordWordOutcome, type WordOutcomeInput } from './mastery';
 import { MAX_RUN_HISTORY } from './repository';
 import {
@@ -188,12 +189,14 @@ export function completeQuestRun(
       ? [input.writingEntry, ...prev.writingLog].slice(0, 100)
       : prev.writingLog;
 
+  const runUpdate = appendRunsWithArchive(prev, [runSummary], MAX_RUN_HISTORY);
   let nextState: PlayerState = {
     ...prev,
     ...nextFieldPatch,
     tokens: prev.tokens + awardedTokens,
     wordMastery: nextMastery,
-    runHistory: [runSummary, ...prev.runHistory].slice(0, MAX_RUN_HISTORY),
+    runHistory: runUpdate.runHistory,
+    ...(runUpdate.archivedDailyLog ? { archivedDailyLog: runUpdate.archivedDailyLog } : {}),
     writingLog: nextWritingLog,
     ...(input.isBossRematch
       ? {

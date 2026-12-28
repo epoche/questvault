@@ -22,6 +22,7 @@ import type {
   PlayerState,
   ScheduleDayIndex,
   SchedulePaceId,
+  ScheduleRolloverPolicy,
   SubjectId,
   WeeklySchedule,
   WeeklyScheduleItem,
@@ -45,6 +46,11 @@ interface ParentWeeklyScheduleEditorProps {
   onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
   onSaveWeeklySchedule?: (schedule: WeeklySchedule) => void;
   onDeleteWeeklySchedule?: (weekKey: string) => void;
+  onSetRolloverPolicy?: (policy: ScheduleRolloverPolicy) => void;
+  onToggleDeferToWeekend?: (weekKey: string, itemId: string) => void;
+  /** Incremented by ParentExternalCoursesPanel sync button to switch view to current week */
+  focusCurrentWeekSignal?: number;
+  externalSyncSummary?: string | null;
 }
 
 const SUBJECT_META: Record<SubjectId, { label: string; badgeBg: string; badgeText: string; dot: string }> = {
@@ -65,6 +71,10 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   onSetBaselineTier,
   onSaveWeeklySchedule,
   onDeleteWeeklySchedule,
+  onSetRolloverPolicy,
+  onToggleDeferToWeekend,
+  focusCurrentWeekSignal = 0,
+  externalSyncSummary,
 }) => {
   const now = useMemo(() => new Date(), []);
   const currentWeekKey = useMemo(() => getIsoWeekKey(now), [now]);
@@ -85,6 +95,15 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
   const [generatorMod, setGeneratorMod] = useState<
     typeof import('../../../core/scheduleGenerator') | null
   >(null);
+
+  useEffect(() => {
+    if (focusCurrentWeekSignal > 0) {
+      setSelectedTarget('current');
+      if (externalSyncSummary) {
+        setStatusMsg(externalSyncSummary);
+      }
+    }
+  }, [focusCurrentWeekSignal, externalSyncSummary]);
 
   // Add-quest picker modal state
   const [pickerDay, setPickerDay] = useState<ScheduleDayIndex | null>(null);
@@ -192,9 +211,11 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
 
   const commitItems = (nextItems: WeeklyScheduleItem[], message?: string) => {
     const nowIso = new Date().toISOString();
+    const preservedPolicy = activeSchedule?.rolloverPolicy ?? player.scheduleRolloverPolicy;
     const nextSchedule: WeeklySchedule = {
       weekKey: targetWeekKey,
       pace,
+      ...(preservedPolicy ? { rolloverPolicy: preservedPolicy } : {}),
       createdAt: activeSchedule?.createdAt ?? nowIso,
       updatedAt: nowIso,
       items: nextItems.slice(0, MAX_ITEMS_PER_WEEKLY_SCHEDULE),
@@ -236,7 +257,12 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
     const next = (activeSchedule?.items ?? []).map((item) => {
       if (item.id !== itemId) return item;
       const targetDay = Math.max(1, Math.min(5, item.dayIndex + delta)) as ScheduleDayIndex;
-      return { ...item, dayIndex: targetDay };
+      const isPriorCarryover = Boolean(item.carriedFromWeekKey || item.source === 'carryover');
+      const moved: WeeklyScheduleItem = { ...item, dayIndex: targetDay };
+      if (!isPriorCarryover && !item.deferredToWeekend) {
+        delete moved.originalDayIndex;
+      }
+      return moved;
     });
     commitItems(next);
   };
@@ -394,7 +420,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
           <div className="flex items-center gap-2">
             <CalendarDays className="h-5 w-5 shrink-0 text-[#2563EB]" />
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              🗓️ 每週星期課表排課器（週一～週五 · 未完成自動順延）
+              每週星期課表排課器（週一～週五 · 未完成自動順延）
             </h2>
           </div>
           <div className="inline-flex rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">
@@ -488,10 +514,62 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
               </button>
             )}
           </div>
+          {/* Rollover Policy & Weekend Buffer Switch */}
+          {onSetRolloverPolicy && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5DFD3]">
+              <div className="text-[11px] font-extrabold text-[#57534E]">
+                ⏳ 平日未完成課程順延方式：
+              </div>
+              <div className="inline-flex flex-wrap gap-1.5">
+                {(
+                  [
+                    {
+                      id: 'next-day' as const,
+                      label: '⏳ 順延至隔天（標註原訂週幾，週末補完）',
+                    },
+                    {
+                      id: 'weekend-buffer' as const,
+                      label: '🌴 直接進週末緩衝區（隔天不加壓）',
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const activePolicy =
+                    activeSchedule?.rolloverPolicy ?? player.scheduleRolloverPolicy ?? 'next-day';
+                  const selected = activePolicy === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`rollover-policy-${opt.id}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        onSetRolloverPolicy(opt.id);
+                        setStatusMsg(
+                          opt.id === 'weekend-buffer'
+                            ? '已切換為「直接進週末緩衝區」：平日沒做完的課不會擠到隔天，會自動集中在週六～週日補完！'
+                            : '已切換為「順延至隔天」：平日未完成的課會加上「原訂週幾・已順延」標籤，並可隨時單課移到週末緩衝。',
+                        );
+                      }}
+                      className={`rounded-xl border-2 px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                        selected
+                          ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                          : 'border-[#E5DFD3] bg-white text-[#57534E] hover:bg-[#FAF7F2]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {statusMsg && (
-          <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-extrabold text-[#065F46]">
+          <div
+            data-testid="weekly-schedule-status-banner"
+            className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-extrabold text-[#065F46]"
+          >
             {statusMsg}
           </div>
         )}
@@ -501,6 +579,9 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
           {SCHEDULE_DAYS.map((day) => {
             const dayItems = itemsByDay[day];
             const isTodayColumn = selectedTarget === 'current' && weekday === day;
+            const effectivePolicy =
+              activeSchedule?.rolloverPolicy ?? player.scheduleRolloverPolicy ?? 'next-day';
+            const isPastDay = selectedTarget === 'current' && (weekday >= 6 || day < weekday);
             return (
               <div
                 key={day}
@@ -535,13 +616,27 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                           selectedTarget === 'current'
                             ? getScheduledItemCompletion(item, player, weekStartMs, weekEndMs)
                             : { done: false, assisted: false };
+                        const origDayLabel =
+                          SCHEDULE_DAY_LABELS[item.originalDayIndex ?? item.dayIndex]?.shortZh ??
+                          `週${item.dayIndex}`;
+                        const isPriorWeekRollover = Boolean(
+                          item.carriedFromWeekKey || item.source === 'carryover',
+                        );
+                        const isDeferred = Boolean(item.deferredToWeekend && !status.done);
+                        const isRolledOverToday = Boolean(
+                          !status.done && !isDeferred && isPastDay,
+                        );
                         return (
                           <div
                             key={item.id}
                             className={`rounded-xl border p-2.5 space-y-1.5 ${
                               status.done
                                 ? 'border-[#A7F3D0] bg-[#ECFDF5]'
-                                : 'border-[#E5DFD3] bg-white'
+                                : isDeferred
+                                  ? 'border-[#86EFAC] bg-[#F0FDF4]'
+                                  : isRolledOverToday
+                                    ? 'border-[#FCD34D] bg-[#FFFBEB]'
+                                    : 'border-[#E5DFD3] bg-white'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-1.5">
@@ -562,6 +657,29 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                                 />
                               )}
                             </div>
+
+                            {/* Explicit Rollover / Weekend Buffer Provenance Badges */}
+                            {!status.done && (isPriorWeekRollover || isDeferred || isRolledOverToday) && (
+                              <div className="flex flex-wrap gap-1">
+                                {isPriorWeekRollover && (
+                                  <span className="rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0.5 text-[10px] font-extrabold text-[#C2410C]">
+                                    🔁 上週順延（原{origDayLabel}）
+                                  </span>
+                                )}
+                                {isDeferred ? (
+                                  <span className="rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+                                    🌴 已移至週末緩衝
+                                  </span>
+                                ) : isRolledOverToday ? (
+                                  <span className="rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-extrabold text-[#B45309]">
+                                    {weekday >= 6 || effectivePolicy === 'weekend-buffer'
+                                      ? '🌴 待週末緩衝補完'
+                                      : `⏳ 未完成・已順延`}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+
                             <div className="font-display text-xs font-extrabold text-[#1C1917] leading-snug">
                               {item.title}
                             </div>
@@ -570,14 +688,14 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                                 {item.tag}
                               </div>
                             )}
-                            <div className="flex items-center justify-between pt-1 border-t border-[#F3EFE7]">
-                              <div className="inline-flex items-center gap-1">
+                            <div className="flex items-center justify-between gap-0.5 pt-1 border-t border-[#F3EFE7]">
+                              <div className="inline-flex items-center gap-0.5 min-w-0">
                                 <button
                                   type="button"
                                   disabled={day === 1}
                                   onClick={() => handleMoveItemDay(item.id, -1)}
                                   aria-label={`把 ${item.title} 移到前一天`}
-                                  className="qv-btn rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] p-1 text-[#57534E] disabled:opacity-30"
+                                  className="qv-btn shrink-0 rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] p-1 text-[#57534E] disabled:opacity-30"
                                 >
                                   <ArrowLeft className="h-3 w-3" />
                                 </button>
@@ -586,16 +704,31 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                                   disabled={day === 5}
                                   onClick={() => handleMoveItemDay(item.id, 1)}
                                   aria-label={`把 ${item.title} 移到後一天`}
-                                  className="qv-btn rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] p-1 text-[#57534E] disabled:opacity-30"
+                                  className="qv-btn shrink-0 rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] p-1 text-[#57534E] disabled:opacity-30"
                                 >
                                   <ArrowRight className="h-3 w-3" />
                                 </button>
+                                {!status.done && onToggleDeferToWeekend && (
+                                  <button
+                                    type="button"
+                                    data-testid={`defer-weekend-btn-${item.id}`}
+                                    title={isDeferred ? '移回原訂平日' : '先移到週末緩衝區補完'}
+                                    onClick={() => onToggleDeferToWeekend(targetWeekKey, item.id)}
+                                    className={`qv-btn shrink-0 whitespace-nowrap rounded-lg border px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                      isDeferred
+                                        ? 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]'
+                                        : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E] hover:border-[#86EFAC]'
+                                    }`}
+                                  >
+                                    {isDeferred ? '↩平日' : '🌴週末'}
+                                  </button>
+                                )}
                               </div>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveItem(item.id)}
                                 aria-label={`移除 ${item.title}`}
-                                className="qv-btn rounded-lg p-1 text-[#A8A29E] hover:text-[#DC2626]"
+                                className="qv-btn shrink-0 rounded-lg p-1 text-[#A8A29E] hover:text-[#DC2626]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -622,6 +755,74 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
             );
           })}
         </div>
+
+        {/* Dedicated Sat–Sun Weekend Buffer Zone */}
+        {(() => {
+          const allTargetItems = activeSchedule?.items ?? [];
+          const effectivePolicy =
+            activeSchedule?.rolloverPolicy ?? player.scheduleRolloverPolicy ?? 'next-day';
+          const bufferItems = allTargetItems.filter((it) => {
+            const st =
+              selectedTarget === 'current'
+                ? getScheduledItemCompletion(it, player, weekStartMs, weekEndMs)
+                : { done: false };
+            if (st.done) return false;
+            if (it.deferredToWeekend) return true;
+            if (selectedTarget === 'current') {
+              if (weekday >= 6) return true;
+              if (effectivePolicy === 'weekend-buffer' && it.dayIndex < weekday) return true;
+            }
+            return false;
+          });
+          return (
+            <div
+              data-testid="weekend-buffer-zone"
+              className="rounded-2xl border-2 border-[#BBF7D0] bg-[#F0FDF4]/80 p-3.5 sm:p-4 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-display text-sm font-extrabold text-[#15803D]">
+                  🌴 週末緩衝補完區（週六～週日）· 目前待補 {bufferItems.length} 關
+                </div>
+                <span className="text-[11px] font-bold text-[#166534]">
+                  週六／週日首頁自動切換為「週末緩衝補完日」，補完就不會堆積進下週！
+                </span>
+              </div>
+              {bufferItems.length === 0 ? (
+                <p className="text-xs font-semibold text-[#166534]/80">
+                  目前沒有堆積到週末的未完成任務！平日若有臨時忙碌的一天，隨時點任一關卡上的「🌴 週末」就能移來這裡緩衝。
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {bufferItems.map((it) => {
+                    const origLabel =
+                      SCHEDULE_DAY_LABELS[it.originalDayIndex ?? it.dayIndex]?.shortZh ??
+                      `週${it.dayIndex}`;
+                    return (
+                      <div
+                        key={it.id}
+                        className="inline-flex items-center gap-2 rounded-xl border border-[#86EFAC] bg-white px-3 py-1.5 text-xs font-extrabold text-[#1C1917]"
+                      >
+                        <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] text-[#15803D]">
+                          原訂{origLabel}
+                        </span>
+                        <span>{it.title}</span>
+                        {it.deferredToWeekend && onToggleDeferToWeekend && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleDeferToWeekend(targetWeekKey, it.id)}
+                            className="rounded-lg border border-[#E5DFD3] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#57534E] hover:text-[#1C1917]"
+                          >
+                            ↩ 移回平日
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* Accessible Quest Picker Modal */}

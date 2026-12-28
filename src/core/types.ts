@@ -444,6 +444,24 @@ export interface ParentVerifiedBonusNotice {
   titles: string[];
 }
 
+export type ScheduleRolloverPolicy = 'next-day' | 'weekend-buffer';
+
+export interface DailyLearningLogEntry {
+  runs: number;
+  soloRuns: number;
+  assistedRuns: number;
+  accuracySum: number;
+  accuracyCount: number;
+  tokensEarned: number;
+  bySubject?: Partial<Record<SubjectId, number>>;
+  extLessonsDone?: number;
+  extVerified?: number;
+  extDelayedDone?: number;
+  extQuizScoreSum?: number;
+  extQuizScoreCount?: number;
+  extBySubject?: Partial<Record<ExternalSubjectId, number>>;
+}
+
 export interface WeeklyScheduleItem {
   id: string;
   questSetId: string;
@@ -454,6 +472,12 @@ export interface WeeklyScheduleItem {
   dayIndex: ScheduleDayIndex;
   source: ScheduleItemSource;
   completedAt?: string;
+  /** Original weekday (1=Mon..5=Fri) when an unfinished item rolled over or moved */
+  originalDayIndex?: ScheduleDayIndex;
+  /** ISO weekKey (YYYY-Www) this item originally slipped from when carried into a later week */
+  carriedFromWeekKey?: string;
+  /** Parent explicitly parked this unfinished weekday item in the Sat–Sun Weekend Buffer */
+  deferredToWeekend?: boolean;
   kind?: 'quest' | 'external' | 'delayed-review';
   externalCourseId?: string;
   externalLessonId?: string;
@@ -466,6 +490,7 @@ export interface WeeklyScheduleItem {
 export interface WeeklySchedule {
   weekKey: string;
   pace: SchedulePaceId;
+  rolloverPolicy?: ScheduleRolloverPolicy;
   createdAt: string;
   updatedAt: string;
   items: WeeklyScheduleItem[];
@@ -558,8 +583,12 @@ export interface PlayerState {
   arcadeDailyTokens?: BlitzDailyTokens;
   weeklyGoal?: WeeklyGoalConfig;
   weeklyFocusTracks?: FocusTrackId[];
-  /** Parent-scheduled Mon-Fri weekly study plans keyed by ISO weekKey (max 8 stored weeks) */
+  /** Parent-scheduled Mon-Fri weekly study plans keyed by ISO weekKey (max 52 stored weeks) */
   weeklySchedules?: Record<string, WeeklySchedule>;
+  /** Parent preference for weekday unfinished tasks: roll into next weekday or route straight to Sat–Sun weekend buffer */
+  scheduleRolloverPolicy?: ScheduleRolloverPolicy;
+  /** Compact 2-year (max 730 days) archived daily learning ledger for evicted runs/courses/reviews */
+  archivedDailyLog?: Record<string, DailyLearningLogEntry>;
   /** Local dateKey when today's Mission Board completion chest (+35 Tokens) was claimed */
   dailyMissionChestDate?: string;
   /** Shared daily token cap tracker for below-baseline-grade warm-up runs */

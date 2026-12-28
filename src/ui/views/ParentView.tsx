@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,10 +40,11 @@ import type {
 import type { ChineseWordSet } from '../../subjects/chinese/types';
 import type { SpellingSet } from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
-import { ParentTrendSvg } from '../artwork/ParentTrendSvg';
 import { DeviceVoiceSyncPanel } from '../components/DeviceVoiceSyncPanel';
 import { getPendingVoiceReviewLessons } from '../../core/externalCourses';
+import type { TrendScope } from '../../core/learningTrends';
 import { getIsoWeekKey } from '../../core/playerHelpers';
+import { SCHEDULE_DAY_LABELS } from '../../core/weeklySchedule';
 import { PrintableCertificateModal } from '../components/PrintableCertificateModal';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { ParentActivityReviewTab } from './parent/ParentActivityReviewTab';
@@ -52,6 +53,7 @@ import { ParentExternalCoursesPanel } from './parent/ParentExternalCoursesPanel'
 import { ParentLabAccordion, type LabAccordionId } from './parent/ParentLabAccordion';
 import { ParentPinGate } from './parent/ParentPinGate';
 import { ParentPinSettingsPanel } from './parent/ParentPinSettingsPanel';
+import { ParentTrendDashboard } from './parent/ParentTrendDashboard';
 import { ParentWeeklyPlanner } from './parent/ParentWeeklyPlanner';
 import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor';
 
@@ -74,6 +76,8 @@ interface ParentViewProps {
   onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
   onSaveWeeklySchedule?: (schedule: WeeklySchedule) => void;
   onDeleteWeeklySchedule?: (weekKey: string) => void;
+  onSetScheduleRolloverPolicy?: (policy: import('../../core/types').ScheduleRolloverPolicy) => void;
+  onToggleDeferScheduleItemToWeekend?: (weekKey: string, itemId: string) => void;
   onUpsertExternalCourse?: (track: import('../../core/types').ExternalCourseTrack) => void;
   onDeleteExternalCourse?: (courseId: string) => void;
   onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
@@ -126,6 +130,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onSetBaselineTier,
   onSaveWeeklySchedule,
   onDeleteWeeklySchedule,
+  onSetScheduleRolloverPolicy,
+  onToggleDeferScheduleItemToWeekend,
   onUpsertExternalCourse,
   onDeleteExternalCourse,
   onUpdateExternalCoursePace,
@@ -197,6 +203,20 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const latestPlayerRef = React.useRef(player);
   latestPlayerRef.current = player;
 
+  const [trendScope, setTrendScope] = useState<TrendScope>('combined');
+  const [focusCurrentWeekSignal, setFocusCurrentWeekSignal] = useState(0);
+  const [externalSyncSummary, setExternalSyncSummary] = useState<string | null>(null);
+  const weeklyScheduleRef = useRef<HTMLDivElement | null>(null);
+  const trendSectionRef = useRef<HTMLElement | null>(null);
+
+  const handleOpenOneStudyTrend = () => {
+    setTrendScope('onestudy');
+    setActiveTab('overview');
+    scheduleTimeout(() => {
+      trendSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
+
   const handleSyncExternalCoursesToCurrentWeek = () => {
     if (!onSaveWeeklySchedule) return;
     const now = new Date();
@@ -215,6 +235,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
           includeCarryoverAndWeaknesses: true,
           now,
         });
+
+        let finalSchedule: WeeklySchedule = generated;
 
         // If syncing mid-week (Tue–Fri) with an existing schedule, preserve already-scheduled
         // items from earlier days / completed items and fill only open slots (<= perDay) on
@@ -253,15 +275,35 @@ export const ParentView: React.FC<ParentViewProps> = ({
             remapped.push({ ...item, dayIndex: chosen });
           }
 
-          onSaveWeeklySchedule({
+          finalSchedule = {
             ...generated,
             createdAt: existingSched.createdAt,
+            ...(existingSched.rolloverPolicy
+              ? { rolloverPolicy: existingSched.rolloverPolicy }
+              : {}),
             items: [...kept, ...remapped].slice(0, 30),
-          });
-          return;
+          };
         }
 
-        onSaveWeeklySchedule(generated);
+        onSaveWeeklySchedule(finalSchedule);
+
+        // Build crisp summary of scheduled OneStudy+ / delayed items and scroll down to weekly grid
+        const extItems = finalSchedule.items.filter(
+          (it) => it.kind === 'external' || it.kind === 'delayed-review',
+        );
+        const preview = extItems
+          .slice(0, 4)
+          .map((it) => `${SCHEDULE_DAY_LABELS[it.dayIndex].shortZh}《${it.title}》`)
+          .join('、');
+        setExternalSyncSummary(
+          extItems.length > 0
+            ? `✅ 已排入本週（${targetWeekKey}）：${preview}${extItems.length > 4 ? ` 等共 ${extItems.length} 堂` : ''}。可在下方自由左右調整天數或移入「🌴 週末緩衝區」！`
+            : `✅ 已同步更新本週（${targetWeekKey}）智慧課表！`,
+        );
+        setFocusCurrentWeekSignal((n) => n + 1);
+        scheduleTimeout(() => {
+          weeklyScheduleRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        }, 120);
       })
       .catch(() => {});
   };
@@ -629,57 +671,64 @@ export const ParentView: React.FC<ParentViewProps> = ({
             </section>
           </div>
 
-          {/* 14-Day Learning Trend SVG Chart + 5-Hall Progress */}
+          {/* Flexible Multi-Track Learning Trend Dashboard (2-Year History) + 5-Hall Progress */}
           <section
+            ref={trendSectionRef}
             data-testid="parent-14d-trend-section"
-            className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#BFDBFE] bg-[#F8FBFF]"
+            className="space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 shrink-0 text-[#2563EB]" />
-                <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-                  近 14 天學習趨勢曲線＆五大學習館完成進度
-                </h2>
+            <ParentTrendDashboard
+              player={player}
+              controlledScope={trendScope}
+              onScopeChange={setTrendScope}
+            />
+
+            <div className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 border-2 border-[#BFDBFE] bg-[#F8FBFF]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                  <h3 className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
+                    五大學習館累積完成進度
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#93C5FD] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8] tabular-nums">
+                  近 14 天 {trend14d.totalRuns14d} 關 · 活躍 {trend14d.activeDays14d} 天
+                  {trend14d.avgAccuracy14d !== null ? ` · 均分 ${trend14d.avgAccuracy14d}%` : ''}
+                </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#93C5FD] px-3 py-1 text-xs font-extrabold text-[#1D4ED8] tabular-nums">
-                近 14 天共 {trend14d.totalRuns14d} 關 · 活躍 {trend14d.activeDays14d} 天
-                {trend14d.avgAccuracy14d !== null ? ` · 平均正確率 ${trend14d.avgAccuracy14d}%` : ''}
-              </span>
-            </div>
 
-            <ParentTrendSvg trend={trend14d} />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-              {trend14d.labCoverage.map((lab) => (
-                <button
-                  key={lab.id}
-                  type="button"
-                  onClick={() => handleJumpToLabAccordion(lab.id)}
-                  className="qv-btn rounded-2xl border border-[#E5DFD3] p-3 space-y-2 text-left hover:border-[#1C1917]/40 transition-colors"
-                  style={{ backgroundColor: lab.bgHex }}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-extrabold text-[#1C1917]">
-                      {lab.emoji} {lab.zhLabel}
-                    </span>
-                    <span
-                      className="font-display text-xs font-extrabold tabular-nums"
-                      style={{ color: lab.colorHex }}
-                    >
-                      {lab.pct}%
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-white/80 overflow-hidden border border-[#E5DFD3]/70">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${lab.pct}%`, backgroundColor: lab.colorHex }}
-                    />
-                  </div>
-                  <div className="text-[11px] font-bold text-[#57534E] tabular-nums">
-                    已通關 {lab.completed} / {lab.total} 單元 →
-                  </div>
-                </button>
-              ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                {trend14d.labCoverage.map((lab) => (
+                  <button
+                    key={lab.id}
+                    type="button"
+                    onClick={() => handleJumpToLabAccordion(lab.id)}
+                    className="qv-btn rounded-2xl border border-[#E5DFD3] p-3 space-y-2 text-left hover:border-[#1C1917]/40 transition-colors"
+                    style={{ backgroundColor: lab.bgHex }}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold text-[#1C1917]">
+                        {lab.emoji} {lab.zhLabel}
+                      </span>
+                      <span
+                        className="font-display text-xs font-extrabold tabular-nums"
+                        style={{ color: lab.colorHex }}
+                      >
+                        {lab.pct}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-white/80 overflow-hidden border border-[#E5DFD3]/70">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{ width: `${lab.pct}%`, backgroundColor: lab.colorHex }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-bold text-[#57534E] tabular-nums">
+                      已通關 {lab.completed} / {lab.total} 單元 →
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
         </div>
@@ -727,15 +776,22 @@ export const ParentView: React.FC<ParentViewProps> = ({
                 onReviewExternalLesson={onReviewExternalLesson}
                 onLaunchPlacement={onLaunchPlacement}
                 onApplyCoursesToWeeklySchedule={handleSyncExternalCoursesToCurrentWeek}
+                onOpenOneStudyTrend={handleOpenOneStudyTrend}
               />
             )}
 
-          <ParentWeeklyScheduleEditor
-            player={player}
-            onSetBaselineTier={onSetBaselineTier}
-            onSaveWeeklySchedule={onSaveWeeklySchedule}
-            onDeleteWeeklySchedule={onDeleteWeeklySchedule}
-          />
+          <div ref={weeklyScheduleRef}>
+            <ParentWeeklyScheduleEditor
+              player={player}
+              onSetBaselineTier={onSetBaselineTier}
+              onSaveWeeklySchedule={onSaveWeeklySchedule}
+              onDeleteWeeklySchedule={onDeleteWeeklySchedule}
+              onSetRolloverPolicy={onSetScheduleRolloverPolicy}
+              onToggleDeferToWeekend={onToggleDeferScheduleItemToWeekend}
+              focusCurrentWeekSignal={focusCurrentWeekSignal}
+              externalSyncSummary={externalSyncSummary}
+            />
+          </div>
 
           <ParentWeeklyPlanner
             player={player}

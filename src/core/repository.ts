@@ -2,6 +2,12 @@ import { ALL_EXPLORE_UNIT_IDS } from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
 import { VALID_CLOCK_MEASURE_UNIT_IDS } from '../subjects/math/clockMeasureEngine';
 import { ADVENTURE_REWARD_DECOR_IDS, DATE_KEY_RE } from './adventureMap';
+import {
+  foldDelayedReviewsIntoArchivedLog,
+  foldExternalCourseIntoArchivedLog,
+  foldRunsIntoArchivedLog,
+  sanitizeArchivedDailyLog,
+} from './dailyLedger';
 import { hashParentPin, ISO_WEEK_KEY_RE, PARENT_PIN_HASH_RE } from './playerHelpers';
 import { createInitialPlayerState } from './economy';
 import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs';
@@ -32,13 +38,14 @@ import type {
   PackId,
   PlayerState,
   SchedulePaceId,
+  ScheduleRolloverPolicy,
   SubjectId,
   WeeklySchedule,
 } from './types';
 
 export const STORAGE_KEY = 'questvault.player.v1';
 export const ROLLBACK_STORAGE_KEY = 'questvault.player.backup.prev';
-export const MAX_RUN_HISTORY = 200;
+export const MAX_RUN_HISTORY = 400;
 
 export interface KeyValueStorage {
   getItem(key: string): string | null;
@@ -83,6 +90,103 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
   const rawTier = obj.activeTier;
   const activeTier =
     rawTier === 1 || rawTier === 2 || rawTier === 3 || rawTier === 4 ? rawTier : base.activeTier;
+
+  // Pre-sanitize runHistory, externalCourses, and delayedReviews up to safe upper bounds so
+  // any overflow past MAX_* is folded into archivedDailyLog (preserving 2-year history).
+  const allSanitizedRuns: PlayerState['runHistory'] = Array.isArray(obj.runHistory)
+    ? (obj.runHistory
+        .slice(0, 5000)
+        .filter((r) => isRecord(r) && typeof r.id === 'string')
+        .map((r) => {
+          const subj: SubjectId =
+            r.subjectId === 'english' || r.subjectId === 'math' || r.subjectId === 'chinese'
+              ? r.subjectId
+              : 'english';
+          const acc =
+            typeof r.accuracyPct === 'number' && Number.isFinite(r.accuracyPct)
+              ? Math.max(0, Math.min(100, Math.round(r.accuracyPct)))
+              : 0;
+          const tok =
+            typeof r.tokensEarned === 'number' && Number.isFinite(r.tokensEarned)
+              ? Math.max(0, Math.floor(r.tokensEarned))
+              : 0;
+          const maxCombo =
+            typeof r.maxCombo === 'number' && Number.isFinite(r.maxCombo)
+              ? Math.max(0, Math.floor(r.maxCombo))
+              : 0;
+          const completedAt =
+            typeof r.completedAt === 'string' && Number.isFinite(Date.parse(r.completedAt))
+              ? r.completedAt
+              : new Date(0).toISOString();
+          const tier =
+            r.tier === 1 || r.tier === 2 || r.tier === 3 || r.tier === 4
+              ? (r.tier as DifficultyTier)
+              : undefined;
+          const durationSec =
+            typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0
+              ? Math.min(7200, Math.round(r.durationSec))
+              : undefined;
+          const assisted = r.assisted === true ? true : undefined;
+          const zhuyinOn =
+            subj === 'chinese' && typeof r.zhuyinOn === 'boolean' ? r.zhuyinOn : undefined;
+          return {
+            id: r.id as string,
+            subjectId: subj,
+            questSetId: typeof r.questSetId === 'string' ? r.questSetId : (r.id as string),
+            questSetTitle: typeof r.questSetTitle === 'string' ? r.questSetTitle : 'Quest',
+            tokensEarned: tok,
+            maxCombo,
+            accuracyPct: acc,
+            completedAt,
+            ...(assisted ? { assisted: true } : {}),
+            ...(tier ? { tier } : {}),
+            ...(durationSec ? { durationSec } : {}),
+            ...(typeof zhuyinOn === 'boolean' ? { zhuyinOn } : {}),
+          };
+        }) as PlayerState['runHistory'])
+    : [];
+  const keptRunHistory = allSanitizedRuns.slice(0, MAX_RUN_HISTORY);
+  const evictedRunHistory = allSanitizedRuns.slice(MAX_RUN_HISTORY);
+
+  const allSanitizedExternalCourses: NonNullable<PlayerState['externalCourses']> = [];
+  if (Array.isArray(obj.externalCourses)) {
+    const seenCourseIds = new Set<string>();
+    for (const rawC of obj.externalCourses.slice(0, 64)) {
+      const track = sanitizeExternalCourseTrack(rawC);
+      if (!track || seenCourseIds.has(track.id)) continue;
+      seenCourseIds.add(track.id);
+      allSanitizedExternalCourses.push(track);
+    }
+  }
+  const keptExternalCourses = allSanitizedExternalCourses.slice(0, MAX_EXTERNAL_COURSES);
+  const evictedExternalCourses = allSanitizedExternalCourses.slice(MAX_EXTERNAL_COURSES);
+
+  const allSanitizedDelayedReviews: NonNullable<PlayerState['delayedReviews']> = [];
+  if (Array.isArray(obj.delayedReviews)) {
+    const seenRevIds = new Set<string>();
+    for (const rawR of obj.delayedReviews.slice(0, 2000)) {
+      const item = sanitizeDelayedReviewItem(rawR);
+      if (!item || seenRevIds.has(item.id)) continue;
+      seenRevIds.add(item.id);
+      allSanitizedDelayedReviews.push(item);
+    }
+  }
+  const keptDelayedReviews = allSanitizedDelayedReviews.slice(0, MAX_DELAYED_REVIEWS);
+  const evictedDelayedReviews = allSanitizedDelayedReviews.slice(MAX_DELAYED_REVIEWS);
+
+  let mergedArchivedDailyLog = sanitizeArchivedDailyLog(obj.archivedDailyLog);
+  if (evictedRunHistory.length > 0) {
+    mergedArchivedDailyLog = foldRunsIntoArchivedLog(mergedArchivedDailyLog, evictedRunHistory);
+  }
+  for (const evictedCourse of evictedExternalCourses) {
+    mergedArchivedDailyLog = foldExternalCourseIntoArchivedLog(mergedArchivedDailyLog, evictedCourse);
+  }
+  if (evictedDelayedReviews.length > 0) {
+    mergedArchivedDailyLog = foldDelayedReviewsIntoArchivedLog(
+      mergedArchivedDailyLog,
+      evictedDelayedReviews,
+    );
+  }
 
   const sanitizedMastery: PlayerState['wordMastery'] = {};
   if (isRecord(obj.wordMastery)) {
@@ -628,58 +732,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           new Set(obj.claimedAchievementIds.filter((id): id is string => typeof id === 'string')),
         )
       : [],
-    runHistory: Array.isArray(obj.runHistory)
-      ? (obj.runHistory
-          .filter((r) => isRecord(r) && typeof r.id === 'string')
-          .map((r) => {
-            const subj: SubjectId =
-              r.subjectId === 'english' || r.subjectId === 'math' || r.subjectId === 'chinese'
-                ? r.subjectId
-                : 'english';
-            const acc =
-              typeof r.accuracyPct === 'number' && Number.isFinite(r.accuracyPct)
-                ? Math.max(0, Math.min(100, Math.round(r.accuracyPct)))
-                : 0;
-            const tok =
-              typeof r.tokensEarned === 'number' && Number.isFinite(r.tokensEarned)
-                ? Math.max(0, Math.floor(r.tokensEarned))
-                : 0;
-            const maxCombo =
-              typeof r.maxCombo === 'number' && Number.isFinite(r.maxCombo)
-                ? Math.max(0, Math.floor(r.maxCombo))
-                : 0;
-            const completedAt =
-              typeof r.completedAt === 'string' && Number.isFinite(Date.parse(r.completedAt))
-                ? r.completedAt
-                : new Date(0).toISOString();
-            const tier =
-              r.tier === 1 || r.tier === 2 || r.tier === 3 || r.tier === 4
-                ? (r.tier as DifficultyTier)
-                : undefined;
-            const durationSec =
-              typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0
-                ? Math.min(7200, Math.round(r.durationSec))
-                : undefined;
-            const assisted = r.assisted === true ? true : undefined;
-            const zhuyinOn =
-              subj === 'chinese' && typeof r.zhuyinOn === 'boolean' ? r.zhuyinOn : undefined;
-            return {
-              id: r.id as string,
-              subjectId: subj,
-              questSetId: typeof r.questSetId === 'string' ? r.questSetId : (r.id as string),
-              questSetTitle: typeof r.questSetTitle === 'string' ? r.questSetTitle : 'Quest',
-              tokensEarned: tok,
-              maxCombo,
-              accuracyPct: acc,
-              completedAt,
-              ...(assisted ? { assisted: true } : {}),
-              ...(tier ? { tier } : {}),
-              ...(durationSec ? { durationSec } : {}),
-              ...(typeof zhuyinOn === 'boolean' ? { zhuyinOn } : {}),
-            };
-          })
-          .slice(0, MAX_RUN_HISTORY) as PlayerState['runHistory'])
-      : [],
+    runHistory: keptRunHistory,
     writingLog: Array.isArray(obj.writingLog)
       ? (obj.writingLog
           .filter(
@@ -1349,9 +1402,14 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           typeof rawSched.updatedAt === 'string' && Number.isFinite(Date.parse(rawSched.updatedAt))
             ? rawSched.updatedAt
             : createdAt;
+        const rolloverPolicy: ScheduleRolloverPolicy | undefined =
+          rawSched.rolloverPolicy === 'next-day' || rawSched.rolloverPolicy === 'weekend-buffer'
+            ? rawSched.rolloverPolicy
+            : undefined;
         cleaned[wk] = {
           weekKey: wk,
           pace,
+          ...(rolloverPolicy ? { rolloverPolicy } : {}),
           createdAt,
           updatedAt,
           items: cleanItems,
@@ -1359,6 +1417,10 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       }
       return Object.keys(cleaned).length > 0 ? { weeklySchedules: cleaned } : {};
     })(),
+    ...(obj.scheduleRolloverPolicy === 'next-day' || obj.scheduleRolloverPolicy === 'weekend-buffer'
+      ? { scheduleRolloverPolicy: obj.scheduleRolloverPolicy }
+      : {}),
+    ...(mergedArchivedDailyLog ? { archivedDailyLog: mergedArchivedDailyLog } : {}),
     ...(typeof obj.dailyMissionChestDate === 'string' && DATE_KEY_RE.test(obj.dailyMissionChestDate)
       ? { dailyMissionChestDate: obj.dailyMissionChestDate }
       : {}),
@@ -1418,32 +1480,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       }
       return {};
     })(),
-    ...(() => {
-      if (!Array.isArray(obj.externalCourses)) return {};
-      const seenIds = new Set<string>();
-      const cleaned = [];
-      for (const rawC of obj.externalCourses) {
-        if (cleaned.length >= MAX_EXTERNAL_COURSES) break;
-        const track = sanitizeExternalCourseTrack(rawC);
-        if (!track || seenIds.has(track.id)) continue;
-        seenIds.add(track.id);
-        cleaned.push(track);
-      }
-      return cleaned.length > 0 ? { externalCourses: cleaned } : {};
-    })(),
-    ...(() => {
-      if (!Array.isArray(obj.delayedReviews)) return {};
-      const seenIds = new Set<string>();
-      const cleaned = [];
-      for (const rawR of obj.delayedReviews) {
-        if (cleaned.length >= MAX_DELAYED_REVIEWS) break;
-        const item = sanitizeDelayedReviewItem(rawR);
-        if (!item || seenIds.has(item.id)) continue;
-        seenIds.add(item.id);
-        cleaned.push(item);
-      }
-      return cleaned.length > 0 ? { delayedReviews: cleaned } : {};
-    })(),
+    ...(keptExternalCourses.length > 0 ? { externalCourses: keptExternalCourses } : {}),
+    ...(keptDelayedReviews.length > 0 ? { delayedReviews: keptDelayedReviews } : {}),
     ...(typeof obj.returnTaiwanTargetDate === 'string' && DATE_KEY_RE.test(obj.returnTaiwanTargetDate)
       ? { returnTaiwanTargetDate: obj.returnTaiwanTargetDate }
       : {}),
@@ -1613,12 +1651,15 @@ export function createLocalStorageRepository(
         resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         return { ok: true };
       } catch {
-        // Fallback when localStorage approaches quota: trim older logs and retry once
+        // Fallback when localStorage approaches quota: archive trimmed runs and retry once
         try {
+          const evictedRuns = state.runHistory.slice(20);
+          const archivedDailyLog = foldRunsIntoArchivedLog(state.archivedDailyLog, evictedRuns);
           const compact: PlayerState = {
             ...state,
             runHistory: state.runHistory.slice(0, 20),
             writingLog: state.writingLog.slice(0, 30),
+            ...(archivedDailyLog ? { archivedDailyLog } : {}),
           };
           resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
           return { ok: true, compacted: true };

@@ -11,13 +11,14 @@ import type {
   ScheduleDayIndex,
   ScheduleItemSource,
   SchedulePaceId,
+  ScheduleRolloverPolicy,
   SubjectId,
   WeeklySchedule,
   WeeklyScheduleItem,
 } from './types';
 
 export const DAILY_MISSION_CHEST_BONUS = 35;
-export const MAX_STORED_WEEKLY_SCHEDULES = 8;
+export const MAX_STORED_WEEKLY_SCHEDULES = 52;
 export const MAX_ITEMS_PER_WEEKLY_SCHEDULE = 30;
 export const SCHEDULE_DAYS: readonly ScheduleDayIndex[] = [1, 2, 3, 4, 5];
 
@@ -342,11 +343,15 @@ export function markScheduledQuestCompleted(
   };
 }
 
+export type MissionRolloverReason = 'weekday-rollover' | 'weekend-buffer' | 'prior-week' | 'delayed-overdue';
+
 export interface ResolvedTodayMission {
   item: WeeklyScheduleItem;
   isCarryover: boolean;
   done: boolean;
   assisted: boolean;
+  rolloverReason?: MissionRolloverReason;
+  rolloverBadgeZh?: string;
 }
 
 export interface TodayMissionSnapshot {
@@ -357,6 +362,9 @@ export interface TodayMissionSnapshot {
   isWeekend: boolean;
   hasParentSchedule: boolean;
   pace: SchedulePaceId;
+  rolloverPolicy: ScheduleRolloverPolicy;
+  /** Number of unfinished weekday items parked in the Sat–Sun Weekend Buffer */
+  weekendBufferCount: number;
   missions: ResolvedTodayMission[];
   carryoverCount: number;
   todayTotal: number;
@@ -366,6 +374,179 @@ export interface TodayMissionSnapshot {
   allTodayDone: boolean;
   chestClaimed: boolean;
   canClaimChest: boolean;
+}
+
+function getIsoWeekWindowMs(weekKey: string, fallbackNow: Date): { startMs: number; endMs: number } {
+  const m = /^(\d{4})-W(\d{2})$/.exec(weekKey);
+  if (!m) {
+    return {
+      startMs: getWeekStartTimestamp(fallbackNow),
+      endMs: getNextWeekStartTimestamp(fallbackNow),
+    };
+  }
+  const isoYear = Number(m[1]);
+  const isoWeek = Number(m[2]);
+  // ISO week 1 always contains January 4th
+  const jan4 = new Date(isoYear, 0, 4, 0, 0, 0, 0);
+  const jan4IsoDay = jan4.getDay() === 0 ? 7 : jan4.getDay();
+  const week1Monday = new Date(isoYear, 0, 4 - (jan4IsoDay - 1), 0, 0, 0, 0);
+  const targetMonday = new Date(
+    week1Monday.getFullYear(),
+    week1Monday.getMonth(),
+    week1Monday.getDate() + (isoWeek - 1) * 7,
+    0,
+    0,
+    0,
+    0,
+  );
+  const nextMonday = new Date(
+    targetMonday.getFullYear(),
+    targetMonday.getMonth(),
+    targetMonday.getDate() + 7,
+    0,
+    0,
+    0,
+    0,
+  );
+  return { startMs: targetMonday.getTime(), endMs: nextMonday.getTime() };
+}
+
+/**
+ * Sets the parent's persistent rollover policy ('next-day' vs 'weekend-buffer') and keeps
+ * both the current week and next week schedules in sync so the UI never appears stuck on
+ * a stale policy when planning next week on Fri–Sun.
+ */
+export function setScheduleRolloverPolicy(
+  state: PlayerState,
+  policy: ScheduleRolloverPolicy,
+  now: Date = new Date(),
+  targetWeekKey?: string,
+): PlayerState {
+  const currentWeekKey = getIsoWeekKey(now);
+  const nextWeekKey = getNextIsoWeekKey(now);
+  const nowIso = now.toISOString();
+  const keysToSync = new Set<string>([currentWeekKey, nextWeekKey]);
+  if (targetWeekKey) keysToSync.add(targetWeekKey);
+
+  let nextSchedules = state.weeklySchedules;
+  if (state.weeklySchedules) {
+    let touched = false;
+    const updated = { ...state.weeklySchedules };
+    for (const wk of keysToSync) {
+      const existing = updated[wk];
+      if (existing && existing.rolloverPolicy !== policy) {
+        updated[wk] = { ...existing, rolloverPolicy: policy, updatedAt: nowIso };
+        touched = true;
+      }
+    }
+    if (touched) nextSchedules = updated;
+  }
+
+  return {
+    ...state,
+    scheduleRolloverPolicy: policy,
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+  };
+}
+
+/**
+ * Parks or restores an unfinished weekday schedule item in the Sat–Sun Weekend Buffer.
+ * Guards against deferring items already completed in live `runHistory` / `externalCourses` /
+ * `delayedReviews`, and clears stale `originalDayIndex` when un-deferring non-carryover items.
+ */
+export function toggleDeferScheduleItemToWeekend(
+  state: PlayerState,
+  weekKey: string,
+  itemId: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const sched = state.weeklySchedules?.[weekKey];
+  if (!sched) return state;
+  const nowDate = Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date();
+  const { startMs, endMs } = getIsoWeekWindowMs(weekKey, nowDate);
+  let changed = false;
+  const nextItems = sched.items.map((it) => {
+    if (it.id !== itemId || it.completedAt) return it;
+    if (getScheduledItemCompletion(it, state, startMs, endMs).done) return it;
+    changed = true;
+    const nextDeferred = !it.deferredToWeekend;
+    const isPriorWeekCarryover = Boolean(it.carriedFromWeekKey || it.source === 'carryover');
+    if (nextDeferred) {
+      return {
+        ...it,
+        deferredToWeekend: true,
+        ...(!it.originalDayIndex ? { originalDayIndex: it.dayIndex } : {}),
+      };
+    }
+    const restored: WeeklyScheduleItem = { ...it };
+    delete restored.deferredToWeekend;
+    if (!isPriorWeekCarryover) {
+      delete restored.originalDayIndex;
+    }
+    return restored;
+  });
+  if (!changed) return state;
+  return {
+    ...state,
+    weeklySchedules: {
+      ...state.weeklySchedules,
+      [weekKey]: {
+        ...sched,
+        updatedAt: nowIso,
+        items: nextItems,
+      },
+    },
+  };
+}
+
+/**
+ * Builds the explicit human-readable rollover badge for a mission card (single source of truth
+ * shared by TodayMissionBoard and ParentWeeklyScheduleEditor).
+ */
+export function getRolloverProvenanceForItem(
+  item: WeeklyScheduleItem,
+  context: { isWeekend: boolean; effectiveDay: ScheduleDayIndex; done: boolean },
+): { rolloverReason?: MissionRolloverReason; rolloverBadgeZh?: string } {
+  const origDay = item.originalDayIndex ?? item.dayIndex;
+  const origDayLabel = SCHEDULE_DAY_LABELS[origDay]?.shortZh ?? `週${origDay}`;
+
+  if (context.isWeekend && !context.done) {
+    if (item.carriedFromWeekKey || item.source === 'carryover') {
+      return {
+        rolloverReason: 'weekend-buffer',
+        rolloverBadgeZh: `🌴 週末緩衝（上週${origDayLabel}順延）`,
+      };
+    }
+    return {
+      rolloverReason: 'weekend-buffer',
+      rolloverBadgeZh: `🌴 週末緩衝（原訂${origDayLabel}）`,
+    };
+  }
+
+  if (!context.isWeekend && item.dayIndex < context.effectiveDay) {
+    if (item.carriedFromWeekKey || item.source === 'carryover') {
+      return {
+        rolloverReason: 'weekday-rollover',
+        rolloverBadgeZh: `⏳ 上週順延・原訂${origDayLabel}`,
+      };
+    }
+    return {
+      rolloverReason: 'weekday-rollover',
+      rolloverBadgeZh: `⏳ 原訂${origDayLabel}・已順延`,
+    };
+  }
+
+  if (item.carriedFromWeekKey || item.source === 'carryover') {
+    const wkTag = item.carriedFromWeekKey ? `${item.carriedFromWeekKey.slice(-3)} ` : '';
+    return {
+      rolloverReason: 'prior-week',
+      rolloverBadgeZh: item.originalDayIndex
+        ? `🔁 上週順延（原訂${wkTag}${origDayLabel}）`
+        : '🔁 上週未完成順延',
+    };
+  }
+
+  return {};
 }
 
 function buildAutoDelayedReviewMissions(
@@ -392,6 +573,7 @@ function buildAutoDelayedReviewMissions(
     if (existingReviewIds.has(rev.id)) continue;
     if (rev.mode === 'paired-quest' && existingQuestIds.has(rev.questSetId)) continue;
 
+    const overdue = rev.dueDate < todayKey && !rev.completedAt;
     out.push({
       item: {
         id: `auto-dr-${rev.id}`,
@@ -412,17 +594,24 @@ function buildAutoDelayedReviewMissions(
         delayedReviewId: rev.id,
         ...(rev.completedAt ? { completedAt: rev.completedAt } : {}),
       },
-      isCarryover: rev.dueDate < todayKey && !rev.completedAt,
+      isCarryover: overdue,
       done: Boolean(rev.completedAt),
       assisted: false,
+      ...(overdue
+        ? {
+            rolloverReason: 'delayed-overdue' as const,
+            rolloverBadgeZh: '⏳ 3 天驗收已到期・順延補考',
+          }
+        : {}),
     });
   }
   return out;
 }
 
 /**
- * Computes today's Mission Board state with automatic Mon–Fri rollover and automatic
- * surfacing of due +3 day delayed verification checks from external video courses.
+ * Computes today's Mission Board state with explicit rollover provenance badges,
+ * configurable Mon–Fri rollover vs Sat–Sun Weekend Buffer, and automatic surfacing
+ * of due +3 day delayed verification checks from external video courses.
  */
 export function computeTodayMissions(
   state: PlayerState,
@@ -439,12 +628,15 @@ export function computeTodayMissions(
 
   const schedule = getWeeklyScheduleByKey(state, weekKey);
   const hasParentSchedule = Boolean(schedule && schedule.items.length > 0);
+  const rolloverPolicy: ScheduleRolloverPolicy =
+    schedule?.rolloverPolicy ?? state.scheduleRolloverPolicy ?? 'next-day';
   const chestClaimed = state.dailyMissionChestDate === todayKey;
 
   if (hasParentSchedule && schedule) {
     const carryover: ResolvedTodayMission[] = [];
     const scheduledToday: ResolvedTodayMission[] = [];
     let weekCompleted = 0;
+    let weekendBufferCount = 0;
 
     for (const item of schedule.items) {
       const status = getScheduledItemCompletion(item, state, weekStartMs, weekEndMs);
@@ -457,8 +649,34 @@ export function computeTodayMissions(
             ? getLocalDateKey(new Date(status.completedAt)) === todayKey
             : false;
         if (!status.done) {
-          carryover.push({ item, isCarryover: true, done: false, assisted: false });
+          const prov = getRolloverProvenanceForItem(item, {
+            isWeekend: true,
+            effectiveDay,
+            done: false,
+          });
+          weekendBufferCount += 1;
+          carryover.push({
+            item,
+            isCarryover: true,
+            done: false,
+            assisted: false,
+            ...prov,
+          });
         } else if (finishedToday) {
+          scheduledToday.push({
+            item,
+            isCarryover: false,
+            done: true,
+            assisted: status.assisted,
+          });
+        }
+      } else if (item.deferredToWeekend) {
+        if (!status.done) {
+          weekendBufferCount += 1;
+        } else if (
+          status.completedAt &&
+          getLocalDateKey(new Date(status.completedAt)) === todayKey
+        ) {
           scheduledToday.push({
             item,
             isCarryover: false,
@@ -468,24 +686,52 @@ export function computeTodayMissions(
         }
       } else if (item.dayIndex < effectiveDay) {
         if (!status.done) {
-          carryover.push({ item, isCarryover: true, done: false, assisted: false });
+          if (rolloverPolicy === 'weekend-buffer') {
+            // Route unfinished earlier weekday task to Sat–Sun Weekend Buffer instead of piling onto today
+            weekendBufferCount += 1;
+          } else {
+            const prov = getRolloverProvenanceForItem(item, {
+              isWeekend: false,
+              effectiveDay,
+              done: false,
+            });
+            carryover.push({
+              item,
+              isCarryover: true,
+              done: false,
+              assisted: false,
+              ...prov,
+            });
+          }
         } else if (
           status.completedAt &&
           getLocalDateKey(new Date(status.completedAt)) === todayKey
         ) {
+          const prov = getRolloverProvenanceForItem(item, {
+            isWeekend: false,
+            effectiveDay,
+            done: true,
+          });
           carryover.push({
             item,
             isCarryover: true,
             done: true,
             assisted: status.assisted,
+            ...prov,
           });
         }
       } else if (item.dayIndex === effectiveDay) {
+        const prov = getRolloverProvenanceForItem(item, {
+          isWeekend: false,
+          effectiveDay,
+          done: status.done,
+        });
         scheduledToday.push({
           item,
           isCarryover: false,
           done: status.done,
           assisted: status.assisted,
+          ...prov,
         });
       }
     }
@@ -505,6 +751,8 @@ export function computeTodayMissions(
       isWeekend,
       hasParentSchedule: true,
       pace: schedule.pace,
+      rolloverPolicy,
+      weekendBufferCount,
       missions,
       carryoverCount: missions.filter((m) => m.isCarryover && !m.done).length,
       todayTotal,
@@ -557,6 +805,8 @@ export function computeTodayMissions(
     isWeekend,
     hasParentSchedule: false,
     pace: 'steady',
+    rolloverPolicy,
+    weekendBufferCount: 0,
     missions,
     carryoverCount: missions.filter((m) => m.isCarryover && !m.done).length,
     todayTotal,
@@ -702,6 +952,19 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
     typeof obj.completedAt === 'string' && Number.isFinite(Date.parse(obj.completedAt))
       ? obj.completedAt
       : undefined;
+  const originalDayIndex =
+    obj.originalDayIndex === 1 ||
+    obj.originalDayIndex === 2 ||
+    obj.originalDayIndex === 3 ||
+    obj.originalDayIndex === 4 ||
+    obj.originalDayIndex === 5
+      ? (obj.originalDayIndex as ScheduleDayIndex)
+      : undefined;
+  const carriedFromWeekKey =
+    typeof obj.carriedFromWeekKey === 'string' && ISO_WEEK_KEY_RE.test(obj.carriedFromWeekKey.trim())
+      ? obj.carriedFromWeekKey.trim()
+      : undefined;
+  const deferredToWeekend = obj.deferredToWeekend === true ? true : undefined;
   const kind =
     obj.kind === 'external' || obj.kind === 'delayed-review' || obj.kind === 'quest'
       ? obj.kind
@@ -738,6 +1001,9 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
     dayIndex: dayRaw,
     source,
     ...(completedAt ? { completedAt } : {}),
+    ...(originalDayIndex ? { originalDayIndex } : {}),
+    ...(carriedFromWeekKey ? { carriedFromWeekKey } : {}),
+    ...(deferredToWeekend ? { deferredToWeekend } : {}),
     ...(kind ? { kind } : {}),
     ...(externalCourseId ? { externalCourseId } : {}),
     ...(externalLessonId ? { externalLessonId } : {}),

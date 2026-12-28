@@ -292,6 +292,8 @@ export interface SessionRouterHandlers {
   onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
   onSaveWeeklySchedule?: (schedule: import('../core/types').WeeklySchedule) => void;
   onDeleteWeeklySchedule?: (weekKey: string) => void;
+  onSetScheduleRolloverPolicy?: (policy: import('../core/types').ScheduleRolloverPolicy) => void;
+  onToggleDeferScheduleItemToWeekend?: (weekKey: string, itemId: string) => void;
   onUpsertExternalCourse?: (track: import('../core/types').ExternalCourseTrack) => void;
   onDeleteExternalCourse?: (courseId: string) => void;
   onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
@@ -446,6 +448,8 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onSetBaselineTier={handlers.onSetBaselineTier}
           onSaveWeeklySchedule={handlers.onSaveWeeklySchedule}
           onDeleteWeeklySchedule={handlers.onDeleteWeeklySchedule}
+          onSetScheduleRolloverPolicy={handlers.onSetScheduleRolloverPolicy}
+          onToggleDeferScheduleItemToWeekend={handlers.onToggleDeferScheduleItemToWeekend}
           onUpsertExternalCourse={handlers.onUpsertExternalCourse}
           onDeleteExternalCourse={handlers.onDeleteExternalCourse}
           onUpdateExternalCoursePace={handlers.onUpdateExternalCoursePace}

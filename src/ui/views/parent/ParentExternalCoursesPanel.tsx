@@ -16,6 +16,7 @@ import {
   Sparkles,
   Target,
   Trash2,
+  TrendingUp,
   Tv,
 } from 'lucide-react';
 import {
@@ -63,6 +64,7 @@ interface ParentExternalCoursesPanelProps {
   ) => void;
   onLaunchPlacement?: (subjectId: SubjectId) => void;
   onApplyCoursesToWeeklySchedule?: () => void;
+  onOpenOneStudyTrend?: () => void;
 }
 
 const GRADE_OPTIONS: ExternalGradeLevel[] = [
@@ -109,6 +111,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   onReviewExternalLesson,
   onLaunchPlacement,
   onApplyCoursesToWeeklySchedule,
+  onOpenOneStudyTrend,
 }) => {
   const [templateDrawerOpen, setTemplateDrawerOpen] = useState(false);
   const [customDrawerOpen, setCustomDrawerOpen] = useState(false);
@@ -589,7 +592,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             onClick={() => {
               onApplyCoursesToWeeklySchedule();
               setFeedbackBanner(
-                '已把最新外部課程進度＋到期 3 天延遲驗收排入週一～週五智慧課表！',
+                '已把最新外部課程＋到期 3 天延遲驗收排入下方「本週課表」，已自動捲動至課表區檢視！',
               );
             }}
             className="qv-arcade-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#10B981] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
@@ -597,6 +600,18 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
           >
             <CalendarPlus className="h-4 w-4" />
             <span>一鍵排進本週課表</span>
+          </button>
+        )}
+
+        {onOpenOneStudyTrend && (
+          <button
+            type="button"
+            data-testid="open-onestudy-trend-btn"
+            onClick={onOpenOneStudyTrend}
+            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#FBCFE8] bg-[#FDF2F8] px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-[#BE185D] hover:bg-[#FCE7F3]"
+          >
+            <TrendingUp className="h-4 w-4" />
+            <span>查看 OneStudy+ 學習曲線</span>
           </button>
         )}
       </div>

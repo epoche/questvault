@@ -362,6 +362,8 @@ interface CandidateQuest {
   tag: string;
   tier: DifficultyTier;
   source: ScheduleItemSource;
+  originalDayIndex?: ScheduleDayIndex;
+  carriedFromWeekKey?: string;
   kind?: 'quest' | 'external' | 'delayed-review';
   externalCourseId?: string;
   externalLessonId?: string;
@@ -759,6 +761,8 @@ export function generateSmartWeeklySchedule(
         tag: item.tag ?? '↪️ 上週順延',
         tier: item.tier ?? getBaselineTierForSubject(player, item.subjectId),
         source: 'carryover',
+        originalDayIndex: item.originalDayIndex ?? item.dayIndex,
+        carriedFromWeekKey: item.carriedFromWeekKey ?? recap.weekKey,
         ...(item.kind ? { kind: item.kind } : {}),
         ...(item.externalCourseId ? { externalCourseId: item.externalCourseId } : {}),
         ...(item.externalLessonId ? { externalLessonId: item.externalLessonId } : {}),
@@ -897,6 +901,8 @@ export function generateSmartWeeklySchedule(
         tier: c.tier,
         dayIndex: day,
         source: c.source,
+        ...(c.originalDayIndex ? { originalDayIndex: c.originalDayIndex } : {}),
+        ...(c.carriedFromWeekKey ? { carriedFromWeekKey: c.carriedFromWeekKey } : {}),
         ...(c.kind ? { kind: c.kind } : {}),
         ...(c.externalCourseId ? { externalCourseId: c.externalCourseId } : {}),
         ...(c.externalLessonId ? { externalLessonId: c.externalLessonId } : {}),
@@ -911,6 +917,7 @@ export function generateSmartWeeklySchedule(
   return {
     weekKey: options.targetWeekKey,
     pace: options.pace,
+    ...(player.scheduleRolloverPolicy ? { rolloverPolicy: player.scheduleRolloverPolicy } : {}),
     createdAt: nowIso,
     updatedAt: nowIso,
     items,

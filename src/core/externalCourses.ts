@@ -1,3 +1,7 @@
+import {
+  foldDelayedReviewsIntoArchivedLog,
+  foldExternalCourseIntoArchivedLog,
+} from './dailyLedger';
 import { getLocalDateKey } from './date';
 import { getIsoWeekKey } from './playerHelpers';
 import { getBaselineTierForSubject } from './weeklySchedule';
@@ -25,7 +29,7 @@ export const DELAYED_REVIEW_OFFSET_DAYS = 3;
 export const MAX_EXTERNAL_COURSES = 16;
 export const MAX_LESSONS_PER_COURSE = 40;
 export const MAX_FLASHCARDS_PER_LESSON = 8;
-export const MAX_DELAYED_REVIEWS = 60;
+export const MAX_DELAYED_REVIEWS = 240;
 
 export const VALID_EXTERNAL_SUBJECTS = new Set<string>([
   'chinese',
@@ -320,25 +324,52 @@ export function upsertExternalCourseTrack(
   };
 
   const idx = existing.findIndex((c) => c.id === cleanTrack.id);
+  let archivedDailyLog = state.archivedDailyLog;
   let next: ExternalCourseTrack[];
   if (idx >= 0) {
+    const prevTrack = existing[idx];
+    const keptLessonIds = new Set(cleanTrack.lessons.map((l) => l.id));
+    const droppedCompleted = prevTrack.lessons.filter(
+      (l) => Boolean(l.completedAt) && !keptLessonIds.has(l.id),
+    );
+    if (droppedCompleted.length > 0) {
+      archivedDailyLog = foldExternalCourseIntoArchivedLog(archivedDailyLog, {
+        ...prevTrack,
+        lessons: droppedCompleted,
+      });
+    }
     next = existing.map((c, i) => (i === idx ? cleanTrack : c));
   } else {
-    next = [...existing, cleanTrack].slice(0, MAX_EXTERNAL_COURSES);
+    const combined = [...existing, cleanTrack];
+    if (combined.length > MAX_EXTERNAL_COURSES) {
+      for (const evictedCourse of combined.slice(MAX_EXTERNAL_COURSES)) {
+        archivedDailyLog = foldExternalCourseIntoArchivedLog(archivedDailyLog, evictedCourse);
+      }
+    }
+    next = combined.slice(0, MAX_EXTERNAL_COURSES);
   }
   return {
     ...state,
     externalCourses: next,
+    ...(archivedDailyLog ? { archivedDailyLog } : {}),
   };
 }
 
 export function deleteExternalCourseTrack(state: PlayerState, courseId: string): PlayerState {
   const existing = state.externalCourses ?? [];
+  const deletedCourse = existing.find((c) => c.id === courseId);
   const nextCourses = existing.filter((c) => c.id !== courseId);
-  const removedReviewIds = new Set(
-    (state.delayedReviews ?? []).filter((r) => r.sourceCourseId === courseId).map((r) => r.id),
-  );
+  const removedReviews = (state.delayedReviews ?? []).filter((r) => r.sourceCourseId === courseId);
+  const removedReviewIds = new Set(removedReviews.map((r) => r.id));
   const nextReviews = (state.delayedReviews ?? []).filter((r) => r.sourceCourseId !== courseId);
+
+  let archivedDailyLog = state.archivedDailyLog;
+  if (deletedCourse) {
+    archivedDailyLog = foldExternalCourseIntoArchivedLog(archivedDailyLog, deletedCourse);
+  }
+  if (removedReviews.length > 0) {
+    archivedDailyLog = foldDelayedReviewsIntoArchivedLog(archivedDailyLog, removedReviews);
+  }
 
   let nextSchedules = state.weeklySchedules;
   if (state.weeklySchedules) {
@@ -361,6 +392,7 @@ export function deleteExternalCourseTrack(state: PlayerState, courseId: string):
     ...(nextCourses.length > 0 ? { externalCourses: nextCourses } : { externalCourses: undefined }),
     ...(nextReviews.length > 0 ? { delayedReviews: nextReviews } : { delayedReviews: undefined }),
     ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+    ...(archivedDailyLog ? { archivedDailyLog } : {}),
   };
 }
 
@@ -409,20 +441,32 @@ export function removeLessonFromCourseTrack(
   nowIso: string = new Date().toISOString(),
 ): PlayerState {
   const existing = state.externalCourses ?? [];
+  const targetCourse = existing.find((c) => c.id === courseId);
+  const removedLesson = targetCourse?.lessons.find((l) => l.id === lessonId);
   const nextCourses = existing.map((c) =>
     c.id === courseId
       ? { ...c, updatedAt: nowIso, lessons: c.lessons.filter((l) => l.id !== lessonId) }
       : c,
   );
 
-  const removedReviewIds = new Set(
-    (state.delayedReviews ?? [])
-      .filter((r) => r.sourceCourseId === courseId && r.sourceLessonId === lessonId)
-      .map((r) => r.id),
+  const removedReviews = (state.delayedReviews ?? []).filter(
+    (r) => r.sourceCourseId === courseId && r.sourceLessonId === lessonId,
   );
+  const removedReviewIds = new Set(removedReviews.map((r) => r.id));
   const nextReviews = (state.delayedReviews ?? []).filter(
     (r) => !(r.sourceCourseId === courseId && r.sourceLessonId === lessonId),
   );
+
+  let archivedDailyLog = state.archivedDailyLog;
+  if (targetCourse && removedLesson?.completedAt) {
+    archivedDailyLog = foldExternalCourseIntoArchivedLog(archivedDailyLog, {
+      ...targetCourse,
+      lessons: [removedLesson],
+    });
+  }
+  if (removedReviews.some((r) => Boolean(r.completedAt))) {
+    archivedDailyLog = foldDelayedReviewsIntoArchivedLog(archivedDailyLog, removedReviews);
+  }
 
   const extQuestId = makeExternalScheduleQuestSetId(courseId, lessonId);
   let nextSchedules = state.weeklySchedules;
@@ -447,6 +491,7 @@ export function removeLessonFromCourseTrack(
     externalCourses: nextCourses,
     ...(nextReviews.length > 0 ? { delayedReviews: nextReviews } : { delayedReviews: undefined }),
     ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+    ...(archivedDailyLog ? { archivedDailyLog } : {}),
   };
 }
 
@@ -813,16 +858,21 @@ export function completeExternalLessonCheckIn(
   // ALWAYS schedule a +3 day delayed verification using the 3-tier strategy!
   let scheduledDelayedReview: DelayedReviewItem | null = null;
   let nextDelayedReviews = state.delayedReviews ?? [];
+  let archivedDailyLog = state.archivedDailyLog;
   const alreadyPending = nextDelayedReviews.some(
     (r) => r.sourceLessonId === lesson.id && r.sourceCourseId === course.id && !r.completedAt,
   );
   if (!alreadyPending) {
     const dueDate = addDaysToDateKey(todayKey, DELAYED_REVIEW_OFFSET_DAYS);
     scheduledDelayedReview = buildDelayedReviewForLesson(course, updatedLesson, dueDate, nowIso);
-    nextDelayedReviews = [scheduledDelayedReview, ...nextDelayedReviews].slice(
-      0,
-      MAX_DELAYED_REVIEWS,
-    );
+    const combined = [scheduledDelayedReview, ...nextDelayedReviews];
+    if (combined.length > MAX_DELAYED_REVIEWS) {
+      archivedDailyLog = foldDelayedReviewsIntoArchivedLog(
+        archivedDailyLog,
+        combined.slice(MAX_DELAYED_REVIEWS),
+      );
+    }
+    nextDelayedReviews = combined.slice(0, MAX_DELAYED_REVIEWS);
   }
 
   const nextState: PlayerState = {
@@ -831,6 +881,7 @@ export function completeExternalLessonCheckIn(
     externalCourses: nextCourses,
     ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
     ...(nextDelayedReviews.length > 0 ? { delayedReviews: nextDelayedReviews } : {}),
+    ...(archivedDailyLog ? { archivedDailyLog } : {}),
     externalDailyTokens:
       awardedTokens > 0
         ? {
@@ -1034,6 +1085,7 @@ export function reviewExternalLessonByParent(
     const hasPending = nextDelayedReviews.some(
       (r) => r.sourceLessonId === lesson.id && r.sourceCourseId === course.id && !r.completedAt,
     );
+    let archivedDailyLog = state.archivedDailyLog;
     if (!hasPending) {
       const reinforcement = buildDelayedReviewForLesson(
         course,
@@ -1042,9 +1094,17 @@ export function reviewExternalLessonByParent(
         nowIso,
         'dr-re',
       );
-      nextDelayedReviews = [reinforcement, ...nextDelayedReviews].slice(0, MAX_DELAYED_REVIEWS);
+      const combined = [reinforcement, ...nextDelayedReviews];
+      if (combined.length > MAX_DELAYED_REVIEWS) {
+        archivedDailyLog = foldDelayedReviewsIntoArchivedLog(
+          archivedDailyLog,
+          combined.slice(MAX_DELAYED_REVIEWS),
+        );
+      }
+      nextDelayedReviews = combined.slice(0, MAX_DELAYED_REVIEWS);
       queuedReinforcement = true;
     }
+    state = archivedDailyLog ? { ...state, archivedDailyLog } : state;
   }
 
   const nextCourses = courses.map((c) =>

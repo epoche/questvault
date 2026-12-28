@@ -125,9 +125,13 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
                 {snapshot.hasParentSchedule
-                  ? isZh
-                    ? `今日課表任務 · ${dayLabel}`
-                    : `Today’s Missions · ${dayLabel}`
+                  ? snapshot.isWeekend
+                    ? isZh
+                      ? `🌴 週末緩衝補完日 · ${dayLabel}`
+                      : `🌴 Weekend Buffer · ${dayLabel}`
+                    : isZh
+                      ? `今日課表任務 · ${dayLabel}`
+                      : `Today’s Missions · ${dayLabel}`
                   : isZh
                     ? '今日循序學習任務'
                     : 'Today’s Guided Path'}
@@ -141,17 +145,35 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
               )}
               {snapshot.carryoverCount > 0 && (
                 <span className="rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309]">
+                  {snapshot.isWeekend
+                    ? isZh
+                      ? `🌴 週末緩衝補完 ${snapshot.carryoverCount} 關`
+                      : `🌴 ${snapshot.carryoverCount} Weekend Catch-Up`
+                    : isZh
+                      ? `⏳ 含順延 ${snapshot.carryoverCount} 關`
+                      : `⏳ ${snapshot.carryoverCount} Rollover`}
+                </span>
+              )}
+              {!snapshot.isWeekend && snapshot.weekendBufferCount > 0 && (
+                <span
+                  data-testid="today-weekend-buffer-pill"
+                  className="rounded-full bg-[#F0FDF4] border border-[#BBF7D0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]"
+                >
                   {isZh
-                    ? `↪️ 含順延 ${snapshot.carryoverCount} 關`
-                    : `↪️ ${snapshot.carryoverCount} Rollover`}
+                    ? `🌴 週末緩衝區待補 ${snapshot.weekendBufferCount} 關`
+                    : `🌴 ${snapshot.weekendBufferCount} in Weekend Buffer`}
                 </span>
               )}
             </div>
             <p className="text-[11px] sm:text-xs font-semibold text-[#57534E]">
               {snapshot.hasParentSchedule
-                ? isZh
-                  ? '照順序完成今日課表享 100% 全額代幣，全數過關立刻開寶箱！'
-                  : 'Complete your scheduled steps in order for 100% tokens & unlock today’s chest!'
+                ? snapshot.isWeekend
+                  ? isZh
+                    ? '把平日還沒做完的課在週末輕鬆補完，下週課表就不堆積！'
+                    : 'Catch up on unfinished weekday lessons this weekend so next week stays light!'
+                  : isZh
+                    ? '照順序完成今日課表享 100% 全額代幣，全數過關立刻開寶箱！'
+                    : 'Complete your scheduled steps in order for 100% tokens & unlock today’s chest!'
                 : isZh
                   ? '依各科基準年級自動排好今日順序（家長可在檢視室自訂週一～週五課表）'
                   : 'Auto-ordered by your grade path (parents can customize Mon–Fri in Parent Corner)'}
@@ -197,23 +219,79 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
 
       {/* Mission Step Cards */}
       {snapshot.missions.length === 0 ? (
-        <div className="rounded-2xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 text-[#059669] shrink-0" />
-            <div>
-              <div className="font-display text-sm sm:text-base font-extrabold text-[#065F46]">
-                {isZh
-                  ? '🎉 本週課表已全部完成！'
-                  : '🎉 All Weekly Missions Cleared!'}
+        (() => {
+          const allWeekCleared =
+            snapshot.weekCompleted >= snapshot.weekTotal && snapshot.weekendBufferCount === 0;
+          const hasWeekendBuffer = snapshot.weekendBufferCount > 0;
+          return (
+            <div
+              data-testid="today-missions-empty-banner"
+              className={`rounded-2xl border-2 p-4 flex flex-wrap items-center justify-between gap-3 ${
+                allWeekCleared
+                  ? 'border-[#A7F3D0] bg-[#ECFDF5]'
+                  : hasWeekendBuffer
+                    ? 'border-[#86EFAC] bg-[#F0FDF4]'
+                    : 'border-[#BFDBFE] bg-[#EFF6FF]'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Sparkles
+                  className={`h-5 w-5 shrink-0 ${
+                    allWeekCleared
+                      ? 'text-[#059669]'
+                      : hasWeekendBuffer
+                        ? 'text-[#15803D]'
+                        : 'text-[#2563EB]'
+                  }`}
+                />
+                <div>
+                  <div
+                    className={`font-display text-sm sm:text-base font-extrabold ${
+                      allWeekCleared
+                        ? 'text-[#065F46]'
+                        : hasWeekendBuffer
+                          ? 'text-[#166534]'
+                          : 'text-[#1E40AF]'
+                    }`}
+                  >
+                    {allWeekCleared
+                      ? isZh
+                        ? '🎉 本週課表已全部完成！'
+                        : '🎉 All Weekly Missions Cleared!'
+                      : hasWeekendBuffer
+                        ? isZh
+                          ? `🌴 今日無待做課表（另有 ${snapshot.weekendBufferCount} 關安排在週末緩衝區）`
+                          : `🌴 Today Clear! (${snapshot.weekendBufferCount} saved for Weekend Buffer)`
+                        : isZh
+                          ? `✨ 今日無排定新課表（本週進度 ${snapshot.weekCompleted}/${snapshot.weekTotal} 關）`
+                          : `✨ No Missions Today (${snapshot.weekCompleted}/${snapshot.weekTotal} this week)`}
+                  </div>
+                  <p
+                    className={`text-xs font-semibold ${
+                      allWeekCleared
+                        ? 'text-[#047857]'
+                        : hasWeekendBuffer
+                          ? 'text-[#15803D]'
+                          : 'text-[#1D4ED8]'
+                    }`}
+                  >
+                    {allWeekCleared
+                      ? isZh
+                        ? '太厲害了！可以展開下方「自由探索書架」挑戰新關卡，或去小屋跟夥伴玩喔！'
+                        : 'Amazing discipline! Open the Explore Library below or visit your Critter Room!'
+                      : hasWeekendBuffer
+                        ? isZh
+                          ? '已改排到週末緩衝補完日的關卡會在週六、週日自動出現；今天可以先休息或自由探索！'
+                          : 'Buffered missions will appear on Saturday & Sunday — feel free to rest or explore!'
+                        : isZh
+                          ? '可以展開下方「自由探索書架」挑選想練的主題，或去小屋看看夥伴喔！'
+                          : 'Open the Explore Library below to pick a topic or visit your Critter Room!'}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs font-semibold text-[#047857]">
-                {isZh
-                  ? '太厲害了！可以展開下方「自由探索書架」挑戰新關卡，或去小屋跟夥伴玩喔！'
-                  : 'Amazing discipline! Open the Explore Library below or visit your Critter Room!'}
-              </p>
             </div>
-          </div>
-        </div>
+          );
+        })()
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {snapshot.missions.map((mission, idx) => {
@@ -291,13 +369,22 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                       )}
                     </div>
 
-                    {isCarryover && !done && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#B45309]">
-                        <RotateCcw className="h-3 w-3" />
-                        {isZh ? '順延' : 'Rollover'}
+                    {(mission.rolloverBadgeZh || isCarryover) && !done && (
+                      <span
+                        data-testid={`mission-rollover-badge-${item.id}`}
+                        className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
+                          mission.rolloverReason === 'weekend-buffer'
+                            ? 'bg-[#F0FDF4] border-[#86EFAC] text-[#15803D]'
+                            : mission.rolloverReason === 'prior-week'
+                              ? 'bg-[#FFF7ED] border-[#FDBA74] text-[#C2410C]'
+                              : 'bg-[#FEF3C7] border-[#FCD34D] text-[#B45309]'
+                        }`}
+                      >
+                        {!mission.rolloverBadgeZh && <RotateCcw className="h-3 w-3" />}
+                        {mission.rolloverBadgeZh ?? (isZh ? '順延' : 'Rollover')}
                       </span>
                     )}
-                    {!isCarryover && !done && snapshot.hasParentSchedule && !isExternal && !isDelayedReview && (
+                    {!mission.rolloverBadgeZh && !isCarryover && !done && snapshot.hasParentSchedule && !isExternal && !isDelayedReview && (
                       <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8]">
                         100%
                       </span>

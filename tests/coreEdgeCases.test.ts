@@ -124,7 +124,7 @@ describe('Core Edge Cases & Regression Safety Net (audio, economy, repository, a
       runHistory: [
         // Missing completedAt, invalid subjectId, NaN accuracyPct -> must NOT crash analytics!
         { id: 'bad-1', tokensEarned: 15, accuracyPct: 'oops' },
-        ...Array.from({ length: 215 }, (_, i) => ({
+        ...Array.from({ length: MAX_RUN_HISTORY + 15 }, (_, i) => ({
           id: `r-${i}`,
           subjectId: 'english',
           questSetId: `q-${i}`,
