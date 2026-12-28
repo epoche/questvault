@@ -24,10 +24,10 @@
 
 ### 年級主分類與共用核心系統
 - **全站 4 年級分級架構**：底層保留 `DifficultyTier = 1 | 2 | 3 | 4`（零存檔遷移風險），全站呈現為 **Grade 2（小二）／Grade 3（小三）／Grade 4（小四）／Grade 5（小五）**。
-- **統一 Token 經濟與盲盒集卡**：**54 包共 438 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **6 包 / 48 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **14 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**44 項成就**（`src/core/achievements.ts`）。
+- **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**44 項成就**（`src/core/achievements.ts`）。
 - **精品市集、硬殼圖鑑 Vault 與我的盲盒小屋 4.0**：
-  - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 6 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
-  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**48 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 48 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／雙語隨堂小考升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
+  - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
+  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／雙語隨堂小考升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
 - **記憶循環、街機、安全防護與家長工具**：
   - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日三科任務＋7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
   - 5 款街機（Endless Blitz、Boba Café、Fishing、Boss Battle、Tower Defense）皆具深度玩法、每日代幣上限與防刷機制，並與邏輯／自然社會一同完整接入錯題、每日任務與冒險蓋章閉環。
@@ -68,9 +68,9 @@
    - **React 純函式更新、Hook 閉包與常駐彈窗零爆雷**：絕不在 `setState((prev) => ...)` updater callback 內觸發另一個 `setState`、ref 修改或 timer 副作用（防 `<React.StrictMode>` 雙重副作用）；會變動的 hook options 須 mirror 到 `ref`，絕不可放入 unmount cleanup 的 `useEffect` 依賴陣列；同 tick 連續呼叫的狀態 hook 採 `stateRef + pure transition` 防閉包漂移；常駐掛載於根節點的彈窗（如 `PackOpeningModal`）須以當前項目物件參考（`entry === activeEntry`）鍵值化內部揭曉狀態（並以 `resetKey={activeEntry}` 同步重設卡片翻面狀態），防止第二次開啟或連抽同卡時出現殘影；卡片外圍爆發粒子須採超橢圓外廓避開卡面，並置於 3D 翻卡層之後（`z-20`）避免被 perspective 遮擋。
 4. **繪本美術統一與分級 WebP 資產管線（ADR-0008）**
    - **Style-Reference 鎖定與暖可可墨線**：新增小屋場景、去背擺飾、全幅繪本卡、去背公仔或卡包紋理時，生圖必以既有繪本小屋（如 `public/art/rooms/strawberry-cafe.webp`）作為風格參考（`ImagePaths`），並統一採用水彩筆觸＋暖可可深棕墨線（`#5C4033`／`#4A3426`），避免硬黑描邊（`#1C1917`）與平面卡通感造成風格割裂。
-   - **2D 角色融入 2.5D 小屋**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 48 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。
+   - **2D 角色融入 2.5D 小屋**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 80 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。
    - **雙底色去背品管與 `800×450` 空間不重疊測試**：所有透明去背 WebP 擺飾與公仔絕不可只在白底檢查，須以「深靛夜色（`#1E1B4B`）＋暖木色」雙底色 QA 聯絡表驗證無殘邊光暈；8 間小屋的擺飾座標與接地陰影皆須通過 `tests/phase6B.test.ts` 的 `800×450` 邊界裁切（`<= 450`）與兩兩不重疊自動測試。
-   - **分包與 134 張分級 WebP 預算＋精確檔名 CI 守門**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫拉入首頁 entry）；134 張獨立 WebP 預算為 **8 間小屋 `public/art/rooms/*.webp` `< 250 kB`**、**16 件擺飾 `public/art/decor/*.webp` `< 50 kB`**、**14 款卡包 `public/art/packs/*.webp` `< 50 kB`**、**48 張全幅繪本卡 `public/art/cards/*.webp` `< 75 kB`**、**48 隻去背水彩公仔 `public/art/figurines/*.webp` `< 35 kB`**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；CI 與單元測試皆須以精確檔名清單逐一 `fs.existsSync` 驗證，不可只檢查檔案數量。
+   - **分包與 202 張分級 WebP 預算＋精確檔名 CI 守門**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫拉入首頁 entry）；202 張獨立 WebP 預算為 **8 間小屋 `public/art/rooms/*.webp` `< 250 kB`**、**16 件擺飾 `public/art/decor/*.webp` `< 50 kB`**、**18 款卡包 `public/art/packs/*.webp` `< 50 kB`**、**80 張全幅繪本卡 `public/art/cards/*.webp` `< 75 kB`**、**80 隻去背水彩公仔 `public/art/figurines/*.webp` `< 35 kB`**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；CI 與單元測試皆須以精確檔名清單逐一 `fs.existsSync` 驗證，不可只檢查檔案數量。
 5. **經濟防刷、重入鎖與向下相容**
    - 所有作答按鈕、過關領獎、盲盒開盒與街機結算均須維持同步重入鎖（`answeringRef` / `completedRef` / `careLockRef`），防止單 tick 連點刷代幣。
    - 所有 `PlayerState` 新增欄位一律採選填（optional），並於 `src/core/repository.ts` 的 `sanitizePlayerState` 完成白名單清洗與 v1/v2 JSON 100% 向下相容。
@@ -104,11 +104,11 @@
   - 狀態不變性、資料遷移／向下相容、經濟防刷／保底可達性與重入鎖
   - 統計分母動態化與白名單去重一致性（`analytics.ts` vs `ParentView.tsx`）
   - 教學內容正確性（台灣教育部正字注音／108 課綱／數學公式／英文詞性字源）
-  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷、800×450 擺飾邊界不重疊與 134 張 WebP 精確檔名一致、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
+  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷、800×450 擺飾邊界不重疊與 202 張 WebP 精確檔名一致、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
 - **硬門檻**：若發現任何客觀缺陷，全數修補並追加回歸測試後進行 Pass-2 複核，直到達成 **`0 Objective Bugs — PASS`**。
 
-### Layer 3 & Final Gate：建置分包、134 張 WebP 預算、多裝置實機與目視截圖
-- 執行正式分包建置（確認所有 JS chunk `< 500 kB`、0 循環分包，以及 134 張 WebP 全數符合預算且寫入 `dist/sw.js` 離線快取：8 間小屋 `< 250 kB`、16 件擺飾 `< 50 kB`、14 款卡包 `< 50 kB`、48 張全幅卡 `< 75 kB`、48 隻公仔 `< 35 kB`）與多裝置煙霧測試（涵蓋 iPad `1024px`、Mobile `390px`、Desktop `1280px`，驗證嚴格單一 `<h1>`、零橫向溢位、0 `console.error` 與繪本 WebP 實載）：
+### Layer 3 & Final Gate：建置分包、202 張 WebP 預算、多裝置實機與目視截圖
+- 執行正式分包建置（確認所有 JS chunk `< 500 kB`、0 循環分包，以及 202 張 WebP 全數符合預算且寫入 `dist/sw.js` 離線快取：8 間小屋 `< 250 kB`、16 件擺飾 `< 50 kB`、18 款卡包 `< 50 kB`、80 張全幅卡 `< 75 kB`、80 隻公仔 `< 35 kB`）與多裝置煙霧測試（涵蓋 iPad `1024px`、Mobile `390px`、Desktop `1280px`，驗證嚴格單一 `<h1>`、零橫向溢位、0 `console.error` 與繪本 WebP 實載）：
   ```bash
   npm run build && python3 e2e/smoke.py --dist dist
   ```
@@ -116,7 +116,7 @@
 
 ### Step 4：推送部署與線上驗證
 - 提交語意化 commit 並 `git push origin main`。
-- 依精確 `headSha` 追蹤 `.github/workflows/deploy-pages.yml`（不盲信 `--limit 1`），確認 `build`（含 CI 內建之 `< 500 kB` JS、134 張 WebP 精確檔名與預算守門，以及 Python Playwright 多裝置 E2E 關卡）與 `deploy` 雙 Job 全數綠燈。
+- 依精確 `headSha` 追蹤 `.github/workflows/deploy-pages.yml`（不盲信 `--limit 1`），確認 `build`（含 CI 內建之 `< 500 kB` JS、202 張 WebP 精確檔名與預算守門，以及 Python Playwright 多裝置 E2E 關卡）與 `deploy` 雙 Job 全數綠燈。
 - 以 `curl -sI https://epoche.github.io/questvault/ | head -n 5`（以及任何新增的 `/art/.../*.webp` 路徑）確認回應 **`HTTP/2 200`** 後，再以繁體中文向使用者回報完整成果與連結。
 
 ---
@@ -133,15 +133,15 @@ python3 e2e/smoke.py --dist dist                              # 三裝置實機�
 ```
 
 - `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相
-- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、6 大繪本主題 1:1 教育部注音與全站 134 張實體 WebP 檔名驗證
+- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 202 張實體 WebP 檔名驗證
 - `tests/ui/uiRegressions.test.tsx` / `tests/ui/wave2UxAndAudio.test.tsx` / `tests/ui/wave3Ui.test.tsx` / `tests/ui/wave4Ui.test.tsx` / `tests/ui/storybookCards.test.tsx` — `happy-dom` UI、Audio、街機、整合、繪本翻卡、Reduced Motion 與 SVG 隔離回歸測試
 - `src/core/playerActions.ts` & `src/ui/SessionRouter.tsx` — 純函式跨科結算器與 32 種任務懶載入路由
 - `src/ui/hooks/useSafeTimers.ts` / `useMasteryQueue.ts` / `useDialogA11y.ts` — 共用生命週期計時器、錯題佇列與彈窗無障礙 Hooks
 - `src/ui/components/PlacementShell.tsx` & `src/ui/views/parent/` — 統一分級測驗外殼與模組化家長檢視室子面板
 - `src/ui/components/CollectibleCardFrame.tsx` & `src/ui/artwork/SparkleParticles.tsx` — 6 階實體微傾閃卡框與 14 種暖可可水彩向量粒子／超橢圓爆發特效
-- `src/ui/artwork/CollectibleArt.tsx` — 54 包 / 438 隻盲盒 O(1) `Map` 渲染註冊表（經典 390 隻模切立牌底座＋繪本典藏 48 隻透明去背水彩公仔，皆含 `ambientMood` 日夜融合）
-- `public/art/{rooms,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、16 件去背擺飾、14 款水彩卡包紋理、48 張全幅繪本卡、48 隻去背公仔與混合動態光影引擎
+- `src/ui/artwork/CollectibleArt.tsx` — 58 包 / 470 隻盲盒 O(1) `Map` 渲染註冊表（經典 390 隻模切立牌底座＋繪本典藏 80 隻透明去背水彩公仔，皆含 `ambientMood` 日夜融合）
+- `public/art/{rooms,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、16 件去背擺飾、18 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
 - `e2e/smoke.py` — Playwright 多裝置與 WebP 資產煙霧腳本（已接入 CI 必過關卡）
 - `vite.config.ts` — 葉子分包與 PWA JS/CSS/WebP 自動遞迴預快取設定（`base: './'`）
-- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 134 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
+- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 202 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
 - `DESIGN.md` / `GLOSSARY.md` / `docs/adr/` — 設計系統、領域詞彙與架構決策紀錄

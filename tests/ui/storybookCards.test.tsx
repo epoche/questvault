@@ -30,7 +30,7 @@ afterAll(() => {
 });
 
 describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion & Room Integration', () => {
-  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across Wave 1 + Wave 2 packs', () => {
+  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across Wave 1–3 packs', () => {
     const { container } = render(
       <div>
         <PackEnvelopeArt packId="tw-nightmarket" size={116} foilSheen />
@@ -40,30 +40,32 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
         <PackEnvelopeArt packId="world-sweets" size={116} foilSheen />
         <PackEnvelopeArt packId="jp-seasons" size={116} foilSheen />
         <PackEnvelopeArt packId="starlight-myths" size={116} foilSheen />
+        <PackEnvelopeArt packId="us-parks" size={116} foilSheen />
+        <PackEnvelopeArt packId="ocean-coral" size={116} foilSheen />
+        <PackEnvelopeArt packId="tw-festivals" size={116} foilSheen />
+        <PackEnvelopeArt packId="fairytale-music" size={116} foilSheen />
       </div>,
     );
 
     const pouches = container.querySelectorAll('[data-pack-edition="storybook"]');
-    expect(pouches).toHaveLength(7);
+    expect(pouches).toHaveLength(11);
     expect(pouches[0].getAttribute('data-pack-texture')).toBe('tw-nightmarket');
-    expect(pouches[3].getAttribute('data-pack-texture')).toBe('tw-landmarks');
-    expect(pouches[4].getAttribute('data-pack-texture')).toBe('world-sweets');
-    expect(pouches[5].getAttribute('data-pack-texture')).toBe('jp-seasons');
-    expect(pouches[6].getAttribute('data-pack-texture')).toBe('starlight-myths');
+    expect(pouches[7].getAttribute('data-pack-texture')).toBe('us-parks');
+    expect(pouches[8].getAttribute('data-pack-texture')).toBe('ocean-coral');
+    expect(pouches[9].getAttribute('data-pack-texture')).toBe('tw-festivals');
+    expect(pouches[10].getAttribute('data-pack-texture')).toBe('fairytale-music');
 
     const images = Array.from(container.querySelectorAll('svg image')).map((el) =>
       el.getAttribute('href'),
     );
-    expect(images).toContain('./art/packs/tw-nightmarket.webp');
-    expect(images).toContain('./art/packs/tw-wildlife.webp');
-    expect(images).toContain('./art/packs/tw-landmarks.webp');
-    expect(images).toContain('./art/packs/world-sweets.webp');
-    expect(images).toContain('./art/packs/jp-seasons.webp');
-    expect(images).toContain('./art/packs/starlight-myths.webp');
-    expect(images).toContain('./art/figurines/twlm-taipei101-cat.webp');
-    expect(images).toContain('./art/figurines/wswt-macaron-frenchie.webp');
-    expect(images).toContain('./art/figurines/jpsn-sakura-fox.webp');
-    expect(images).toContain('./art/figurines/stmy-galaxy-owl.webp');
+    expect(images).toContain('./art/packs/us-parks.webp');
+    expect(images).toContain('./art/packs/ocean-coral.webp');
+    expect(images).toContain('./art/packs/tw-festivals.webp');
+    expect(images).toContain('./art/packs/fairytale-music.webp');
+    expect(images).toContain('./art/figurines/uspk-yellowstone-otter.webp');
+    expect(images).toContain('./art/figurines/ocrl-sea-otter.webp');
+    expect(images).toContain('./art/figurines/twfs-pomelo-shiba.webp');
+    expect(images).toContain('./art/figurines/ftms-swan-ballerina.webp');
 
     // Verify 0 duplicate SVG defs IDs when mounted concurrently
     const ids = Array.from(container.querySelectorAll('svg [id]')).map((el) => el.getAttribute('id'));
@@ -71,7 +73,7 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('defaults MarketView to 🎨 繪本典藏館 (6 packs), paginates ✨ 經典盲盒館 (12/page), and supports cross-wing search & quick filters', () => {
+  it('defaults MarketView to 🎨 繪本典藏館 (10 packs), paginates ✨ 經典盲盒館 (12/page), and supports cross-wing search & quick filters', () => {
     const nmItems = getCollectiblesByPack('tw-nightmarket');
     const vault: Record<string, number> = { 'critter-sprout-bunny': 1 };
     for (const item of nmItems) vault[item.id] = 1;
@@ -82,11 +84,11 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
       <MarketView player={player} onOpenPack={onOpenPack} onGoToQuests={vi.fn()} />,
     );
 
-    // Default wing is Storybook Editions (6 packs only, zero classic clutter; no claim dot when onClaimPackCompletion omitted)
+    // Default wing is Storybook Editions (10 packs only, zero classic clutter; no claim dot when onClaimPackCompletion omitted)
     expect(screen.getByTestId('market-wing-storybook').getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByTestId('market-wing-storybook-bonus-dot')).toBeNull();
     expect(screen.getByTestId('market-storybook-showcase')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(10);
     for (const id of [
       'tw-nightmarket',
       'tw-wildlife',
@@ -94,32 +96,39 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
       'world-sweets',
       'jp-seasons',
       'starlight-myths',
+      'us-parks',
+      'ocean-coral',
+      'tw-festivals',
+      'fairytale-music',
     ]) {
       expect(screen.getAllByTestId(`market-pack-card-${id}`)).toHaveLength(1);
     }
 
-    // Hide Completed hides completed tw-nightmarket (6 -> 5 packs)
+    // Hide Completed hides completed tw-nightmarket (10 -> 9 packs)
     const hideCompletedBtn = screen.getByTestId('market-filter-hide-completed');
     fireEvent.click(hideCompletedBtn);
     expect(hideCompletedBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByTestId('market-pack-card-tw-nightmarket')).toBeNull();
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(9);
 
     // Affordable Only with 30 Tokens hides 35-Token Storybook packs -> friendly empty state + reset
     fireEvent.click(screen.getByTestId('market-filter-affordable'));
     expect(screen.getByTestId('market-empty-state')).toBeTruthy();
     fireEvent.click(screen.getByTestId('market-reset-filters'));
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(10);
 
-    // Cross-wing instant live search finds Classic ("Origami") AND Storybook ("抹茶") from Storybook wing
+    // Cross-wing instant live search finds Classic ("Origami") AND Wave 3 Storybook ("優勝美地", "鯨鯊") from Storybook wing
     const searchInput = screen.getByTestId('market-search-input');
     fireEvent.change(searchInput, { target: { value: 'Origami' } });
     expect(screen.getByTestId('market-search-status')).toBeTruthy();
     expect(screen.getByTestId('market-pack-card-origami')).toBeTruthy();
     expect(screen.queryByTestId('market-pack-card-tw-nightmarket')).toBeNull();
 
-    fireEvent.change(searchInput, { target: { value: '抹茶' } });
-    expect(screen.getByTestId('market-pack-card-world-sweets')).toBeTruthy();
+    fireEvent.change(searchInput, { target: { value: '優勝美地' } });
+    expect(screen.getByTestId('market-pack-card-us-parks')).toBeTruthy();
+
+    fireEvent.change(searchInput, { target: { value: '鯨鯊' } });
+    expect(screen.getByTestId('market-pack-card-ocean-coral')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('market-search-clear'));
     expect(screen.queryByTestId('market-search-status')).toBeNull();

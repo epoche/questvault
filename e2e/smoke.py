@@ -109,7 +109,7 @@ def main() -> int:
 
                     page.get_by_role("button", name="Packs").first.click()
                     page.wait_for_selector("text=Pack Market", timeout=10000)
-                    # Two-Wing Market E2E: Defaults to Storybook Editions wing (6 packs), then switch to Classic wing (12 paginated)
+                    # Two-Wing Market E2E: Defaults to Storybook Editions wing (10 packs), then switch to Classic wing (12 paginated)
                     page.wait_for_selector("[data-testid='market-storybook-showcase']", timeout=5000)
                     page.locator("[data-testid='market-wing-classic']").click()
                     page.wait_for_selector("[data-testid='market-load-more']", timeout=5000)

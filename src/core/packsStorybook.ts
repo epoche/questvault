@@ -5,6 +5,12 @@ import {
   STORYBOOK_WAVE2_PACK_IDS,
   STORYBOOK_WAVE2_PACKS,
 } from './packsStorybookWave2';
+import {
+  STORYBOOK_WAVE3_COLLECTIBLES,
+  STORYBOOK_WAVE3_ENVELOPE_THEMES,
+  STORYBOOK_WAVE3_PACK_IDS,
+  STORYBOOK_WAVE3_PACKS,
+} from './packsStorybookWave3';
 
 export const STORYBOOK_PACK_COST = 35;
 
@@ -12,6 +18,7 @@ export const STORYBOOK_PACK_IDS = [
   'tw-nightmarket',
   'tw-wildlife',
   ...STORYBOOK_WAVE2_PACK_IDS,
+  ...STORYBOOK_WAVE3_PACK_IDS,
 ] as const;
 
 export type StorybookPackId = (typeof STORYBOOK_PACK_IDS)[number];
@@ -37,6 +44,7 @@ export const STORYBOOK_ENVELOPE_THEMES: Record<StorybookPackId, StorybookEnvelop
     emblem: 'twwl-black-bear',
   },
   ...STORYBOOK_WAVE2_ENVELOPE_THEMES,
+  ...STORYBOOK_WAVE3_ENVELOPE_THEMES,
 };
 
 export const STORYBOOK_PACKS: MysteryPack[] = [
@@ -63,6 +71,7 @@ export const STORYBOOK_PACKS: MysteryPack[] = [
     editionTag: '🎨 繪本典藏',
   },
   ...STORYBOOK_WAVE2_PACKS,
+  ...STORYBOOK_WAVE3_PACKS,
 ];
 
 const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
@@ -458,4 +467,5 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
 export const STORYBOOK_COLLECTIBLES: Collectible[] = [
   ...STORYBOOK_WAVE1_COLLECTIBLES,
   ...STORYBOOK_WAVE2_COLLECTIBLES,
+  ...STORYBOOK_WAVE3_COLLECTIBLES,
 ];

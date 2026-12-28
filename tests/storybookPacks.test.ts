@@ -31,11 +31,11 @@ import { getPackCoverUrl, getPackFoilTier } from '../src/ui/artwork/packFoilDeta
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
 
-describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
-  it('ships 6 deluxe Storybook packs (35 Tokens) with 48 unique collectibles & full rarity curves', () => {
+describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
+  it('ships 10 deluxe Storybook packs (35 Tokens) with 80 unique collectibles & full rarity curves', () => {
     expect(STORYBOOK_PACK_COST).toBe(35);
-    expect(STORYBOOK_PACKS).toHaveLength(6);
-    expect(STORYBOOK_COLLECTIBLES).toHaveLength(48);
+    expect(STORYBOOK_PACKS).toHaveLength(10);
+    expect(STORYBOOK_COLLECTIBLES).toHaveLength(80);
     expect(PACK_CATEGORIES.some((c) => c.id === 'storybook')).toBe(true);
 
     for (const packId of STORYBOOK_PACK_IDS) {
@@ -65,12 +65,12 @@ describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Bud
       });
     }
 
-    // Ensure classic 48 packs remain intact alongside the 6 Storybook packs
+    // Ensure classic 48 packs remain intact alongside the 10 Storybook packs
     expect(MYSTERY_PACKS.filter((p) => p.category !== 'storybook')).toHaveLength(48);
     expect(COLLECTIBLES.filter((c) => c.artStyle !== 'storybook')).toHaveLength(390);
   });
 
-  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 48 cards', () => {
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 80 cards', () => {
     const cardNumbers = new Set<string>();
     const zhNames = new Set<string>();
 
@@ -104,7 +104,7 @@ describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Bud
       expect(allZh).not.toMatch(FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE);
     }
 
-    // Verify Taiwan MOE readings & neutral-tone (輕聲) Zhuyin accuracy on Wave 1 + Wave 2 nouns
+    // Verify Taiwan MOE readings & neutral-tone (輕聲) Zhuyin accuracy across Wave 1 + Wave 2 + Wave 3
     expect(getCollectibleById('twnm-aiyu-bunny')?.lore?.zhZhuyin).toContain('ㄓㄨㄥˇ ˙ㄗ');
     expect(getCollectibleById('twnm-lantern-fox')?.lore?.zhNameZhuyin).toContain('ㄏㄨˊ ˙ㄌㄧ');
     expect(getCollectibleById('twnm-jiufen-dragon')?.lore?.zhZhuyin).toContain('ㄉㄥ ˙ㄌㄨㄥ');
@@ -118,6 +118,14 @@ describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Bud
     expect(getCollectibleById('twlm-sunmoon-bunny')?.lore?.zhZhuyin).toContain('ㄏㄨˊ ㄅㄛˊ');
     expect(getCollectibleById('stmy-pearl-seal')?.lore?.zhZhuyin).toContain('ㄈㄣ ㄅㄧˋ');
     expect(getCollectibleById('jpsn-bamboo-redpanda')?.lore?.zh).toContain('摩挲');
+    expect(getCollectibleById('uspk-yellowstone-otter')?.lore?.zhZhuyin).toContain('ㄐㄧㄢˋ ㄒㄧㄝ ㄑㄩㄢˊ');
+    expect(getCollectibleById('twfs-pinball-squirrel')?.lore?.zhNameZhuyin).toContain('ㄉㄢˋ ㄓㄨ');
+    expect(getCollectibleById('twfs-pomelo-shiba')?.lore?.zhNameZhuyin).toContain('ㄧㄡˋ ˙ㄗ');
+    expect(getCollectibleById('ocrl-bubble-seahorse')?.lore?.zhZhuyin).toContain('ㄅㄚˋ ˙ㄅㄚ');
+    expect(getCollectibleById('ftms-musicbox-pegasus')?.lore?.zhNameZhuyin).toContain('ㄧㄣ ㄩㄝˋ ㄏㄜˊ');
+    expect(getCollectibleById('uspk-smoky-bunny')?.lore?.zhZhuyin).toContain('ㄊㄨㄥˊ ㄕˊ ㄕㄢˇ ㄕㄨㄛˋ');
+    expect(getCollectibleById('uspk-denali-caribou')?.lore?.zhZhuyin).toContain('ㄒㄩㄣˊ ㄌㄨˋ');
+    expect(getCollectibleById('twfs-springroll-bunny')?.lore?.zhZhuyin).toContain('ㄍㄠ ㄌㄧˊ ㄘㄞˋ');
   });
 
   it('verifies every Storybook pack cover, full-art card, and cutout figurine WebP exists on disk within budget', () => {
@@ -236,7 +244,48 @@ describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Bud
       state = lmBonus.state;
     }
 
-    // Export & re-import JSON backup preserving Wave 1 + Wave 2 Storybook avatars, shiny, vault, room, and claimed bonuses
+    // Wave 3 single pull (us-parks) & 5-pack burst (ocean-coral)
+    state = { ...state, tokens: 300 };
+    const w3Single = openMysteryPack(state, 'us-parks', () => 0.2);
+    expect(w3Single.ok).toBe(true);
+    if (!w3Single.ok) return;
+    expect(w3Single.state.tokens).toBe(265);
+    expect(w3Single.collectible.packId).toBe('us-parks');
+    expect(w3Single.collectible.artStyle).toBe('storybook');
+    state = w3Single.state;
+
+    const w3Multi = openMysteryPackMulti(state, 'ocean-coral', 5, () => 0.65);
+    expect(w3Multi.ok).toBe(true);
+    if (!w3Multi.ok) return;
+    expect(w3Multi.state.tokens).toBe(90);
+    expect(w3Multi.pulls).toHaveLength(5);
+    expect(w3Multi.pulls.every((p) => p.collectible.packId === 'ocean-coral')).toBe(true);
+    state = w3Multi.state;
+
+    // House a Wave 3 figurine & complete fairytale-music
+    const fmItems = getCollectiblesByPack('fairytale-music');
+    const w3Vault: Record<string, number> = {
+      ...state.vault,
+      'ocrl-whale-shark': 3,
+      'twfs-pomelo-shiba': 1,
+    };
+    for (const item of fmItems) {
+      w3Vault[item.id] = 1;
+    }
+    state = { ...state, vault: w3Vault };
+    const whaleShiny = craftShinyCollectible(state, 'ocrl-whale-shark');
+    expect(whaleShiny.ok).toBe(true);
+    if (whaleShiny.ok) state = whaleShiny.state;
+    state = placeCritterInRoomSlot(state, 2, 'ocrl-whale-shark');
+    const fmBonus = claimPackCompletionReward(state, 'fairytale-music');
+    expect(fmBonus.ok).toBe(true);
+    if (fmBonus.ok) {
+      expect(fmBonus.tokensAwarded).toBe(50);
+      expect(fmBonus.starDustAwarded).toBe(25);
+      state = fmBonus.state;
+    }
+
+    // Export & re-import JSON backup preserving Wave 1 + Wave 2 + Wave 3 Storybook avatars, shiny, vault, room, and claimed bonuses
     const json = exportPlayerStateJson(state);
     const restored = importPlayerStateJson(json);
     expect(restored.ok).toBe(true);
@@ -244,10 +293,14 @@ describe('Storybook Editions (Wave 1 + Wave 2) — Catalog, MOE Zhuyin, WebP Bud
     expect(restored.state.equippedCollectibleId).toBe('twnm-boba-bear');
     expect(restored.state.shinyVault?.['twnm-boba-bear']).toBe(true);
     expect(restored.state.shinyVault?.['stmy-eclipse-pegasus']).toBe(true);
+    expect(restored.state.shinyVault?.['ocrl-whale-shark']).toBe(true);
     expect(restored.state.critterRoom?.slots[1]).toBe('stmy-eclipse-pegasus');
+    expect(restored.state.critterRoom?.slots[2]).toBe('ocrl-whale-shark');
     expect(restored.state.claimedPackCompletionIds).toContain('tw-nightmarket');
     expect(restored.state.claimedPackCompletionIds).toContain('tw-landmarks');
+    expect(restored.state.claimedPackCompletionIds).toContain('fairytale-music');
     expect(getCollectibleById('twnm-boba-bear')?.lore?.zhName).toBe('珍珠奶茶小熊');
     expect(getCollectibleById('stmy-eclipse-pegasus')?.lore?.zhName).toBe('日月雙子星天馬');
+    expect(getCollectibleById('ocrl-whale-shark')?.lore?.zhName).toBe('星海彩虹鯨鯊王');
   });
 });

@@ -75,7 +75,11 @@ export type PackId =
   | 'tw-landmarks'
   | 'world-sweets'
   | 'jp-seasons'
-  | 'starlight-myths';
+  | 'starlight-myths'
+  | 'us-parks'
+  | 'ocean-coral'
+  | 'tw-festivals'
+  | 'fairytale-music';
 
 export interface RarityConfig {
   id: Rarity;
