@@ -6,10 +6,13 @@ import {
   Brain,
   Calculator,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Dna,
   Flame,
   Gift,
   Languages,
+  Library,
   MessageSquareQuote,
   Plus,
   Sparkles,
@@ -36,7 +39,12 @@ import type {
   DifficultyTier,
   PlayerState,
   SubjectId,
+  WeeklyScheduleItem,
 } from '../../core/types';
+import {
+  computeTodayMissions,
+  getBaselineTierForSubject,
+} from '../../core/weeklySchedule';
 import type { ChapterSeries } from '../../subjects/chinese/chapterStories';
 import type { LookAlikeHanziSet } from '../../subjects/chinese/lookAlikeSets';
 import type { MeasureIdiomSet } from '../../subjects/chinese/measureIdiomSets';
@@ -63,6 +71,7 @@ import type { MathQuestSet } from '../../subjects/math/types';
 import { CollectibleArt, PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { HeroStage } from '../components/HeroStage';
 import { QuestCard } from '../components/QuestCard';
+import { TodayMissionBoard } from '../components/TodayMissionBoard';
 import { WeeklyAdventureBar } from '../components/WeeklyAdventureBar';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { ChineseShelfMode } from './home/HomeChineseShelf';
@@ -81,6 +90,7 @@ const HomeEnglishExtras = lazy(() =>
 
 interface HomeViewProps {
   player: PlayerState;
+  todayKey?: string;
   activeSubjectId: SubjectId;
   activeTier: DifficultyTier;
   placementCompleted: boolean;
@@ -99,6 +109,9 @@ interface HomeViewProps {
   onOpenSpellingHub?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onClaimDailyQuest: () => void;
+  onLaunchQuestById?: (questSetId: string) => void;
+  onClaimDailyMissionChest?: () => void;
+  onOpenTestOut?: (questSetId: string) => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartEnglishRootFamily: (family: EnglishRootFamily) => void;
   onStartGrammarRepairSet: (set: GrammarRepairSet) => void;
@@ -168,6 +181,7 @@ const ShelfLoadingFallback: React.FC = () => (
 
 export const HomeView: React.FC<HomeViewProps> = ({
   player,
+  todayKey: todayKeyProp,
   activeSubjectId,
   activeTier,
   placementCompleted,
@@ -186,6 +200,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenSpellingHub,
   onOpenMixedWarmup,
   onClaimDailyQuest,
+  onLaunchQuestById,
+  onClaimDailyMissionChest,
+  onOpenTestOut,
   onStartEnglishRun,
   onStartEnglishRootFamily,
   onStartGrammarRepairSet,
@@ -212,8 +229,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const [questMode, setQuestMode] = useState<QuestMode>('words');
   const [showArcadeDrawer, setShowArcadeDrawer] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   const [voucherOpen, setVoucherOpen] = useState(false);
   const [clinicCount, setClinicCount] = useState(0);
+  const [fallbackMissions, setFallbackMissions] = useState<WeeklyScheduleItem[]>([]);
+  const [testOutSupportedIds, setTestOutSupportedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [focusState, setFocusState] = useState<{
     subjectId: SubjectId;
     rec: FocusRecommendation | null;
@@ -223,9 +245,51 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const heroLaunchSeqRef = useRef(0);
 
   const isZh = activeSubjectId === 'chinese';
-  const todayKey = getLocalDateKey();
+  const todayKey = todayKeyProp ?? getLocalDateKey();
 
   const weeklyGoalProgress = useMemo(() => computeWeeklyGoalProgress(player), [player]);
+  const missionSnapshot = useMemo(
+    () => computeTodayMissions(player, new Date(), fallbackMissions),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [player, fallbackMissions, todayKey],
+  );
+  const baselineTier = useMemo(
+    () => getBaselineTierForSubject(player, activeSubjectId),
+    [player, activeSubjectId],
+  );
+
+  // Lazily load sequential fallback missions (when no parent weekly schedule exists)
+  // and resolve which mission IDs support 3-question Test-Out without bloating Home entry chunk.
+  useEffect(() => {
+    let active = true;
+    void import('../../core/scheduleGenerator')
+      .then((mod) => {
+        if (!active) return;
+        const now = new Date();
+        const autoItems = mod.buildDefaultTodayAutoMissions(player, now);
+        setFallbackMissions(autoItems);
+        const snap = computeTodayMissions(player, now, autoItems);
+        const supported = new Set<string>();
+        for (const m of snap.missions) {
+          if (mod.supportsTestOutQuest(m.item.questSetId)) {
+            supported.add(m.item.questSetId);
+          }
+        }
+        setTestOutSupportedIds(supported);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [
+    todayKey,
+    player.runHistory,
+    player.completedQuestSetIds,
+    player.pendingSoloChecks,
+    player.subjectBaselineTiers,
+    player.subjectTiers,
+    player.weeklySchedules,
+  ]);
 
   const voucherDialogRef = useDialogA11y<HTMLDivElement>({
     open: voucherOpen && weeklyGoalProgress.isMet,
@@ -662,6 +726,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onStartChineseListening={onStartChineseListening}
       />
 
+      {/* 🗓️ Today's Missions Board (Parent Weekly Schedule with Auto-Rollover or Guided Path) */}
+      <TodayMissionBoard
+        snapshot={missionSnapshot}
+        isZh={isZh}
+        onLaunchMission={(qid) => {
+          if (onLaunchQuestById) {
+            onLaunchQuestById(qid);
+          } else {
+            handleHeroPlay();
+          }
+        }}
+        onOpenTestOut={onOpenTestOut}
+        supportsTestOutIds={testOutSupportedIds}
+        onClaimDailyMissionChest={() => onClaimDailyMissionChest?.()}
+      />
+
       {/* 🗺️ Weekly 7-Day Adventure Map (Compact collapsed strip by default) */}
       <WeeklyAdventureBar
         player={player}
@@ -883,287 +963,359 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       )}
 
-      {/* Visual 4-Grade Selector + School Words Import + Subject Quest Grids */}
-      <section className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {([1, 2, 3, 4] as DifficultyTier[]).map((t) => {
-              const meta = tierMeta[t];
-              const active = activeTier === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => onSelectTier(t)}
-                  className={`qv-btn min-h-[40px] rounded-2xl border-2 px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors ${
-                    active ? 'border-[#1C1917] text-white' : 'border-[#E7E2D8] bg-white text-[#57534E]'
-                  }`}
-                  style={active ? { backgroundColor: meta.colorHex } : undefined}
-                >
-                  {meta.label}
-                </button>
-              );
-            })}
+      {/* 📚 Collapsible Explore Library (keeps Home focused on Today's Missions while preserving full free exploration) */}
+      <section
+        data-testid="explore-library-section"
+        className="qv-surface rounded-3xl border-2 border-[#E5DFD3] bg-white overflow-hidden"
+      >
+        <button
+          type="button"
+          data-testid="toggle-explore-library-btn"
+          aria-expanded={showLibrary}
+          onClick={() => setShowLibrary((v) => !v)}
+          className="qv-btn w-full px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5 text-left bg-[#FAF7F2]/80 hover:bg-[#F3EFE7]/80 transition-colors"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1C1917] bg-white text-[#57534E]">
+              <Library className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
+                  {isZh ? '自由探索書架（全部年級與專館）' : 'Explore Library (All Grades & Labs)'}
+                </span>
+                <span className="rounded-full bg-white border border-[#E5DFD3] px-2.5 py-0.5 text-[11px] font-extrabold text-[#57534E]">
+                  {activeSubjectId === 'english'
+                    ? `English · G${baselineTier + 1}`
+                    : activeSubjectId === 'math'
+                      ? `Math · G${baselineTier + 1}`
+                      : `中文 · 小${baselineTier + 1} (G${baselineTier + 1})`}
+                </span>
+              </div>
+              <p className="text-[11px] font-semibold text-[#78716C]">
+                {isZh
+                  ? '完成今日任務後想多練習？展開可自由瀏覽 G2～G5 全部單元、故事與專館'
+                  : 'Want extra practice after today’s missions? Expand to browse G2–G5 units, stories & labs'}
+              </p>
+            </div>
           </div>
 
-          {activeSubjectId !== 'math' && (
-            <button
-              type="button"
-              onClick={() => onOpenCustomImporter(activeSubjectId)}
-              className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#0D9488] bg-[#F0FDFA] px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#0F766E]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{isZh ? '匯入中文生字表' : 'Import School Words'}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Active Subject Shelves */}
-        {activeSubjectId === 'english' && (
-          <div className="space-y-3.5">
-            {enSrs && (
-              <button
-                type="button"
-                onClick={() => onStartEnglishRun(enSrs)}
-                className="qv-arcade-btn w-full rounded-3xl border-2 border-[#1C1917] bg-[#F0F9FF] p-4 flex items-center justify-between gap-4 text-left"
-                style={{ borderBottomColor: '#0284C7' }}
-              >
-                <div className="flex items-center gap-3.5">
-                  <CollectibleArt
-                    id={enSrs.emblemCollectibleId}
-                    size={56}
-                    className="border-2 border-[#1C1917]"
-                  />
-                  <div>
-                    <div className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-0.5 text-xs font-extrabold text-white">
-                      <Brain className="h-3.5 w-3.5" />
-                      DAILY MEMORY REVIEW
-                    </div>
-                    <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
-                      {dueEnSrsCount} Words Due for Memory Review Today!
-                    </h2>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-4 py-2 font-display text-sm font-extrabold text-white">
-                  Review →
-                </span>
-              </button>
+          <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-white px-3 py-1.5 font-display text-xs font-extrabold text-[#1C1917] shrink-0">
+            <span>
+              {showLibrary
+                ? isZh
+                  ? '收合書架'
+                  : 'Hide Library'
+                : isZh
+                  ? '展開書架'
+                  : 'Open Library'}
+            </span>
+            {showLibrary ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
             )}
+          </span>
+        </button>
 
-            {enRematch && (
-              <button
-                type="button"
-                onClick={() => onStartEnglishRun(enRematch)}
-                className="qv-arcade-btn w-full rounded-3xl border-2 border-[#1C1917] bg-[#FFF1F2] p-4 flex items-center justify-between gap-4 text-left"
-                style={{ borderBottomColor: '#E11D48' }}
-              >
-                <div className="flex items-center gap-3.5">
-                  <CollectibleArt
-                    id={enRematch.emblemCollectibleId}
-                    size={56}
-                    className="border-2 border-[#1C1917]"
-                  />
-                  <div>
-                    <div className="inline-flex items-center gap-1 rounded-full bg-[#E11D48] px-2.5 py-0.5 text-xs font-extrabold text-white">
-                      <Flame className="h-3.5 w-3.5 fill-current" />
-                      1.5× DAILY BOSS REMATCH
-                    </div>
-                    <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
-                      Beat Your {trickyEnCount} Tricky Words!
-                    </h2>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#E11D48] px-4 py-2 font-display text-sm font-extrabold text-white">
-                  Battle →
-                </span>
-              </button>
-            )}
+        {showLibrary && (
+          <div className="p-4 sm:p-5 space-y-3.5 border-t-2 border-[#F3EFE7]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([1, 2, 3, 4] as DifficultyTier[]).map((t) => {
+                  const meta = tierMeta[t];
+                  const active = activeTier === t;
+                  const isBaseline = baselineTier === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => onSelectTier(t)}
+                      className={`qv-btn min-h-[40px] rounded-2xl border-2 px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors ${
+                        active ? 'border-[#1C1917] text-white' : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                      }`}
+                      style={active ? { backgroundColor: meta.colorHex } : undefined}
+                    >
+                      {meta.label}
+                      {isBaseline ? (isZh ? ' ★基準' : ' ★Main') : ''}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* English Mode Switcher */}
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">
-              <button type="button" onClick={() => setQuestMode('words')} className={modeTabClass('words')}>
-                <BookOpen className="h-4 w-4 text-[#2563EB]" />
-                <span>Word Quests ({enSets.length})</span>
-              </button>
-              <button type="button" onClick={() => setQuestMode('stories')} className={modeTabClass('stories')}>
-                <BookText className="h-4 w-4 text-[#DB2777]" />
-                <span>Story Quests</span>
-              </button>
-              <button type="button" onClick={() => setQuestMode('roots')} className={modeTabClass('roots')}>
-                <Dna className="h-4 w-4 text-[#2563EB]" />
-                <span>Word Roots</span>
-              </button>
-              <button type="button" onClick={() => setQuestMode('grammar')} className={modeTabClass('grammar')}>
-                <Wrench className="h-4 w-4 text-[#EA580C]" />
-                <span>Grammar Lab</span>
-              </button>
-              <button type="button" onClick={() => setQuestMode('figurative')} className={modeTabClass('figurative')}>
-                <MessageSquareQuote className="h-4 w-4 text-[#0D9488]" />
-                <span>Figurative Lab</span>
-              </button>
-              <button type="button" onClick={() => setQuestMode('enChapters')} className={modeTabClass('enChapters')}>
-                <BookMarked className="h-4 w-4 text-[#7C3AED]" />
-                <span>Chapter Books</span>
-              </button>
+              {activeSubjectId !== 'math' && (
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomImporter(activeSubjectId)}
+                  className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#0D9488] bg-[#F0FDFA] px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#0F766E]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{isZh ? '匯入中文生字表' : 'Import School Words'}</span>
+                </button>
+              )}
             </div>
 
-            {effectiveQuestMode === 'words' ? (
-              <>
-                {enCustomSets.length > 0 && (
-                  <div className="space-y-2.5">
-                    <h2 className="font-display text-base font-extrabold text-[#0F766E]">
-                      My School Word Sets ({enCustomSets.length})
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {enCustomSets.map((set) => (
-                        <div
-                          key={set.id}
-                          className="qv-surface rounded-3xl p-4 flex items-center justify-between gap-3 border-[#0D9488]"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <CollectibleArt
-                              id={set.emblemCollectibleId}
-                              size={52}
-                              className="border-2 border-[#1C1917]"
-                            />
-                            <div className="min-w-0">
-                              <h3 className="font-display text-base font-extrabold truncate">
-                                {set.title}
-                              </h3>
-                              <span className="text-xs font-bold text-[#0F766E] tabular-nums">
-                                {set.words.length} words
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onStartEnglishRun(set)}
-                              className="qv-btn min-h-[42px] rounded-xl border-2 border-[#1C1917] bg-[#0D9488] px-3.5 py-2 text-xs font-extrabold text-white"
-                            >
-                              Play
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteCustomSet(set.id)}
-                              aria-label={`Delete ${set.title}`}
-                              className="qv-btn inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl text-[#78716C] hover:text-[#E11D48]"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
+            {activeTier < baselineTier && (
+              <div className="rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#475569]">
+                {baselineTier - activeTier >= 2
+                  ? isZh
+                    ? `🌱 你目前正在瀏覽比基準（G${baselineTier + 1}）低 2 級以上的熱身單元，這區為純練習模式（+0 代幣）；挑戰 G${baselineTier + 1} 或今日課表可拿 100% 全額代幣！`
+                    : `🌱 You’re browsing a basic warm-up grade (2+ below your G${baselineTier + 1} main grade) — Practice Mode (+0 Tokens). Play G${baselineTier + 1} or Today’s Missions for 100%!`
+                  : isZh
+                    ? `🌱 你正在瀏覽比基準（G${baselineTier + 1}）低 1 級的暖身區（享 30% 暖身幣，每日上限 25 幣；家長排進課表的關卡永遠 100%！）。`
+                    : `🌱 You’re browsing 1 grade below your G${baselineTier + 1} main grade (30% Warm-Up Tokens, up to 25/day; parent-scheduled missions always earn 100%!).`}
+              </div>
+            )}
+
+            {/* Active Subject Shelves */}
+            {activeSubjectId === 'english' && (
+              <div className="space-y-3.5">
+                {enSrs && (
+                  <button
+                    type="button"
+                    onClick={() => onStartEnglishRun(enSrs)}
+                    className="qv-arcade-btn w-full rounded-3xl border-2 border-[#1C1917] bg-[#F0F9FF] p-4 flex items-center justify-between gap-4 text-left"
+                    style={{ borderBottomColor: '#0284C7' }}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <CollectibleArt
+                        id={enSrs.emblemCollectibleId}
+                        size={56}
+                        className="border-2 border-[#1C1917]"
+                      />
+                      <div>
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-0.5 text-xs font-extrabold text-white">
+                          <Brain className="h-3.5 w-3.5" />
+                          DAILY MEMORY REVIEW
                         </div>
-                      ))}
+                        <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
+                          {dueEnSrsCount} Words Due for Memory Review Today!
+                        </h2>
+                      </div>
                     </div>
-                  </div>
+                    <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-4 py-2 font-display text-sm font-extrabold text-white">
+                      Review →
+                    </span>
+                  </button>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {enSets.map((ws) => {
-                    const done = player.completedQuestSetIds.includes(ws.id);
-                    const policy = getQuestRewardPolicy(player, {
-                      questSetId: ws.id,
-                      kind: 'static',
-                      subjectId: 'english',
-                      todayKey,
-                      words: ws.words.map((w) => w.word),
-                    });
-                    return (
-                      <QuestCard
-                        key={ws.id}
-                        emblemCollectibleId={ws.emblemCollectibleId}
-                        emblemSize={64}
-                        bgHex={ws.bgHex}
-                        accentHex={ws.accentHex}
-                        tag={ws.shortTag}
-                        done={done}
-                        policy={policy}
-                        doneDefaultLabel="Cleared"
-                        rewardRange="+55–75"
-                        title={ws.title}
-                        titleSize="xl"
-                        onClick={() => onStartEnglishRun(ws)}
-                      >
-                        <div className="flex flex-wrap gap-1.5">
-                          {ws.words.map((w) => (
-                            <span
-                              key={w.word}
-                              className="rounded-lg bg-[#F3EFE7] px-2 py-0.5 text-xs font-bold text-[#44403C]"
+                {enRematch && (
+                  <button
+                    type="button"
+                    onClick={() => onStartEnglishRun(enRematch)}
+                    className="qv-arcade-btn w-full rounded-3xl border-2 border-[#1C1917] bg-[#FFF1F2] p-4 flex items-center justify-between gap-4 text-left"
+                    style={{ borderBottomColor: '#E11D48' }}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <CollectibleArt
+                        id={enRematch.emblemCollectibleId}
+                        size={56}
+                        className="border-2 border-[#1C1917]"
+                      />
+                      <div>
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#E11D48] px-2.5 py-0.5 text-xs font-extrabold text-white">
+                          <Flame className="h-3.5 w-3.5 fill-current" />
+                          1.5× DAILY BOSS REMATCH
+                        </div>
+                        <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
+                          Beat Your {trickyEnCount} Tricky Words!
+                        </h2>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#E11D48] px-4 py-2 font-display text-sm font-extrabold text-white">
+                      Battle →
+                    </span>
+                  </button>
+                )}
+
+                {/* English Mode Switcher */}
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">
+                  <button type="button" onClick={() => setQuestMode('words')} className={modeTabClass('words')}>
+                    <BookOpen className="h-4 w-4 text-[#2563EB]" />
+                    <span>Word Quests ({enSets.length})</span>
+                  </button>
+                  <button type="button" onClick={() => setQuestMode('stories')} className={modeTabClass('stories')}>
+                    <BookText className="h-4 w-4 text-[#DB2777]" />
+                    <span>Story Quests</span>
+                  </button>
+                  <button type="button" onClick={() => setQuestMode('roots')} className={modeTabClass('roots')}>
+                    <Dna className="h-4 w-4 text-[#2563EB]" />
+                    <span>Word Roots</span>
+                  </button>
+                  <button type="button" onClick={() => setQuestMode('grammar')} className={modeTabClass('grammar')}>
+                    <Wrench className="h-4 w-4 text-[#EA580C]" />
+                    <span>Grammar Lab</span>
+                  </button>
+                  <button type="button" onClick={() => setQuestMode('figurative')} className={modeTabClass('figurative')}>
+                    <MessageSquareQuote className="h-4 w-4 text-[#0D9488]" />
+                    <span>Figurative Lab</span>
+                  </button>
+                  <button type="button" onClick={() => setQuestMode('enChapters')} className={modeTabClass('enChapters')}>
+                    <BookMarked className="h-4 w-4 text-[#7C3AED]" />
+                    <span>Chapter Books</span>
+                  </button>
+                </div>
+
+                {effectiveQuestMode === 'words' ? (
+                  <>
+                    {enCustomSets.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h2 className="font-display text-base font-extrabold text-[#0F766E]">
+                          My School Word Sets ({enCustomSets.length})
+                        </h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {enCustomSets.map((set) => (
+                            <div
+                              key={set.id}
+                              className="qv-surface rounded-3xl p-4 flex items-center justify-between gap-3 border-[#0D9488]"
                             >
-                              {w.word}
-                            </span>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <CollectibleArt
+                                  id={set.emblemCollectibleId}
+                                  size={52}
+                                  className="border-2 border-[#1C1917]"
+                                />
+                                <div className="min-w-0">
+                                  <h3 className="font-display text-base font-extrabold truncate">
+                                    {set.title}
+                                  </h3>
+                                  <span className="text-xs font-bold text-[#0F766E] tabular-nums">
+                                    {set.words.length} words
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => onStartEnglishRun(set)}
+                                  className="qv-btn min-h-[42px] rounded-xl border-2 border-[#1C1917] bg-[#0D9488] px-3.5 py-2 text-xs font-extrabold text-white"
+                                >
+                                  Play
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteCustomSet(set.id)}
+                                  aria-label={`Delete ${set.title}`}
+                                  className="qv-btn inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl text-[#78716C] hover:text-[#E11D48]"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
                           ))}
                         </div>
-                      </QuestCard>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {enSets.map((ws) => {
+                        const done = player.completedQuestSetIds.includes(ws.id);
+                        const policy = getQuestRewardPolicy(player, {
+                          questSetId: ws.id,
+                          kind: 'static',
+                          subjectId: 'english',
+                          todayKey,
+                          questTier: ws.tier,
+                          words: ws.words.map((w) => w.word),
+                        });
+                        return (
+                          <QuestCard
+                            key={ws.id}
+                            emblemCollectibleId={ws.emblemCollectibleId}
+                            emblemSize={64}
+                            bgHex={ws.bgHex}
+                            accentHex={ws.accentHex}
+                            tag={ws.shortTag}
+                            done={done}
+                            policy={policy}
+                            doneDefaultLabel="Cleared"
+                            rewardRange="+55–75"
+                            title={ws.title}
+                            titleSize="xl"
+                            onClick={() => onStartEnglishRun(ws)}
+                          >
+                            <div className="flex flex-wrap gap-1.5">
+                              {ws.words.map((w) => (
+                                <span
+                                  key={w.word}
+                                  className="rounded-lg bg-[#F3EFE7] px-2 py-0.5 text-xs font-bold text-[#44403C]"
+                                >
+                                  {w.word}
+                                </span>
+                              ))}
+                            </div>
+                          </QuestCard>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <Suspense fallback={<ShelfLoadingFallback />}>
+                    <HomeEnglishExtras
+                      player={player}
+                      activeTier={activeTier}
+                      todayKey={todayKey}
+                      mode={effectiveQuestMode as EnglishExtraMode}
+                      onStartReadingRun={onStartReadingRun}
+                      onStartEnglishRootFamily={onStartEnglishRootFamily}
+                      onStartGrammarRepairSet={onStartGrammarRepairSet}
+                      onStartFigurativeSet={onStartFigurativeSet}
+                      onStartEnglishChapterSeries={onStartEnglishChapterSeries}
+                    />
+                  </Suspense>
+                )}
+              </div>
+            )}
+
+            {activeSubjectId === 'math' && (
               <Suspense fallback={<ShelfLoadingFallback />}>
-                <HomeEnglishExtras
+                <HomeMathShelf
                   player={player}
                   activeTier={activeTier}
                   todayKey={todayKey}
-                  mode={effectiveQuestMode as EnglishExtraMode}
+                  mode={
+                    effectiveQuestMode === 'barModels' || effectiveQuestMode === 'clockMeasure'
+                      ? effectiveQuestMode
+                      : 'words'
+                  }
+                  onSelectMode={(m) => setQuestMode(m)}
+                  onStartMathRun={onStartMathRun}
+                  onStartBarModelUnit={onStartBarModelUnit}
+                  onStartClockMeasureUnit={onStartClockMeasureUnit}
+                />
+              </Suspense>
+            )}
+
+            {activeSubjectId === 'chinese' && (
+              <Suspense fallback={<ShelfLoadingFallback />}>
+                <HomeChineseShelf
+                  player={player}
+                  activeTier={activeTier}
+                  todayKey={todayKey}
+                  showZhuyin={showZhuyin}
+                  mode={
+                    effectiveQuestMode === 'radicals' ||
+                    effectiveQuestMode === 'measures' ||
+                    effectiveQuestMode === 'patterns' ||
+                    effectiveQuestMode === 'lookAlike' ||
+                    effectiveQuestMode === 'stories' ||
+                    effectiveQuestMode === 'chapters'
+                      ? effectiveQuestMode
+                      : 'words'
+                  }
+                  onSelectMode={(m) => setQuestMode(m)}
+                  onDeleteCustomSet={onDeleteCustomSet}
+                  onStartChineseRun={onStartChineseRun}
+                  onStartRadicalFamily={onStartRadicalFamily}
+                  onStartMeasureIdiomSet={onStartMeasureIdiomSet}
+                  onStartSentencePatternSet={onStartSentencePatternSet}
+                  onStartLookAlikeSet={onStartLookAlikeSet}
+                  onStartChapterSeries={onStartChapterSeries}
                   onStartReadingRun={onStartReadingRun}
-                  onStartEnglishRootFamily={onStartEnglishRootFamily}
-                  onStartGrammarRepairSet={onStartGrammarRepairSet}
-                  onStartFigurativeSet={onStartFigurativeSet}
-                  onStartEnglishChapterSeries={onStartEnglishChapterSeries}
                 />
               </Suspense>
             )}
           </div>
-        )}
-
-        {activeSubjectId === 'math' && (
-          <Suspense fallback={<ShelfLoadingFallback />}>
-            <HomeMathShelf
-              player={player}
-              activeTier={activeTier}
-              todayKey={todayKey}
-              mode={
-                effectiveQuestMode === 'barModels' || effectiveQuestMode === 'clockMeasure'
-                  ? effectiveQuestMode
-                  : 'words'
-              }
-              onSelectMode={(m) => setQuestMode(m)}
-              onStartMathRun={onStartMathRun}
-              onStartBarModelUnit={onStartBarModelUnit}
-              onStartClockMeasureUnit={onStartClockMeasureUnit}
-            />
-          </Suspense>
-        )}
-
-        {activeSubjectId === 'chinese' && (
-          <Suspense fallback={<ShelfLoadingFallback />}>
-            <HomeChineseShelf
-              player={player}
-              activeTier={activeTier}
-              todayKey={todayKey}
-              showZhuyin={showZhuyin}
-              mode={
-                effectiveQuestMode === 'radicals' ||
-                effectiveQuestMode === 'measures' ||
-                effectiveQuestMode === 'patterns' ||
-                effectiveQuestMode === 'lookAlike' ||
-                effectiveQuestMode === 'stories' ||
-                effectiveQuestMode === 'chapters'
-                  ? effectiveQuestMode
-                  : 'words'
-              }
-              onSelectMode={(m) => setQuestMode(m)}
-              onDeleteCustomSet={onDeleteCustomSet}
-              onStartChineseRun={onStartChineseRun}
-              onStartRadicalFamily={onStartRadicalFamily}
-              onStartMeasureIdiomSet={onStartMeasureIdiomSet}
-              onStartSentencePatternSet={onStartSentencePatternSet}
-              onStartLookAlikeSet={onStartLookAlikeSet}
-              onStartChapterSeries={onStartChapterSeries}
-              onStartReadingRun={onStartReadingRun}
-            />
-          </Suspense>
         )}
       </section>
     </div>

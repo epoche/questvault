@@ -363,6 +363,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: fam.tier,
               completedIds: player.completedRadicalIds ?? [],
               words: fam.items.map((it) => it.char),
             });
@@ -415,6 +416,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: ms.tier,
               completedIds: player.completedMeasureIds ?? [],
               words: ms.questions.map((q) => q.targetAnswer),
             });
@@ -464,6 +466,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: sp.tier,
               completedIds: player.completedSentencePatternIds ?? [],
             });
             return (
@@ -501,6 +504,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: la.tier,
               completedIds: player.completedLookAlikeIds ?? [],
               words: la.questions.map((q) => q.targetChar),
             });
@@ -539,6 +543,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: rq.subjectId,
               todayKey,
+              questTier: rq.tier,
             });
             return (
               <QuestCard
@@ -584,6 +589,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: ws.tier,
               words: ws.words.map((w) => w.word),
             });
             return (

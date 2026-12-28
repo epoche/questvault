@@ -30,6 +30,10 @@ import {
   calculateSpellOffTokens,
   SPELL_OFF_DAILY_TOKEN_CAP,
 } from '../subjects/english/spellingTypes';
+import {
+  getBaselineTierForSubject,
+  isQuestInActiveWeeklySchedule,
+} from './weeklySchedule';
 import type {
   Collectible,
   CritterRoomLayout,
@@ -67,6 +71,13 @@ export const ARCADE_DAILY_TOKEN_CAP = 150;
 export const STATIC_REVIEW_MULTIPLIER = 0.5;
 export const MATH_FULL_REWARD_RUNS_PER_DAY = 2;
 export const MATH_DIMINISHED_MULTIPLIER = 0.3;
+export const STRETCH_GRADE_MULTIPLIER = 1.2;
+export const BELOW_GRADE_1_MULTIPLIER = 0.3;
+export const BELOW_GRADE_DAILY_TOKEN_CAP = 25;
+export const MATH_REPLAY_MULTIPLIER = 0.2;
+export const MATH_REPLAY_DAILY_TOKEN_CAP = 30;
+export const TEST_OUT_PASS_TOKENS = 20;
+export const TEST_OUT_MAX_ATTEMPTS_PER_DAY = 2;
 const MAX_COMBO_BONUS = 5;
 
 export const STAR_DUST_MELT_VALUE: Record<Rarity, number> = {
@@ -569,12 +580,120 @@ export function claimDailyTriSubjectReward(
   };
 }
 
+export function getTodayBelowGradeTokensEarned(state: PlayerState, todayKey: string): number {
+  return state.belowGradeDailyTokens?.dateKey === todayKey
+    ? state.belowGradeDailyTokens.earned
+    : 0;
+}
+
+export function getTodayMathReplayTokensEarned(state: PlayerState, todayKey: string): number {
+  return state.mathReplayDailyTokens?.dateKey === todayKey
+    ? state.mathReplayDailyTokens.earned
+    : 0;
+}
+
+export function recordBelowGradeTokens(
+  state: PlayerState,
+  tokens: number,
+  todayKey: string,
+): PlayerState {
+  if (tokens <= 0) return state;
+  const prev = getTodayBelowGradeTokensEarned(state, todayKey);
+  return {
+    ...state,
+    belowGradeDailyTokens: {
+      dateKey: todayKey,
+      earned: prev + Math.floor(tokens),
+    },
+  };
+}
+
+export function recordMathReplayTokens(
+  state: PlayerState,
+  tokens: number,
+  todayKey: string,
+): PlayerState {
+  if (tokens <= 0) return state;
+  const prev = getTodayMathReplayTokensEarned(state, todayKey);
+  return {
+    ...state,
+    mathReplayDailyTokens: {
+      dateKey: todayKey,
+      earned: prev + Math.floor(tokens),
+    },
+  };
+}
+
+export function getTodayTestOutAttempts(
+  state: PlayerState,
+  questSetId: string,
+  todayKey: string,
+): number {
+  if (state.testOutDailyAttempts?.dateKey !== todayKey) return 0;
+  return state.testOutDailyAttempts.counts[questSetId] ?? 0;
+}
+
+export function recordTestOutAttempt(
+  state: PlayerState,
+  questSetId: string,
+  todayKey: string,
+): PlayerState {
+  const prevCounts =
+    state.testOutDailyAttempts?.dateKey === todayKey ? state.testOutDailyAttempts.counts : {};
+  return {
+    ...state,
+    testOutDailyAttempts: {
+      dateKey: todayKey,
+      counts: {
+        ...prevCounts,
+        [questSetId]: (prevCounts[questSetId] ?? 0) + 1,
+      },
+    },
+  };
+}
+
+/**
+ * Evaluates grade-scaled reward cap for Arcade sessions.
+ * Playing at or above baseline grade earns 100%; 1 grade below earns 30% capped by BELOW_GRADE_DAILY_TOKEN_CAP;
+ * 2+ grades below earns 0 Tokens (pure fun practice mode).
+ */
+function scaleArcadeTokensByGrade(
+  state: PlayerState,
+  subjectId: SubjectId,
+  rawTokens: number,
+  todayKey: string,
+  playedTier?: DifficultyTier,
+): { scaledTokens: number; useBelowGradeBucket: boolean } {
+  const safeEarned = Number.isFinite(rawTokens) ? Math.max(0, Math.floor(rawTokens)) : 0;
+  if (safeEarned <= 0 || !playedTier) {
+    return { scaledTokens: safeEarned, useBelowGradeBucket: false };
+  }
+  const baseline = getBaselineTierForSubject(state, subjectId);
+  const diff = playedTier - baseline;
+  if (diff >= 0) {
+    return { scaledTokens: safeEarned, useBelowGradeBucket: false };
+  }
+  if (diff <= -2) {
+    return { scaledTokens: 0, useBelowGradeBucket: false };
+  }
+  const remainingBelow = Math.max(
+    0,
+    BELOW_GRADE_DAILY_TOKEN_CAP - getTodayBelowGradeTokensEarned(state, todayKey),
+  );
+  if (remainingBelow <= 0) {
+    return { scaledTokens: 0, useBelowGradeBucket: true };
+  }
+  const reduced = Math.max(1, Math.round(safeEarned * BELOW_GRADE_1_MULTIPLIER));
+  return { scaledTokens: Math.min(remainingBelow, reduced), useBelowGradeBucket: true };
+}
+
 export function awardBlitzSessionRewards(
   state: PlayerState,
   subjectId: 'english' | 'math' | 'chinese',
   score: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   const prevDaily =
     state.blitzDailyTokens?.dateKey === todayKey ? state.blitzDailyTokens.earned : 0;
@@ -584,28 +703,37 @@ export function awardBlitzSessionRewards(
     ARCADE_DAILY_TOKEN_CAP - getTodayArcadeTokensEarned(state, todayKey),
   );
   const remainingBefore = Math.min(remainingBlitz, remainingArcade);
-  const safeEarned = Number.isFinite(rawTokensEarned)
-    ? Math.max(0, Math.floor(rawTokensEarned))
-    : 0;
+  const { scaledTokens, useBelowGradeBucket } = scaleArcadeTokensByGrade(
+    state,
+    subjectId,
+    rawTokensEarned,
+    todayKey,
+    playedTier,
+  );
   const safeScore = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
-  const tokensAwarded = Math.min(remainingBefore, safeEarned);
+  const tokensAwarded = Math.min(remainingBefore, scaledTokens);
   const prevBest = state.blitzHighScores?.[subjectId] ?? 0;
+
+  let nextState: PlayerState = {
+    ...state,
+    tokens: state.tokens + tokensAwarded,
+    blitzHighScores: {
+      ...state.blitzHighScores,
+      [subjectId]: Math.max(prevBest, safeScore),
+    },
+    blitzDailyTokens: {
+      dateKey: todayKey,
+      earned: prevDaily + tokensAwarded,
+    },
+  };
+  if (useBelowGradeBucket && tokensAwarded > 0) {
+    nextState = recordBelowGradeTokens(nextState, tokensAwarded, todayKey);
+  }
 
   return {
     tokensAwarded,
     remainingDailyCap: Math.max(0, remainingBefore - tokensAwarded),
-    state: {
-      ...state,
-      tokens: state.tokens + tokensAwarded,
-      blitzHighScores: {
-        ...state.blitzHighScores,
-        [subjectId]: Math.max(prevBest, safeScore),
-      },
-      blitzDailyTokens: {
-        dateKey: todayKey,
-        earned: prevDaily + tokensAwarded,
-      },
-    },
+    state: nextState,
   };
 }
 
@@ -628,34 +756,44 @@ function awardStandardArcadeRewards(
   score: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   const earnedSoFar = getTodayArcadeTokensEarned(state, todayKey);
   const remainingBefore = Math.max(0, ARCADE_DAILY_TOKEN_CAP - earnedSoFar);
-  const safeEarned = Number.isFinite(rawTokensEarned)
-    ? Math.max(0, Math.floor(rawTokensEarned))
-    : 0;
+  const { scaledTokens, useBelowGradeBucket } = scaleArcadeTokensByGrade(
+    state,
+    subjectId,
+    rawTokensEarned,
+    todayKey,
+    playedTier,
+  );
   const safeScore = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
-  const tokensAwarded = Math.min(remainingBefore, safeEarned);
+  const tokensAwarded = Math.min(remainingBefore, scaledTokens);
   const prevScores = state[scoreField] ?? {};
   const prevBest = prevScores[subjectId] ?? 0;
   const prevArcade =
     state.arcadeDailyTokens?.dateKey === todayKey ? state.arcadeDailyTokens.earned : 0;
 
+  let nextState: PlayerState = {
+    ...state,
+    tokens: state.tokens + tokensAwarded,
+    [scoreField]: {
+      ...prevScores,
+      [subjectId]: Math.max(prevBest, safeScore),
+    },
+    arcadeDailyTokens: {
+      dateKey: todayKey,
+      earned: prevArcade + tokensAwarded,
+    },
+  };
+  if (useBelowGradeBucket && tokensAwarded > 0) {
+    nextState = recordBelowGradeTokens(nextState, tokensAwarded, todayKey);
+  }
+
   return {
     tokensAwarded,
     remainingDailyCap: Math.max(0, remainingBefore - tokensAwarded),
-    state: {
-      ...state,
-      tokens: state.tokens + tokensAwarded,
-      [scoreField]: {
-        ...prevScores,
-        [subjectId]: Math.max(prevBest, safeScore),
-      },
-      arcadeDailyTokens: {
-        dateKey: todayKey,
-        earned: prevArcade + tokensAwarded,
-      },
-    },
+    state: nextState,
   };
 }
 
@@ -665,6 +803,7 @@ export function awardCafeSessionRewards(
   coinsScore: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   return awardStandardArcadeRewards(
     state,
@@ -673,6 +812,7 @@ export function awardCafeSessionRewards(
     coinsScore,
     rawTokensEarned,
     todayKey,
+    playedTier,
   );
 }
 
@@ -682,6 +822,7 @@ export function awardFishingSessionRewards(
   totalLbs: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   return awardStandardArcadeRewards(
     state,
@@ -690,6 +831,7 @@ export function awardFishingSessionRewards(
     totalLbs,
     rawTokensEarned,
     todayKey,
+    playedTier,
   );
 }
 
@@ -699,6 +841,7 @@ export function awardBossSessionRewards(
   score: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   return awardStandardArcadeRewards(
     state,
@@ -707,6 +850,7 @@ export function awardBossSessionRewards(
     score,
     rawTokensEarned,
     todayKey,
+    playedTier,
   );
 }
 
@@ -716,6 +860,7 @@ export function awardTowerSessionRewards(
   score: number,
   rawTokensEarned: number,
   todayKey: string,
+  playedTier?: DifficultyTier,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
   return awardStandardArcadeRewards(
     state,
@@ -724,6 +869,7 @@ export function awardTowerSessionRewards(
     score,
     rawTokensEarned,
     todayKey,
+    playedTier,
   );
 }
 
@@ -1561,9 +1707,14 @@ export type QuestRewardTier =
   | 'full-new'
   | 'full-special'
   | 'full-solo-check'
+  | 'full-scheduled'
+  | 'full-stretch'
   | 'full-srs-due'
   | 'full-math'
   | 'review-50'
+  | 'below-grade-30'
+  | 'below-grade-0'
+  | 'math-replay-20'
   | 'math-diminished'
   | 'practice-0';
 
@@ -1573,6 +1724,9 @@ export interface QuestRewardPolicy {
   todayCount: number;
   isAlreadyCompleted: boolean;
   dueWordCount: number;
+  /** Optional remaining daily cap for below-grade or mastered math replay buckets */
+  maxTokensCap?: number;
+  capBucket?: 'below-grade' | 'math-replay';
   badgeLabel: string;
   zhBadgeLabel: string;
 }
@@ -1613,38 +1767,43 @@ export function getTodayQuestClaimCount(
 
 export interface QuestRewardPolicyInput {
   questSetId: string;
+  /** Optional parent-level series ID for weekly schedule lookup (e.g., Chapter Series ID when playing an episode) */
+  scheduleQuestSetId?: string;
   kind: QuestRewardKind;
   subjectId: SubjectId;
   todayKey: string;
+  /** Optional grade tier (1=G2 .. 4=G5) of this quest for baseline grade anti-farming */
+  questTier?: DifficultyTier;
   words?: string[];
   completedIds?: string[];
   nowIso?: string;
 }
 
 /**
- * Plan A anti-farming reward policy:
- * - SRS Warm-Up & Boss Rematch: always 100% (naturally bounded by due items / daily rematch date).
- * - Custom Sets & Weekly Parent Review: up to 2 full-reward runs per set per day (3rd+ => 0% Practice Mode).
- * - Pending Solo Verification quests (`pendingSoloChecks`): 100% encouraging reward for independent retry
- *   (strictly bounded to `todayCount < 2`, i.e., at most 1 guided + 1 solo verification claim per day,
- *   and removed from `pendingSoloChecks` immediately upon independent completion).
- * - Dynamic Math units: up to 2 full-reward runs per unit per day (100%), 3rd+ run same day = 30%.
- * - Static quests (EN/ZH vocab sets, Reading Quests, Radicals, Chapter Episodes):
- *   - Already rewarded today (todayCount >= 1) => 0% Practice Mode (prevents same-day farming).
- *   - First time ever (!isAlreadyCompleted) => 100% Full Reward.
- *   - Previously completed on an earlier day:
- *     - If any word/char in this quest is currently SRS-due => 100% Full SRS Review Reward.
- *     - Otherwise => 50% Review Reward.
+ * Grade-scaled & schedule-aware anti-farming reward policy:
+ * - SRS Warm-Up & Boss Rematch: always 100% (bounded by due items / daily rematch date).
+ * - Custom Sets & Weekly Parent Review: up to 2 full-reward runs/day (3rd+ => 0% Practice Mode).
+ * - Pending Solo Verification (`pendingSoloChecks`): 100% encouraging reward (bounded to todayCount < 2).
+ * - Active Parent Weekly Schedule items: ALWAYS 100% until independently cleared this week (even if below baseline grade or math replay!).
+ * - Grade Scaling (when `questTier` is known and not scheduled):
+ *   - 2+ grades below baseline (e.g., G4 playing G2) => 0% warm-up practice.
+ *   - 1 grade below baseline (e.g., G4 playing G3) => 30% warm-up capped at 25 Tokens/day shared across below-grade runs.
+ *   - Above baseline on a brand-new quest => 120% Stretch Challenge bonus!
+ * - Dynamic Math:
+ *   - Brand-new (uncompleted) unit at/above baseline => 100% (120% stretch) up to 2 runs/day, 3rd+ => 30%.
+ *   - Already-mastered math unit (non-scheduled, non-SRS) => 20% replay capped at 30 Tokens/day shared across math replays.
+ * - Static quests: same-day repeat => 0%; new => 100% (120% stretch); earlier-day completed => 100% if SRS-due else 50%.
  */
 export function getQuestRewardPolicy(
   state: PlayerState,
   input: QuestRewardPolicyInput,
 ): QuestRewardPolicy {
-  const { questSetId, kind, subjectId, todayKey, words, nowIso } = input;
+  const { questSetId, scheduleQuestSetId, kind, subjectId, todayKey, questTier, words, nowIso } = input;
   const todayCount = getTodayQuestClaimCount(state, questSetId, todayKey);
   const completedPool = input.completedIds ?? state.completedQuestSetIds;
   const isAlreadyCompleted = completedPool.includes(questSetId);
   const isPendingSoloCheck = Boolean(state.pendingSoloChecks?.[questSetId]);
+  const refDate = nowIso && Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date();
 
   if (isExemptFullRewardQuest(questSetId)) {
     return {
@@ -1682,8 +1841,6 @@ export function getQuestRewardPolicy(
   }
 
   // Pending Solo Verification (guided-with-parent quest awaiting independent retry):
-  // Grants full 100% encouraging tokens (never penalized to 50%), capped at todayCount < 2 to prevent farming,
-  // and only when not already solo-completed (unless explicitly flagged by a parent).
   const soloEntry = state.pendingSoloChecks?.[questSetId];
   if (
     isPendingSoloCheck &&
@@ -1701,26 +1858,138 @@ export function getQuestRewardPolicy(
     };
   }
 
-  if (kind === 'math') {
-    if (todayCount < MATH_FULL_REWARD_RUNS_PER_DAY) {
-      return {
-        multiplier: 1,
-        tier: 'full-math',
-        todayCount,
-        isAlreadyCompleted,
-        dueWordCount: 0,
-        badgeLabel: '100% Dynamic Math',
-        zhBadgeLabel: '100% 動態出題獎勵',
-      };
-    }
+  // Parent Weekly Schedule privilege: always 100% until independently cleared this week
+  const scheduleLookupId = scheduleQuestSetId ?? questSetId;
+  const isScheduledThisWeek = isQuestInActiveWeeklySchedule(state, scheduleLookupId, refDate);
+  if (isScheduledThisWeek && todayCount < 1) {
     return {
-      multiplier: MATH_DIMINISHED_MULTIPLIER,
-      tier: 'math-diminished',
+      multiplier: 1,
+      tier: 'full-scheduled',
       todayCount,
       isAlreadyCompleted,
       dueWordCount: 0,
-      badgeLabel: '30% Extra Practice',
-      zhBadgeLabel: '今日第 3+ 次 · 30% 練習獎勵',
+      badgeLabel: 'Scheduled · 100%',
+      zhBadgeLabel: '📅 課表指定 · 100%',
+    };
+  }
+
+  // Grade-scaled anti-farming guard (applies whenever questTier is provided)
+  const baselineTier = getBaselineTierForSubject(state, subjectId);
+  const gradeDiff = typeof questTier === 'number' ? questTier - baselineTier : 0;
+
+  if (gradeDiff <= -2) {
+    return {
+      multiplier: 0,
+      tier: 'below-grade-0',
+      todayCount,
+      isAlreadyCompleted,
+      dueWordCount: 0,
+      badgeLabel: 'Basic Warm-Up · Practice (+0)',
+      zhBadgeLabel: '🌱 基礎熱身 · 純練習 (+0)',
+    };
+  }
+
+  if (gradeDiff === -1) {
+    if (kind !== 'math' && todayCount >= 1) {
+      return {
+        multiplier: 0,
+        tier: 'practice-0',
+        todayCount,
+        isAlreadyCompleted,
+        dueWordCount: 0,
+        badgeLabel: 'Claimed Today · Practice (+0)',
+        zhBadgeLabel: '今日已領獎 · 純練習 (+0)',
+      };
+    }
+    const remainingBelow = Math.max(
+      0,
+      BELOW_GRADE_DAILY_TOKEN_CAP - getTodayBelowGradeTokensEarned(state, todayKey),
+    );
+    if (remainingBelow <= 0) {
+      return {
+        multiplier: 0,
+        tier: 'below-grade-0',
+        todayCount,
+        isAlreadyCompleted,
+        dueWordCount: 0,
+        badgeLabel: 'Warm-Up Cap Full · Practice (+0)',
+        zhBadgeLabel: '🌱 今日低年級暖身幣已滿 · 純練習 (+0)',
+      };
+    }
+    return {
+      multiplier: BELOW_GRADE_1_MULTIPLIER,
+      tier: 'below-grade-30',
+      todayCount,
+      isAlreadyCompleted,
+      dueWordCount: 0,
+      maxTokensCap: remainingBelow,
+      capBucket: 'below-grade',
+      badgeLabel: 'Warm-Up · 30%',
+      zhBadgeLabel: '🌱 低年級暖身 · 30%',
+    };
+  }
+
+  if (kind === 'math') {
+    if (!isAlreadyCompleted) {
+      if (todayCount < MATH_FULL_REWARD_RUNS_PER_DAY) {
+        if (gradeDiff > 0) {
+          return {
+            multiplier: STRETCH_GRADE_MULTIPLIER,
+            tier: 'full-stretch',
+            todayCount,
+            isAlreadyCompleted: false,
+            dueWordCount: 0,
+            badgeLabel: 'Stretch Challenge · 120%',
+            zhBadgeLabel: '🚀 跳級挑戰 · 120%',
+          };
+        }
+        return {
+          multiplier: 1,
+          tier: 'full-math',
+          todayCount,
+          isAlreadyCompleted: false,
+          dueWordCount: 0,
+          badgeLabel: '100% Dynamic Math',
+          zhBadgeLabel: '100% 動態出題獎勵',
+        };
+      }
+      return {
+        multiplier: MATH_DIMINISHED_MULTIPLIER,
+        tier: 'math-diminished',
+        todayCount,
+        isAlreadyCompleted: false,
+        dueWordCount: 0,
+        badgeLabel: '30% Extra Practice',
+        zhBadgeLabel: '今日第 3+ 次 · 30% 練習獎勵',
+      };
+    }
+
+    // Already-mastered dynamic math unit: 20% replay capped by MATH_REPLAY_DAILY_TOKEN_CAP
+    const remainingMathReplay = Math.max(
+      0,
+      MATH_REPLAY_DAILY_TOKEN_CAP - getTodayMathReplayTokensEarned(state, todayKey),
+    );
+    if (remainingMathReplay <= 0) {
+      return {
+        multiplier: 0,
+        tier: 'practice-0',
+        todayCount,
+        isAlreadyCompleted: true,
+        dueWordCount: 0,
+        badgeLabel: 'Math Replay Cap · Practice (+0)',
+        zhBadgeLabel: '今日數學重刷已滿 · 純練習 (+0)',
+      };
+    }
+    return {
+      multiplier: MATH_REPLAY_MULTIPLIER,
+      tier: 'math-replay-20',
+      todayCount,
+      isAlreadyCompleted: true,
+      dueWordCount: 0,
+      maxTokensCap: remainingMathReplay,
+      capBucket: 'math-replay',
+      badgeLabel: 'Mastered Replay · 20%',
+      zhBadgeLabel: '🔁 已通關重刷 · 20%',
     };
   }
 
@@ -1738,6 +2007,17 @@ export function getQuestRewardPolicy(
   }
 
   if (!isAlreadyCompleted) {
+    if (gradeDiff > 0) {
+      return {
+        multiplier: STRETCH_GRADE_MULTIPLIER,
+        tier: 'full-stretch',
+        todayCount,
+        isAlreadyCompleted: false,
+        dueWordCount: 0,
+        badgeLabel: 'Stretch Challenge · 120%',
+        zhBadgeLabel: '🚀 跳級挑戰 · 120%',
+      };
+    }
     return {
       multiplier: 1,
       tier: 'full-new',
@@ -1784,11 +2064,19 @@ export function getQuestRewardPolicy(
   };
 }
 
-export function applyQuestRewardMultiplier(rawTokens: number, multiplier: number): number {
+export function applyQuestRewardMultiplier(
+  rawTokens: number,
+  multiplier: number,
+  maxTokensCap?: number,
+): number {
   if (!Number.isFinite(rawTokens) || !Number.isFinite(multiplier)) return 0;
   if (rawTokens <= 0 || multiplier <= 0) return 0;
-  if (multiplier >= 1) return Math.round(rawTokens);
-  return Math.max(1, Math.round(rawTokens * multiplier));
+  const scaled =
+    multiplier === 1 ? Math.round(rawTokens) : Math.max(1, Math.round(rawTokens * multiplier));
+  if (typeof maxTokensCap === 'number' && Number.isFinite(maxTokensCap)) {
+    return Math.max(0, Math.min(Math.floor(maxTokensCap), scaled));
+  }
+  return scaled;
 }
 
 export function recordDailyQuestClaim(

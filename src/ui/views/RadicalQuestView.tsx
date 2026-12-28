@@ -143,7 +143,7 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
       completedRef.current = true;
       const totalFirstTry = finalBuildFirstTry + finalSprintFirstTry;
       const rawTokens = calculateRadicalRunTokens(totalUniqueQs, totalFirstTry);
-      const awardedTokens = applyQuestRewardMultiplier(rawTokens, policyMult);
+      const awardedTokens = applyQuestRewardMultiplier(rawTokens, policyMult, lockedPolicy?.maxTokensCap);
       const accuracyPct = Math.round((totalFirstTry / Math.max(1, totalUniqueQs)) * 100);
       setFinalTokens(awardedTokens);
       setFinalAccuracy(accuracyPct);

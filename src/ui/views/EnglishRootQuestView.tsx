@@ -120,7 +120,7 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
       completedRef.current = true;
       const totalRight = bRight + sRight;
       const rawTokens = calculateEnglishRootRunTokens(totalUniqueQs, totalRight);
-      const awarded = applyQuestRewardMultiplier(rawTokens, policyMult);
+      const awarded = applyQuestRewardMultiplier(rawTokens, policyMult, lockedPolicy?.maxTokensCap);
       const accuracyPct = Math.round((totalRight / Math.max(1, totalUniqueQs)) * 100);
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(accuracyPct);

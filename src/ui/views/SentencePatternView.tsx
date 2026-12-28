@@ -175,7 +175,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
       const raw =
         SENTENCE_PATTERN_BASE_TOKENS +
         (finalFirstTry >= totalSteps ? SENTENCE_PATTERN_PERFECT_BONUS : 0);
-      const awarded = applyQuestRewardMultiplier(raw, policyMult);
+      const awarded = applyQuestRewardMultiplier(raw, policyMult, lockedPolicy?.maxTokensCap);
       const acc = Math.round((finalFirstTry / Math.max(1, totalSteps)) * 100);
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(acc);

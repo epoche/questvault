@@ -118,7 +118,7 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
       completedRef.current = true;
       const chestBonus = 15;
       const totalRaw = finalRawRunning + chestBonus;
-      const awarded = applyQuestRewardMultiplier(totalRaw, policyMult);
+      const awarded = applyQuestRewardMultiplier(totalRaw, policyMult, lockedPolicy?.maxTokensCap);
       const accuracyPct = Math.round((finalFirstTry / Math.max(1, totalUnique)) * 100);
       setRawTokens(totalRaw);
       setFinalAwardedTokens(awarded);
@@ -244,7 +244,7 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [advanceAfterWrong, completed, currentQ, handlePickChoice, wrongFeedback]);
 
-  const displayedHudTokens = applyQuestRewardMultiplier(rawTokens, policyMult);
+  const displayedHudTokens = applyQuestRewardMultiplier(rawTokens, policyMult, lockedPolicy?.maxTokensCap);
   const isMeasure = questSet.kind === 'measure';
 
   const renderPromptWithBlank = (q: MeasureIdiomQuestion) => {

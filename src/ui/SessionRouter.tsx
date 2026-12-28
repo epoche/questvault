@@ -289,6 +289,9 @@ export interface SessionRouterHandlers {
   onUpdateWeeklyGoal: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks: (tracks: FocusTrackId[]) => void;
   onRedeemWeeklyReward: (weekKey: string) => void;
+  onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
+  onSaveWeeklySchedule?: (schedule: import('../core/types').WeeklySchedule) => void;
+  onDeleteWeeklySchedule?: (weekKey: string) => void;
   onRecordBackup: () => void;
   onImportState: (nextState: PlayerState) => void;
   onChangeSpeechRateMode: (mode: SpeechRateMode) => void;
@@ -422,6 +425,9 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onUpdateWeeklyGoal={handlers.onUpdateWeeklyGoal}
           onUpdateWeeklyFocusTracks={handlers.onUpdateWeeklyFocusTracks}
           onRedeemWeeklyReward={handlers.onRedeemWeeklyReward}
+          onSetBaselineTier={handlers.onSetBaselineTier}
+          onSaveWeeklySchedule={handlers.onSaveWeeklySchedule}
+          onDeleteWeeklySchedule={handlers.onDeleteWeeklySchedule}
           onRecordBackup={handlers.onRecordBackup}
           onImportState={handlers.onImportState}
           onChangeSpeechRateMode={handlers.onChangeSpeechRateMode}
@@ -442,6 +448,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: active.set.subjectId,
             todayKey,
+            questTier: active.set.tier,
           })}
           onToggleZhuyin={handlers.onToggleZhuyin}
           onExit={handlers.clearActiveSession}
@@ -460,9 +467,11 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           getEpisodeRewardPolicy={(episodeId) =>
             getQuestRewardPolicy(player, {
               questSetId: episodeId,
+              scheduleQuestSetId: active.series.id,
               kind: 'static',
               subjectId: 'chinese',
               todayKey,
+              questTier: active.series.tier,
               completedIds: player.completedChapterEpisodeIds ?? [],
             })
           }
@@ -668,6 +677,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: active.set.tier,
             words: active.set.words.map((w) => w.word),
           })}
           onExit={handlers.clearActiveSession}
@@ -688,6 +698,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'math',
             subjectId: 'math',
             todayKey,
+            questTier: active.set.tier,
           })}
           onExit={handlers.clearActiveSession}
           onRecordPartialMastery={(outs) => handlers.onRecordPartialMastery('math', outs)}
@@ -708,6 +719,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: active.set.tier,
             words: active.set.words.map((w) => w.word),
           })}
           onToggleZhuyin={handlers.onToggleZhuyin}
@@ -730,6 +742,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: active.family.tier,
             completedIds: player.completedRadicalIds ?? [],
             words: active.family.items.map((it) => it.char),
           })}
@@ -752,6 +765,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedMeasureIds ?? [],
             words: active.set.questions.map((q) => q.targetAnswer),
           })}
@@ -773,6 +787,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: active.family.tier,
             completedIds: player.completedEnglishRootIds ?? [],
             words: active.family.items.map((it) => it.word),
           })}
@@ -793,6 +808,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedGrammarIds ?? [],
             words: active.set.questions.map((q) => q.targetAnswer),
           })}
@@ -895,6 +911,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedSpellingIds ?? [],
             words: active.set.items.map((it) => it.word),
           });
@@ -972,9 +989,11 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           getEpisodeRewardPolicy={(episodeId) =>
             getQuestRewardPolicy(player, {
               questSetId: episodeId,
+              scheduleQuestSetId: active.series.id,
               kind: 'static',
               subjectId: 'english',
               todayKey,
+              questTier: active.series.tier,
               completedIds: player.completedEnglishChapterIds ?? [],
             })
           }
@@ -1007,6 +1026,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'math',
             subjectId: 'math',
             todayKey,
+            questTier: active.unit.tier,
             completedIds: player.completedBarModelIds ?? [],
           })}
           onComplete={handlers.onCompleteBarModel}
@@ -1026,6 +1046,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'math',
             subjectId: 'math',
             todayKey,
+            questTier: active.unit.tier,
             completedIds: player.completedClockMeasureIds ?? [],
           })}
           onComplete={handlers.onCompleteClockMeasure}
@@ -1046,6 +1067,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedSentencePatternIds ?? [],
           })}
           onToggleZhuyin={handlers.onToggleZhuyin}
@@ -1067,6 +1089,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedLookAlikeIds ?? [],
             words: active.set.questions.map((q) => q.targetChar),
           })}
@@ -1088,6 +1111,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: active.set.tier,
             completedIds: player.completedFigurativeIds ?? [],
             words: active.set.questions.map(
               (q) => q.highlightPhrase?.trim() || q.choices[q.correctIndex],
@@ -1110,6 +1134,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             kind: 'static',
             subjectId: 'chinese',
             todayKey,
+            questTier: zhTier,
           })}
           onToggleZhuyin={handlers.onToggleZhuyin}
           onExit={handlers.clearActiveSession}

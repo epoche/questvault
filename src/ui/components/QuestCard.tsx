@@ -16,6 +16,36 @@ export function renderDoneRewardBadge(
       </span>
     );
   }
+  if (policy.tier === 'below-grade-0') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] border border-[#94A3B8] px-2.5 py-0.5 text-xs font-extrabold text-[#475569]">
+        {isZh ? '🌱 基礎熱身 · +0' : '🌱 Warm-Up · +0'}
+      </span>
+    );
+  }
+  if (policy.tier === 'below-grade-30') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF4] border border-[#86EFAC] px-2.5 py-0.5 text-xs font-extrabold text-[#166534]">
+        {isZh ? '🌱 暖身 · 30%' : '🌱 Warm-Up · 30%'}
+      </span>
+    );
+  }
+  if (policy.tier === 'full-scheduled') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] border border-[#60A5FA] px-2.5 py-0.5 text-xs font-extrabold text-[#1D4ED8]">
+        <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
+        {isZh ? '📅 課表 · 100%' : '📅 Mission · 100%'}
+      </span>
+    );
+  }
+  if (policy.tier === 'full-stretch') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] border border-[#A78BFA] px-2.5 py-0.5 text-xs font-extrabold text-[#6D28D9]">
+        <Sparkles className="h-3.5 w-3.5 text-[#7C3AED]" />
+        {isZh ? '🚀 跳級 · 120%' : '🚀 Stretch · 120%'}
+      </span>
+    );
+  }
   if (policy.tier === 'full-solo-check') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#D97706] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E]">
@@ -29,6 +59,14 @@ export function renderDoneRewardBadge(
       <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#059669] px-2.5 py-0.5 text-xs font-extrabold text-[#047857]">
         <Sparkles className="h-3.5 w-3.5" />
         {isZh ? 'SRS 複習 100%' : 'SRS Due · 100%'}
+      </span>
+    );
+  }
+  if (policy.tier === 'math-replay-20') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
+        <CheckCircle2 className="h-3.5 w-3.5 text-[#047857]" />
+        {isZh ? '重練 · 20%' : 'Replay · 20%'}
       </span>
     );
   }
@@ -95,10 +133,19 @@ export const QuestCard: React.FC<QuestCardProps> = ({
   onClick,
   children,
 }) => {
+  const forcePolicyBadge =
+    policy &&
+    (policy.tier === 'full-solo-check' ||
+      policy.tier === 'full-scheduled' ||
+      policy.tier === 'full-stretch' ||
+      policy.tier === 'below-grade-30' ||
+      policy.tier === 'below-grade-0' ||
+      policy.tier === 'math-replay-20');
+
   const resolvedBadge =
     statusBadge !== undefined ? (
       statusBadge
-    ) : policy?.tier === 'full-solo-check' ? (
+    ) : forcePolicyBadge ? (
       renderDoneRewardBadge(policy, isZh, doneDefaultLabel)
     ) : done && policy ? (
       renderDoneRewardBadge(policy, isZh, doneDefaultLabel)

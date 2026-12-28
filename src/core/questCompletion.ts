@@ -2,8 +2,14 @@ import { recordAdventureStamp } from './adventureMap';
 import {
   applyQuestRewardMultiplier,
   getQuestRewardPolicy,
+  getTodayTestOutAttempts,
+  recordBelowGradeTokens,
   recordDailyQuestClaim,
   recordDailySubjectCompletion,
+  recordMathReplayTokens,
+  recordTestOutAttempt,
+  TEST_OUT_MAX_ATTEMPTS_PER_DAY,
+  TEST_OUT_PASS_TOKENS,
   type QuestRewardPolicy,
 } from './economy';
 import { recordWordOutcome, type WordOutcomeInput } from './mastery';
@@ -15,6 +21,7 @@ import {
   sanitizeDurationSec,
   sanitizeTier,
 } from './soloCheck';
+import { markScheduledQuestCompleted } from './weeklySchedule';
 import type { DifficultyTier, PlayerState, RunSummary, SubjectId, WritingEntry } from './types';
 
 export type QuestCompletionListField =
@@ -35,6 +42,8 @@ export type QuestCompletionListField =
 export interface QuestCompletionInput {
   subjectId: SubjectId;
   questSetId: string;
+  /** Optional parent-level series ID for weekly schedule privilege & completion stamping (e.g. Chapter Series ID) */
+  scheduleQuestSetId?: string;
   questSetTitle: string;
   /** 'static' (default) or 'math' for dynamic math generators. */
   kind?: 'static' | 'math';
@@ -82,9 +91,9 @@ export interface QuestCompletionResult {
 
 /**
  * Pure, deterministic quest completion pipeline shared across all QuestVault learning modes.
- * Single source of truth for Plan A anti-farming multiplier, SRS mastery updates,
- * guided-vs-solo verification tracking, deduplicated completion tracking,
- * bounded runHistory/writingLog, and daily streak sync.
+ * Single source of truth for grade-scaled anti-farming multiplier, SRS mastery updates,
+ * guided-vs-solo verification tracking, weekly schedule completion stamping,
+ * deduplicated completion tracking, bounded runHistory/writingLog, and daily streak sync.
  */
 export function completeQuestRun(
   prev: PlayerState,
@@ -116,16 +125,19 @@ export function completeQuestRun(
   const completedList = input.completionField ? (prev[input.completionField] ?? []) : undefined;
   const policy = getQuestRewardPolicy(prev, {
     questSetId: input.questSetId,
+    ...(input.scheduleQuestSetId ? { scheduleQuestSetId: input.scheduleQuestSetId } : {}),
     kind: input.kind ?? 'static',
     subjectId: input.subjectId,
     todayKey: input.todayKey,
+    ...(safeTier ? { questTier: safeTier } : {}),
     ...(completedList ? { completedIds: completedList } : {}),
     ...(input.wordsInSet ? { words: input.wordsInSet } : {}),
+    nowIso,
   });
 
   const usePlanA = input.applyPlanA !== false;
   const awardedTokens = usePlanA
-    ? applyQuestRewardMultiplier(safeRaw, policy.multiplier)
+    ? applyQuestRewardMultiplier(safeRaw, policy.multiplier, policy.maxTokensCap)
     : safeRaw;
 
   let nextMastery = prev.wordMastery;
@@ -198,8 +210,6 @@ export function completeQuestRun(
   );
 
   // Guided run queues this quest for future independent solo verification ONLY when not already solo-cleared
-  // (prevents bypassing Plan A replay caps by toggling guided mode on an already-mastered quest;
-  // parents can still explicitly flag any historical run from Parent Corner).
   if (
     assisted &&
     !alreadyCompleted &&
@@ -223,15 +233,134 @@ export function completeQuestRun(
 
   if (usePlanA && (awardedTokens > 0 || assisted)) {
     nextState = recordDailyQuestClaim(nextState, input.questSetId, input.todayKey);
+    if (policy.capBucket === 'below-grade' && awardedTokens > 0) {
+      nextState = recordBelowGradeTokens(nextState, awardedTokens, input.todayKey);
+    } else if (policy.capBucket === 'math-replay' && awardedTokens > 0) {
+      nextState = recordMathReplayTokens(nextState, awardedTokens, input.todayKey);
+    }
   }
   if (input.markDailySubject !== false) {
     nextState = recordDailySubjectCompletion(nextState, input.subjectId, input.todayKey);
     nextState = recordAdventureStamp(nextState, input.todayKey, input.subjectId);
   }
+  nextState = markScheduledQuestCompleted(
+    nextState,
+    input.scheduleQuestSetId ?? input.questSetId,
+    nowIso,
+  );
 
   return {
     state: nextState,
     awardedTokens,
     policy,
+  };
+}
+
+export interface TestOutOutcomeInput {
+  questSetId: string;
+  subjectId: SubjectId;
+  title: string;
+  tier: DifficultyTier;
+  kind: 'static' | 'math';
+  passed: boolean;
+  correctCount: number;
+  totalQuestions: number;
+  wordsInSet?: string[];
+  todayKey: string;
+  nowIso?: string;
+  /** True when TestOutModal already synchronously consumed the attempt on Q1 answer to prevent close-to-retry exploits */
+  attemptAlreadyConsumed?: boolean;
+}
+
+export interface TestOutOutcomeResult {
+  state: PlayerState;
+  passed: boolean;
+  awardedTokens: number;
+  blockedByLimit?: boolean;
+}
+
+/**
+ * Synchronously consumes 1 daily Test-Out attempt when the child answers Question 1,
+ * closing the early-exit brute-force exploit.
+ */
+export function consumeTestOutAttempt(
+  prev: PlayerState,
+  questSetId: string,
+  todayKey: string,
+): { ok: boolean; state: PlayerState } {
+  const attemptsToday = getTodayTestOutAttempts(prev, questSetId, todayKey);
+  if (attemptsToday >= TEST_OUT_MAX_ATTEMPTS_PER_DAY) {
+    return { ok: false, state: prev };
+  }
+  return {
+    ok: true,
+    state: recordTestOutAttempt(prev, questSetId, todayKey),
+  };
+}
+
+/**
+ * Pure reducer for the 3-question "Skip Ahead / Test-Out" fast mastery check.
+ * - Enforces a daily 2-attempt cap per questSetId to prevent brute-force guessing.
+ * - Requires 100% pass (all 3/3 right) to mark the quest mastered & award grade-scaled Test-Out tokens.
+ * - Failed attempts record the attempt count without granting tokens or marking completion.
+ */
+export function applyTestOutOutcome(
+  prev: PlayerState,
+  input: TestOutOutcomeInput,
+): TestOutOutcomeResult {
+  const attemptsToday = getTodayTestOutAttempts(prev, input.questSetId, input.todayKey);
+  if (
+    (!input.attemptAlreadyConsumed && attemptsToday >= TEST_OUT_MAX_ATTEMPTS_PER_DAY) ||
+    (input.attemptAlreadyConsumed && attemptsToday > TEST_OUT_MAX_ATTEMPTS_PER_DAY)
+  ) {
+    return {
+      state: prev,
+      passed: false,
+      awardedTokens: 0,
+      blockedByLimit: true,
+    };
+  }
+
+  const withAttempt = input.attemptAlreadyConsumed
+    ? prev
+    : recordTestOutAttempt(prev, input.questSetId, input.todayKey);
+  if (!input.passed) {
+    return {
+      state: withAttempt,
+      passed: false,
+      awardedTokens: 0,
+    };
+  }
+
+  const nowIso = input.nowIso ?? new Date().toISOString();
+  const wordOutcomes: WordOutcomeInput[] = (input.wordsInSet ?? []).map((w) => ({
+    word: w,
+    subjectId: input.subjectId,
+    tier: input.tier,
+    outcome: 'clean',
+    nowIso,
+  }));
+
+  const completed = completeQuestRun(withAttempt, {
+    subjectId: input.subjectId,
+    questSetId: input.questSetId,
+    questSetTitle: `⚡ 快考跳關：${input.title}`,
+    kind: input.kind,
+    completionField: 'completedQuestSetIds',
+    rawTokensEarned: TEST_OUT_PASS_TOKENS,
+    accuracyPct: 100,
+    maxCombo: input.totalQuestions,
+    todayKey: input.todayKey,
+    nowIso,
+    runIdPrefix: 'testout',
+    wordOutcomes,
+    wordsInSet: input.wordsInSet,
+    tier: input.tier,
+  });
+
+  return {
+    state: completed.state,
+    passed: true,
+    awardedTokens: completed.awardedTokens,
   };
 }

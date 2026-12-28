@@ -122,7 +122,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
     completedRef.current = true;
     const chestBonus = 25;
     const rawTotalTokens = finalTokens + chestBonus;
-    const awardedTokens = applyQuestRewardMultiplier(rawTotalTokens, policyMult);
+    const awardedTokens = applyQuestRewardMultiplier(rawTotalTokens, policyMult, lockedPolicy?.maxTokensCap);
     const accuracyPct = Math.round((finalCorrect / Math.max(1, totalQuestions)) * 100);
     setTokensEarned(rawTotalTokens);
     setCompleted(true);
@@ -231,7 +231,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
             <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-3">
               <div className="text-xs font-bold text-[#92400E]">{isZh ? '獲得代幣' : 'Tokens'}</div>
               <div className="mt-1 inline-flex items-center gap-1 font-display text-2xl font-extrabold text-[#B45309] tabular-nums">
-                <Coins className="h-5 w-5" />+{applyQuestRewardMultiplier(tokensEarned, policyMult)}
+                <Coins className="h-5 w-5" />+{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)}
               </div>
             </div>
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
@@ -321,7 +321,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
           )}
 
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-1 text-[#92400E]">
-            <Coins className="h-3.5 w-3.5" />+{applyQuestRewardMultiplier(tokensEarned, policyMult)}
+            <Coins className="h-3.5 w-3.5" />+{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)}
           </span>
         </div>
       </div>

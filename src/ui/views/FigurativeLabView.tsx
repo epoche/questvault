@@ -121,7 +121,7 @@ export const FigurativeLabView: React.FC<FigurativeLabViewProps> = ({
         15 +
         correctCountRef.current * 4 +
         (correctCountRef.current === questSet.questions.length ? 5 : 0);
-      const awarded = applyQuestRewardMultiplier(rawTokens, lockedPolicy.multiplier);
+      const awarded = applyQuestRewardMultiplier(rawTokens, lockedPolicy.multiplier, lockedPolicy.maxTokensCap);
       setFinalAwarded(awarded);
       onComplete({
         setId: questSet.id,

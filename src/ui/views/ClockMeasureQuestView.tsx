@@ -123,7 +123,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
       clearTimer();
 
       const raw = calculateClockMeasureTokens(finalFirstTry, CLOCK_MEASURE_RUN_SIZE);
-      const awarded = applyQuestRewardMultiplier(raw, policyMult);
+      const awarded = applyQuestRewardMultiplier(raw, policyMult, lockedPolicy?.maxTokensCap);
       const acc = Math.round((finalFirstTry / CLOCK_MEASURE_RUN_SIZE) * 100);
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(acc);

@@ -162,8 +162,8 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     partialSavedRef.current = true;
     const bonus = Math.round(25 * multiplier);
     const rawTotal = finalRunningTokens + bonus;
-    const awardedTotal = applyQuestRewardMultiplier(rawTotal, policyMult);
-    const awardedChest = applyQuestRewardMultiplier(bonus, policyMult);
+    const awardedTotal = applyQuestRewardMultiplier(rawTotal, policyMult, lockedPolicy?.maxTokensCap);
+    const awardedChest = applyQuestRewardMultiplier(bonus, policyMult, lockedPolicy?.maxTokensCap);
     const accuracyPct = finalAttempts > 0 ? Math.round((finalClean / finalAttempts) * 100) : 100;
     const nowIso = new Date().toISOString();
 
@@ -478,7 +478,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
           )}
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#1C1917] px-3 py-1 text-sm font-extrabold">
             <Coins className="h-3.5 w-3.5 text-[#D97706]" />
-            +{applyQuestRewardMultiplier(tokensEarned, policyMult)}
+            +{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)}
           </span>
         </div>
       </div>
@@ -808,7 +808,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             <div>
               <h1 className="font-display text-3xl font-extrabold">Math Quest Complete!</h1>
               <p className="mt-1 text-base font-bold text-[#D97706] tabular-nums">
-                +{chestTokens} Chest Bonus · +{applyQuestRewardMultiplier(tokensEarned, policyMult)} Total Tokens!
+                +{chestTokens} Chest Bonus · +{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)} Total Tokens!
               </p>
             </div>
 
@@ -816,7 +816,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               <div className="rounded-2xl bg-[#FEF3C7] p-3">
                 <div className="text-xs font-bold text-[#92400E]">Tokens</div>
                 <div className="font-display text-2xl font-extrabold">
-                  +{applyQuestRewardMultiplier(tokensEarned, policyMult)}
+                  +{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)}
                 </div>
               </div>
               <div className="rounded-2xl bg-[#FFF7ED] p-3">

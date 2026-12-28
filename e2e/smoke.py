@@ -195,6 +195,16 @@ def main() -> int:
                     page.get_by_role("button", name="Quests").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
+                    # Today's Mission Board + Collapsible Explore Library E2E check
+                    page.wait_for_selector("[data-testid='today-mission-board']", timeout=5000)
+                    lib_toggle = page.locator("[data-testid='toggle-explore-library-btn']")
+                    lib_toggle.wait_for(timeout=5000)
+                    if lib_toggle.get_attribute("aria-expanded") != "false":
+                        errors.append("[ipad] Explore Library should start collapsed by default")
+                    lib_toggle.click()
+                    if lib_toggle.get_attribute("aria-expanded") != "true":
+                        errors.append("[ipad] Explore Library did not expand on click")
+
                     # Math early exit + Clock & Measure Lab (10 units) + real interactive quiz tap + Grade 2/5 smoke check
                     page.get_by_role("button", name="Math").first.click()
                     page.wait_for_selector("text=Math Quests", timeout=10000)
@@ -211,6 +221,9 @@ def main() -> int:
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
+                    # Re-expand Explore Library after returning from session (HomeView remounts cleanly collapsed)
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
+
                     # Verify Grade 5 (3D Volume Prisms) & Grade 2 (Hundreds & Tens Place) tabs
                     page.get_by_role("button", name="Math Quests").first.click()
                     page.locator("main button", has_text="Grade 5").first.click()
@@ -222,7 +235,8 @@ def main() -> int:
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
-                    # Verify Phase 11B English Grade 2 & Grade 5 word sets
+                    # Re-expand Explore Library to verify English Grade 2 & Grade 5 word sets
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
                     page.get_by_role("button", name="English").first.click()
                     page.locator("main button", has_text="Grade 5").first.click()
                     page.wait_for_selector("text=Scientific Inquiry", timeout=10000)
@@ -308,18 +322,22 @@ def main() -> int:
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
                     # Phase 11C Chinese 小二 (G2) & 小五 (G5) word sets + Phase 10C Story Tap-to-Read Highlight + Chinese Listening
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
                     page.get_by_role("button", name="中文").first.click()
                     page.locator("main button", has_text="小五").first.click()
                     page.wait_for_selector("text=自然科學探究", timeout=10000)
                     page.locator("main button", has_text="小二").first.click()
                     page.wait_for_selector("text=溫暖的家", timeout=10000)
                     page.get_by_role("button", name="短篇閱讀").first.click()
-                    page.locator("main button", has_text="+50–65").first.click()
+                    page.wait_for_selector("text=30%", timeout=5000)
+                    page.locator("main button", has_text="短文 1：").first.click()
                     page.wait_for_selector("[data-testid='zh-sentence-btn-0']", timeout=10000)
                     page.locator("[data-testid='zh-sentence-btn-0']").click()
                     if page.locator("[data-testid='zh-sentence-btn-0']").get_attribute("aria-pressed") != "true":
                         errors.append("[ipad] Chinese Reading tap-to-read did not highlight sentence 0")
                     page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
                     page.get_by_role("button", name="聽音辨字").click()
                     page.wait_for_selector("text=聽音辨字特訓", timeout=10000)
                     page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()

@@ -211,6 +211,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
               const awardedTokens = applyQuestRewardMultiplier(
                 rawTokens,
                 activeEpisodePolicy?.multiplier ?? 1,
+                activeEpisodePolicy?.maxTokensCap,
               );
               const accuracyPct = Math.round(
                 (nextFirstTry / Math.max(1, activeEpisode.questions.length)) * 100,

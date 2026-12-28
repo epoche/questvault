@@ -2605,8 +2605,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
         { timeout: 5000 },
       );
 
-      // Return to Quests and launch an actual quest run
+      // Return to Quests, expand Explore Library, and launch an actual quest run
       fireEvent.click(screen.getAllByRole('button', { name: /Quests/i })[0]);
+      const libToggle = await vi.waitFor(() => screen.getByTestId('toggle-explore-library-btn'));
+      fireEvent.click(libToggle);
       const firstQuestBtn = await vi.waitFor(() => {
         const btn = Array.from(container.querySelectorAll('main button')).find((el) =>
           /Art Studio Words|Ocean Explorers|Nature/.test(el.textContent ?? ''),

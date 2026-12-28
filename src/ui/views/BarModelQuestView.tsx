@@ -100,7 +100,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
       clearTimer();
 
       const raw = calculateBarModelTokens(finalFirstTry, BAR_MODEL_RUN_SIZE);
-      const awarded = applyQuestRewardMultiplier(raw, policyMult);
+      const awarded = applyQuestRewardMultiplier(raw, policyMult, lockedPolicy?.maxTokensCap);
       const acc = Math.round((finalFirstTry / BAR_MODEL_RUN_SIZE) * 100);
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(acc);

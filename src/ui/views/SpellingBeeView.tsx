@@ -434,7 +434,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
 
       const total = questSet.items.length;
       const rawTokens = calculateSpellingRunTokens(finalFirstTry, total);
-      const defaultAwarded = applyQuestRewardMultiplier(rawTokens, policyMult);
+      const defaultAwarded = applyQuestRewardMultiplier(rawTokens, policyMult, lockedPolicy?.maxTokensCap);
       const acc = Math.round((finalFirstTry / Math.max(1, total)) * 100);
 
       const completionResult = onComplete({

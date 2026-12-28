@@ -61,7 +61,12 @@ import {
   applyMixedWarmupCompletion,
   type LogicCompletionMeta,
 } from './core/playerActions';
-import { completeQuestRun } from './core/questCompletion';
+import {
+  applyTestOutOutcome,
+  completeQuestRun,
+  consumeTestOutAttempt,
+  type TestOutOutcomeInput,
+} from './core/questCompletion';
 import {
   createLocalStorageRepository,
   exportPlayerStateJson,
@@ -70,6 +75,13 @@ import {
   saveRollbackSnapshot,
 } from './core/repository';
 import { removeSoloCheckFromPlayer } from './core/soloCheck';
+import {
+  claimDailyMissionChest,
+  deleteWeeklySchedule,
+  saveWeeklySchedule,
+  setSubjectBaselineTier,
+  verifyDailyMissionChestEligibility,
+} from './core/weeklySchedule';
 import type {
   Collectible,
   CritterRoomThemeId,
@@ -82,6 +94,7 @@ import type {
   SpellingDiagnosticSessionSize,
   SpellingWordFlag,
   SubjectId,
+  WeeklySchedule,
 } from './core/types';
 import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
@@ -173,6 +186,9 @@ const CustomSpellingModal = lazy(() =>
 const CustomWordSetDrawer = lazy(() =>
   import('./ui/components/CustomWordSetDrawer').then((m) => ({ default: m.CustomWordSetDrawer })),
 );
+const TestOutModal = lazy(() =>
+  import('./ui/components/TestOutModal').then((m) => ({ default: m.TestOutModal })),
+);
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="mx-auto max-w-xl py-16 text-center space-y-3">
@@ -212,6 +228,7 @@ export const App: React.FC = () => {
   }, []);
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
+  const [testOutQuestId, setTestOutQuestId] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [labRunActive, setLabRunActive] = useState(false);
   const [pendingNavAction, setPendingNavAction] = useState<{
@@ -358,6 +375,15 @@ export const App: React.FC = () => {
   const handleSelectTier = (tier: DifficultyTier) => {
     commitPlayer((prev) => {
       const subj = prev.activeSubjectId ?? 'english';
+      const prevSubjTier: DifficultyTier =
+        prev.subjectTiers?.[subj] ?? (subj === 'english' ? prev.activeTier : 2);
+      const nextBaselineTiers =
+        prev.subjectBaselineTiers?.[subj] !== undefined
+          ? prev.subjectBaselineTiers
+          : {
+              ...(prev.subjectBaselineTiers ?? {}),
+              [subj]: prevSubjTier,
+            };
       const nextTiers = {
         english: prev.subjectTiers?.english ?? prev.activeTier,
         math: prev.subjectTiers?.math ?? 2,
@@ -368,6 +394,7 @@ export const App: React.FC = () => {
         ...prev,
         activeTier: nextTiers.english,
         subjectTiers: nextTiers,
+        subjectBaselineTiers: nextBaselineTiers,
       };
     });
   };
@@ -519,12 +546,15 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteBlitz = (payload: BlitzCompletionPayload) => {
+    const playedTier =
+      playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
     const res = awardBlitzSessionRewards(
       playerRef.current,
       payload.subjectId,
       payload.score,
       payload.rawTokensEarned,
       getLocalDateKey(),
+      playedTier,
     );
     const closed = applyArcadeClosedLoop(res.state, {
       subjectId: payload.subjectId,
@@ -541,12 +571,15 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteCafe = (payload: CafeCompletionPayload) => {
+    const playedTier =
+      playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
     const res = awardCafeSessionRewards(
       playerRef.current,
       payload.subjectId,
       payload.coinsScore,
       payload.rawTokensEarned,
       getLocalDateKey(),
+      playedTier,
     );
     const closed = applyArcadeClosedLoop(res.state, {
       subjectId: payload.subjectId,
@@ -563,12 +596,15 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteFishing = (payload: FishingCompletionPayload) => {
+    const playedTier =
+      playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
     const res = awardFishingSessionRewards(
       playerRef.current,
       payload.subjectId,
       payload.totalLbs,
       payload.rawTokensEarned,
       getLocalDateKey(),
+      playedTier,
     );
     const closed = applyArcadeClosedLoop(res.state, {
       subjectId: payload.subjectId,
@@ -586,12 +622,15 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteBossBattle = (payload: BossBattleCompletionPayload) => {
+    const playedTier =
+      playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
     const res = awardBossSessionRewards(
       playerRef.current,
       payload.subjectId,
       payload.score,
       payload.rawTokensEarned,
       getLocalDateKey(),
+      playedTier,
     );
     const closed = applyArcadeClosedLoop(res.state, {
       subjectId: payload.subjectId,
@@ -608,12 +647,15 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteTowerDefense = (payload: TowerDefenseCompletionPayload) => {
+    const playedTier =
+      playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
     const res = awardTowerSessionRewards(
       playerRef.current,
       payload.subjectId,
       payload.score,
       payload.rawTokensEarned,
       getLocalDateKey(),
+      playedTier,
     );
     const tdAttempts = Math.max(payload.correctCount, payload.wordOutcomes?.length ?? 0);
     const closed = applyArcadeClosedLoop(res.state, {
@@ -822,10 +864,24 @@ export const App: React.FC = () => {
         [subjectId]: true,
       };
 
+      const existingBaseline = prev.subjectBaselineTiers?.[subjectId];
+      const nextBaselineForSubj: DifficultyTier =
+        !prevDone && existingBaseline === undefined
+          ? recommendedTier
+          : (Math.max(
+              existingBaseline ?? prev.subjectTiers?.[subjectId] ?? 2,
+              recommendedTier,
+            ) as DifficultyTier);
+      const nextBaselineTiers = {
+        ...(prev.subjectBaselineTiers ?? {}),
+        [subjectId]: nextBaselineForSubj,
+      };
+
       return {
         ...prev,
         activeTier: nextTiers.english,
         subjectTiers: nextTiers,
+        subjectBaselineTiers: nextBaselineTiers,
         placementCompleted: nextCompleted.english,
         subjectPlacementCompleted: nextCompleted,
         tokens: prev.tokens + bonus,
@@ -928,6 +984,7 @@ export const App: React.FC = () => {
         completeQuestRun(prev, {
           subjectId: 'chinese',
           questSetId: payload.episodeId,
+          scheduleQuestSetId: payload.seriesId,
           questSetTitle: `章節小說：《${payload.seriesTitle}》第 ${payload.episodeNumber} 集`,
           completionField: 'completedChapterEpisodeIds',
           rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
@@ -935,6 +992,7 @@ export const App: React.FC = () => {
           maxCombo: 3,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-chap',
+          tier: payload.tier,
           zhuyinOn: showZhuyin,
         }).state,
     );
@@ -1375,6 +1433,7 @@ export const App: React.FC = () => {
         completeQuestRun(prev, {
           subjectId: 'english',
           questSetId: payload.episodeId,
+          scheduleQuestSetId: payload.seriesId,
           questSetTitle: `${payload.seriesTitle} Ch.${payload.episodeNumber}: ${payload.episodeTitle}`,
           completionField: 'completedEnglishChapterIds',
           rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
@@ -1382,6 +1441,7 @@ export const App: React.FC = () => {
           maxCombo: 3,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'en-ch',
+          tier: payload.tier,
         }).state,
     );
   };
@@ -1672,6 +1732,40 @@ export const App: React.FC = () => {
     player.subjectPlacementCompleted?.[subj] ??
     (subj === 'english' ? player.placementCompleted : false);
 
+  const handleSetBaselineTier = (subjectId: SubjectId, tier: DifficultyTier) => {
+    commitPlayer((prev) => setSubjectBaselineTier(prev, subjectId, tier));
+  };
+
+  const handleSaveWeeklySchedule = (schedule: WeeklySchedule) => {
+    commitPlayer((prev) => saveWeeklySchedule(prev, schedule));
+  };
+
+  const handleDeleteWeeklySchedule = (weekKey: string) => {
+    commitPlayer((prev) => deleteWeeklySchedule(prev, weekKey));
+  };
+
+  const handleClaimDailyMissionChest = () => {
+    const now = new Date();
+    const eligible = verifyDailyMissionChestEligibility(playerRef.current, now);
+    const res = claimDailyMissionChest(playerRef.current, getLocalDateKey(now), eligible);
+    if (!res.ok) return;
+    commitPlayer(() => res.state);
+    audioService.playChest();
+  };
+
+  const handleConsumeTestOutAttempt = (questSetId: string, dateKey: string): boolean => {
+    const res = consumeTestOutAttempt(playerRef.current, questSetId, dateKey);
+    if (!res.ok) return false;
+    commitPlayer(() => res.state);
+    return true;
+  };
+
+  const handleRecordTestOutOutcome = (input: TestOutOutcomeInput) => {
+    const res = applyTestOutOutcome(playerRef.current, input);
+    commitPlayer(() => res.state);
+    return res;
+  };
+
   const sessionHandlers: SessionRouterHandlers = {
     clearActiveSession,
     setSession,
@@ -1712,6 +1806,9 @@ export const App: React.FC = () => {
           redeemedWeekKey: weekKey,
         },
       })),
+    onSetBaselineTier: handleSetBaselineTier,
+    onSaveWeeklySchedule: handleSaveWeeklySchedule,
+    onDeleteWeeklySchedule: handleDeleteWeeklySchedule,
     onRecordBackup: () =>
       commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
     onImportState: handleImportState,
@@ -1846,6 +1943,7 @@ export const App: React.FC = () => {
             ) : activeTab === 'quests' ? (
               <HomeView
                 player={player}
+                todayKey={todayKey}
                 activeSubjectId={activeSubjectId}
                 activeTier={activeTier}
                 placementCompleted={placementCompleted}
@@ -1872,6 +1970,9 @@ export const App: React.FC = () => {
                 onOpenSpellingHub={() => setSession({ kind: 'spelling-hub' })}
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
                 onClaimDailyQuest={handleClaimDailyQuest}
+                onLaunchQuestById={handleLaunchQuestById}
+                onClaimDailyMissionChest={handleClaimDailyMissionChest}
+                onOpenTestOut={(qid) => setTestOutQuestId(qid)}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
                 onStartEnglishRootFamily={(family) => setSession({ kind: 'english-root', family })}
                 onStartGrammarRepairSet={(set) => setSession({ kind: 'grammar', set })}
@@ -2010,6 +2111,19 @@ export const App: React.FC = () => {
               open={customSpellingOpen}
               onClose={() => setCustomSpellingOpen(false)}
               onSaveAndPlay={handleSaveCustomSpellingSet}
+            />
+          </Suspense>
+        )}
+
+        {testOutQuestId && (
+          <Suspense fallback={null}>
+            <TestOutModal
+              questSetId={testOutQuestId}
+              player={player}
+              onClose={() => setTestOutQuestId(null)}
+              onConsumeAttempt={handleConsumeTestOutAttempt}
+              onRecordOutcome={handleRecordTestOutOutcome}
+              onPlayFullQuest={(qid) => handleLaunchQuestById(qid)}
             />
           </Suspense>
         )}

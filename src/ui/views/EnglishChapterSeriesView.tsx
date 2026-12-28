@@ -163,7 +163,7 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
             const totalQ = activeEpisode.questions.length;
             const rawTokens = calculateEnglishChapterTokens(nextFirstTry, totalQ);
             const mult = activeEpisodePolicy?.multiplier ?? 1;
-            const awarded = applyQuestRewardMultiplier(rawTokens, mult);
+            const awarded = applyQuestRewardMultiplier(rawTokens, mult, activeEpisodePolicy?.maxTokensCap);
             const acc = Math.round((nextFirstTry / Math.max(1, totalQ)) * 100);
             setLastEarnedTokens(awarded);
             onCompleteEpisode({

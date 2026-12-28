@@ -108,7 +108,7 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   const correctCount = wordOutcomes.filter((item) => item.correct).length;
   const rawReward = calculateListeningTokens(correctCount, totalCount);
   const finalTokens = lockedPolicy
-    ? applyQuestRewardMultiplier(rawReward.total, lockedPolicy.multiplier)
+    ? applyQuestRewardMultiplier(rawReward.total, lockedPolicy.multiplier, lockedPolicy.maxTokensCap)
     : rawReward.total;
   const reward = { ...rawReward, total: finalTokens };
 

@@ -12,6 +12,12 @@ import {
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
+import {
+  MAX_ITEMS_PER_WEEKLY_SCHEDULE,
+  MAX_STORED_WEEKLY_SCHEDULES,
+  sanitizeScheduleItem,
+  VALID_SCHEDULE_PACES,
+} from './weeklySchedule';
 import type {
   AdventureMilestoneDays,
   CritterRoomLayout,
@@ -19,7 +25,9 @@ import type {
   DifficultyTier,
   PackId,
   PlayerState,
+  SchedulePaceId,
   SubjectId,
+  WeeklySchedule,
 } from './types';
 
 export const STORAGE_KEY = 'questvault.player.v1';
@@ -1289,6 +1297,120 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         count += 1;
       }
       return count > 0 ? { pendingSoloChecks: cleaned } : {};
+    })(),
+    ...(() => {
+      if (!isRecord(obj.subjectBaselineTiers)) return {};
+      const cleaned: Partial<Record<SubjectId, DifficultyTier>> = {};
+      for (const subj of ['english', 'math', 'chinese'] as const) {
+        const val = obj.subjectBaselineTiers[subj];
+        if (val === 1 || val === 2 || val === 3 || val === 4) {
+          cleaned[subj] = val;
+        }
+      }
+      return Object.keys(cleaned).length > 0 ? { subjectBaselineTiers: cleaned } : {};
+    })(),
+    ...(() => {
+      if (!isRecord(obj.weeklySchedules)) return {};
+      const cleaned: Record<string, WeeklySchedule> = {};
+      const weekKeys = Object.keys(obj.weeklySchedules)
+        .filter((k) => ISO_WEEK_KEY_RE.test(k))
+        .sort()
+        .slice(-MAX_STORED_WEEKLY_SCHEDULES);
+      for (const wk of weekKeys) {
+        const rawSched = obj.weeklySchedules[wk];
+        if (!isRecord(rawSched) || !Array.isArray(rawSched.items)) continue;
+        const seenIds = new Set<string>();
+        const seenQuestIds = new Set<string>();
+        const cleanItems: WeeklySchedule['items'] = [];
+        for (const rawItem of rawSched.items) {
+          if (cleanItems.length >= MAX_ITEMS_PER_WEEKLY_SCHEDULE) break;
+          const item = sanitizeScheduleItem(rawItem);
+          if (!item || seenIds.has(item.id) || seenQuestIds.has(item.questSetId)) continue;
+          seenIds.add(item.id);
+          seenQuestIds.add(item.questSetId);
+          cleanItems.push(item);
+        }
+        const pace: SchedulePaceId =
+          typeof rawSched.pace === 'string' && VALID_SCHEDULE_PACES.has(rawSched.pace)
+            ? (rawSched.pace as SchedulePaceId)
+            : 'steady';
+        const fallbackIso = new Date().toISOString();
+        const createdAt =
+          typeof rawSched.createdAt === 'string' && Number.isFinite(Date.parse(rawSched.createdAt))
+            ? rawSched.createdAt
+            : fallbackIso;
+        const updatedAt =
+          typeof rawSched.updatedAt === 'string' && Number.isFinite(Date.parse(rawSched.updatedAt))
+            ? rawSched.updatedAt
+            : createdAt;
+        cleaned[wk] = {
+          weekKey: wk,
+          pace,
+          createdAt,
+          updatedAt,
+          items: cleanItems,
+        };
+      }
+      return Object.keys(cleaned).length > 0 ? { weeklySchedules: cleaned } : {};
+    })(),
+    ...(typeof obj.dailyMissionChestDate === 'string' && DATE_KEY_RE.test(obj.dailyMissionChestDate)
+      ? { dailyMissionChestDate: obj.dailyMissionChestDate }
+      : {}),
+    ...(() => {
+      if (
+        isRecord(obj.belowGradeDailyTokens) &&
+        typeof obj.belowGradeDailyTokens.dateKey === 'string' &&
+        DATE_KEY_RE.test(obj.belowGradeDailyTokens.dateKey) &&
+        typeof obj.belowGradeDailyTokens.earned === 'number' &&
+        Number.isFinite(obj.belowGradeDailyTokens.earned)
+      ) {
+        return {
+          belowGradeDailyTokens: {
+            dateKey: obj.belowGradeDailyTokens.dateKey,
+            earned: Math.max(0, Math.floor(obj.belowGradeDailyTokens.earned)),
+          },
+        };
+      }
+      return {};
+    })(),
+    ...(() => {
+      if (
+        isRecord(obj.mathReplayDailyTokens) &&
+        typeof obj.mathReplayDailyTokens.dateKey === 'string' &&
+        DATE_KEY_RE.test(obj.mathReplayDailyTokens.dateKey) &&
+        typeof obj.mathReplayDailyTokens.earned === 'number' &&
+        Number.isFinite(obj.mathReplayDailyTokens.earned)
+      ) {
+        return {
+          mathReplayDailyTokens: {
+            dateKey: obj.mathReplayDailyTokens.dateKey,
+            earned: Math.max(0, Math.floor(obj.mathReplayDailyTokens.earned)),
+          },
+        };
+      }
+      return {};
+    })(),
+    ...(() => {
+      if (
+        isRecord(obj.testOutDailyAttempts) &&
+        typeof obj.testOutDailyAttempts.dateKey === 'string' &&
+        DATE_KEY_RE.test(obj.testOutDailyAttempts.dateKey) &&
+        isRecord(obj.testOutDailyAttempts.counts)
+      ) {
+        const counts: Record<string, number> = {};
+        for (const [qid, rawCnt] of Object.entries(obj.testOutDailyAttempts.counts)) {
+          if (typeof rawCnt === 'number' && Number.isFinite(rawCnt) && rawCnt > 0) {
+            counts[qid.slice(0, 100)] = Math.min(20, Math.floor(rawCnt));
+          }
+        }
+        return {
+          testOutDailyAttempts: {
+            dateKey: obj.testOutDailyAttempts.dateKey,
+            counts,
+          },
+        };
+      }
+      return {};
     })(),
     muted: Boolean(obj.muted),
   };

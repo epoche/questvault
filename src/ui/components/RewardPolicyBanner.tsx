@@ -58,6 +58,91 @@ export const RewardPolicyBanner: React.FC<RewardPolicyBannerProps> = ({
     );
   }
 
+  if (policy.tier === 'full-scheduled') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#2563EB] bg-[#EFF6FF] font-extrabold text-[#1E40AF] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <Sparkles className="h-4 w-4 shrink-0 text-[#2563EB]" />
+        <span>
+          {isZh
+            ? '📅 本週課表指定任務：今天完成享 100% 全額代幣並推進課表寶箱！'
+            : '📅 Weekly Mission: Complete today for 100% Full Tokens + Mission Chest progress!'}
+        </span>
+      </div>
+    );
+  }
+
+  if (policy.tier === 'full-stretch') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#7C3AED] bg-[#F5F3FF] font-extrabold text-[#5B21B6] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <Sparkles className="h-4 w-4 shrink-0 text-[#7C3AED]" />
+        <span>
+          {isZh
+            ? '🚀 跳級勇者挑戰：高於目前年級的新關卡，破關享 120% 加碼代幣！'
+            : '🚀 Stretch Challenge: Above-grade new quest — earn 120% Bonus Tokens!'}
+        </span>
+      </div>
+    );
+  }
+
+  if (policy.tier === 'below-grade-30') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#16A34A] bg-[#F0FDF4] font-extrabold text-[#166534] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <RefreshCw className="h-4 w-4 shrink-0 text-[#16A34A]" />
+        <span>
+          {isZh
+            ? '🌱 低年級暖身關：享 30% 暖身代幣（去挑戰基準年級或今日課表拿 100% 吧！）'
+            : '🌱 Warm-Up Grade: 30% Warm-Up Tokens (play your main grade or Today’s Missions for 100%!)'}
+        </span>
+      </div>
+    );
+  }
+
+  if (policy.tier === 'below-grade-0') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#64748B] bg-[#F1F5F9] font-extrabold text-[#334155] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <ShieldCheck className="h-4 w-4 shrink-0 text-[#475569]" />
+        <span>
+          {isZh
+            ? '🌱 基礎熱身純練習（+0 代幣）：你已經升級囉！挑戰目前年級或今日課表拿 100% 代幣！'
+            : '🌱 Basic Warm-Up Practice (+0 Tokens): You leveled up! Play your grade or Today’s Missions for 100%!'}
+        </span>
+      </div>
+    );
+  }
+
+  if (policy.tier === 'math-replay-20') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#D97706] bg-[#FFFBEB] font-extrabold text-[#92400E] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <RefreshCw className="h-4 w-4 shrink-0 text-[#D97706]" />
+        <span>
+          {isZh
+            ? '🔁 已通關單元重練：享 20% 練習代幣（挑戰還沒破的新單元可拿 100%！）'
+            : '🔁 Mastered Unit Replay: 20% Practice Tokens (try a new unit for 100%!)'}
+        </span>
+      </div>
+    );
+  }
+
   if (policy.tier === 'review-50') {
     return (
       <div

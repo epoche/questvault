@@ -62,6 +62,7 @@ export const HomeEnglishExtras: React.FC<HomeEnglishExtrasProps> = ({
             kind: 'static',
             subjectId: rq.subjectId,
             todayKey,
+            questTier: rq.tier,
           });
           return (
             <QuestCard
@@ -107,6 +108,7 @@ export const HomeEnglishExtras: React.FC<HomeEnglishExtrasProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: fam.tier,
             completedIds: player.completedEnglishRootIds ?? [],
             words: fam.items.map((it) => it.word),
           });
@@ -158,6 +160,7 @@ export const HomeEnglishExtras: React.FC<HomeEnglishExtrasProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: gs.tier,
             completedIds: player.completedGrammarIds ?? [],
             words: gs.questions.map((q) => q.targetAnswer),
           });
@@ -207,6 +210,7 @@ export const HomeEnglishExtras: React.FC<HomeEnglishExtrasProps> = ({
             kind: 'static',
             subjectId: 'english',
             todayKey,
+            questTier: fg.tier,
             completedIds: player.completedFigurativeIds ?? [],
           });
           return (

@@ -149,6 +149,7 @@ export const HomeMathShelf: React.FC<HomeMathShelfProps> = ({
               kind: 'math',
               subjectId: 'math',
               todayKey,
+              questTier: unit.tier,
               completedIds: player.completedBarModelIds ?? [],
             });
             return (
@@ -206,6 +207,7 @@ export const HomeMathShelf: React.FC<HomeMathShelfProps> = ({
                     kind: 'math',
                     subjectId: 'math',
                     todayKey,
+                    questTier: unit.tier,
                     completedIds: player.completedClockMeasureIds ?? [],
                   });
                   return (
@@ -246,6 +248,7 @@ export const HomeMathShelf: React.FC<HomeMathShelfProps> = ({
               kind: 'math',
               subjectId: 'math',
               todayKey,
+              questTier: ms.tier,
             });
             return (
               <QuestCard

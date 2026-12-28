@@ -29,10 +29,13 @@ import {
   computeWeeklyGradeDistribution,
 } from '../../core/parentSoloCheck';
 import type {
+  DifficultyTier,
   FocusTrackId,
   PlayerState,
   SpeechRateMode,
+  SubjectId,
   WeeklyGoalConfig,
+  WeeklySchedule,
 } from '../../core/types';
 import type { ChineseWordSet } from '../../subjects/chinese/types';
 import type { SpellingSet } from '../../subjects/english/spellingTypes';
@@ -47,6 +50,7 @@ import { ParentLabAccordion, type LabAccordionId } from './parent/ParentLabAccor
 import { ParentPinGate } from './parent/ParentPinGate';
 import { ParentPinSettingsPanel } from './parent/ParentPinSettingsPanel';
 import { ParentWeeklyPlanner } from './parent/ParentWeeklyPlanner';
+import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor';
 
 export type ParentTabId = 'overview' | 'activity' | 'planner' | 'settings';
 
@@ -64,6 +68,9 @@ interface ParentViewProps {
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks?: (tracks: FocusTrackId[]) => void;
   onRedeemWeeklyReward?: (weekKey: string) => void;
+  onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
+  onSaveWeeklySchedule?: (schedule: WeeklySchedule) => void;
+  onDeleteWeeklySchedule?: (weekKey: string) => void;
   onRecordBackup?: () => void;
   onImportState?: (nextState: PlayerState) => void;
   onChangeSpeechRateMode?: (mode: SpeechRateMode) => void;
@@ -94,6 +101,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onUpdateWeeklyGoal,
   onUpdateWeeklyFocusTracks,
   onRedeemWeeklyReward,
+  onSetBaselineTier,
+  onSaveWeeklySchedule,
+  onDeleteWeeklySchedule,
   onRecordBackup,
   onImportState,
   onChangeSpeechRateMode,
@@ -577,7 +587,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
         />
       )}
 
-      {/* ═══════════ TAB 3: WEEKLY PLANNER, CUSTOM LISTS & COLLAPSIBLE LAB ACCORDION ═══════════ */}
+      {/* ═══════════ TAB 3: WEEKLY SCHEDULE, PLANNER, CUSTOM LISTS & LAB ACCORDION ═══════════ */}
       {activeTab === 'planner' && (
         <div
           id="parent-panel-planner"
@@ -586,6 +596,13 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-6"
           data-testid="parent-tab-panel-planner"
         >
+          <ParentWeeklyScheduleEditor
+            player={player}
+            onSetBaselineTier={onSetBaselineTier}
+            onSaveWeeklySchedule={onSaveWeeklySchedule}
+            onDeleteWeeklySchedule={onDeleteWeeklySchedule}
+          />
+
           <ParentWeeklyPlanner
             player={player}
             onUpdateWeeklyGoal={onUpdateWeeklyGoal}

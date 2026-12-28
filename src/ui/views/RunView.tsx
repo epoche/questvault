@@ -383,8 +383,8 @@ export const RunView: React.FC<RunViewProps> = ({
       calculateForgeChestTokens(writingEval.passedCount, writingEval.totalCount) * multiplier,
     );
     const rawTotalRunTokens = tokensEarned + bonus;
-    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult);
-    const awardedChestTokens = applyQuestRewardMultiplier(bonus, policyMult);
+    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult, lockedPolicy?.maxTokensCap);
+    const awardedChestTokens = applyQuestRewardMultiplier(bonus, policyMult, lockedPolicy?.maxTokensCap);
     const accuracyPct =
       attemptCount > 0 ? Math.round((cleanCount / attemptCount) * 100) : 100;
     const nowIso = new Date().toISOString();
@@ -439,7 +439,7 @@ export const RunView: React.FC<RunViewProps> = ({
     partialSavedRef.current = true;
 
     const rawTotalRunTokens = tokensEarned;
-    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult);
+    const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult, lockedPolicy?.maxTokensCap);
     const accuracyPct =
       attemptCount > 0 ? Math.round((cleanCount / attemptCount) * 100) : 100;
     const nowIso = new Date().toISOString();
@@ -479,7 +479,7 @@ export const RunView: React.FC<RunViewProps> = ({
     });
   };
 
-  const displayedTokens = applyQuestRewardMultiplier(tokensEarned, policyMult);
+  const displayedTokens = applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap);
   const stageStep =
     stage === 'spotlight' ? 0 : stage === 'sprint' ? 1 : stage === 'upgrade' ? 2 : stage === 'forge' ? 3 : 4;
   const inspectedEntry = plan.forgePrompt.wordGlossary.find((w) => w.word === inspectedWord);

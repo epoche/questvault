@@ -322,6 +322,37 @@ export interface SpellingDiagnosticRecord {
   claimedTier?: 'trophy' | 'crown';
 }
 
+export type ScheduleDayIndex = 1 | 2 | 3 | 4 | 5;
+
+export type SchedulePaceId = 'light' | 'steady' | 'sprint';
+
+export type ScheduleItemSource =
+  | 'auto'
+  | 'parent'
+  | 'carryover'
+  | 'solo-check'
+  | 'weakness';
+
+export interface WeeklyScheduleItem {
+  id: string;
+  questSetId: string;
+  subjectId: SubjectId;
+  title: string;
+  tag?: string;
+  tier?: DifficultyTier;
+  dayIndex: ScheduleDayIndex;
+  source: ScheduleItemSource;
+  completedAt?: string;
+}
+
+export interface WeeklySchedule {
+  weekKey: string;
+  pace: SchedulePaceId;
+  createdAt: string;
+  updatedAt: string;
+  items: WeeklyScheduleItem[];
+}
+
 export interface PlayerState {
   version: 1;
   displayName: string;
@@ -342,6 +373,8 @@ export interface PlayerState {
   activeSubjectId?: SubjectId;
   activeTier: DifficultyTier;
   subjectTiers?: Record<SubjectId, DifficultyTier>;
+  /** Parent-configured baseline grade per subject (1=G2 .. 4=G5) for sequential paths & anti-farming */
+  subjectBaselineTiers?: Partial<Record<SubjectId, DifficultyTier>>;
   placementCompleted: boolean;
   subjectPlacementCompleted?: Record<SubjectId, boolean>;
   equippedCollectibleId: string;
@@ -407,6 +440,16 @@ export interface PlayerState {
   arcadeDailyTokens?: BlitzDailyTokens;
   weeklyGoal?: WeeklyGoalConfig;
   weeklyFocusTracks?: FocusTrackId[];
+  /** Parent-scheduled Mon-Fri weekly study plans keyed by ISO weekKey (max 8 stored weeks) */
+  weeklySchedules?: Record<string, WeeklySchedule>;
+  /** Local dateKey when today's Mission Board completion chest (+35 Tokens) was claimed */
+  dailyMissionChestDate?: string;
+  /** Shared daily token cap tracker for below-baseline-grade warm-up runs */
+  belowGradeDailyTokens?: BlitzDailyTokens;
+  /** Shared daily token cap tracker for replaying already-completed dynamic math units */
+  mathReplayDailyTokens?: BlitzDailyTokens;
+  /** Daily attempt cap per questSetId for Test-Out skip-ahead challenges */
+  testOutDailyAttempts?: DailyQuestClaims;
   /** Quests awaiting independent solo re-verification by the child (keyed by questSetId, max 60) */
   pendingSoloChecks?: Record<string, SoloCheckEntry>;
   pinnedWishlistPackId?: PackId;
