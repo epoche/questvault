@@ -33,7 +33,7 @@ export const RubyWord: React.FC<RubyWordProps> = ({
           <ruby key={`${ch}-${idx}`} className="inline-flex flex-col-reverse items-center leading-none">
             <span>{ch}</span>
             <rt
-              className={`text-[11px] font-bold tracking-tight leading-tight pb-0.5 select-none ${zhuyinClassName}`}
+              className={`text-[11px] font-bold tracking-tight leading-tight pb-0.5 select-none whitespace-nowrap ${zhuyinClassName}`}
             >
               {syllables[idx]}
             </rt>

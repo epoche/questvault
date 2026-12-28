@@ -253,7 +253,16 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
       if (pickerUnhousedOnly && roomAssignments.has(item.id)) return false;
       if (q) {
         const rarityLabel = RARITY_CONFIGS[item.rarity].label.toLowerCase();
-        if (!item.name.toLowerCase().includes(q) && !rarityLabel.includes(q)) return false;
+        const zhName = item.lore?.zhName.toLowerCase() ?? '';
+        const originTag = item.lore?.originTag.toLowerCase() ?? '';
+        if (
+          !item.name.toLowerCase().includes(q) &&
+          !rarityLabel.includes(q) &&
+          !zhName.includes(q) &&
+          !originTag.includes(q)
+        ) {
+          return false;
+        }
       }
       return true;
     });
@@ -1411,7 +1420,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                               <CollectibleArt id={item.id} size={46} shiny={isShiny} variant="figurine" />
                             </div>
                             <p className="mt-1 truncate text-xs font-extrabold text-[#1C1917]">
-                              {item.name}
+                              {item.lore?.zhName ?? item.name}
                             </p>
                             <div className="mt-1 flex items-center justify-center">
                               {inThisRoomSlot !== -1 ? (

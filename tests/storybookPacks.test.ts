@@ -1,0 +1,200 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  claimPackCompletionReward,
+  craftShinyCollectible,
+  createInitialPlayerState,
+  getPackCompletionReward,
+  openMysteryPack,
+  openMysteryPackMulti,
+  placeCritterInRoomSlot,
+} from '../src/core/economy';
+import {
+  COLLECTIBLES,
+  getCollectibleById,
+  getCollectiblesByPack,
+  getPackById,
+  MYSTERY_PACKS,
+  PACK_CATEGORIES,
+} from '../src/core/packs';
+import {
+  STORYBOOK_COLLECTIBLES,
+  STORYBOOK_ENVELOPE_THEMES,
+  STORYBOOK_PACK_COST,
+  STORYBOOK_PACK_IDS,
+  STORYBOOK_PACKS,
+} from '../src/core/packsStorybook';
+import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
+import { getPackCoverUrl, getPackFoilTier } from '../src/ui/artwork/packFoilDetails';
+
+const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
+const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
+
+describe('Taiwan Storybook Editions — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
+  it('ships 2 deluxe Storybook packs (35 Tokens) with 16 unique collectibles & full rarity curves', () => {
+    expect(STORYBOOK_PACK_COST).toBe(35);
+    expect(STORYBOOK_PACKS).toHaveLength(2);
+    expect(STORYBOOK_COLLECTIBLES).toHaveLength(16);
+    expect(PACK_CATEGORIES.some((c) => c.id === 'storybook')).toBe(true);
+
+    for (const packId of STORYBOOK_PACK_IDS) {
+      const pack = getPackById(packId);
+      expect(pack).toBeDefined();
+      expect(pack?.category).toBe('storybook');
+      expect(pack?.cost).toBe(35);
+      expect(pack?.coverArtPath).toBe(`./art/packs/${packId}.webp`);
+      expect(getPackCoverUrl(packId, 'storybook')).toBe(`./art/packs/${packId}.webp`);
+      expect(getPackFoilTier(packId)).toBe('deluxe');
+      expect(getPackCompletionReward(packId)).toEqual({ tokens: 50, starDust: 25 });
+      expect(STORYBOOK_ENVELOPE_THEMES[packId]).toBeDefined();
+
+      const items = getCollectiblesByPack(packId);
+      expect(items).toHaveLength(8);
+      const counts = items.reduce<Record<string, number>>((acc, item) => {
+        acc[item.rarity] = (acc[item.rarity] ?? 0) + 1;
+        return acc;
+      }, {});
+      expect(counts).toEqual({
+        common: 2,
+        uncommon: 2,
+        rare: 1,
+        epic: 1,
+        legendary: 1,
+        chroma: 1,
+      });
+    }
+
+    // Ensure classic 48 packs remain intact alongside the 2 new Storybook packs
+    expect(MYSTERY_PACKS.filter((p) => p.category !== 'storybook')).toHaveLength(48);
+    expect(COLLECTIBLES.filter((c) => c.artStyle !== 'storybook')).toHaveLength(390);
+  });
+
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 16 cards', () => {
+    const cardNumbers = new Set<string>();
+    const zhNames = new Set<string>();
+
+    for (const item of STORYBOOK_COLLECTIBLES) {
+      expect(item.artStyle).toBe('storybook');
+      expect(item.cardArtPath).toBe(`./art/cards/${item.id}.webp`);
+      expect(item.figurineArtPath).toBe(`./art/figurines/${item.id}.webp`);
+      expect(item.lore).toBeDefined();
+      const lore = item.lore!;
+
+      expect(cardNumbers.has(lore.cardNumber)).toBe(false);
+      cardNumbers.add(lore.cardNumber);
+      expect(zhNames.has(lore.zhName)).toBe(false);
+      zhNames.add(lore.zhName);
+
+      // Exact 1:1 CJK count vs Zhuyin syllables for both title and lore blurb
+      const titleCjkCount = Array.from(lore.zhName).filter((ch) => CJK_CHAR_RE.test(ch)).length;
+      const titleSyls = lore.zhNameZhuyin.trim().split(/\s+/);
+      expect(titleSyls, `${item.id} zhNameZhuyin mismatch`).toHaveLength(titleCjkCount);
+
+      const loreCjkCount = Array.from(lore.zh).filter((ch) => CJK_CHAR_RE.test(ch)).length;
+      const loreSyls = lore.zhZhuyin.trim().split(/\s+/);
+      expect(loreSyls, `${item.id} zhZhuyin mismatch`).toHaveLength(loreCjkCount);
+
+      // Non-empty kid-friendly English lore
+      expect(lore.en.trim().length).toBeGreaterThanOrEqual(40);
+      expect(lore.zh.trim().length).toBeGreaterThanOrEqual(20);
+
+      // Zero Simplified Chinese or Mainland idioms
+      const allZh = `${lore.zhName} ${lore.elementLabel} ${lore.originTag} ${lore.zh} ${item.tagline}`;
+      expect(allZh).not.toMatch(FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE);
+    }
+
+    // Verify Taiwan MOE neutral-tone (輕聲) Zhuyin accuracy on key nouns
+    expect(getCollectibleById('twnm-aiyu-bunny')?.lore?.zhZhuyin).toContain('ㄓㄨㄥˇ ˙ㄗ');
+    expect(getCollectibleById('twnm-lantern-fox')?.lore?.zhNameZhuyin).toContain('ㄏㄨˊ ˙ㄌㄧ');
+    expect(getCollectibleById('twnm-jiufen-dragon')?.lore?.zhZhuyin).toContain('ㄉㄥ ˙ㄌㄨㄥ');
+    expect(getCollectibleById('twwl-blue-magpie')?.lore?.zhZhuyin).toContain('ㄨㄟˇ ˙ㄅㄚ');
+    expect(getCollectibleById('twwl-black-bear')?.lore?.zhNameZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
+  });
+
+  it('verifies every Storybook pack cover, full-art card, and cutout figurine WebP exists on disk within budget', () => {
+    const publicArtDir = path.resolve(process.cwd(), 'public/art');
+
+    for (const packId of STORYBOOK_PACK_IDS) {
+      const coverPath = path.join(publicArtDir, 'packs', `${packId}.webp`);
+      expect(fs.existsSync(coverPath), `Missing pack cover: ${coverPath}`).toBe(true);
+      const sizeBytes = fs.statSync(coverPath).size;
+      expect(sizeBytes).toBeGreaterThan(1024);
+      expect(sizeBytes).toBeLessThan(50 * 1024);
+    }
+
+    for (const item of STORYBOOK_COLLECTIBLES) {
+      const cardPath = path.join(publicArtDir, 'cards', `${item.id}.webp`);
+      expect(fs.existsSync(cardPath), `Missing card WebP: ${cardPath}`).toBe(true);
+      const cardBytes = fs.statSync(cardPath).size;
+      expect(cardBytes).toBeGreaterThan(5 * 1024);
+      expect(cardBytes).toBeLessThan(75 * 1024);
+
+      const figPath = path.join(publicArtDir, 'figurines', `${item.id}.webp`);
+      expect(fs.existsSync(figPath), `Missing figurine WebP: ${figPath}`).toBe(true);
+      const figBytes = fs.statSync(figPath).size;
+      expect(figBytes).toBeGreaterThan(1024);
+      expect(figBytes).toBeLessThan(35 * 1024);
+    }
+  });
+
+  it('supports opening, 5-pack bursts, set completion bonuses, shiny crafting, room housing & JSON backup roundtrip', () => {
+    let state = { ...createInitialPlayerState('Taiwan Explorer'), tokens: 500 };
+
+    // Single pull costs 35 Tokens
+    const single = openMysteryPack(state, 'tw-nightmarket', () => 0.1);
+    expect(single.ok).toBe(true);
+    if (!single.ok) return;
+    expect(single.state.tokens).toBe(465);
+    expect(single.collectible.packId).toBe('tw-nightmarket');
+    expect(single.collectible.artStyle).toBe('storybook');
+    state = single.state;
+
+    // 5-pack multi-open costs 175 Tokens
+    const multi = openMysteryPackMulti(state, 'tw-wildlife', 5, () => 0.45);
+    expect(multi.ok).toBe(true);
+    if (!multi.ok) return;
+    expect(multi.state.tokens).toBe(290);
+    expect(multi.pulls).toHaveLength(5);
+    expect(multi.pulls.every((p) => p.collectible.packId === 'tw-wildlife')).toBe(true);
+    state = multi.state;
+
+    // Complete tw-nightmarket, craft Shiny, house in Critter Room, and claim deluxe 50 Tokens + 25 Star Dust bonus
+    const nmItems = getCollectiblesByPack('tw-nightmarket');
+    const fullVault = { ...state.vault };
+    for (const item of nmItems) {
+      fullVault[item.id] = 3;
+    }
+    state = {
+      ...state,
+      vault: fullVault,
+      equippedCollectibleId: 'twnm-boba-bear',
+    };
+
+    const shinyRes = craftShinyCollectible(state, 'twnm-boba-bear');
+    expect(shinyRes.ok).toBe(true);
+    if (shinyRes.ok) state = shinyRes.state;
+    expect(state.shinyVault?.['twnm-boba-bear']).toBe(true);
+
+    state = placeCritterInRoomSlot(state, 0, 'twnm-boba-bear');
+    expect(state.critterRoom?.slots[0]).toBe('twnm-boba-bear');
+
+    const bonusRes = claimPackCompletionReward(state, 'tw-nightmarket');
+    expect(bonusRes.ok).toBe(true);
+    if (bonusRes.ok) {
+      expect(bonusRes.tokensAwarded).toBe(50);
+      expect(bonusRes.starDustAwarded).toBe(25);
+      state = bonusRes.state;
+    }
+
+    // Export & re-import JSON backup preserving Storybook avatar, shiny, vault, room, and claimed bonus
+    const json = exportPlayerStateJson(state);
+    const restored = importPlayerStateJson(json);
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+    expect(restored.state.equippedCollectibleId).toBe('twnm-boba-bear');
+    expect(restored.state.shinyVault?.['twnm-boba-bear']).toBe(true);
+    expect(restored.state.claimedPackCompletionIds).toContain('tw-nightmarket');
+    expect(getCollectibleById('twnm-boba-bear')?.lore?.zhName).toBe('珍珠奶茶小熊');
+  });
+});

@@ -1,9 +1,12 @@
-import React, { useCallback, useRef, useState } from 'react';
-import { useReducedMotionConfig } from 'motion/react';
-import { Sparkles } from 'lucide-react';
-import { RARITY_CONFIGS } from '../../core/packs';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotionConfig } from 'motion/react';
+import { BookOpen, MapPin, RotateCw, Sparkles, Volume2 } from 'lucide-react';
+import { audioService } from '../../core/audio';
+import { getCollectibleById, RARITY_CONFIGS } from '../../core/packs';
 import type { Collectible, Rarity } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { RubySentence } from './RubySentence';
+import { RubyWord } from './RubyWord';
 
 export interface RarityCardVisualSpec {
   stars: number;
@@ -99,8 +102,8 @@ export const RARITY_CARD_VISUALS: Record<Rarity, RarityCardVisualSpec> = {
 };
 
 /**
- * Framed artwork window showing a frameless collectible figurine standing inside a
- * starry pastel rarity backdrop with subtle decorative corner filigree & optional holo sheen.
+ * Framed artwork window showing either a full-bleed Storybook watercolor collector card
+ * (when owned) or a frameless collectible figurine standing inside a starry pastel backdrop.
  * Used both inside VaultView collection cards and MarketView pack previews.
  */
 export const CollectibleArtWindow: React.FC<{
@@ -109,22 +112,38 @@ export const CollectibleArtWindow: React.FC<{
   size?: number;
   owned?: boolean;
   shiny?: boolean;
+  /** Renders owned Storybook Edition collectibles in 3:4 portrait Full-Art card ratio. */
+  portrait?: boolean;
   className?: string;
-}> = ({ collectibleId, rarity, size = 88, owned = true, shiny = false, className = '' }) => {
+}> = ({
+  collectibleId,
+  rarity,
+  size = 88,
+  owned = true,
+  shiny = false,
+  portrait = false,
+  className = '',
+}) => {
+  const item = getCollectibleById(collectibleId);
+  const isStorybookFullArt = Boolean(
+    owned && item?.artStyle === 'storybook' && item.cardArtPath,
+  );
   const spec = RARITY_CARD_VISUALS[rarity];
   const showShiny = owned && shiny;
   const showHolo = owned && (spec.hasHoloSheen || showShiny);
   const usePrism = owned && (spec.isPrismSheen || showShiny);
   const framePad = size >= 96 ? 10 : 6;
-  const boxSize = size + framePad * 2;
+  const boxWidth = size + framePad * 2;
+  const boxHeight = isStorybookFullArt && portrait ? Math.round(boxWidth * (4 / 3)) : boxWidth;
 
   return (
     <div
       data-card-rarity={rarity}
       data-card-shiny={showShiny ? 'true' : 'false'}
+      data-card-art-style={item?.artStyle === 'storybook' ? 'storybook' : 'classic'}
       style={{
-        width: boxSize,
-        height: boxSize,
+        width: boxWidth,
+        height: boxHeight,
         background: owned
           ? showShiny
             ? 'linear-gradient(135deg, #FEF08A 0%, #F59E0B 45%, #F472B6 75%, #FDE047 100%)'
@@ -141,44 +160,71 @@ export const CollectibleArtWindow: React.FC<{
         }}
         className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[17px]"
       >
-        {/* Subtle decorative inner filigree hairline & starlight dots on Uncommon+ owned cards */}
-        {owned && spec.cornerAccents && (
-          <svg
-            viewBox="0 0 100 100"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            aria-hidden="true"
-          >
-            <rect
-              x="4"
-              y="4"
-              width="92"
-              height="92"
-              rx="14"
-              fill="none"
-              stroke={showShiny ? '#F59E0B' : spec.filigreeColor}
-              strokeWidth="1.2"
-              strokeOpacity="0.55"
+        {isStorybookFullArt && item?.cardArtPath ? (
+          <>
+            <img
+              src={item.cardArtPath}
+              alt={item.lore?.zhName ?? item.name}
+              draggable={false}
+              className="h-full w-full object-cover object-[50%_32%]"
             />
-            <polygon points="12,8 13.5,11 16.5,12.5 13.5,14 12,17 10.5,14 7.5,12.5 10.5,11" fill="#FFFFFF" opacity="0.88" />
-            <polygon points="88,83 89.3,85.6 92,87 89.3,88.4 88,91 86.7,88.4 84,87 86.7,85.6" fill="#FFFFFF" opacity="0.88" />
-            {(rarity === 'legendary' || rarity === 'chroma' || showShiny) && (
-              <>
-                <circle cx="84" cy="16" r="2" fill="#FEF08A" opacity="0.9" />
-                <circle cx="17" cy="84" r="1.8" fill="#FFFFFF" opacity="0.85" />
-                <circle cx="50" cy="11" r="1.4" fill="#FEF08A" opacity="0.85" />
-              </>
+            {/* Delicate collector inner frame line */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[4px] rounded-[13px] border border-white/60"
+            />
+            {item.lore && size >= 76 && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-[#3F2A1D]/78 px-1.5 py-0.5 text-[9px] font-extrabold text-[#FFFDF7] backdrop-blur-xs"
+              >
+                <span>{item.lore.elementEmoji}</span>
+                <span>{item.lore.cardNumber}</span>
+              </span>
             )}
-          </svg>
-        )}
+          </>
+        ) : (
+          <>
+            {/* Subtle decorative inner filigree hairline & starlight dots on Uncommon+ owned cards */}
+            {owned && spec.cornerAccents && (
+              <svg
+                viewBox="0 0 100 100"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+                aria-hidden="true"
+              >
+                <rect
+                  x="4"
+                  y="4"
+                  width="92"
+                  height="92"
+                  rx="14"
+                  fill="none"
+                  stroke={showShiny ? '#F59E0B' : spec.filigreeColor}
+                  strokeWidth="1.2"
+                  strokeOpacity="0.55"
+                />
+                <polygon points="12,8 13.5,11 16.5,12.5 13.5,14 12,17 10.5,14 7.5,12.5 10.5,11" fill="#FFFFFF" opacity="0.88" />
+                <polygon points="88,83 89.3,85.6 92,87 89.3,88.4 88,91 86.7,88.4 84,87 86.7,85.6" fill="#FFFFFF" opacity="0.88" />
+                {(rarity === 'legendary' || rarity === 'chroma' || showShiny) && (
+                  <>
+                    <circle cx="84" cy="16" r="2" fill="#FEF08A" opacity="0.9" />
+                    <circle cx="17" cy="84" r="1.8" fill="#FFFFFF" opacity="0.85" />
+                    <circle cx="50" cy="11" r="1.4" fill="#FEF08A" opacity="0.85" />
+                  </>
+                )}
+              </svg>
+            )}
 
-        <CollectibleArt
-          id={collectibleId}
-          size={size}
-          silhouette={!owned}
-          shiny={showShiny}
-          variant="figurine"
-          className="relative z-[1]"
-        />
+            <CollectibleArt
+              id={collectibleId}
+              size={size}
+              silhouette={!owned}
+              shiny={showShiny}
+              variant="figurine"
+              className="relative z-[1]"
+            />
+          </>
+        )}
 
         {/* Diagonal GPU holographic foil sweep */}
         {showHolo && (
@@ -204,13 +250,23 @@ export interface CollectibleCardFrameProps {
   pityTriggered?: boolean;
   /** Optional interactive pointer tilt (defaults to true for hero variant, respects reduced motion). */
   interactiveTilt?: boolean;
+  /** Enables 3D tap-to-flip to the bilingual Storybook Lore back (defaults to true for hero Storybook cards). */
+  flippable?: boolean;
+  /** Displays Taiwan MOE Zhuyin ruby annotations on the Storybook card back. */
+  showZhuyin?: boolean;
+  /** Optional callback to toggle global Zhuyin right from the Storybook card back. */
+  onToggleZhuyin?: () => void;
+  /** Optional token/entry reference that resets flip state even when the same collectible ID is pulled back-to-back. */
+  resetKey?: unknown;
+  /** Optional click handler for compact cards (e.g. opening the full inspect modal from a 5-pack burst). */
+  onInspect?: () => void;
   className?: string;
 }
 
 /**
  * Physical 6-tier collectible foil card (Common -> Chroma + Shiny Gold Overdrive).
- * Renders outer metallic/holographic bezel, filigree starlight window, frameless figurine
- * mascot, engraved bottom nameplate with rarity stars, and optional interactive 3D tilt.
+ * Supports both Classic SVG Figurine foil cards and Storybook Edition Full-Art watercolor
+ * collector cards with interactive 3D tap-to-flip bilingual lore & audio narration.
  */
 export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
   collectible,
@@ -220,6 +276,11 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
   count,
   pityTriggered = false,
   interactiveTilt,
+  flippable,
+  showZhuyin = false,
+  onToggleZhuyin,
+  resetKey,
+  onInspect,
   className = '',
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
@@ -227,9 +288,40 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
   const spec = RARITY_CARD_VISUALS[collectible.rarity];
   const isChroma = collectible.rarity === 'chroma';
   const isHero = variant === 'hero';
-  const enableTilt = (interactiveTilt ?? isHero) && !prefersReduced;
+  const isStorybook = collectible.artStyle === 'storybook' && Boolean(collectible.cardArtPath);
+  const lore = collectible.lore;
+  const canFlip = Boolean(isStorybook && isHero && lore && (flippable ?? true));
+
+  const [flipState, setFlipState] = useState<{
+    id: string;
+    resetKey: unknown;
+    flipped: boolean;
+    toggled: boolean;
+  }>({
+    id: collectible.id,
+    resetKey,
+    flipped: false,
+    toggled: false,
+  });
+  const isSameFlipSession = flipState.id === collectible.id && flipState.resetKey === resetKey;
+  const isFlipped = canFlip && isSameFlipSession ? flipState.flipped : false;
+  const hasToggledFlip = canFlip && isSameFlipSession ? flipState.toggled : false;
+
+  const enableTilt = (interactiveTilt ?? isHero) && !prefersReduced && !isFlipped;
   const showHolo = spec.hasHoloSheen || shiny;
   const usePrism = spec.isPrismSheen || shiny;
+
+  useEffect(() => {
+    if (!isFlipped) {
+      audioService.stopSpeech();
+    }
+  }, [isFlipped, collectible.id, resetKey]);
+
+  useEffect(() => {
+    return () => {
+      audioService.stopSpeech();
+    };
+  }, []);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState<{ rx: number; ry: number; glareX: number; glareY: number; active: boolean }>({
@@ -267,8 +359,419 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
     setTilt({ rx: 0, ry: 0, glareX: 50, glareY: 50, active: false });
   }, [enableTilt]);
 
+  const toggleFlip = useCallback(() => {
+    if (!canFlip) return;
+    setTilt({ rx: 0, ry: 0, glareX: 50, glareY: 50, active: false });
+    setFlipState((prev) => ({
+      id: collectible.id,
+      resetKey,
+      flipped: prev.id === collectible.id && prev.resetKey === resetKey ? !prev.flipped : true,
+      toggled: true,
+    }));
+  }, [canFlip, collectible.id, resetKey]);
+
   const starLabel = isChroma ? '✦ ✦ ✦' : '★'.repeat(spec.stars);
 
+  // ═══════════════════ STORYBOOK EDITION FULL-ART CARD ═══════════════════
+  if (isStorybook && collectible.cardArtPath) {
+    const bezelStyle = {
+      background: shiny
+        ? 'linear-gradient(135deg, #FEF08A 0%, #F59E0B 38%, #F472B6 70%, #FDE047 100%)'
+        : spec.bezelGradient,
+      transform: enableTilt
+        ? `rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
+        : undefined,
+      transition: tilt.active
+        ? 'transform 80ms linear'
+        : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+    };
+
+    if (!isHero) {
+      const compactBody = (
+        <div
+          data-card-rarity={collectible.rarity}
+          data-card-shiny={shiny ? 'true' : 'false'}
+          data-card-art-style="storybook"
+          style={bezelStyle}
+          className={`relative overflow-hidden border-2 border-[#5C4033] shadow-[0_5px_0_rgba(92,64,51,0.85),0_12px_20px_-10px_rgba(92,64,51,0.35)] w-full rounded-2xl p-[3.5px] ${
+            isChroma ? 'qv-chroma-bg' : ''
+          }`}
+        >
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[12px] border border-white/80 bg-[#FFFDF7] flex flex-col justify-between">
+            <img
+              src={collectible.cardArtPath}
+              alt={lore?.zhName ?? collectible.name}
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover object-[50%_35%]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[3px] rounded-[9px] border border-white/55"
+            />
+            <div className="relative z-[2] flex items-center justify-between gap-1 p-1.5">
+              <span
+                className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white shadow-xs ${
+                  isChroma ? 'qv-chroma-bg' : ''
+                }`}
+                style={!isChroma ? { backgroundColor: rCfg.colorHex } : undefined}
+              >
+                {rCfg.label}
+              </span>
+              {isNew !== undefined ? (
+                isNew ? (
+                  <span className="rounded-full bg-[#DCFCE7] border border-[#86EFAC] px-1.5 py-0.5 text-[9px] font-extrabold text-[#047857]">
+                    NEW
+                  </span>
+                ) : count !== undefined ? (
+                  <span className="rounded-full bg-white/90 border border-[#E7E2D8] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] tabular-nums">
+                    ×{count}
+                  </span>
+                ) : null
+              ) : null}
+            </div>
+
+            <div className="relative z-[2] m-1.5 mt-auto rounded-xl border border-[#E7DCC8] bg-[#FFFDF8]/90 px-1.5 py-1 text-center backdrop-blur-xs">
+              <div className="font-display text-[11px] font-extrabold text-[#3F2A1D] leading-tight truncate">
+                {shiny ? `✨ ${lore?.zhName ?? collectible.name}` : (lore?.zhName ?? collectible.name)}
+              </div>
+              <div className="flex items-center justify-center gap-1 mt-0.5">
+                <span
+                  style={{ color: shiny ? '#B45309' : spec.nameplateText }}
+                  className="text-[9px] font-extrabold tracking-widest"
+                  aria-hidden="true"
+                >
+                  {starLabel}
+                </span>
+                {pityTriggered && (
+                  <span className="rounded-full bg-[#FEF08A] px-1 text-[8px] font-extrabold text-[#78350F]">
+                    ✨ LUCKY
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {showHolo && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-[3] overflow-hidden qv-holo-sheen ${
+                  usePrism ? 'qv-holo-sheen-prism' : ''
+                }`}
+              />
+            )}
+          </div>
+        </div>
+      );
+
+      if (onInspect) {
+        return (
+          <button
+            type="button"
+            onClick={onInspect}
+            aria-label={`鑑賞 ${lore?.zhName ?? collectible.name} 繪本卡與雙語故事`}
+            className={`inline-flex w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] rounded-2xl transition-transform hover:-translate-y-0.5 ${className}`}
+          >
+            {compactBody}
+          </button>
+        );
+      }
+      return <div className={`inline-flex w-full ${className}`}>{compactBody}</div>;
+    }
+
+    // ── HERO STORYBOOK FULL-ART CARD WITH 3D TAP-TO-FLIP BILINGUAL LORE BACK ──
+    return (
+      <div
+        style={{ perspective: '920px' }}
+        className={`inline-flex ${className}`}
+      >
+        <div
+          ref={cardRef}
+          data-testid="pack-hero-card-frame"
+          data-card-rarity={collectible.rarity}
+          data-card-shiny={shiny ? 'true' : 'false'}
+          data-card-art-style="storybook"
+          data-card-face={isFlipped ? 'back' : 'front'}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          style={bezelStyle}
+          className={`relative overflow-hidden border-2 border-[#5C4033] shadow-[0_7px_0_rgba(92,64,51,0.88),0_18px_32px_-12px_rgba(92,64,51,0.38)] w-[276px] sm:w-[304px] rounded-[26px] p-[5px] ${
+            isChroma ? 'qv-chroma-bg' : ''
+          }`}
+        >
+          {!isFlipped ? (
+              <motion.div
+                key="front"
+                initial={prefersReduced || !hasToggledFlip ? false : { rotateY: -78, opacity: 0.78 }}
+                animate={{ rotateY: 0, opacity: 1 }}
+                transition={{ duration: prefersReduced ? 0.08 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="relative h-[388px] sm:h-[420px] w-full overflow-hidden rounded-[20px] border border-white/85 bg-[#FFFDF7]"
+              >
+                {canFlip ? (
+                  <button
+                    type="button"
+                    data-testid="storybook-card-flip-btn"
+                    onClick={toggleFlip}
+                    aria-label={`點選翻看「${lore?.zhName ?? collectible.name}」的雙語由來故事`}
+                    className="group relative flex h-full w-full flex-col justify-between text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FEF08A]"
+                  >
+                    <img
+                      src={collectible.cardArtPath}
+                      alt={lore?.zhName ?? collectible.name}
+                      draggable={false}
+                      className="absolute inset-0 h-full w-full object-cover object-[50%_34%]"
+                    />
+                    {/* Warm ivory full-art collector inner hairline */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-[6px] rounded-[15px] border border-white/60"
+                    />
+                    {/* Top floating rarity + element glass badges */}
+                    <div className="relative z-[2] flex w-full items-center justify-between gap-1.5 p-2.5">
+                      <span
+                        className={`inline-flex items-center gap-0.5 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-sm ${
+                          isChroma ? 'qv-chroma-bg' : ''
+                        }`}
+                        style={!isChroma ? { backgroundColor: rCfg.colorHex } : undefined}
+                      >
+                        <Sparkles className="h-2.5 w-2.5" />
+                        {rCfg.label}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {shiny && (
+                          <span className="rounded-full border border-[#D97706] bg-[#FEF08A]/95 px-2 py-0.5 text-[9px] font-extrabold text-[#92400E] shadow-xs">
+                            ✨ SHINY
+                          </span>
+                        )}
+                        {lore && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#E7DCC8] bg-[#FFFDF8]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#5C4033] backdrop-blur-xs shadow-xs">
+                            <span>{lore.elementEmoji}</span>
+                            <span>{lore.elementLabel}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Bottom translucent frosted collector nameplate (minimal footprint) */}
+                    <div className="relative z-[2] m-2.5 mt-auto rounded-2xl border border-white/85 bg-[#FFFDF8]/88 px-3 py-2 backdrop-blur-md shadow-[0_4px_14px_rgba(92,64,51,0.16)]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h2 className="font-display text-base sm:text-[17px] font-extrabold text-[#3F2A1D] leading-tight truncate">
+                            {shiny ? `✨ ${lore?.zhName ?? collectible.name}` : (lore?.zhName ?? collectible.name)}
+                          </h2>
+                          {lore && (
+                            <div className="text-[11px] font-bold text-[#786557] leading-tight truncate mt-0.5">
+                              {collectible.name}
+                            </div>
+                          )}
+                        </div>
+                        {lore && (
+                          <span className="shrink-0 rounded-lg bg-[#5C4033]/10 px-1.5 py-0.5 text-[10px] font-extrabold text-[#5C4033] tabular-nums">
+                            {lore.cardNumber}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <span
+                          style={{ color: shiny ? '#B45309' : spec.nameplateText }}
+                          className="text-[10px] font-extrabold tracking-widest"
+                          aria-hidden="true"
+                        >
+                          {starLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#D9B88C] bg-[#FEF3C7]/90 px-2 py-0.5 text-[10px] font-extrabold text-[#78350F] transition-transform group-hover:scale-105">
+                          <RotateCw className="h-2.5 w-2.5" />
+                          <span>點卡翻看故事</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Pointer specular glare + GPU holo sheen */}
+                    {enableTilt && tilt.active && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-[3]"
+                        style={{
+                          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.44) 0%, rgba(255,255,255,0.12) 32%, rgba(255,255,255,0) 62%)`,
+                        }}
+                      />
+                    )}
+                    {showHolo && (
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 z-[3] overflow-hidden qv-holo-sheen ${
+                          usePrism ? 'qv-holo-sheen-prism' : ''
+                        }`}
+                      />
+                    )}
+                  </button>
+                ) : (
+                  <div className="relative flex h-full w-full flex-col justify-between">
+                    <img
+                      src={collectible.cardArtPath}
+                      alt={lore?.zhName ?? collectible.name}
+                      draggable={false}
+                      className="absolute inset-0 h-full w-full object-cover object-[50%_34%]"
+                    />
+                    <div className="relative z-[2] m-2.5 mt-auto rounded-2xl border border-white/85 bg-[#FFFDF8]/88 px-3 py-2 backdrop-blur-md">
+                      <h2 className="font-display text-base font-extrabold text-[#3F2A1D] truncate">
+                        {lore?.zhName ?? collectible.name}
+                      </h2>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              /* ── STORYBOOK BILINGUAL LORE & AUDIO CARD BACK ── */
+              <motion.div
+                key="back"
+                data-testid="storybook-card-lore-back"
+                initial={prefersReduced ? false : { rotateY: 78, opacity: 0.78 }}
+                animate={{ rotateY: 0, opacity: 1 }}
+                transition={{ duration: prefersReduced ? 0.08 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  background: 'linear-gradient(180deg, #FFFDF7 0%, #FCF3E1 100%)',
+                }}
+                className="relative flex h-[388px] sm:h-[420px] w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[#E5D3B3] p-2.5 sm:p-3 text-left"
+              >
+                {/* Decorative inner storybook parchment frame */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-[5px] rounded-[15px] border border-[#D9B88C]/65"
+                />
+
+                {lore && (
+                  <>
+                    {/* Top Collector Meta Bar */}
+                    <div className="relative z-[1] flex items-center justify-between gap-1.5 border-b border-[#EBDCC3] pb-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#5C4033] px-2 py-0.5 text-[10px] font-extrabold text-[#FFFDF7] tabular-nums">
+                        <BookOpen className="h-2.5 w-2.5 text-[#FDE68A]" />
+                        <span>{lore.cardNumber}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D3B3] bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#78350F] truncate">
+                        <MapPin className="h-2.5 w-2.5 shrink-0 text-[#C2410C]" />
+                        <span className="truncate">{lore.originTag}</span>
+                      </span>
+                    </div>
+
+                    {/* Title + Scrollable Bilingual Lore Stories */}
+                    <div className="relative z-[1] flex-1 overflow-y-auto py-1.5 space-y-2 pr-0.5">
+                      <div className="flex items-center gap-2">
+                        {collectible.figurineArtPath && (
+                          <img
+                            src={collectible.figurineArtPath}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-9 w-9 shrink-0 rounded-xl border border-[#E5D3B3] bg-[#FFFDF8] object-contain p-0.5"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <h2 className="font-display text-[15px] font-extrabold text-[#3F2A1D] leading-snug">
+                            <RubyWord
+                              word={lore.zhName}
+                              zhuyin={lore.zhNameZhuyin}
+                              showZhuyin={showZhuyin}
+                              className="flex-wrap !gap-x-0.5 !gap-y-1"
+                              zhuyinClassName="text-[#B45309] !text-[9px]"
+                            />
+                          </h2>
+                          <div className="text-[10.5px] font-bold text-[#786557] leading-tight truncate mt-0.5">
+                            {collectible.name}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Traditional Chinese Origin Story + zh-TW TTS */}
+                      <div className="rounded-2xl border border-[#EADBC0] bg-white/85 p-2 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-extrabold text-[#92400E]">
+                            {lore.elementEmoji} 台灣小百科
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="storybook-speak-zh-btn"
+                            onClick={() => audioService.speak(lore.zh, 'zh-TW')}
+                            aria-label="國語朗讀台灣小百科"
+                            className="qv-btn inline-flex min-h-[26px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                            <span>國語</span>
+                          </button>
+                        </div>
+                        <p className="text-[12px] font-bold text-[#3F2A1D] leading-snug">
+                          <RubySentence
+                            text={lore.zh}
+                            zhuyin={lore.zhZhuyin}
+                            showZhuyin={showZhuyin}
+                            className="gap-y-1.5"
+                            zhuyinClassName="text-[#B45309] !text-[9px]"
+                          />
+                        </p>
+                      </div>
+
+                      {/* English Fun Fact + en-US TTS */}
+                      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5]/95 p-2 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-extrabold text-[#1E40AF]">
+                            ✨ Story & Origin
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="storybook-speak-en-btn"
+                            onClick={() => audioService.speak(lore.en, 'en-US')}
+                            aria-label="Listen to English story"
+                            className="qv-btn inline-flex min-h-[26px] items-center gap-1 rounded-full border border-[#93C5FD] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8]"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                            <span>English</span>
+                          </button>
+                        </div>
+                        <p className="text-[11px] font-semibold text-[#57534E] leading-snug">
+                          {lore.en}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Footer Controls: Zhuyin Toggle + Flip Back to Front */}
+                    <div className="relative z-[1] flex items-center justify-between gap-2 border-t border-[#EBDCC3] pt-1.5">
+                      {onToggleZhuyin ? (
+                        <button
+                          type="button"
+                          data-testid="storybook-card-zhuyin-toggle"
+                          aria-pressed={showZhuyin}
+                          onClick={onToggleZhuyin}
+                          className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+                            showZhuyin
+                              ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                              : 'border-[#E5D3B3] bg-white text-[#78716C]'
+                          }`}
+                        >
+                          <span>注音：{showZhuyin ? '開' : '關'}</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-extrabold text-[#92400E]">
+                          {starLabel}
+                        </span>
+                      )}
+
+                      <button
+                        type="button"
+                        data-testid="storybook-card-flip-front-btn"
+                        onClick={toggleFlip}
+                        className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border-2 border-[#5C4033] bg-[#5C4033] px-3 py-1 text-[11px] font-extrabold text-[#FFFDF7]"
+                      >
+                        <RotateCw className="h-3 w-3" />
+                        <span>翻回畫作</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            )}
+        </div>
+      </div>
+    );
+  }
+
+  // ═══════════════════ CLASSIC 6-TIER SVG FOIL CARD ═══════════════════
   return (
     <div
       style={enableTilt ? { perspective: '760px' } : undefined}
@@ -279,6 +782,7 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
         data-testid={isHero ? 'pack-hero-card-frame' : undefined}
         data-card-rarity={collectible.rarity}
         data-card-shiny={shiny ? 'true' : 'false'}
+        data-card-art-style="classic"
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         style={{

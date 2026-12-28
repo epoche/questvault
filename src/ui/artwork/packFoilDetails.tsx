@@ -123,6 +123,13 @@ export function getPackTextureUrl(category: PackCategory): string {
   return `./art/packs/${safeCategory}.webp`;
 }
 
+/** Resolves a pack's WebP foil artwork, preferring bespoke per-pack covers (e.g. Storybook Editions). */
+export function getPackCoverUrl(packId: PackId, category: PackCategory): string {
+  const customCover = getPackById(packId)?.coverArtPath;
+  if (customCover) return customCover;
+  return getPackTextureUrl(category);
+}
+
 /** Renders vertical embossed foil crimp flutes across a seal strip using only 2 SVG paths for minimal DOM overhead. */
 export const FoilCrimpFlutes: React.FC<{
   xStart: number;

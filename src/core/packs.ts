@@ -1,6 +1,7 @@
 import { PHASE2D_COLLECTIBLES, PHASE2D_PACKS } from './packsPhase2D';
 import { PHASE6_COLLECTIBLES, PHASE6_PACKS } from './packsPhase6';
 import { PHASE8_COLLECTIBLES, PHASE8_PACKS } from './packsPhase8';
+import { STORYBOOK_COLLECTIBLES, STORYBOOK_PACKS } from './packsStorybook';
 import type { Collectible, MysteryPack, PackCategory, PackId, Rarity, RarityConfig } from './types';
 
 export const PACK_COST = 25;
@@ -355,10 +356,12 @@ export const MYSTERY_PACKS: MysteryPack[] = [
   ...PHASE2D_PACKS,
   ...PHASE6_PACKS,
   ...PHASE8_PACKS,
+  ...STORYBOOK_PACKS,
 ];
 
 export const PACK_CATEGORIES: { id: 'all' | PackCategory; label: string }[] = [
   { id: 'all', label: `All ${MYSTERY_PACKS.length}` },
+  { id: 'storybook', label: '🎨 繪本典藏' },
   { id: 'holidays', label: 'Holidays' },
   { id: 'pets', label: 'Cute Animals' },
   { id: 'squishy', label: 'Squishy & Fairytale' },
@@ -672,6 +675,7 @@ export const COLLECTIBLES: Collectible[] = [
   ...PHASE2D_COLLECTIBLES,
   ...PHASE6_COLLECTIBLES,
   ...PHASE8_COLLECTIBLES,
+  ...STORYBOOK_COLLECTIBLES,
 ];
 
 export const STARTER_COLLECTIBLE_ID = 'critter-sprout-bunny';

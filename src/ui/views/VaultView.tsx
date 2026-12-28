@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -55,6 +56,7 @@ import {
   RARITY_CARD_VISUALS,
 } from '../components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../components/CritterRoomPanel';
+import { StorybookCardInspectModal } from '../components/StorybookCardInspectModal';
 
 interface VaultViewProps {
   player: PlayerState;
@@ -131,6 +133,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const [studioOpen, setStudioOpen] = useState(false);
   const [studioBanner, setStudioBanner] = useState<string | null>(null);
   const [pendingFuseWarning, setPendingFuseWarning] = useState<Rarity | null>(null);
+  const [inspectedStorybookId, setInspectedStorybookId] = useState<string | null>(null);
   const claimableAchievements = getClaimableAchievementCount(player);
 
   useEffect(() => {
@@ -208,8 +211,12 @@ export const VaultView: React.FC<VaultViewProps> = ({
     ? baseItems.filter((item) => {
         const packName = packNameById.get(item.packId) ?? '';
         const rarityLabel = RARITY_CONFIGS[item.rarity].label.toLowerCase();
+        const zhName = item.lore?.zhName.toLowerCase() ?? '';
+        const originTag = item.lore?.originTag.toLowerCase() ?? '';
         return (
           item.name.toLowerCase().includes(trimmedQuery) ||
+          zhName.includes(trimmedQuery) ||
+          originTag.includes(trimmedQuery) ||
           packName.includes(trimmedQuery) ||
           rarityLabel.includes(trimmedQuery) ||
           item.tagline.toLowerCase().includes(trimmedQuery)
@@ -454,23 +461,32 @@ export const VaultView: React.FC<VaultViewProps> = ({
           {/* Single-Row Scrollable Category + Quick Filter Strip with Subtle Fade Cue */}
           <div className="relative">
             <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pr-9">
-              {PACK_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    setCategoryFilter(cat.id);
-                    setFilter('all');
-                  }}
-                  className={`qv-btn shrink-0 min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
-                    categoryFilter === cat.id && !isSpecialFilter
-                      ? 'border-[#1C1917] bg-[#1C1917] text-white'
-                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+              {PACK_CATEGORIES.map((cat) => {
+                const isStorybookTab = cat.id === 'storybook';
+                const active = categoryFilter === cat.id && !isSpecialFilter;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-testid={isStorybookTab ? 'vault-category-storybook' : undefined}
+                    onClick={() => {
+                      setCategoryFilter(cat.id);
+                      setFilter('all');
+                    }}
+                    className={`qv-btn shrink-0 min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-extrabold border whitespace-nowrap ${
+                      active
+                        ? isStorybookTab
+                          ? 'border-[#5C4033] bg-[#5C4033] text-[#FEF3C7]'
+                          : 'border-[#1C1917] bg-[#1C1917] text-white'
+                        : isStorybookTab
+                          ? 'border-[#E5C185] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] text-[#92400E]'
+                          : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
               <button
                 type="button"
                 onClick={() => {
@@ -674,7 +690,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEquipAvatar(fav.id)}
-                        title={`Equip ${fav.name}`}
+                        title={`Equip ${fav.lore?.zhName ?? fav.name}`}
                         className="flex flex-col items-center"
                       >
                         <CollectibleArtWindow
@@ -685,7 +701,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                           shiny={isShiny}
                         />
                         <span className="mt-1 text-[11px] font-extrabold text-[#1C1917] line-clamp-1">
-                          {fav.name}
+                          {fav.lore?.zhName ?? fav.name}
                         </span>
                       </button>
                     </div>
@@ -970,18 +986,47 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         )}
                       </div>
 
-                      <CollectibleArtWindow
-                        collectibleId={item.id}
-                        rarity={item.rarity}
-                        size={86}
-                        owned={owned}
-                        shiny={isShiny}
-                      />
+                      {owned && item.artStyle === 'storybook' && item.lore ? (
+                        <button
+                          type="button"
+                          data-testid={`vault-inspect-art-${item.id}`}
+                          onClick={() => setInspectedStorybookId(item.id)}
+                          aria-label={`鑑賞 ${item.lore.zhName} 繪本典藏卡`}
+                          className="cursor-pointer rounded-[22px] transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+                        >
+                          <CollectibleArtWindow
+                            collectibleId={item.id}
+                            rarity={item.rarity}
+                            size={86}
+                            owned={owned}
+                            shiny={isShiny}
+                            portrait
+                          />
+                        </button>
+                      ) : (
+                        <CollectibleArtWindow
+                          collectibleId={item.id}
+                          rarity={item.rarity}
+                          size={86}
+                          owned={owned}
+                          shiny={isShiny}
+                          portrait={item.artStyle === 'storybook'}
+                        />
+                      )}
 
                       <div className="w-full space-y-1">
                         <h3 className="font-display text-base font-extrabold text-[#1C1917] leading-tight">
-                          {owned ? (isShiny ? `✨ ${item.name}` : item.name) : '???'}
+                          {owned
+                            ? isShiny
+                              ? `✨ ${item.lore?.zhName ?? item.name}`
+                              : (item.lore?.zhName ?? item.name)
+                            : '???'}
                         </h3>
+                        {owned && item.lore && (
+                          <div className="text-[11px] font-bold text-[#786557] leading-tight truncate">
+                            {item.name}
+                          </div>
+                        )}
                         {owned && (
                           <div
                             aria-hidden="true"
@@ -1013,6 +1058,18 @@ export const VaultView: React.FC<VaultViewProps> = ({
 
                       {owned ? (
                         <div className="w-full flex flex-col gap-1.5">
+                          {item.artStyle === 'storybook' && item.lore && (
+                            <button
+                              type="button"
+                              data-testid={`vault-storybook-flip-${item.id}`}
+                              onClick={() => setInspectedStorybookId(item.id)}
+                              className="qv-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#5C4033] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] px-3 py-1.5 text-xs font-extrabold text-[#78350F]"
+                            >
+                              <BookOpen className="h-3.5 w-3.5 text-[#B45309]" />
+                              <span>翻看雙語故事</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             disabled={equipped}
@@ -1106,6 +1163,28 @@ export const VaultView: React.FC<VaultViewProps> = ({
           )}
         </>
       )}
+
+      {(() => {
+        const inspectedItem = inspectedStorybookId ? getCollectibleById(inspectedStorybookId) : undefined;
+        const inspectedCount = inspectedItem ? (player.vault[inspectedItem.id] ?? 0) : 0;
+        const isValidOwned = Boolean(inspectedItem && inspectedCount > 0);
+        const isFav = inspectedItem ? favoriteIds.includes(inspectedItem.id) : false;
+        return (
+          <StorybookCardInspectModal
+            collectible={isValidOwned ? (inspectedItem ?? null) : null}
+            count={inspectedCount}
+            isShiny={Boolean(inspectedItem && player.shinyVault?.[inspectedItem.id])}
+            isEquipped={Boolean(inspectedItem && player.equippedCollectibleId === inspectedItem.id)}
+            isFavorite={isFav}
+            canPinMore={isFav || favoriteIds.length < MAX_FAVORITE_COLLECTIBLES}
+            showZhuyin={Boolean(showZhuyin)}
+            onToggleZhuyin={onToggleZhuyin}
+            onEquipAvatar={onEquipAvatar}
+            onToggleFavorite={onToggleFavorite}
+            onClose={() => setInspectedStorybookId(null)}
+          />
+        );
+      })()}
     </div>
   );
 };

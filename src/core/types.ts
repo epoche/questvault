@@ -11,6 +11,7 @@ export type Rarity =
   | 'chroma';
 
 export type PackCategory =
+  | 'storybook'
   | 'classic'
   | 'food'
   | 'nature'
@@ -68,7 +69,9 @@ export type PackId =
   | 'geometry'
   | 'sciencelab'
   | 'robosquad'
-  | 'origami';
+  | 'origami'
+  | 'tw-nightmarket'
+  | 'tw-wildlife';
 
 export interface RarityConfig {
   id: Rarity;
@@ -79,6 +82,27 @@ export interface RarityConfig {
   bgTintHex: string;
 }
 
+export interface StorybookLore {
+  /** Collector series number (e.g. 'TW-01') */
+  cardNumber: string;
+  /** Traditional Chinese title (Taiwan MOE standard) */
+  zhName: string;
+  /** Exact 1:1 Taiwan MOE Zhuyin matching every CJK character in zhName */
+  zhNameZhuyin: string;
+  /** Element badge emoji shown on card front & back */
+  elementEmoji: string;
+  /** Short Traditional Chinese element label */
+  elementLabel: string;
+  /** Cultural origin or natural habitat badge */
+  originTag: string;
+  /** Kid-friendly English origin/fact sentences shown on the flip-back */
+  en: string;
+  /** Kid-friendly Taiwan Traditional Chinese origin/fact sentences shown on the flip-back */
+  zh: string;
+  /** Exact 1:1 Taiwan MOE Zhuyin matching every CJK character in zh */
+  zhZhuyin: string;
+}
+
 export interface Collectible {
   id: string;
   name: string;
@@ -87,6 +111,14 @@ export interface Collectible {
   tagline: string;
   accentHex: string;
   bgHex: string;
+  /** 'storybook' renders full-bleed watercolor WebP cards + transparent watercolor figurines */
+  artStyle?: 'classic' | 'storybook';
+  /** Relative path to full-art vertical WebP collector card */
+  cardArtPath?: string;
+  /** Relative path to transparent cutout watercolor figurine WebP */
+  figurineArtPath?: string;
+  /** Bilingual cultural/nature origin story displayed on the 3D flip-back */
+  lore?: StorybookLore;
 }
 
 export interface MysteryPack {
@@ -97,6 +129,10 @@ export interface MysteryPack {
   cost: number;
   accentHex: string;
   surfaceHex: string;
+  /** Optional bespoke WebP pouch cover overriding the category texture */
+  coverArtPath?: string;
+  /** Optional collector edition label (e.g. '🎨 繪本典藏') */
+  editionTag?: string;
 }
 
 export interface WordMasteryRecord {

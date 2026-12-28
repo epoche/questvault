@@ -3,14 +3,15 @@ import { getCollectibleById, getPackById } from '../../core/packs';
 import { PHASE2D_ENVELOPE_THEMES } from '../../core/packsPhase2D';
 import { PHASE6_ENVELOPE_THEMES } from '../../core/packsPhase6';
 import { PHASE8_ENVELOPE_THEMES } from '../../core/packsPhase8';
+import { STORYBOOK_ENVELOPE_THEMES } from '../../core/packsStorybook';
 import type { PackId } from '../../core/types';
 import { renderExtraCollectible } from './extraCollectibles';
 import {
   buildBottomSerratedPath,
   buildTopSerratedPath,
   FoilCrimpFlutes,
+  getPackCoverUrl,
   getPackFoilTier,
-  getPackTextureUrl,
   PACK_TIER_SPECS,
 } from './packFoilDetails';
 import { renderPhase1Collectible } from './phase1Collectibles';
@@ -603,6 +604,151 @@ export const CollectibleArt: React.FC<CollectibleArtProps> = ({
   const showShiny = shiny && !silhouette;
   const foilGradId = `qv-foil-${id}-${uid}`;
   const isFigurine = variant === 'figurine';
+  const storybookFigurineSrc = item?.artStyle === 'storybook' ? item.figurineArtPath : undefined;
+
+  if (storybookFigurineSrc) {
+    const isNight = ambientMood === 'night';
+    if (isFigurine) {
+      const figFilter = silhouette
+        ? 'brightness(0)'
+        : isNight
+          ? showShiny
+            ? 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.5)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.65)) brightness(0.86) sepia(0.16) saturate(0.95)'
+            : 'drop-shadow(0 3px 5px rgba(15, 23, 42, 0.52)) brightness(0.82) sepia(0.2) saturate(0.92)'
+          : showShiny
+            ? 'drop-shadow(0 3px 4px rgba(74, 52, 38, 0.3)) drop-shadow(0 0 7px rgba(245, 158, 11, 0.58))'
+            : 'drop-shadow(0 3px 4px rgba(74, 52, 38, 0.28))';
+
+      return (
+        <div
+          data-variant="figurine"
+          data-figurine-art="storybook"
+          data-ambient-mood={ambientMood}
+          style={{ width: size, height: size }}
+          className={`relative inline-flex items-end justify-center shrink-0 select-none ${className}`}
+        >
+          {/* Soft grounded ambient occlusion shadow integrating watercolor figurine directly onto room surface */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-[1%] left-1/2 -translate-x-1/2 rounded-full"
+            style={{
+              width: Math.round(size * 0.78),
+              height: Math.max(7, Math.round(size * 0.14)),
+              background: showShiny
+                ? 'radial-gradient(ellipse at center, rgba(217, 119, 6, 0.44) 0%, rgba(74, 52, 38, 0.22) 55%, rgba(74, 52, 38, 0) 80%)'
+                : isNight
+                  ? 'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.54) 0%, rgba(251, 191, 36, 0.12) 56%, rgba(15, 23, 42, 0) 82%)'
+                  : 'radial-gradient(ellipse at center, rgba(74, 52, 38, 0.34) 0%, rgba(74, 52, 38, 0.12) 56%, rgba(74, 52, 38, 0) 80%)',
+            }}
+          />
+          <img
+            src={storybookFigurineSrc}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            width={Math.round(size * 0.98)}
+            height={Math.round(size * 0.98)}
+            style={{
+              width: Math.round(size * 0.98),
+              height: Math.round(size * 0.98),
+              filter: figFilter,
+            }}
+            className={`relative z-[1] object-contain pointer-events-none transition-[filter] duration-500 ${
+              silhouette ? 'opacity-22' : ''
+            }`}
+          />
+          {showShiny && (
+            <svg
+              viewBox="0 0 100 100"
+              width={size}
+              height={size}
+              className="pointer-events-none absolute inset-0 z-[2]"
+              aria-hidden="true"
+            >
+              <polygon
+                points="16,12 18.2,17.5 23.8,19.5 18.2,21.5 16,27 13.8,21.5 8.2,19.5 13.8,17.5"
+                fill="#FEF08A"
+                stroke="#B45309"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              <polygon
+                points="85,15 86.8,19.5 91.2,21.2 86.8,22.9 85,27.4 83.2,22.9 78.8,21.2 83.2,19.5"
+                fill="#FFFFFF"
+                stroke="#D97706"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div
+        data-figurine-art="storybook"
+        style={{
+          width: size,
+          height: size,
+          background: silhouette
+            ? '#E7E2D8'
+            : `radial-gradient(circle at 50% 42%, #FFFDF8 0%, ${bg} 100%)`,
+          ...(showShiny
+            ? {
+                boxShadow: '0 0 0 2.5px #F59E0B, 0 0 12px rgba(245, 158, 11, 0.45)',
+              }
+            : undefined),
+        }}
+        className={`relative inline-flex items-center justify-center rounded-2xl overflow-hidden shrink-0 ${className}`}
+      >
+        <img
+          src={storybookFigurineSrc}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          width={Math.round(size * 0.92)}
+          height={Math.round(size * 0.92)}
+          style={{
+            width: Math.round(size * 0.92),
+            height: Math.round(size * 0.92),
+          }}
+          className={`object-contain pointer-events-none ${silhouette ? 'brightness-0 opacity-22' : ''}`}
+        />
+        {showShiny && (
+          <svg
+            viewBox="0 0 100 100"
+            width={size}
+            height={size}
+            className="pointer-events-none absolute inset-0"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id={foilGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.42" />
+                <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.48" />
+                <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.28" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="100" height="100" fill={`url(#${foilGradId})`} />
+            <polygon
+              points="16,10 18,15 23,17 18,19 16,24 14,19 9,17 14,15"
+              fill="#FDE047"
+              stroke="#B45309"
+              strokeWidth="1"
+            />
+            <polygon
+              points="84,14 85.6,18 89.6,19.6 85.6,21.2 84,25.2 82.4,21.2 78.4,19.6 82.4,18"
+              fill="#FFFFFF"
+              stroke="#D97706"
+              strokeWidth="1"
+            />
+          </svg>
+        )}
+      </div>
+    );
+  }
 
   if (isFigurine) {
     const isNight = ambientMood === 'night';
@@ -786,6 +932,7 @@ const PACK_ENVELOPE_PALETTE: Record<PackId, { main: string; top: string; accent:
   ...PHASE2D_ENVELOPE_THEMES,
   ...PHASE6_ENVELOPE_THEMES,
   ...PHASE8_ENVELOPE_THEMES,
+  ...STORYBOOK_ENVELOPE_THEMES,
 };
 
 export interface PackEnvelopeArtProps {
@@ -836,13 +983,18 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
   const mascotTy = (spec.emblemCy - mascotSize / 2).toFixed(1);
 
   const category = packMeta?.category ?? 'classic';
-  const textureUrl = getPackTextureUrl(category);
+  const hasBespokeCover = Boolean(packMeta?.coverArtPath);
+  const isStorybookPack = category === 'storybook';
+  const emblemItem = getCollectibleById(p.emblem);
+  const emblemFigurineSrc = emblemItem?.artStyle === 'storybook' ? emblemItem.figurineArtPath : undefined;
+  const textureUrl = getPackCoverUrl(packId, category);
   const showFoilOverlay = showDetail && !torn && (foilSheen || tier === 'deluxe');
 
   return (
     <div
       data-pack-tier={tier}
-      data-pack-texture={category}
+      data-pack-texture={hasBespokeCover ? packId : category}
+      data-pack-edition={isStorybookPack ? 'storybook' : 'classic'}
       style={{ width: size, height: heightPx }}
       className={`relative inline-flex items-center justify-center select-none shrink-0 ${className}`}
     >
@@ -872,11 +1024,11 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
             <stop offset="100%" stopColor={p.main} stopOpacity="0.45" />
           </linearGradient>
 
-          {/* Per-pack signature watercolor edge glaze preserving painted motifs while distinguishing all 48 themes */}
+          {/* Per-pack signature watercolor edge glaze (kept delicate on bespoke storybook covers) */}
           <radialGradient id={id('pack-glaze')} cx="50%" cy="46%" r="66%">
-            <stop offset="0%" stopColor={p.accent} stopOpacity="0.06" />
-            <stop offset="56%" stopColor={p.top} stopOpacity="0.16" />
-            <stop offset="100%" stopColor={p.main} stopOpacity="0.34" />
+            <stop offset="0%" stopColor={p.accent} stopOpacity={hasBespokeCover ? '0.02' : '0.06'} />
+            <stop offset="56%" stopColor={p.top} stopOpacity={hasBespokeCover ? '0.05' : '0.16'} />
+            <stop offset="100%" stopColor={p.main} stopOpacity={hasBespokeCover ? '0.14' : '0.34'} />
           </radialGradient>
 
           {/* 3D cylindrical puffed pearlescent soft-touch foil shading (warm sepia shadows + ivory gloss) */}
@@ -1219,25 +1371,36 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
             </g>
           )}
 
-          {/* Featured Pack Mascot softly harmonized to printed watercolor sticker tone */}
-          <g
-            transform={`translate(${mascotTx}, ${mascotTy}) scale(${mascotScale.toFixed(3)})`}
-            style={{ filter: 'saturate(0.92) sepia(0.06)' }}
-          >
-            {renderRegisteredCollectible(p.emblem, uid, packId)}
-          </g>
+          {/* Featured Pack Mascot: transparent watercolor figurine for Storybook Editions, SVG critter for Classic */}
+          {emblemFigurineSrc ? (
+            <image
+              href={emblemFigurineSrc}
+              x={spec.emblemCx - 23}
+              y={spec.emblemCy - 23}
+              width="46"
+              height="46"
+              preserveAspectRatio="xMidYMid meet"
+            />
+          ) : (
+            <g
+              transform={`translate(${mascotTx}, ${mascotTy}) scale(${mascotScale.toFixed(3)})`}
+              style={{ filter: 'saturate(0.92) sepia(0.06)' }}
+            >
+              {renderRegisteredCollectible(p.emblem, uid, packId)}
+            </g>
+          )}
 
           {/* Warm cocoa storybook tier ribbon nameplate below medallion */}
           {showDetail && (
             <g>
               <rect
-                x={w / 2 - 28}
+                x={w / 2 - (isStorybookPack ? 30 : 28)}
                 y={yBotSeal - 17.5}
-                width="56"
+                width={isStorybookPack ? 60 : 56}
                 height="12.5"
                 rx="6.25"
-                fill="#5C4033"
-                fillOpacity="0.86"
+                fill={isStorybookPack ? '#6B3E26' : '#5C4033'}
+                fillOpacity="0.9"
                 stroke={tier === 'mini' ? '#E7E2D8' : '#FDE68A'}
                 strokeWidth="1"
               />
@@ -1246,11 +1409,11 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
                 y={yBotSeal - 8.8}
                 textAnchor="middle"
                 fill={tier === 'mini' ? '#FFFDF8' : '#FEF3C7'}
-                fontSize="6.6"
+                fontSize={isStorybookPack ? '6.8' : '6.6'}
                 fontWeight="800"
-                letterSpacing="0.9"
+                letterSpacing={isStorybookPack ? '1.2' : '0.9'}
               >
-                {spec.badgeLabel}
+                {isStorybookPack ? '繪本典藏' : spec.badgeLabel}
               </text>
             </g>
           )}

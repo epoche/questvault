@@ -258,15 +258,21 @@ export const MarketView: React.FC<MarketViewProps> = ({
           <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8">
             {PACK_CATEGORIES.map((cat) => {
               const active = category === cat.id;
+              const isStorybookTab = cat.id === 'storybook';
               return (
                 <button
                   key={cat.id}
                   type="button"
+                  data-testid={isStorybookTab ? 'market-category-storybook' : undefined}
                   onClick={() => setCategory(cat.id)}
                   className={`qv-btn shrink-0 min-h-[38px] rounded-2xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
                     active
-                      ? 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
-                      : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                      ? isStorybookTab
+                        ? 'border-[#5C4033] bg-[#5C4033] text-[#FEF3C7] shadow-[0_2px_0_#3F2A1D]'
+                        : 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
+                      : isStorybookTab
+                        ? 'border-[#E5C185] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] text-[#92400E]'
+                        : 'border-[#E7E2D8] bg-white text-[#57534E]'
                   }`}
                 >
                   {cat.label}
@@ -357,8 +363,16 @@ export const MarketView: React.FC<MarketViewProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visiblePacks.map((pack) => {
+      {(() => {
+        const splitStorybookShowcase = category === 'all' && sortMode === 'default';
+        const storybookPacks = splitStorybookShowcase
+          ? visiblePacks.filter((p) => p.category === 'storybook')
+          : [];
+        const mainGridPacks = splitStorybookShowcase
+          ? visiblePacks.filter((p) => p.category !== 'storybook')
+          : visiblePacks;
+
+        const renderPackCard = (pack: (typeof MYSTERY_PACKS)[number]) => {
           const items = getCollectiblesByPack(pack.id);
           const ownedCount = items.filter((item) => (player.vault[item.id] ?? 0) > 0).length;
           const isComplete = ownedCount === items.length;
@@ -366,10 +380,12 @@ export const MarketView: React.FC<MarketViewProps> = ({
           const canClaimBonus = isComplete && !isClaimed && Boolean(onClaimPackCompletion);
           const setReward = getPackCompletionReward(pack.id);
           const isPinned = player.pinnedWishlistPackId === pack.id;
+          const isStorybook = pack.category === 'storybook';
           const canAffordPack = player.tokens >= pack.cost;
           const canAffordMulti = Boolean(onOpenPackMulti) && player.tokens >= pack.cost * PACK_MULTI_OPEN_COUNT;
-          const sizeBadge =
-            pack.cost < PACK_COST
+          const sizeBadge = pack.editionTag
+            ? { label: `${pack.editionTag} · ${items.length}張`, cls: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]' }
+            : pack.cost < PACK_COST
               ? { label: `Mini · ${items.length}`, cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
               : pack.cost > PACK_COST
                 ? { label: `Deluxe · ${items.length}`, cls: 'bg-[#FAF5FF] text-[#7C3AED] border-[#DDD6FE]' }
@@ -380,12 +396,15 @@ export const MarketView: React.FC<MarketViewProps> = ({
           return (
             <div
               key={pack.id}
+              data-testid={`market-pack-card-${pack.id}`}
               className={`group qv-surface qv-hover-lift rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center justify-between gap-3 ${
                 isPinned
                   ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF7]'
                   : isComplete
                     ? 'ring-2 ring-[#F59E0B]'
-                    : ''
+                    : isStorybook
+                      ? 'border-2 border-[#E5C185] bg-gradient-to-b from-[#FFFDF8] to-[#FDF6E9]'
+                      : ''
               }`}
             >
               <div className="w-full flex items-center justify-between gap-1.5 text-xs font-extrabold text-[#57534E] tabular-nums">
@@ -524,8 +543,40 @@ export const MarketView: React.FC<MarketViewProps> = ({
               </div>
             </div>
           );
-        })}
-      </div>
+        };
+
+        return (
+          <div className="space-y-6">
+            {storybookPacks.length > 0 && (
+              <section
+                aria-label="台灣繪本典藏系列"
+                data-testid="market-storybook-showcase"
+                className="rounded-3xl border-2 border-[#E5C185] bg-gradient-to-br from-[#FFFDF7] via-[#FEF7E7] to-[#FDF2D6] p-4 sm:p-5 space-y-4 shadow-[0_3px_0_rgba(92,64,51,0.08)]"
+              >
+                <div className="space-y-0.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C185] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                    <span>NEW · 與 2.5D 小屋 100% 同畫風</span>
+                  </div>
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#3F2A1D]">
+                    🎨 台灣繪本典藏系列 · 全幅水彩收藏卡
+                  </h2>
+                  <p className="text-xs font-bold text-[#786557]">
+                    一卡三享：全幅水彩閃卡 ＋ 3D 翻面聽雙語小百科 ＋ 去背水彩小屋夥伴！
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {storybookPacks.map(renderPackCard)}
+                </div>
+              </section>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {mainGridPacks.map(renderPackCard)}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Pack Preview Modal */}
       {previewPack && (
@@ -600,9 +651,10 @@ export const MarketView: React.FC<MarketViewProps> = ({
                       size={60}
                       owned={owned}
                       shiny={isShiny}
+                      portrait={item.artStyle === 'storybook'}
                     />
                     <div className="font-display text-xs font-extrabold text-[#1C1917] leading-tight">
-                      {owned ? item.name : '???'}
+                      {owned ? (item.lore?.zhName ?? item.name) : '???'}
                     </div>
                   </div>
                 );

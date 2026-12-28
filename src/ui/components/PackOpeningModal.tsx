@@ -37,6 +37,8 @@ interface PackOpeningModalProps {
   tokensRemaining: number;
   isEquipped: boolean;
   isShiny?: boolean;
+  showZhuyin?: boolean;
+  onToggleZhuyin?: () => void;
   onClose: () => void;
   onOpenAnother: (packId: PackId) => void;
   onOpenMulti?: (packId: PackId) => void;
@@ -74,6 +76,8 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   tokensRemaining,
   isEquipped,
   isShiny = false,
+  showZhuyin = false,
+  onToggleZhuyin,
   onClose,
   onOpenAnother,
   onOpenMulti,
@@ -84,7 +88,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   onMeltAllDupes,
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
-  const { clearAll, scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
+  const { clearAll, scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: true });
   const activeEntry: PackPullViewData | MultiPackPullViewData | null = pull ?? multiPull;
   const [phaseState, setPhaseState] = useState<{
     entry: PackPullViewData | MultiPackPullViewData | null;
@@ -98,6 +102,10 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     entry: PackPullViewData | MultiPackPullViewData | null;
     melted: boolean;
   }>({ entry: null, melted: false });
+  const [inspectedMultiState, setInspectedMultiState] = useState<{
+    entry: PackPullViewData | MultiPackPullViewData | null;
+    collectible: Collectible | null;
+  }>({ entry: null, collectible: null });
   const revealedRef = React.useRef(false);
   const dupActionLockRef = React.useRef(false);
   const meltedAllLockRef = React.useRef(false);
@@ -113,6 +121,8 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     dupActionState.entry === activeEntry ? dupActionState.action : 'none';
   const meltedAllMulti: boolean =
     meltedAllState.entry === activeEntry ? meltedAllState.melted : false;
+  const inspectedMultiCard: Collectible | null =
+    inspectedMultiState.entry === activeEntry ? inspectedMultiState.collectible : null;
 
   const activePackId = pull?.packId ?? multiPull?.packId ?? null;
   const activeRarity: Rarity = useMemo(() => {
@@ -136,6 +146,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
   useEffect(() => {
     clearAll();
+    audioService.stopSpeech();
     revealedRef.current = false;
     dupActionLockRef.current = false;
     meltedAllLockRef.current = false;
@@ -173,10 +184,15 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
     };
   }, [activeEntry, activeRarity, clearAll, isDramaticRarity, prefersReduced, revealNow, scheduleTimeout]);
 
+  const handleClose = React.useCallback(() => {
+    audioService.stopSpeech();
+    onClose();
+  }, [onClose]);
+
   const isOpen = Boolean(pull || multiPull);
   const dialogRef = useDialogA11y<HTMLDivElement>({
     open: isOpen,
-    onClose,
+    onClose: handleClose,
     canClose: phase === 'revealed',
   });
 
@@ -226,7 +242,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
           transition={{ duration: 0.18 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/65 backdrop-blur-xs p-4 overflow-y-auto"
           onClick={() => {
-            if (phase === 'revealed') onClose();
+            if (phase === 'revealed') handleClose();
           }}
         >
           <motion.div
@@ -242,7 +258,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
           >
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Close reveal"
               className="qv-btn absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
             >
@@ -343,43 +359,78 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                   )}
                 </div>
 
-                <div
-                  data-testid="multi-pack-grid"
-                  className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-stretch"
-                  style={{ perspective: '900px' }}
-                >
-                  {multiPull.pulls.map((entry, idx) => {
-                    const waveDelay = prefersReduced
-                      ? 0
-                      : (MULTI_CARD_WAVE_DELAYS[idx] ?? 0.2);
-                    return (
-                      <motion.div
-                        key={`${entry.collectible.id}-${idx}`}
-                        initial={
-                          prefersReduced
-                            ? { opacity: 0 }
-                            : { opacity: 0, rotateY: 64, scale: 0.86, y: 14 }
-                        }
-                        animate={{ opacity: 1, rotateY: 0, scale: 1, y: 0 }}
-                        transition={{
-                          delay: waveDelay,
-                          duration: prefersReduced ? 0.12 : 0.34,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        className="flex"
-                      >
-                        <CollectibleCardFrame
-                          collectible={entry.collectible}
-                          variant="compact"
-                          isNew={entry.isNew}
-                          count={entry.newCount}
-                          pityTriggered={entry.pityTriggered}
-                          interactiveTilt={false}
-                        />
-                      </motion.div>
-                    );
-                  })}
-                </div>
+                {inspectedMultiCard ? (
+                  <div className="flex flex-col items-center gap-3 py-1">
+                    <CollectibleCardFrame
+                      collectible={inspectedMultiCard}
+                      variant="hero"
+                      flippable
+                      showZhuyin={showZhuyin}
+                      onToggleZhuyin={onToggleZhuyin}
+                      resetKey={activeEntry}
+                    />
+                    <button
+                      type="button"
+                      data-testid="multi-inspect-back-btn"
+                      onClick={() => {
+                        audioService.stopSpeech();
+                        setInspectedMultiState({ entry: activeEntry, collectible: null });
+                      }}
+                      className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#5C4033] bg-white px-4 py-1.5 text-xs font-extrabold text-[#3F2A1D]"
+                    >
+                      <span>← 回到 {multiPull.pulls.length} 連抽總覽</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    data-testid="multi-pack-grid"
+                    className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-stretch"
+                    style={{ perspective: '900px' }}
+                  >
+                    {multiPull.pulls.map((entry, idx) => {
+                      const waveDelay = prefersReduced
+                        ? 0
+                        : (MULTI_CARD_WAVE_DELAYS[idx] ?? 0.2);
+                      const isStorybookEntry =
+                        entry.collectible.artStyle === 'storybook' && Boolean(entry.collectible.lore);
+                      return (
+                        <motion.div
+                          key={`${entry.collectible.id}-${idx}`}
+                          initial={
+                            prefersReduced
+                              ? { opacity: 0 }
+                              : { opacity: 0, rotateY: 64, scale: 0.86, y: 14 }
+                          }
+                          animate={{ opacity: 1, rotateY: 0, scale: 1, y: 0 }}
+                          transition={{
+                            delay: waveDelay,
+                            duration: prefersReduced ? 0.12 : 0.34,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="flex"
+                        >
+                          <CollectibleCardFrame
+                            collectible={entry.collectible}
+                            variant="compact"
+                            isNew={entry.isNew}
+                            count={entry.newCount}
+                            pityTriggered={entry.pityTriggered}
+                            interactiveTilt={false}
+                            onInspect={
+                              isStorybookEntry
+                                ? () =>
+                                    setInspectedMultiState({
+                                      entry: activeEntry,
+                                      collectible: entry.collectible,
+                                    })
+                                : undefined
+                            }
+                          />
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 pt-1">
                   {multiDupeEntries.length > 0 && onMeltAllDupes && (
@@ -414,6 +465,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                       onClick={() => {
                         if (openLockRef.current) return;
                         openLockRef.current = true;
+                        audioService.stopSpeech();
                         onOpenMulti(multiPull.packId);
                       }}
                       className="qv-arcade-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-5 py-2 font-display text-sm font-extrabold text-white tabular-nums"
@@ -426,7 +478,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="qv-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2 font-display text-sm font-extrabold text-white"
                   >
                     Done
@@ -472,6 +524,10 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         collectible={pull.collectible}
                         variant="hero"
                         shiny={effectiveShiny}
+                        flippable
+                        showZhuyin={showZhuyin}
+                        onToggleZhuyin={onToggleZhuyin}
+                        resetKey={activeEntry}
                       />
                     </motion.div>
 
@@ -608,7 +664,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
                         <button
                           type="button"
-                          onClick={onClose}
+                          onClick={handleClose}
                           className="qv-btn inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-[#E5DFD3] bg-white px-3 py-2 text-xs font-bold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
                         >
                           Keep &amp; Done
@@ -632,7 +688,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
                         <button
                           type="button"
-                          onClick={onClose}
+                          onClick={handleClose}
                           className="qv-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-2 text-sm font-bold text-[#57534E]"
                         >
                           Done
@@ -647,6 +703,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           onClick={() => {
                             if (openLockRef.current) return;
                             openLockRef.current = true;
+                            audioService.stopSpeech();
                             onOpenAnother(pull.packId);
                           }}
                           className="qv-btn flex-1 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2.5 font-display text-sm sm:text-base font-extrabold text-white tabular-nums"
@@ -660,6 +717,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                             onClick={() => {
                               if (openLockRef.current) return;
                               openLockRef.current = true;
+                              audioService.stopSpeech();
                               onOpenMulti(pull.packId);
                             }}
                             className="qv-btn inline-flex min-h-[48px] items-center justify-center gap-1 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-3.5 py-2.5 font-display text-sm font-extrabold text-white tabular-nums"
@@ -671,7 +729,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     ) : (
                       <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
                         className="qv-btn w-full min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2.5 font-display text-base font-extrabold text-white"
                       >
                         Back to Market

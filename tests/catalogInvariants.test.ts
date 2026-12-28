@@ -22,8 +22,8 @@ import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
  */
 describe('Global Catalog Invariants (Single Source of Truth)', () => {
   it('maintains exact global catalog counts and dynamic All-N category label', () => {
-    expect(MYSTERY_PACKS).toHaveLength(48);
-    expect(COLLECTIBLES).toHaveLength(390);
+    expect(MYSTERY_PACKS).toHaveLength(50);
+    expect(COLLECTIBLES).toHaveLength(406);
     expect(PACK_CATEGORIES.find((c) => c.id === 'all')?.label).toBe(`All ${MYSTERY_PACKS.length}`);
     expect(ACHIEVEMENTS).toHaveLength(44);
     expect(ROOM_DECOR_ITEMS).toHaveLength(16);

@@ -28,15 +28,15 @@ describe('Phase 8C Layer 1 — +4 Science & Logic Packs (32 SVGs -> 48 Packs / 3
   it('ships 4 new original packs (32 collectibles -> 48 packs / 390 total) with globally unique IDs & names, full rarity curves, and 0 IP risks', () => {
     expect(PHASE8_PACKS).toHaveLength(4);
     expect(PHASE8_COLLECTIBLES).toHaveLength(32);
-    expect(MYSTERY_PACKS).toHaveLength(48);
-    expect(COLLECTIBLES).toHaveLength(390);
-    expect(PACK_CATEGORIES.find((c) => c.id === 'all')?.label).toBe('All 48');
+    expect(MYSTERY_PACKS.length).toBeGreaterThanOrEqual(48);
+    expect(COLLECTIBLES.length).toBeGreaterThanOrEqual(390);
+    expect(PACK_CATEGORIES.find((c) => c.id === 'all')?.label).toBe(`All ${MYSTERY_PACKS.length}`);
 
     const allIds = new Set(COLLECTIBLES.map((c) => c.id));
-    expect(allIds.size).toBe(390);
+    expect(allIds.size).toBe(COLLECTIBLES.length);
 
     const allNames = new Set(COLLECTIBLES.map((c) => c.name.trim().toLowerCase()));
-    expect(allNames.size).toBe(390);
+    expect(allNames.size).toBe(COLLECTIBLES.length);
 
     for (const packId of PHASE8_PACK_IDS) {
       const items = getCollectiblesByPack(packId);

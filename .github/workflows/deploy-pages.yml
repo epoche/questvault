@@ -123,7 +123,10 @@ jobs:
             }
             console.log(`Verified ${expectedDecors.length} watercolor decor WebPs, max=${(maxDecor / 1024).toFixed(1)} kB < 50 kB`);
 
-            const expectedPackCats = ["food", "pets", "squishy", "classic", "nature", "adventure", "holidays", "arts"];
+            const expectedPackCats = [
+              "food", "pets", "squishy", "classic", "nature", "adventure", "holidays", "arts",
+              "tw-nightmarket", "tw-wildlife",
+            ];
             let maxPack = 0;
             for (const cat of expectedPackCats) {
               const full = "dist/art/packs/" + cat + ".webp";
@@ -139,6 +142,52 @@ jobs:
               }
             }
             console.log(`Verified ${expectedPackCats.length} watercolor pack foil WebPs, max=${(maxPack / 1024).toFixed(1)} kB < 50 kB`);
+
+            const expectedStorybookIds = [
+              "twnm-sweet-potato-hamster",
+              "twnm-boba-bear",
+              "twnm-mango-penguin",
+              "twnm-pineapple-hedgehog",
+              "twnm-xiaolongbao-kitty",
+              "twnm-aiyu-bunny",
+              "twnm-lantern-fox",
+              "twnm-jiufen-dragon",
+              "twwl-sika-fawn",
+              "twwl-blue-magpie",
+              "twwl-tung-owl",
+              "twwl-alishan-squirrel",
+              "twwl-leopard-cat",
+              "twwl-salmon-sprite",
+              "twwl-black-bear",
+              "twwl-mikado-pheasant",
+            ];
+            let maxCard = 0;
+            let maxFig = 0;
+            for (const id of expectedStorybookIds) {
+              const cardFull = "dist/art/cards/" + id + ".webp";
+              if (!fs.existsSync(cardFull)) {
+                console.error("ERROR: Missing Storybook full-art card WebP:", cardFull);
+                process.exit(1);
+              }
+              const csz = fs.statSync(cardFull).size;
+              if (csz > maxCard) maxCard = csz;
+              if (csz >= 75 * 1024) {
+                console.error("ERROR: Storybook card WebP exceeds 75 kB budget:", id, csz);
+                process.exit(1);
+              }
+              const figFull = "dist/art/figurines/" + id + ".webp";
+              if (!fs.existsSync(figFull)) {
+                console.error("ERROR: Missing Storybook figurine WebP:", figFull);
+                process.exit(1);
+              }
+              const fsz = fs.statSync(figFull).size;
+              if (fsz > maxFig) maxFig = fsz;
+              if (fsz >= 35 * 1024) {
+                console.error("ERROR: Storybook figurine WebP exceeds 35 kB budget:", id, fsz);
+                process.exit(1);
+              }
+            }
+            console.log(`Verified ${expectedStorybookIds.length} Storybook card WebPs (max=${(maxCard / 1024).toFixed(1)} kB < 75 kB) and ${expectedStorybookIds.length} figurine WebPs (max=${(maxFig / 1024).toFixed(1)} kB < 35 kB)`);
           '
 
       - name: Setup Python & Playwright E2E smoke gate (multi-viewport + PWA art check)

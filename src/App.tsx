@@ -1802,6 +1802,8 @@ export const App: React.FC = () => {
             player.equippedCollectibleId === activePull?.collectible.id
           }
           isShiny={Boolean(activePull && player.shinyVault?.[activePull.collectible.id])}
+          showZhuyin={showZhuyin}
+          onToggleZhuyin={handleToggleZhuyin}
           onClose={() => {
             setActivePull(null);
             setActiveMultiPull(null);
