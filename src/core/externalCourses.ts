@@ -1,0 +1,1433 @@
+import { getLocalDateKey } from './date';
+import { getIsoWeekKey } from './playerHelpers';
+import { getBaselineTierForSubject } from './weeklySchedule';
+import type {
+  DelayedReviewItem,
+  DelayedReviewMode,
+  DifficultyTier,
+  ExternalCourseLesson,
+  ExternalCourseTrack,
+  ExternalCustomFlashcard,
+  ExternalGradeLevel,
+  ExternalLessonReviewStatus,
+  ExternalLessonSelfRating,
+  ExternalSubjectId,
+  PlayerState,
+  SubjectId,
+} from './types';
+
+export const EXTERNAL_LESSON_CHECKIN_TOKENS = 25;
+export const EXTERNAL_PARENT_VERIFY_BONUS = 15;
+export const DELAYED_RECALL_TOKENS = 20;
+export const EXTERNAL_DAILY_CHECKIN_CAP = 3;
+export const DELAYED_REVIEW_OFFSET_DAYS = 3;
+export const MAX_EXTERNAL_COURSES = 16;
+export const MAX_LESSONS_PER_COURSE = 40;
+export const MAX_FLASHCARDS_PER_LESSON = 8;
+export const MAX_DELAYED_REVIEWS = 60;
+
+export const VALID_EXTERNAL_SUBJECTS = new Set<string>([
+  'chinese',
+  'math',
+  'science',
+  'social',
+  'english',
+]);
+
+export const VALID_EXTERNAL_GRADES = new Set<string>([
+  'g2-1',
+  'g2-2',
+  'g3-1',
+  'g3-2',
+  'g4-1',
+  'g4-2',
+  'g5-1',
+  'g5-2',
+  'custom',
+]);
+
+export const VALID_EXTERNAL_REVIEW_STATUSES = new Set<string>([
+  'pending-review',
+  'verified-mastered',
+  'needs-review',
+]);
+
+export const VALID_EXTERNAL_SELF_RATINGS = new Set<string>([
+  'got-it',
+  'fuzzy',
+  'need-help',
+]);
+
+export const VALID_DELAYED_REVIEW_MODES = new Set<string>([
+  'paired-quest',
+  'custom-flashcards',
+  'blind-recall',
+]);
+
+export const EXTERNAL_SUBJECT_META: Record<
+  ExternalSubjectId,
+  { labelZh: string; emoji: string; accentHex: string; bgHex: string; borderHex: string }
+> = {
+  chinese: {
+    labelZh: '國語',
+    emoji: '📖',
+    accentHex: '#BE185D',
+    bgHex: '#FDF2F8',
+    borderHex: '#FBCFE8',
+  },
+  math: {
+    labelZh: '數學',
+    emoji: '🔢',
+    accentHex: '#047857',
+    bgHex: '#ECFDF5',
+    borderHex: '#A7F3D0',
+  },
+  science: {
+    labelZh: '自然',
+    emoji: '🔬',
+    accentHex: '#0369A1',
+    bgHex: '#F0F9FF',
+    borderHex: '#BAE6FD',
+  },
+  social: {
+    labelZh: '社會',
+    emoji: '🗺️',
+    accentHex: '#B45309',
+    bgHex: '#FFFBEB',
+    borderHex: '#FDE68A',
+  },
+  english: {
+    labelZh: '英文',
+    emoji: '🔤',
+    accentHex: '#1D4ED8',
+    bgHex: '#EFF6FF',
+    borderHex: '#BFDBFE',
+  },
+};
+
+export const EXTERNAL_GRADE_LABELS: Record<ExternalGradeLevel, string> = {
+  'g2-1': '小二上',
+  'g2-2': '小二下',
+  'g3-1': '小三上',
+  'g3-2': '小三下',
+  'g4-1': '小四上',
+  'g4-2': '小四下',
+  'g5-1': '小五上',
+  'g5-2': '小五下',
+  custom: '自訂年級',
+};
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Safe HTTP/HTTPS URL validator — blocks javascript:, data:, vbscript:, etc. */
+export function sanitizeExternalUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return undefined;
+    }
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export function mapExternalSubjectToCoreSubject(subjectId: ExternalSubjectId): SubjectId {
+  if (subjectId === 'math') return 'math';
+  if (subjectId === 'english') return 'english';
+  return 'chinese';
+}
+
+export function makeExternalScheduleQuestSetId(courseId: string, lessonId: string): string {
+  return `ext:${courseId}:${lessonId}`;
+}
+
+export function makeDelayedReviewScheduleQuestSetId(reviewId: string): string {
+  return `dr:${reviewId}`;
+}
+
+/**
+ * Parses parent-entered quick flashcards/vocab text into structured Tier-2 recall cards.
+ * Supports:
+ *  - Q = A lines (using `=`, `＝`, or `：` / `:`): `{ prompt, answer, isVocab: false }`
+ *  - Vocab list separated by commas / Chinese enumeration comma `、` / newlines:
+ *    `{ prompt: word, answer: '正確唸出、解釋意思並口頭造一句話！', isVocab: true }`
+ */
+export function parseCustomFlashcardsText(raw: string): ExternalCustomFlashcard[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  const cards: ExternalCustomFlashcard[] = [];
+  const seen = new Set<string>();
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  for (const line of lines) {
+    if (cards.length >= MAX_FLASHCARDS_PER_LESSON) break;
+    const eqMatch = line.match(/^(.+?)\s*[=＝]\s*(.+)$/);
+    if (eqMatch) {
+      const prompt = eqMatch[1].trim().slice(0, 100);
+      const answer = eqMatch[2].trim().slice(0, 160);
+      if (prompt && answer && !seen.has(prompt)) {
+        seen.add(prompt);
+        cards.push({ prompt, answer, isVocab: false });
+      }
+      continue;
+    }
+    // Otherwise split vocab tokens by Chinese/English commas or spaces
+    const tokens = line
+      .split(/[、,，;；]+/)
+      .map((t) => t.replace(/^[\d.)\-•·\s]+/, '').trim())
+      .filter(Boolean);
+    for (const token of tokens) {
+      if (cards.length >= MAX_FLASHCARDS_PER_LESSON) break;
+      const clean = token.slice(0, 40);
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        cards.push({
+          prompt: clean,
+          answer: '正確唸出這個詞彙、說出意思並口頭造一個句子！',
+          isVocab: true,
+        });
+      }
+    }
+  }
+  return cards;
+}
+
+export function resolveDelayedReviewModeForLesson(lesson: ExternalCourseLesson): DelayedReviewMode {
+  if (lesson.pairedQuestSetId && lesson.pairedQuestSetId.trim()) {
+    return 'paired-quest';
+  }
+  if (Array.isArray(lesson.customFlashcards) && lesson.customFlashcards.length > 0) {
+    return 'custom-flashcards';
+  }
+  return 'blind-recall';
+}
+
+export function addDaysToDateKey(dateKey: string, offsetDays: number): string {
+  if (!DATE_KEY_RE.test(dateKey)) return getLocalDateKey();
+  const [y, m, d] = dateKey.split('-').map((n) => Number.parseInt(n, 10));
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + offsetDays);
+  return getLocalDateKey(dt);
+}
+
+export function daysBetweenDateKeys(fromKey: string, toKey: string): number {
+  if (!DATE_KEY_RE.test(fromKey) || !DATE_KEY_RE.test(toKey)) return 0;
+  const [y1, m1, d1] = fromKey.split('-').map((n) => Number.parseInt(n, 10));
+  const [y2, m2, d2] = toKey.split('-').map((n) => Number.parseInt(n, 10));
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.round((t2 - t1) / 86_400_000);
+}
+
+function sanitizeFlashcards(raw: unknown): ExternalCustomFlashcard[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: ExternalCustomFlashcard[] = [];
+  for (const item of raw) {
+    if (out.length >= MAX_FLASHCARDS_PER_LESSON) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    if (typeof obj.prompt !== 'string' || !obj.prompt.trim()) continue;
+    if (typeof obj.answer !== 'string' || !obj.answer.trim()) continue;
+    out.push({
+      prompt: obj.prompt.trim().slice(0, 100),
+      answer: obj.answer.trim().slice(0, 160),
+      ...(obj.isVocab === true ? { isVocab: true } : {}),
+    });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+export function upsertExternalCourseTrack(
+  state: PlayerState,
+  track: ExternalCourseTrack,
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const cleanUrl = sanitizeExternalUrl(track.baseUrl);
+  const cleanTrack: ExternalCourseTrack = {
+    ...track,
+    platformName: track.platformName.trim().slice(0, 40) || 'OneStudy+',
+    title: track.title.trim().slice(0, 80) || '外部線上課程',
+    ...(cleanUrl ? { baseUrl: cleanUrl } : { baseUrl: undefined }),
+    lessonsPerWeek: Math.max(0.5, Math.min(7, Number(track.lessonsPerWeek) || 1)),
+    lessons: track.lessons.slice(0, MAX_LESSONS_PER_COURSE).map((l) => {
+      const lUrl = sanitizeExternalUrl(l.url);
+      const cards = sanitizeFlashcards(l.customFlashcards);
+      return {
+        ...l,
+        title: l.title.trim().slice(0, 100) || '未命名單元',
+        ...(lUrl ? { url: lUrl } : { url: undefined }),
+        ...(cards ? { customFlashcards: cards } : { customFlashcards: undefined }),
+      };
+    }),
+  };
+
+  const idx = existing.findIndex((c) => c.id === cleanTrack.id);
+  let next: ExternalCourseTrack[];
+  if (idx >= 0) {
+    next = existing.map((c, i) => (i === idx ? cleanTrack : c));
+  } else {
+    next = [...existing, cleanTrack].slice(0, MAX_EXTERNAL_COURSES);
+  }
+  return {
+    ...state,
+    externalCourses: next,
+  };
+}
+
+export function deleteExternalCourseTrack(state: PlayerState, courseId: string): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const nextCourses = existing.filter((c) => c.id !== courseId);
+  const removedReviewIds = new Set(
+    (state.delayedReviews ?? []).filter((r) => r.sourceCourseId === courseId).map((r) => r.id),
+  );
+  const nextReviews = (state.delayedReviews ?? []).filter((r) => r.sourceCourseId !== courseId);
+
+  let nextSchedules = state.weeklySchedules;
+  if (state.weeklySchedules) {
+    const cleaned: typeof state.weeklySchedules = {};
+    for (const [wk, sched] of Object.entries(state.weeklySchedules)) {
+      cleaned[wk] = {
+        ...sched,
+        items: sched.items.filter(
+          (it) =>
+            it.externalCourseId !== courseId &&
+            (!it.delayedReviewId || !removedReviewIds.has(it.delayedReviewId)),
+        ),
+      };
+    }
+    nextSchedules = cleaned;
+  }
+
+  return {
+    ...state,
+    ...(nextCourses.length > 0 ? { externalCourses: nextCourses } : { externalCourses: undefined }),
+    ...(nextReviews.length > 0 ? { delayedReviews: nextReviews } : { delayedReviews: undefined }),
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+  };
+}
+
+export function updateExternalCoursePace(
+  state: PlayerState,
+  courseId: string,
+  lessonsPerWeek: number,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const clamped = Math.max(0.5, Math.min(7, lessonsPerWeek));
+  return {
+    ...state,
+    externalCourses: existing.map((c) =>
+      c.id === courseId ? { ...c, lessonsPerWeek: clamped, updatedAt: nowIso } : c,
+    ),
+  };
+}
+
+export function toggleSkipExternalLesson(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  return {
+    ...state,
+    externalCourses: existing.map((c) => {
+      if (c.id !== courseId) return c;
+      return {
+        ...c,
+        updatedAt: nowIso,
+        lessons: c.lessons.map((l) =>
+          l.id === lessonId && !l.completedAt ? { ...l, skipped: !l.skipped } : l,
+        ),
+      };
+    }),
+  };
+}
+
+export function removeLessonFromCourseTrack(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const nextCourses = existing.map((c) =>
+    c.id === courseId
+      ? { ...c, updatedAt: nowIso, lessons: c.lessons.filter((l) => l.id !== lessonId) }
+      : c,
+  );
+
+  const removedReviewIds = new Set(
+    (state.delayedReviews ?? [])
+      .filter((r) => r.sourceCourseId === courseId && r.sourceLessonId === lessonId)
+      .map((r) => r.id),
+  );
+  const nextReviews = (state.delayedReviews ?? []).filter(
+    (r) => !(r.sourceCourseId === courseId && r.sourceLessonId === lessonId),
+  );
+
+  const extQuestId = makeExternalScheduleQuestSetId(courseId, lessonId);
+  let nextSchedules = state.weeklySchedules;
+  if (state.weeklySchedules) {
+    const cleaned: typeof state.weeklySchedules = {};
+    for (const [wk, sched] of Object.entries(state.weeklySchedules)) {
+      cleaned[wk] = {
+        ...sched,
+        items: sched.items.filter(
+          (it) =>
+            !(it.externalCourseId === courseId && it.externalLessonId === lessonId) &&
+            it.questSetId !== extQuestId &&
+            (!it.delayedReviewId || !removedReviewIds.has(it.delayedReviewId)),
+        ),
+      };
+    }
+    nextSchedules = cleaned;
+  }
+
+  return {
+    ...state,
+    externalCourses: nextCourses,
+    ...(nextReviews.length > 0 ? { delayedReviews: nextReviews } : { delayedReviews: undefined }),
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+  };
+}
+
+export function addLessonToCourseTrack(
+  state: PlayerState,
+  courseId: string,
+  lesson: Pick<
+    ExternalCourseLesson,
+    'id' | 'title' | 'url' | 'pairedQuestSetId' | 'pairedQuestTitle' | 'customFlashcards'
+  >,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const safeUrl = sanitizeExternalUrl(lesson.url);
+  const cards = sanitizeFlashcards(lesson.customFlashcards);
+  return {
+    ...state,
+    externalCourses: existing.map((c) => {
+      if (c.id !== courseId || c.lessons.length >= MAX_LESSONS_PER_COURSE) return c;
+      return {
+        ...c,
+        updatedAt: nowIso,
+        lessons: [
+          ...c.lessons,
+          {
+            id: lesson.id,
+            title: lesson.title.trim().slice(0, 100) || '未命名單元',
+            ...(safeUrl ? { url: safeUrl } : {}),
+            ...(lesson.pairedQuestSetId ? { pairedQuestSetId: lesson.pairedQuestSetId } : {}),
+            ...(lesson.pairedQuestTitle ? { pairedQuestTitle: lesson.pairedQuestTitle } : {}),
+            ...(cards ? { customFlashcards: cards } : {}),
+          },
+        ],
+      };
+    }),
+  };
+}
+
+export function updateExternalLessonVerification(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  patch: {
+    pairedQuestSetId?: string;
+    pairedQuestTitle?: string;
+    customFlashcards?: ExternalCustomFlashcard[];
+  },
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  const cleanCards =
+    patch.customFlashcards !== undefined ? sanitizeFlashcards(patch.customFlashcards) : undefined;
+  return {
+    ...state,
+    externalCourses: existing.map((c) => {
+      if (c.id !== courseId) return c;
+      return {
+        ...c,
+        updatedAt: nowIso,
+        lessons: c.lessons.map((l) => {
+          if (l.id !== lessonId) return l;
+          // When parent explicitly saves non-empty custom flashcards without specifying a paired quest,
+          // clear any auto-matched pairedQuestSetId so Tier-2 flashcards actually take effect!
+          const clearPairForCards =
+            patch.pairedQuestSetId === undefined &&
+            patch.customFlashcards !== undefined &&
+            Boolean(cleanCards && cleanCards.length > 0);
+          return {
+            ...l,
+            ...(patch.pairedQuestSetId !== undefined
+              ? {
+                  pairedQuestSetId: patch.pairedQuestSetId || undefined,
+                  pairedQuestTitle: patch.pairedQuestSetId
+                    ? patch.pairedQuestTitle || undefined
+                    : undefined,
+                }
+              : clearPairForCards
+                ? { pairedQuestSetId: undefined, pairedQuestTitle: undefined }
+                : {}),
+            ...(patch.customFlashcards !== undefined ? { customFlashcards: cleanCards } : {}),
+          };
+        }),
+      };
+    }),
+  };
+}
+
+export function setReturnTaiwanTargetDate(
+  state: PlayerState,
+  targetDate: string | undefined,
+): PlayerState {
+  if (!targetDate || !DATE_KEY_RE.test(targetDate)) {
+    const { returnTaiwanTargetDate: _omit, ...rest } = state;
+    return rest;
+  }
+  return {
+    ...state,
+    returnTaiwanTargetDate: targetDate,
+  };
+}
+
+function buildDelayedReviewForLesson(
+  course: ExternalCourseTrack,
+  lesson: ExternalCourseLesson,
+  dueDate: string,
+  nowIso: string,
+  idPrefix: string = 'dr',
+): DelayedReviewItem {
+  const mode = resolveDelayedReviewModeForLesson(lesson);
+  // Keep reviewId <= 96 chars so `dr:${reviewId}` never exceeds 100-char sanitization caps
+  const rawId = `${idPrefix}-${course.id.slice(0, 32)}-${lesson.id.slice(0, 32)}-${dueDate}`;
+  const reviewId = rawId.slice(0, 96);
+  const questSetId =
+    mode === 'paired-quest' && lesson.pairedQuestSetId
+      ? lesson.pairedQuestSetId
+      : makeDelayedReviewScheduleQuestSetId(reviewId);
+  const title =
+    mode === 'paired-quest'
+      ? lesson.pairedQuestTitle || `${lesson.title} · 3 天驗收`
+      : mode === 'custom-flashcards'
+        ? `${lesson.title} · 自訂抽考卡`
+        : `${lesson.title} · 30 秒盲考回想`;
+
+  return {
+    id: reviewId,
+    mode,
+    questSetId,
+    subjectId: mapExternalSubjectToCoreSubject(course.subjectId),
+    title,
+    sourceCourseId: course.id,
+    sourceCourseTitle: course.title,
+    sourceLessonId: lesson.id,
+    sourceLessonTitle: lesson.title,
+    ...(mode === 'custom-flashcards' && lesson.customFlashcards
+      ? { customFlashcards: lesson.customFlashcards }
+      : {}),
+    ...(lesson.voiceMemoId ? { day0VoiceMemoId: lesson.voiceMemoId } : {}),
+    ...(lesson.teachBackNote ? { day0TeachBackNote: lesson.teachBackNote } : {}),
+    dueDate,
+    createdAt: nowIso,
+  };
+}
+
+export interface ExternalLessonCheckInInput {
+  courseId: string;
+  lessonId: string;
+  selfRating: ExternalLessonSelfRating;
+  quizScore?: number;
+  teachBackNote?: string;
+  voiceMemoId?: string;
+  voiceDurationSec?: number;
+  now?: Date;
+}
+
+export interface ExternalLessonCheckInResult {
+  state: PlayerState;
+  awardedTokens: number;
+  dailyCapReached: boolean;
+  alreadyRewarded: boolean;
+  scheduledDelayedReview: DelayedReviewItem | null;
+}
+
+/**
+ * Completes an external video lesson after the child submits a 15–60s Little Teacher voice
+ * teach-back (or reflection note). Enforces 1x reward per lesson and a 3-lesson daily cap,
+ * marks any matching weekly schedule item completed, and ALWAYS queues a +3 day delayed
+ * verification item using the 3-tier fallback:
+ *  Tier 1: paired built-in QuestVault quest
+ *  Tier 2: parent-supplied custom vocab/Q&A flashcards
+ *  Tier 3: universal 30s no-peek blind recall voice check (with Day 0 comparison!)
+ */
+export function completeExternalLessonCheckIn(
+  state: PlayerState,
+  input: ExternalLessonCheckInInput,
+): ExternalLessonCheckInResult {
+  const now = input.now ?? new Date();
+  const nowIso = now.toISOString();
+  const todayKey = getLocalDateKey(now);
+
+  const courses = state.externalCourses ?? [];
+  const course = courses.find((c) => c.id === input.courseId);
+  const lesson = course?.lessons.find((l) => l.id === input.lessonId);
+  if (!course || !lesson) {
+    return {
+      state,
+      awardedTokens: 0,
+      dailyCapReached: false,
+      alreadyRewarded: false,
+      scheduledDelayedReview: null,
+    };
+  }
+
+  const alreadyRewarded = Boolean(lesson.rewardGrantedAt);
+  const prevDaily =
+    state.externalDailyTokens?.dateKey === todayKey
+      ? state.externalDailyTokens
+      : { dateKey: todayKey, count: 0, earned: 0 };
+  const dailyCapReached = !alreadyRewarded && prevDaily.count >= EXTERNAL_DAILY_CHECKIN_CAP;
+  const awardedTokens = alreadyRewarded || dailyCapReached ? 0 : EXTERNAL_LESSON_CHECKIN_TOKENS;
+
+  const cleanScore =
+    typeof input.quizScore === 'number' && Number.isFinite(input.quizScore)
+      ? Math.max(0, Math.min(100, Math.round(input.quizScore)))
+      : undefined;
+  const cleanNote = input.teachBackNote?.trim().slice(0, 300) || undefined;
+  const cleanDuration =
+    typeof input.voiceDurationSec === 'number' && Number.isFinite(input.voiceDurationSec)
+      ? Math.max(1, Math.min(120, Math.round(input.voiceDurationSec)))
+      : undefined;
+
+  const updatedLesson: ExternalCourseLesson = {
+    ...lesson,
+    skipped: false,
+    completedAt: lesson.completedAt ?? nowIso,
+    reviewStatus:
+      lesson.reviewStatus === 'verified-mastered' ? 'verified-mastered' : 'pending-review',
+    selfRating: input.selfRating,
+    ...(cleanScore !== undefined ? { quizScore: cleanScore } : {}),
+    ...(cleanNote ? { teachBackNote: cleanNote } : {}),
+    ...(input.voiceMemoId ? { voiceMemoId: input.voiceMemoId } : {}),
+    ...(cleanDuration ? { voiceDurationSec: cleanDuration } : {}),
+    rewardGrantedAt: lesson.rewardGrantedAt ?? (awardedTokens > 0 ? nowIso : undefined),
+  };
+
+  const nextCourses = courses.map((c) =>
+    c.id === course.id
+      ? {
+          ...c,
+          updatedAt: nowIso,
+          lessons: c.lessons.map((l) => (l.id === lesson.id ? updatedLesson : l)),
+        }
+      : c,
+  );
+
+  // Mark matching weekly schedule item completed if present in current week
+  const weekKey = getIsoWeekKey(now);
+  let nextSchedules = state.weeklySchedules;
+  const currentWeek = state.weeklySchedules?.[weekKey];
+  if (currentWeek) {
+    const extQuestId = makeExternalScheduleQuestSetId(course.id, lesson.id);
+    let touched = false;
+    const nextItems = currentWeek.items.map((it) => {
+      if (
+        (it.externalCourseId === course.id && it.externalLessonId === lesson.id) ||
+        it.questSetId === extQuestId
+      ) {
+        touched = true;
+        return { ...it, completedAt: it.completedAt ?? nowIso };
+      }
+      return it;
+    });
+    if (touched) {
+      nextSchedules = {
+        ...state.weeklySchedules,
+        [weekKey]: {
+          ...currentWeek,
+          updatedAt: nowIso,
+          items: nextItems,
+        },
+      };
+    }
+  }
+
+  // ALWAYS schedule a +3 day delayed verification using the 3-tier strategy!
+  let scheduledDelayedReview: DelayedReviewItem | null = null;
+  let nextDelayedReviews = state.delayedReviews ?? [];
+  const alreadyPending = nextDelayedReviews.some(
+    (r) => r.sourceLessonId === lesson.id && r.sourceCourseId === course.id && !r.completedAt,
+  );
+  if (!alreadyPending) {
+    const dueDate = addDaysToDateKey(todayKey, DELAYED_REVIEW_OFFSET_DAYS);
+    scheduledDelayedReview = buildDelayedReviewForLesson(course, updatedLesson, dueDate, nowIso);
+    nextDelayedReviews = [scheduledDelayedReview, ...nextDelayedReviews].slice(
+      0,
+      MAX_DELAYED_REVIEWS,
+    );
+  }
+
+  const nextState: PlayerState = {
+    ...state,
+    tokens: state.tokens + awardedTokens,
+    externalCourses: nextCourses,
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+    ...(nextDelayedReviews.length > 0 ? { delayedReviews: nextDelayedReviews } : {}),
+    externalDailyTokens:
+      awardedTokens > 0
+        ? {
+            dateKey: todayKey,
+            count: prevDaily.count + 1,
+            earned: prevDaily.earned + awardedTokens,
+          }
+        : prevDaily,
+  };
+
+  return {
+    state: nextState,
+    awardedTokens,
+    dailyCapReached,
+    alreadyRewarded,
+    scheduledDelayedReview,
+  };
+}
+
+export interface CompleteDelayedRecallInput {
+  reviewId: string;
+  recallVoiceMemoId?: string;
+  recallVoiceDurationSec?: number;
+  recallNote?: string;
+  flashcardScorePct?: number;
+  now?: Date;
+}
+
+export interface CompleteDelayedRecallResult {
+  state: PlayerState;
+  awardedTokens: number;
+  alreadyCompleted: boolean;
+}
+
+/**
+ * Completes a Tier-2 ('custom-flashcards') or Tier-3 ('blind-recall') delayed verification item
+ * once it is due. Grants one-time +20 memory-lock tokens (guarded by `rewardGrantedAt` and
+ * `dueDate <= todayKey`), marks matching schedule items complete, and stores Day+3 recall memo.
+ */
+export function completeDelayedRecallReview(
+  state: PlayerState,
+  input: CompleteDelayedRecallInput,
+): CompleteDelayedRecallResult {
+  const now = input.now ?? new Date();
+  const nowIso = now.toISOString();
+  const todayKey = getLocalDateKey(now);
+
+  const reviews = state.delayedReviews ?? [];
+  const target = reviews.find((r) => r.id === input.reviewId);
+  if (!target) {
+    return { state, awardedTokens: 0, alreadyCompleted: false };
+  }
+  if (target.completedAt || target.rewardGrantedAt) {
+    return { state, awardedTokens: 0, alreadyCompleted: true };
+  }
+  if (target.dueDate > todayKey) {
+    return { state, awardedTokens: 0, alreadyCompleted: false };
+  }
+
+  const awardedTokens = DELAYED_RECALL_TOKENS;
+  const cleanNote = input.recallNote?.trim().slice(0, 300) || undefined;
+  const cleanDur =
+    typeof input.recallVoiceDurationSec === 'number' && Number.isFinite(input.recallVoiceDurationSec)
+      ? Math.max(1, Math.min(120, Math.round(input.recallVoiceDurationSec)))
+      : undefined;
+  const cleanPct =
+    typeof input.flashcardScorePct === 'number' && Number.isFinite(input.flashcardScorePct)
+      ? Math.max(0, Math.min(100, Math.round(input.flashcardScorePct)))
+      : undefined;
+
+  const nextReviews = reviews.map((r) =>
+    r.id === target.id
+      ? {
+          ...r,
+          completedAt: nowIso,
+          rewardGrantedAt: nowIso,
+          ...(input.recallVoiceMemoId ? { recallVoiceMemoId: input.recallVoiceMemoId } : {}),
+          ...(cleanDur !== undefined ? { recallVoiceDurationSec: cleanDur } : {}),
+          ...(cleanNote ? { recallNote: cleanNote } : {}),
+          ...(cleanPct !== undefined ? { flashcardScorePct: cleanPct } : {}),
+        }
+      : r,
+  );
+
+  // Mark matching weekly schedule item completed if present
+  const weekKey = getIsoWeekKey(now);
+  let nextSchedules = state.weeklySchedules;
+  const currentWeek = state.weeklySchedules?.[weekKey];
+  if (currentWeek) {
+    let touched = false;
+    const nextItems = currentWeek.items.map((it) => {
+      if (it.delayedReviewId === target.id || it.questSetId === target.questSetId) {
+        touched = true;
+        return { ...it, completedAt: it.completedAt ?? nowIso };
+      }
+      return it;
+    });
+    if (touched) {
+      nextSchedules = {
+        ...state.weeklySchedules,
+        [weekKey]: {
+          ...currentWeek,
+          updatedAt: nowIso,
+          items: nextItems,
+        },
+      };
+    }
+  }
+
+  // If the source lesson was flagged 'needs-review' by the parent, surface it back in the
+  // Parent Voice Review Inbox now that the child has completed the Day+3 recall!
+  let nextCourses = state.externalCourses;
+  if (nextCourses && target.sourceCourseId && target.sourceLessonId) {
+    let courseTouched = false;
+    const mapped = nextCourses.map((c) => {
+      if (c.id !== target.sourceCourseId) return c;
+      return {
+        ...c,
+        lessons: c.lessons.map((l) => {
+          if (l.id === target.sourceLessonId && l.reviewStatus === 'needs-review') {
+            courseTouched = true;
+            return { ...l, reviewStatus: 'pending-review' as const };
+          }
+          return l;
+        }),
+      };
+    });
+    if (courseTouched) nextCourses = mapped;
+  }
+
+  return {
+    state: {
+      ...state,
+      tokens: state.tokens + awardedTokens,
+      delayedReviews: nextReviews,
+      ...(nextCourses ? { externalCourses: nextCourses } : {}),
+      ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+    },
+    awardedTokens,
+    alreadyCompleted: false,
+  };
+}
+
+export interface ParentReviewExternalLessonResult {
+  state: PlayerState;
+  bonusTokens: number;
+  queuedReinforcement: boolean;
+}
+
+/**
+ * Parent listens to the child's 30–60s Little Teacher voice teach-back and marks it either:
+ * - 'verified-mastered': grants one-time +15 bonus tokens + sets kid celebration banner
+ * - 'needs-review': flags lesson for reinforcement and guarantees a +3 day delayed review
+ */
+export function reviewExternalLessonByParent(
+  state: PlayerState,
+  params: {
+    courseId: string;
+    lessonId: string;
+    decision: 'verified-mastered' | 'needs-review';
+    note?: string;
+    now?: Date;
+  },
+): ParentReviewExternalLessonResult {
+  const now = params.now ?? new Date();
+  const nowIso = now.toISOString();
+  const todayKey = getLocalDateKey(now);
+
+  const courses = state.externalCourses ?? [];
+  const course = courses.find((c) => c.id === params.courseId);
+  const lesson = course?.lessons.find((l) => l.id === params.lessonId);
+  if (!course || !lesson) {
+    return { state, bonusTokens: 0, queuedReinforcement: false };
+  }
+
+  const cleanFeedback = params.note?.trim().slice(0, 240) || undefined;
+  let bonusTokens = 0;
+  let nextPendingBonus = state.pendingParentVerifiedBonus;
+  let nextDelayedReviews = state.delayedReviews ?? [];
+  let queuedReinforcement = false;
+
+  const updatedLesson: ExternalCourseLesson = {
+    ...lesson,
+    reviewStatus: params.decision,
+    ...(cleanFeedback ? { parentFeedbackNote: cleanFeedback } : {}),
+  };
+
+  if (params.decision === 'verified-mastered') {
+    if (!lesson.parentVerifiedAt) {
+      bonusTokens = EXTERNAL_PARENT_VERIFY_BONUS;
+      updatedLesson.parentVerifiedAt = nowIso;
+      const prevTitles = nextPendingBonus?.titles ?? [];
+      nextPendingBonus = {
+        count: (nextPendingBonus?.count ?? 0) + 1,
+        tokens: (nextPendingBonus?.tokens ?? 0) + bonusTokens,
+        titles: [...prevTitles, lesson.title].slice(-5),
+      };
+    }
+  } else if (params.decision === 'needs-review') {
+    const dueDate = addDaysToDateKey(todayKey, DELAYED_REVIEW_OFFSET_DAYS);
+    const hasPending = nextDelayedReviews.some(
+      (r) => r.sourceLessonId === lesson.id && r.sourceCourseId === course.id && !r.completedAt,
+    );
+    if (!hasPending) {
+      const reinforcement = buildDelayedReviewForLesson(
+        course,
+        updatedLesson,
+        dueDate,
+        nowIso,
+        'dr-re',
+      );
+      nextDelayedReviews = [reinforcement, ...nextDelayedReviews].slice(0, MAX_DELAYED_REVIEWS);
+      queuedReinforcement = true;
+    }
+  }
+
+  const nextCourses = courses.map((c) =>
+    c.id === course.id
+      ? {
+          ...c,
+          updatedAt: nowIso,
+          lessons: c.lessons.map((l) => (l.id === lesson.id ? updatedLesson : l)),
+        }
+      : c,
+  );
+
+  return {
+    state: {
+      ...state,
+      tokens: state.tokens + bonusTokens,
+      externalCourses: nextCourses,
+      ...(nextPendingBonus ? { pendingParentVerifiedBonus: nextPendingBonus } : {}),
+      ...(nextDelayedReviews.length > 0 ? { delayedReviews: nextDelayedReviews } : {}),
+    },
+    bonusTokens,
+    queuedReinforcement,
+  };
+}
+
+export function acknowledgeParentVerifiedBonus(state: PlayerState): PlayerState {
+  if (!state.pendingParentVerifiedBonus) return state;
+  const { pendingParentVerifiedBonus: _omit, ...rest } = state;
+  return rest;
+}
+
+/**
+ * Marks any DUE Tier-1 ('paired-quest') delayed verification item for `questSetId` completed
+ * when the child passes it independently. Intentionally ignores items whose `dueDate` is still
+ * in the future so playing on Day 0 cannot clear a Day +3 spaced retrieval check early.
+ */
+export function markDelayedReviewCompleted(
+  state: PlayerState,
+  questSetId: string,
+  now: Date = new Date(),
+  assisted?: boolean,
+): PlayerState {
+  if (assisted) return state;
+  const reviews = state.delayedReviews;
+  if (!reviews || reviews.length === 0) return state;
+
+  const todayKey = getLocalDateKey(now);
+  const nowIso = now.toISOString();
+  let changed = false;
+  const completedItems: DelayedReviewItem[] = [];
+
+  const next = reviews.map((r) => {
+    if (
+      !r.completedAt &&
+      r.mode === 'paired-quest' &&
+      r.questSetId === questSetId &&
+      r.dueDate <= todayKey
+    ) {
+      changed = true;
+      const doneItem = { ...r, completedAt: nowIso };
+      completedItems.push(doneItem);
+      return doneItem;
+    }
+    return r;
+  });
+
+  if (!changed) return state;
+
+  // Stamp matching delayed-review items in active weekly schedule
+  const completedIds = new Set(completedItems.map((r) => r.id));
+  const weekKey = getIsoWeekKey(now);
+  let nextSchedules = state.weeklySchedules;
+  const currentWeek = state.weeklySchedules?.[weekKey];
+  if (currentWeek) {
+    let schedTouched = false;
+    const nextItems = currentWeek.items.map((it) => {
+      if (it.kind === 'delayed-review' && it.delayedReviewId && completedIds.has(it.delayedReviewId) && !it.completedAt) {
+        schedTouched = true;
+        return { ...it, completedAt: nowIso };
+      }
+      return it;
+    });
+    if (schedTouched) {
+      nextSchedules = {
+        ...state.weeklySchedules,
+        [weekKey]: { ...currentWeek, updatedAt: nowIso, items: nextItems },
+      };
+    }
+  }
+
+  // Re-open any source lesson flagged 'needs-review' back to 'pending-review' so parent can verify
+  let nextCourses = state.externalCourses;
+  if (nextCourses && completedItems.length > 0) {
+    const sourcePairs = new Set(
+      completedItems.map((r) => `${r.sourceCourseId}:${r.sourceLessonId}`),
+    );
+    let courseTouched = false;
+    const mapped = nextCourses.map((c) => ({
+      ...c,
+      lessons: c.lessons.map((l) => {
+        if (sourcePairs.has(`${c.id}:${l.id}`) && l.reviewStatus === 'needs-review') {
+          courseTouched = true;
+          return { ...l, reviewStatus: 'pending-review' as const };
+        }
+        return l;
+      }),
+    }));
+    if (courseTouched) nextCourses = mapped;
+  }
+
+  return {
+    ...state,
+    delayedReviews: next,
+    ...(nextCourses ? { externalCourses: nextCourses } : {}),
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+  };
+}
+
+export function getDueDelayedReviews(
+  state: Pick<PlayerState, 'delayedReviews'>,
+  todayKey: string = getLocalDateKey(),
+): DelayedReviewItem[] {
+  return (state.delayedReviews ?? [])
+    .filter((r) => !r.completedAt && r.dueDate <= todayKey)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+export interface PendingVoiceReviewEntry {
+  courseId: string;
+  courseTitle: string;
+  platformName: string;
+  subjectId: ExternalSubjectId;
+  gradeLevel: ExternalGradeLevel;
+  lesson: ExternalCourseLesson;
+  /** Optional completed Day+3 blind-recall item for side-by-side parent listening */
+  completedRecall?: DelayedReviewItem;
+}
+
+export function getPendingVoiceReviewLessons(
+  state: Pick<PlayerState, 'externalCourses' | 'delayedReviews'>,
+): PendingVoiceReviewEntry[] {
+  const recalls = state.delayedReviews ?? [];
+  const out: PendingVoiceReviewEntry[] = [];
+  for (const course of state.externalCourses ?? []) {
+    for (const lesson of course.lessons) {
+      if (lesson.completedAt && lesson.reviewStatus === 'pending-review') {
+        const completedRecall = recalls.find(
+          (r) =>
+            r.sourceCourseId === course.id &&
+            r.sourceLessonId === lesson.id &&
+            Boolean(r.completedAt) &&
+            (Boolean(r.recallVoiceMemoId) || Boolean(r.recallNote) || r.flashcardScorePct !== undefined),
+        );
+        out.push({
+          courseId: course.id,
+          courseTitle: course.title,
+          platformName: course.platformName,
+          subjectId: course.subjectId,
+          gradeLevel: course.gradeLevel,
+          lesson,
+          ...(completedRecall ? { completedRecall } : {}),
+        });
+      }
+    }
+  }
+  return out.sort((a, b) => (b.lesson.completedAt ?? '').localeCompare(a.lesson.completedAt ?? ''));
+}
+
+export function getNextUncompletedLessonsForCourse(
+  course: ExternalCourseTrack,
+  limit: number = 3,
+): ExternalCourseLesson[] {
+  return course.lessons
+    .filter((l) => !l.completedAt && !l.skipped)
+    .slice(0, Math.max(0, limit));
+}
+
+export interface SubjectTransitionProgress {
+  subjectId: ExternalSubjectId;
+  labelZh: string;
+  emoji: string;
+  completedLessons: number;
+  totalLessons: number;
+  verifiedCount: number;
+  remainingLessons: number;
+  pct: number;
+  estimatedWeeksLeft: number;
+}
+
+export interface ReturnTaiwanProgressSummary {
+  hasCourses: boolean;
+  targetDate?: string;
+  daysUntilTarget: number | null;
+  weeksUntilTarget: number | null;
+  totalLessons: number;
+  completedLessons: number;
+  remainingLessons: number;
+  verifiedLessons: number;
+  pendingReviewCount: number;
+  dueDelayedReviewCount: number;
+  overallPct: number;
+  estimatedWeeksToFinish: number;
+  projectedFinishDate: string | null;
+  paceStatus: 'no-target' | 'completed' | 'ahead' | 'on-track' | 'behind';
+  bySubject: SubjectTransitionProgress[];
+}
+
+export function computeReturnTaiwanProgress(
+  state: Pick<PlayerState, 'externalCourses' | 'delayedReviews' | 'returnTaiwanTargetDate'>,
+  todayKey: string = getLocalDateKey(),
+): ReturnTaiwanProgressSummary {
+  const courses = state.externalCourses ?? [];
+  const subjects: ExternalSubjectId[] = ['chinese', 'math', 'science', 'social', 'english'];
+
+  let totalLessons = 0;
+  let completedLessons = 0;
+  let verifiedLessons = 0;
+  let maxWeeksNeeded = 0;
+
+  const bySubject: SubjectTransitionProgress[] = [];
+
+  for (const subj of subjects) {
+    const subjCourses = courses.filter((c) => c.subjectId === subj);
+    if (subjCourses.length === 0) continue;
+
+    let subTotal = 0;
+    let subDone = 0;
+    let subVerified = 0;
+    let subWeeks = 0;
+
+    for (const c of subjCourses) {
+      const activeLessons = c.lessons.filter((l) => !l.skipped);
+      const done = activeLessons.filter((l) => Boolean(l.completedAt)).length;
+      const verified = activeLessons.filter((l) => l.reviewStatus === 'verified-mastered').length;
+      const remaining = Math.max(0, activeLessons.length - done);
+      subTotal += activeLessons.length;
+      subDone += done;
+      subVerified += verified;
+      subWeeks += remaining > 0 ? Math.ceil(remaining / Math.max(0.5, c.lessonsPerWeek)) : 0;
+    }
+
+    totalLessons += subTotal;
+    completedLessons += subDone;
+    verifiedLessons += subVerified;
+    maxWeeksNeeded = Math.max(maxWeeksNeeded, subWeeks);
+
+    const meta = EXTERNAL_SUBJECT_META[subj];
+    bySubject.push({
+      subjectId: subj,
+      labelZh: meta.labelZh,
+      emoji: meta.emoji,
+      completedLessons: subDone,
+      totalLessons: subTotal,
+      verifiedCount: subVerified,
+      remainingLessons: Math.max(0, subTotal - subDone),
+      pct: subTotal > 0 ? Math.round((subDone / subTotal) * 100) : 0,
+      estimatedWeeksLeft: subWeeks,
+    });
+  }
+
+  const remainingLessons = Math.max(0, totalLessons - completedLessons);
+  const overallPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  const pendingReviewCount = getPendingVoiceReviewLessons(state).length;
+  const dueDelayedReviewCount = getDueDelayedReviews(state, todayKey).length;
+
+  const targetDate =
+    state.returnTaiwanTargetDate && DATE_KEY_RE.test(state.returnTaiwanTargetDate)
+      ? state.returnTaiwanTargetDate
+      : undefined;
+  const daysUntilTarget = targetDate ? daysBetweenDateKeys(todayKey, targetDate) : null;
+  const weeksUntilTarget =
+    daysUntilTarget !== null ? Math.max(0, Math.floor(daysUntilTarget / 7)) : null;
+
+  const projectedFinishDate =
+    remainingLessons > 0 ? addDaysToDateKey(todayKey, maxWeeksNeeded * 7) : todayKey;
+
+  let paceStatus: ReturnTaiwanProgressSummary['paceStatus'] = 'no-target';
+  if (totalLessons === 0) {
+    paceStatus = 'no-target';
+  } else if (remainingLessons === 0) {
+    paceStatus = 'completed';
+  } else if (daysUntilTarget !== null && daysUntilTarget < 0) {
+    paceStatus = 'behind';
+  } else if (weeksUntilTarget !== null) {
+    if (maxWeeksNeeded <= Math.max(0, weeksUntilTarget - 2)) {
+      paceStatus = 'ahead';
+    } else if (maxWeeksNeeded <= weeksUntilTarget + 1) {
+      paceStatus = 'on-track';
+    } else {
+      paceStatus = 'behind';
+    }
+  }
+
+  return {
+    hasCourses: courses.length > 0,
+    ...(targetDate ? { targetDate } : {}),
+    daysUntilTarget,
+    weeksUntilTarget,
+    totalLessons,
+    completedLessons,
+    remainingLessons,
+    verifiedLessons,
+    pendingReviewCount,
+    dueDelayedReviewCount,
+    overallPct,
+    estimatedWeeksToFinish: maxWeeksNeeded,
+    projectedFinishDate: courses.length > 0 ? projectedFinishDate : null,
+    paceStatus,
+    bySubject,
+  };
+}
+
+export interface StartGradeRecommendation {
+  subjectId: SubjectId;
+  placementDone: boolean;
+  baselineTier: DifficultyTier;
+  recommendedGradeLevel: ExternalGradeLevel;
+  labelZh: string;
+}
+
+/**
+ * Recommends a realistic OneStudy+ starting grade based on the child's actual placement check
+ * or parent-set baseline tier (supports starting as early as 小二下 / 小三上 if needed!).
+ */
+export function getRecommendedStartGradeForSubject(
+  state: Pick<
+    PlayerState,
+    'subjectPlacementCompleted' | 'placementCompleted' | 'subjectBaselineTiers' | 'subjectTiers' | 'activeTier'
+  >,
+  subjectId: SubjectId,
+): StartGradeRecommendation {
+  const placementDone = Boolean(
+    state.subjectPlacementCompleted?.[subjectId] ??
+      (subjectId === 'english' ? state.placementCompleted : false),
+  );
+  const baselineTier = getBaselineTierForSubject(state, subjectId);
+
+  const mapTierToGrade: Record<DifficultyTier, ExternalGradeLevel> = {
+    1: 'g2-2',
+    2: 'g3-1',
+    3: 'g4-1',
+    4: 'g5-1',
+  };
+  const recommendedGradeLevel = mapTierToGrade[baselineTier];
+  return {
+    subjectId,
+    placementDone,
+    baselineTier,
+    recommendedGradeLevel,
+    labelZh: EXTERNAL_GRADE_LABELS[recommendedGradeLevel],
+  };
+}
+
+export function sanitizeExternalCourseTrack(raw: unknown): ExternalCourseTrack | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  if (typeof obj.subjectId !== 'string' || !VALID_EXTERNAL_SUBJECTS.has(obj.subjectId)) return null;
+  if (typeof obj.title !== 'string' || !obj.title.trim()) return null;
+  if (!Array.isArray(obj.lessons)) return null;
+
+  const gradeLevel: ExternalGradeLevel =
+    typeof obj.gradeLevel === 'string' && VALID_EXTERNAL_GRADES.has(obj.gradeLevel)
+      ? (obj.gradeLevel as ExternalGradeLevel)
+      : 'custom';
+  const platformName =
+    typeof obj.platformName === 'string' && obj.platformName.trim()
+      ? obj.platformName.trim().slice(0, 40)
+      : 'OneStudy+';
+  const baseUrl = sanitizeExternalUrl(obj.baseUrl);
+  const lessonsPerWeek =
+    typeof obj.lessonsPerWeek === 'number' && Number.isFinite(obj.lessonsPerWeek)
+      ? Math.max(0.5, Math.min(7, obj.lessonsPerWeek))
+      : 1;
+  const fallbackIso = new Date().toISOString();
+  const createdAt =
+    typeof obj.createdAt === 'string' && Number.isFinite(Date.parse(obj.createdAt))
+      ? obj.createdAt
+      : fallbackIso;
+  const updatedAt =
+    typeof obj.updatedAt === 'string' && Number.isFinite(Date.parse(obj.updatedAt))
+      ? obj.updatedAt
+      : createdAt;
+
+  const seenIds = new Set<string>();
+  const cleanLessons: ExternalCourseLesson[] = [];
+  for (const rawL of obj.lessons) {
+    if (cleanLessons.length >= MAX_LESSONS_PER_COURSE) break;
+    if (!rawL || typeof rawL !== 'object') continue;
+    const lo = rawL as Record<string, unknown>;
+    const cleanLessonId = typeof lo.id === 'string' ? lo.id.trim().slice(0, 80) : '';
+    if (!cleanLessonId || seenIds.has(cleanLessonId)) continue;
+    if (typeof lo.title !== 'string' || !lo.title.trim()) continue;
+    seenIds.add(cleanLessonId);
+
+    const url = sanitizeExternalUrl(lo.url);
+    const cards = sanitizeFlashcards(lo.customFlashcards);
+    const reviewStatus =
+      typeof lo.reviewStatus === 'string' && VALID_EXTERNAL_REVIEW_STATUSES.has(lo.reviewStatus)
+        ? (lo.reviewStatus as ExternalLessonReviewStatus)
+        : undefined;
+    const selfRating =
+      typeof lo.selfRating === 'string' && VALID_EXTERNAL_SELF_RATINGS.has(lo.selfRating)
+        ? (lo.selfRating as ExternalLessonSelfRating)
+        : undefined;
+    const quizScore =
+      typeof lo.quizScore === 'number' && Number.isFinite(lo.quizScore)
+        ? Math.max(0, Math.min(100, Math.round(lo.quizScore)))
+        : undefined;
+    const voiceDurationSec =
+      typeof lo.voiceDurationSec === 'number' && Number.isFinite(lo.voiceDurationSec)
+        ? Math.max(1, Math.min(120, Math.round(lo.voiceDurationSec)))
+        : undefined;
+
+    cleanLessons.push({
+      id: cleanLessonId,
+      title: lo.title.trim().slice(0, 100),
+      ...(url ? { url } : {}),
+      ...(typeof lo.pairedQuestSetId === 'string' && lo.pairedQuestSetId.trim()
+        ? { pairedQuestSetId: lo.pairedQuestSetId.trim().slice(0, 100) }
+        : {}),
+      ...(typeof lo.pairedQuestTitle === 'string' && lo.pairedQuestTitle.trim()
+        ? { pairedQuestTitle: lo.pairedQuestTitle.trim().slice(0, 100) }
+        : {}),
+      ...(cards ? { customFlashcards: cards } : {}),
+      ...(lo.skipped === true ? { skipped: true } : {}),
+      ...(typeof lo.completedAt === 'string' && Number.isFinite(Date.parse(lo.completedAt))
+        ? { completedAt: lo.completedAt }
+        : {}),
+      ...(reviewStatus ? { reviewStatus } : {}),
+      ...(selfRating ? { selfRating } : {}),
+      ...(quizScore !== undefined ? { quizScore } : {}),
+      ...(typeof lo.teachBackNote === 'string' && lo.teachBackNote.trim()
+        ? { teachBackNote: lo.teachBackNote.trim().slice(0, 300) }
+        : {}),
+      ...(typeof lo.voiceMemoId === 'string' && lo.voiceMemoId.trim()
+        ? { voiceMemoId: lo.voiceMemoId.trim().slice(0, 100) }
+        : {}),
+      ...(voiceDurationSec !== undefined ? { voiceDurationSec } : {}),
+      ...(typeof lo.parentFeedbackNote === 'string' && lo.parentFeedbackNote.trim()
+        ? { parentFeedbackNote: lo.parentFeedbackNote.trim().slice(0, 240) }
+        : {}),
+      ...(typeof lo.parentVerifiedAt === 'string' && Number.isFinite(Date.parse(lo.parentVerifiedAt))
+        ? { parentVerifiedAt: lo.parentVerifiedAt }
+        : {}),
+      ...(typeof lo.rewardGrantedAt === 'string' && Number.isFinite(Date.parse(lo.rewardGrantedAt))
+        ? { rewardGrantedAt: lo.rewardGrantedAt }
+        : {}),
+    });
+  }
+
+  return {
+    id: obj.id.trim().slice(0, 80),
+    platformName,
+    subjectId: obj.subjectId as ExternalSubjectId,
+    gradeLevel,
+    title: obj.title.trim().slice(0, 80),
+    ...(baseUrl ? { baseUrl } : {}),
+    lessonsPerWeek,
+    lessons: cleanLessons,
+    createdAt,
+    updatedAt,
+  };
+}
+
+export function sanitizeDelayedReviewItem(raw: unknown): DelayedReviewItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id.trim()) return null;
+  if (typeof obj.questSetId !== 'string' || !obj.questSetId.trim()) return null;
+  if (obj.subjectId !== 'english' && obj.subjectId !== 'math' && obj.subjectId !== 'chinese') {
+    return null;
+  }
+  if (typeof obj.title !== 'string' || !obj.title.trim()) return null;
+  if (typeof obj.dueDate !== 'string' || !DATE_KEY_RE.test(obj.dueDate)) return null;
+
+  const fallbackIso = new Date().toISOString();
+  const createdAt =
+    typeof obj.createdAt === 'string' && Number.isFinite(Date.parse(obj.createdAt))
+      ? obj.createdAt
+      : fallbackIso;
+  const cards = sanitizeFlashcards(obj.customFlashcards);
+  const mode: DelayedReviewMode =
+    typeof obj.mode === 'string' && VALID_DELAYED_REVIEW_MODES.has(obj.mode)
+      ? (obj.mode as DelayedReviewMode)
+      : cards
+        ? 'custom-flashcards'
+        : obj.questSetId.startsWith('dr:')
+          ? 'blind-recall'
+          : 'paired-quest';
+  const recallDur =
+    typeof obj.recallVoiceDurationSec === 'number' && Number.isFinite(obj.recallVoiceDurationSec)
+      ? Math.max(1, Math.min(120, Math.round(obj.recallVoiceDurationSec)))
+      : undefined;
+  const scorePct =
+    typeof obj.flashcardScorePct === 'number' && Number.isFinite(obj.flashcardScorePct)
+      ? Math.max(0, Math.min(100, Math.round(obj.flashcardScorePct)))
+      : undefined;
+
+  return {
+    id: obj.id.trim().slice(0, 100),
+    mode,
+    questSetId: obj.questSetId.trim().slice(0, 100),
+    subjectId: obj.subjectId,
+    title: obj.title.trim().slice(0, 100),
+    sourceCourseId: typeof obj.sourceCourseId === 'string' ? obj.sourceCourseId.slice(0, 80) : '',
+    sourceCourseTitle:
+      typeof obj.sourceCourseTitle === 'string' ? obj.sourceCourseTitle.slice(0, 80) : '',
+    sourceLessonId: typeof obj.sourceLessonId === 'string' ? obj.sourceLessonId.slice(0, 80) : '',
+    sourceLessonTitle:
+      typeof obj.sourceLessonTitle === 'string' ? obj.sourceLessonTitle.slice(0, 100) : '',
+    ...(cards ? { customFlashcards: cards } : {}),
+    ...(typeof obj.day0VoiceMemoId === 'string' && obj.day0VoiceMemoId.trim()
+      ? { day0VoiceMemoId: obj.day0VoiceMemoId.trim().slice(0, 100) }
+      : {}),
+    ...(typeof obj.day0TeachBackNote === 'string' && obj.day0TeachBackNote.trim()
+      ? { day0TeachBackNote: obj.day0TeachBackNote.trim().slice(0, 300) }
+      : {}),
+    ...(typeof obj.recallVoiceMemoId === 'string' && obj.recallVoiceMemoId.trim()
+      ? { recallVoiceMemoId: obj.recallVoiceMemoId.trim().slice(0, 100) }
+      : {}),
+    ...(recallDur !== undefined ? { recallVoiceDurationSec: recallDur } : {}),
+    ...(typeof obj.recallNote === 'string' && obj.recallNote.trim()
+      ? { recallNote: obj.recallNote.trim().slice(0, 300) }
+      : {}),
+    ...(scorePct !== undefined ? { flashcardScorePct: scorePct } : {}),
+    dueDate: obj.dueDate,
+    createdAt,
+    ...(typeof obj.completedAt === 'string' && Number.isFinite(Date.parse(obj.completedAt))
+      ? { completedAt: obj.completedAt }
+      : {}),
+    ...(typeof obj.rewardGrantedAt === 'string' && Number.isFinite(Date.parse(obj.rewardGrantedAt))
+      ? { rewardGrantedAt: obj.rewardGrantedAt }
+      : {}),
+  };
+}

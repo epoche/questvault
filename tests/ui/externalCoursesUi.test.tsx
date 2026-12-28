@@ -1,0 +1,291 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createInitialPlayerState } from '../../src/core/economy';
+import {
+  completeExternalLessonCheckIn,
+  makeExternalScheduleQuestSetId,
+  upsertExternalCourseTrack,
+} from '../../src/core/externalCourses';
+import { computeTodayMissions, saveWeeklySchedule } from '../../src/core/weeklySchedule';
+import { DelayedRecallModal } from '../../src/ui/components/DelayedRecallModal';
+import { ExternalLessonCheckInModal } from '../../src/ui/components/ExternalLessonCheckInModal';
+import { TodayMissionBoard } from '../../src/ui/components/TodayMissionBoard';
+import { ParentExternalCoursesPanel } from '../../src/ui/views/parent/ParentExternalCoursesPanel';
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('Return-to-Taiwan External Courses, Voice Teach-Back & 3-Tier Delayed Review UI', () => {
+  it('renders ExternalLessonCheckInModal with text fallback, self-rating, and Escape close', async () => {
+    const course = {
+      id: 'c-zh-1',
+      platformName: 'OneStudy+',
+      subjectId: 'chinese' as const,
+      gradeLevel: 'g3-1' as const,
+      title: 'OneStudy+ 小三上國語',
+      baseUrl: 'https://live-study.oneclass.com.tw/',
+      lessonsPerWeek: 2,
+      createdAt: '2026-12-28T08:00:00Z',
+      updatedAt: '2026-12-28T08:00:00Z',
+      lessons: [{ id: 'l-1', title: '第 1 課：譬喻修辭' }],
+    };
+    const onClose = vi.fn();
+    const onSubmit = vi.fn(() => ({
+      awardedTokens: 25,
+      dailyCapReached: false,
+      alreadyRewarded: false,
+    }));
+
+    render(
+      <ExternalLessonCheckInModal
+        course={course}
+        lesson={course.lessons[0]}
+        onClose={onClose}
+        onSubmitCheckIn={onSubmit}
+      />,
+    );
+
+    expect(screen.getByTestId('external-checkin-modal')).toBeTruthy();
+    const submitBtn = screen.getByTestId('ext-checkin-submit-btn') as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    // Type teach-back note fallback
+    const textarea = screen.getByLabelText(/一句話重點筆記/);
+    fireEvent.change(textarea, { target: { value: '把月亮比喻成香蕉就是譬喻法！' } });
+    expect(submitBtn.disabled).toBe(false);
+
+    fireEvent.click(submitBtn);
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('external-checkin-done')).toBeTruthy();
+    });
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports both Tier-2 custom flashcards and Tier-3 blind recall in DelayedRecallModal', async () => {
+    const onComplete = vi.fn(() => ({ awardedTokens: 20, alreadyCompleted: false }));
+    const onClose = vi.fn();
+
+    // Tier 2: Custom Flashcards
+    const { unmount } = render(
+      <DelayedRecallModal
+        review={{
+          id: 'dr-t2',
+          mode: 'custom-flashcards',
+          questSetId: 'dr:dr-t2',
+          subjectId: 'chinese',
+          title: '草船借箭 · 自訂抽考卡',
+          sourceCourseId: 'c1',
+          sourceCourseTitle: '小五上國語',
+          sourceLessonId: 'l1',
+          sourceLessonTitle: '草船借箭',
+          customFlashcards: [{ prompt: '神機妙算', answer: '形容計謀高超', isVocab: false }],
+          dueDate: '2026-12-28',
+          createdAt: '2026-12-25T08:00:00Z',
+        }}
+        onClose={onClose}
+        onCompleteRecall={onComplete}
+      />,
+    );
+
+    expect(screen.getByTestId('delayed-flashcards-body')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /翻面核對/ }));
+    fireEvent.click(screen.getByRole('button', { name: /我答對了/ }));
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ reviewId: 'dr-t2', flashcardScorePct: 100 }),
+    );
+    expect(screen.getByTestId('delayed-recall-done')).toBeTruthy();
+    unmount();
+
+    // Tier 3: Blind Recall + Day 0 note comparison
+    const onComplete3 = vi.fn(() => ({ awardedTokens: 20, alreadyCompleted: false }));
+    render(
+      <DelayedRecallModal
+        review={{
+          id: 'dr-t3',
+          mode: 'blind-recall',
+          questSetId: 'dr:dr-t3',
+          subjectId: 'chinese',
+          title: '台灣溪流 · 30 秒盲考回想',
+          sourceCourseId: 'c1',
+          sourceCourseTitle: '小四自然',
+          sourceLessonId: 'l2',
+          sourceLessonTitle: '台灣溪流',
+          day0TeachBackNote: '上游石頭大且有稜角，下游石頭圓滑',
+          dueDate: '2026-12-28',
+          createdAt: '2026-12-25T08:00:00Z',
+        }}
+        onClose={onClose}
+        onCompleteRecall={onComplete3}
+      />,
+    );
+
+    expect(screen.getByTestId('delayed-blind-recall-body')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/文字盲考回想/), {
+      target: { value: '下游石頭比較圓潤！' },
+    });
+    fireEvent.click(screen.getByTestId('blind-recall-submit-btn'));
+    await waitFor(() => {
+      expect(onComplete3).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/上游石頭大且有稜角/)).toBeTruthy();
+    });
+  });
+
+  it('renders external video cards, due delayed review cards, and parent-verified bonus banner on TodayMissionBoard', () => {
+    const mon = new Date(2026, 11, 28, 9, 0, 0);
+    let player = createInitialPlayerState('Chloe');
+    player = upsertExternalCourseTrack(player, {
+      id: 'ext-1',
+      platformName: 'OneStudy+',
+      subjectId: 'chinese',
+      gradeLevel: 'g3-1',
+      title: '小三國語',
+      baseUrl: 'https://live-study.oneclass.com.tw/',
+      lessonsPerWeek: 2,
+      createdAt: mon.toISOString(),
+      updatedAt: mon.toISOString(),
+      lessons: [{ id: 'l-1', title: '第 1 課：譬喻修辭' }],
+    });
+    player = saveWeeklySchedule(player, {
+      weekKey: '2026-W53',
+      pace: 'light',
+      createdAt: mon.toISOString(),
+      updatedAt: mon.toISOString(),
+      items: [
+        {
+          id: 'sch-ext-1',
+          questSetId: makeExternalScheduleQuestSetId('ext-1', 'l-1'),
+          subjectId: 'chinese',
+          title: '第 1 課：譬喻修辭',
+          tag: 'OneStudy+ · 國語',
+          dayIndex: 1,
+          source: 'external-course',
+          kind: 'external',
+          externalCourseId: 'ext-1',
+          externalLessonId: 'l-1',
+          externalPlatform: 'OneStudy+',
+          externalUrl: 'https://live-study.oneclass.com.tw/',
+        },
+      ],
+    });
+    player = {
+      ...player,
+      pendingParentVerifiedBonus: { count: 1, tokens: 15, titles: ['第 1 課'] },
+      delayedReviews: [
+        {
+          id: 'dr-due-1',
+          mode: 'blind-recall',
+          questSetId: 'dr:dr-due-1',
+          subjectId: 'chinese',
+          title: '台灣地形 · 30 秒盲考回想',
+          sourceCourseId: 'ext-1',
+          sourceCourseTitle: '小四社會',
+          sourceLessonId: 'l-0',
+          sourceLessonTitle: '台灣地形',
+          dueDate: '2026-12-28',
+          createdAt: '2026-12-25T08:00:00Z',
+        },
+      ],
+    };
+
+    const snap = computeTodayMissions(player, mon);
+    const onOpenExt = vi.fn();
+    const onOpenRecall = vi.fn();
+    const onDismissBonus = vi.fn();
+
+    render(
+      <TodayMissionBoard
+        snapshot={snap}
+        isZh
+        onLaunchMission={vi.fn()}
+        onClaimDailyMissionChest={vi.fn()}
+        onOpenExternalCheckIn={onOpenExt}
+        onOpenDelayedRecall={onOpenRecall}
+        delayedReviewsById={new Map(player.delayedReviews!.map((r) => [r.id, r]))}
+        pendingParentVerifiedBonus={player.pendingParentVerifiedBonus}
+        onDismissParentVerifiedBonus={onDismissBonus}
+      />,
+    );
+
+    expect(screen.getByTestId('parent-verified-bonus-banner')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '收到通知' }));
+    expect(onDismissBonus).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /開始 3 天驗收/ }));
+    expect(onOpenRecall).toHaveBeenCalledWith('dr-due-1');
+
+    fireEvent.click(screen.getByRole('button', { name: /看完了！60秒教爸媽/ }));
+    expect(onOpenExt).toHaveBeenCalledWith('ext-1', 'l-1');
+  });
+
+  it('imports G2–G5 templates, creates custom syllabus, and verifies Voice Review Inbox in ParentExternalCoursesPanel', async () => {
+    let player = createInitialPlayerState('Chloe');
+    player = upsertExternalCourseTrack(player, {
+      id: 'ext-inbox',
+      platformName: 'OneStudy+',
+      subjectId: 'chinese',
+      gradeLevel: 'g3-1',
+      title: '小三上國語',
+      lessonsPerWeek: 2,
+      createdAt: '2026-12-28T08:00:00Z',
+      updatedAt: '2026-12-28T08:00:00Z',
+      lessons: [{ id: 'l-v1', title: '第 1 課：譬喻法' }],
+    });
+    player = completeExternalLessonCheckIn(player, {
+      courseId: 'ext-inbox',
+      lessonId: 'l-v1',
+      selfRating: 'got-it',
+      teachBackNote: '用像、好像來比喻兩件東西',
+      quizScore: 100,
+    }).state;
+
+    const onUpsert = vi.fn();
+    const onReview = vi.fn();
+    const onSync = vi.fn();
+
+    render(
+      <ParentExternalCoursesPanel
+        player={player}
+        onUpsertCourse={onUpsert}
+        onDeleteCourse={vi.fn()}
+        onUpdateCoursePace={vi.fn()}
+        onToggleSkipLesson={vi.fn()}
+        onRemoveLesson={vi.fn()}
+        onUpdateLessonFlashcards={vi.fn()}
+        onSetReturnTargetDate={vi.fn()}
+        onReviewExternalLesson={onReview}
+        onApplyCoursesToWeeklySchedule={onSync}
+      />,
+    );
+
+    // Voice Review Inbox renders and triggers parent verification
+    expect(screen.getByTestId('parent-voice-review-inbox')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('verify-mastered-btn-l-v1'));
+    expect(onReview).toHaveBeenCalledWith('ext-inbox', 'l-v1', 'verified-mastered');
+
+    // Open G2–G5 Taiwan 108 template drawer and import a G2 Chinese template
+    fireEvent.click(screen.getByTestId('toggle-tw-templates-btn'));
+    const importBtn = await waitFor(
+      () => screen.getByTestId('import-tpl-tw-zh-g2-1'),
+      { timeout: 5000 },
+    );
+    fireEvent.click(importBtn);
+    await waitFor(() => {
+      expect(onUpsert).toHaveBeenCalledTimes(1);
+    });
+
+    // Open custom syllabus drawer and paste custom lessons
+    fireEvent.click(screen.getByTestId('toggle-custom-syllabus-btn'));
+    fireEvent.change(screen.getByTestId('custom-syllabus-textarea'), {
+      target: { value: '第 1 課：草船借箭 | 神機妙算、疑惑' },
+    });
+    fireEvent.click(screen.getByTestId('submit-custom-syllabus-btn'));
+    await waitFor(() => {
+      expect(onUpsert).toHaveBeenCalledTimes(2);
+    });
+  });
+});

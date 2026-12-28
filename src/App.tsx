@@ -76,6 +76,19 @@ import {
 } from './core/repository';
 import { removeSoloCheckFromPlayer } from './core/soloCheck';
 import {
+  acknowledgeParentVerifiedBonus,
+  completeDelayedRecallReview,
+  completeExternalLessonCheckIn,
+  deleteExternalCourseTrack,
+  removeLessonFromCourseTrack,
+  reviewExternalLessonByParent,
+  setReturnTaiwanTargetDate,
+  toggleSkipExternalLesson,
+  updateExternalCoursePace,
+  updateExternalLessonVerification,
+  upsertExternalCourseTrack,
+} from './core/externalCourses';
+import {
   claimDailyMissionChest,
   deleteWeeklySchedule,
   saveWeeklySchedule,
@@ -88,6 +101,8 @@ import type {
   CustomSpellingSetRecord,
   CustomWordSetRecord,
   DifficultyTier,
+  ExternalCourseTrack,
+  ExternalCustomFlashcard,
   PackId,
   PlayerState,
   Rarity,
@@ -189,6 +204,14 @@ const CustomWordSetDrawer = lazy(() =>
 const TestOutModal = lazy(() =>
   import('./ui/components/TestOutModal').then((m) => ({ default: m.TestOutModal })),
 );
+const ExternalLessonCheckInModal = lazy(() =>
+  import('./ui/components/ExternalLessonCheckInModal').then((m) => ({
+    default: m.ExternalLessonCheckInModal,
+  })),
+);
+const DelayedRecallModal = lazy(() =>
+  import('./ui/components/DelayedRecallModal').then((m) => ({ default: m.DelayedRecallModal })),
+);
 
 const ViewLoadingFallback: React.FC = () => (
   <div className="mx-auto max-w-xl py-16 text-center space-y-3">
@@ -229,6 +252,11 @@ export const App: React.FC = () => {
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
   const [testOutQuestId, setTestOutQuestId] = useState<string | null>(null);
+  const [externalCheckInTarget, setExternalCheckInTarget] = useState<{
+    courseId: string;
+    lessonId: string;
+  } | null>(null);
+  const [delayedRecallId, setDelayedRecallId] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [labRunActive, setLabRunActive] = useState(false);
   const [pendingNavAction, setPendingNavAction] = useState<{
@@ -1766,6 +1794,95 @@ export const App: React.FC = () => {
     return res;
   };
 
+  const handleUpsertExternalCourse = (track: ExternalCourseTrack) => {
+    commitPlayer((prev) => upsertExternalCourseTrack(prev, track));
+  };
+
+  const handleDeleteExternalCourse = (courseId: string) => {
+    commitPlayer((prev) => deleteExternalCourseTrack(prev, courseId));
+  };
+
+  const handleUpdateExternalCoursePace = (courseId: string, lessonsPerWeek: number) => {
+    commitPlayer((prev) => updateExternalCoursePace(prev, courseId, lessonsPerWeek));
+  };
+
+  const handleToggleSkipExternalLesson = (courseId: string, lessonId: string) => {
+    commitPlayer((prev) => toggleSkipExternalLesson(prev, courseId, lessonId));
+  };
+
+  const handleRemoveExternalLesson = (courseId: string, lessonId: string) => {
+    commitPlayer((prev) => removeLessonFromCourseTrack(prev, courseId, lessonId));
+  };
+
+  const handleUpdateExternalLessonFlashcards = (
+    courseId: string,
+    lessonId: string,
+    cards: ExternalCustomFlashcard[],
+  ) => {
+    commitPlayer((prev) =>
+      updateExternalLessonVerification(prev, courseId, lessonId, { customFlashcards: cards }),
+    );
+  };
+
+  const handleSetReturnTaiwanTargetDate = (dateKey: string | undefined) => {
+    commitPlayer((prev) => setReturnTaiwanTargetDate(prev, dateKey));
+  };
+
+  const handleReviewExternalLesson = (
+    courseId: string,
+    lessonId: string,
+    decision: 'verified-mastered' | 'needs-review',
+    note?: string,
+  ) => {
+    const res = reviewExternalLessonByParent(playerRef.current, {
+      courseId,
+      lessonId,
+      decision,
+      note,
+    });
+    commitPlayer(() => res.state);
+    if (res.bonusTokens > 0) {
+      audioService.playChest();
+    }
+  };
+
+  const handleSubmitExternalCheckIn = (payload: {
+    courseId: string;
+    lessonId: string;
+    selfRating: 'got-it' | 'fuzzy' | 'need-help';
+    quizScore?: number;
+    teachBackNote?: string;
+    voiceMemoId?: string;
+    voiceDurationSec?: number;
+  }) => {
+    const res = completeExternalLessonCheckIn(playerRef.current, payload);
+    commitPlayer(() => res.state);
+    return {
+      awardedTokens: res.awardedTokens,
+      dailyCapReached: res.dailyCapReached,
+      alreadyRewarded: res.alreadyRewarded,
+    };
+  };
+
+  const handleCompleteDelayedRecall = (payload: {
+    reviewId: string;
+    recallVoiceMemoId?: string;
+    recallVoiceDurationSec?: number;
+    recallNote?: string;
+    flashcardScorePct?: number;
+  }) => {
+    const res = completeDelayedRecallReview(playerRef.current, payload);
+    commitPlayer(() => res.state);
+    return {
+      awardedTokens: res.awardedTokens,
+      alreadyCompleted: res.alreadyCompleted,
+    };
+  };
+
+  const handleDismissParentVerifiedBonus = () => {
+    commitPlayer((prev) => acknowledgeParentVerifiedBonus(prev));
+  };
+
   const sessionHandlers: SessionRouterHandlers = {
     clearActiveSession,
     setSession,
@@ -1809,6 +1926,14 @@ export const App: React.FC = () => {
     onSetBaselineTier: handleSetBaselineTier,
     onSaveWeeklySchedule: handleSaveWeeklySchedule,
     onDeleteWeeklySchedule: handleDeleteWeeklySchedule,
+    onUpsertExternalCourse: handleUpsertExternalCourse,
+    onDeleteExternalCourse: handleDeleteExternalCourse,
+    onUpdateExternalCoursePace: handleUpdateExternalCoursePace,
+    onToggleSkipExternalLesson: handleToggleSkipExternalLesson,
+    onRemoveExternalLesson: handleRemoveExternalLesson,
+    onUpdateExternalLessonFlashcards: handleUpdateExternalLessonFlashcards,
+    onSetReturnTaiwanTargetDate: handleSetReturnTaiwanTargetDate,
+    onReviewExternalLesson: handleReviewExternalLesson,
     onRecordBackup: () =>
       commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
     onImportState: handleImportState,
@@ -1973,6 +2098,11 @@ export const App: React.FC = () => {
                 onLaunchQuestById={handleLaunchQuestById}
                 onClaimDailyMissionChest={handleClaimDailyMissionChest}
                 onOpenTestOut={(qid) => setTestOutQuestId(qid)}
+                onOpenExternalCheckIn={(courseId, lessonId) =>
+                  setExternalCheckInTarget({ courseId, lessonId })
+                }
+                onOpenDelayedRecall={(reviewId) => setDelayedRecallId(reviewId)}
+                onDismissParentVerifiedBonus={handleDismissParentVerifiedBonus}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
                 onStartEnglishRootFamily={(family) => setSession({ kind: 'english-root', family })}
                 onStartGrammarRepairSet={(set) => setSession({ kind: 'grammar', set })}
@@ -2127,6 +2257,44 @@ export const App: React.FC = () => {
             />
           </Suspense>
         )}
+
+        {externalCheckInTarget &&
+          (() => {
+            const targetCourse = (player.externalCourses ?? []).find(
+              (c) => c.id === externalCheckInTarget.courseId,
+            );
+            const targetLesson = targetCourse?.lessons.find(
+              (l) => l.id === externalCheckInTarget.lessonId,
+            );
+            if (!targetCourse || !targetLesson) return null;
+            return (
+              <Suspense fallback={null}>
+                <ExternalLessonCheckInModal
+                  course={targetCourse}
+                  lesson={targetLesson}
+                  onClose={() => setExternalCheckInTarget(null)}
+                  onSubmitCheckIn={handleSubmitExternalCheckIn}
+                />
+              </Suspense>
+            );
+          })()}
+
+        {delayedRecallId &&
+          (() => {
+            const targetReview = (player.delayedReviews ?? []).find(
+              (r) => r.id === delayedRecallId,
+            );
+            if (!targetReview) return null;
+            return (
+              <Suspense fallback={null}>
+                <DelayedRecallModal
+                  review={targetReview}
+                  onClose={() => setDelayedRecallId(null)}
+                  onCompleteRecall={handleCompleteDelayedRecall}
+                />
+              </Suspense>
+            );
+          })()}
 
         {pendingNavAction && (
           <div

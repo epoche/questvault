@@ -17,6 +17,7 @@ import {
   clearSoloCheckOnSoloPass,
   sanitizeDurationSec,
 } from './soloCheck';
+import { markDelayedReviewCompleted } from './externalCourses';
 import { markScheduledQuestCompleted } from './weeklySchedule';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
 import type { ExploreDomain } from '../subjects/explore/exploreTypes';
@@ -164,6 +165,12 @@ export function applyLogicModuleCompletion(
   let nextState = logicPassed ? recordAdventureStamp(withHistory, todayKey, 'logic') : withHistory;
   if (logicPassed) {
     nextState = markScheduledQuestCompleted(nextState, `logic-${moduleId}`, nowIso);
+    nextState = markDelayedReviewCompleted(
+      nextState,
+      `logic-${moduleId}`,
+      Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date(),
+      assisted,
+    );
   }
   return {
     state: nextState,
@@ -294,10 +301,16 @@ export function applyExploreUnitCompletion(
     withHistory = recordDailyQuestClaim(withHistory, input.unitId, todayKey);
   }
   const withDaily = recordDailySubjectCompletion(withHistory, 'chinese', todayKey);
-  const stamped = markScheduledQuestCompleted(
+  let stamped = markScheduledQuestCompleted(
     recordAdventureStamp(withDaily, todayKey, 'explore'),
     input.unitId,
     nowIso,
+  );
+  stamped = markDelayedReviewCompleted(
+    stamped,
+    input.unitId,
+    Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date(),
+    assisted,
   );
   return {
     state: stamped,

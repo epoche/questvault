@@ -42,10 +42,13 @@ import type { SpellingSet } from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
 import { ParentTrendSvg } from '../artwork/ParentTrendSvg';
 import { DeviceVoiceSyncPanel } from '../components/DeviceVoiceSyncPanel';
+import { getPendingVoiceReviewLessons } from '../../core/externalCourses';
+import { getIsoWeekKey } from '../../core/playerHelpers';
 import { PrintableCertificateModal } from '../components/PrintableCertificateModal';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { ParentActivityReviewTab } from './parent/ParentActivityReviewTab';
 import { ParentCustomListsPanel } from './parent/ParentCustomListsPanel';
+import { ParentExternalCoursesPanel } from './parent/ParentExternalCoursesPanel';
 import { ParentLabAccordion, type LabAccordionId } from './parent/ParentLabAccordion';
 import { ParentPinGate } from './parent/ParentPinGate';
 import { ParentPinSettingsPanel } from './parent/ParentPinSettingsPanel';
@@ -71,6 +74,24 @@ interface ParentViewProps {
   onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
   onSaveWeeklySchedule?: (schedule: WeeklySchedule) => void;
   onDeleteWeeklySchedule?: (weekKey: string) => void;
+  onUpsertExternalCourse?: (track: import('../../core/types').ExternalCourseTrack) => void;
+  onDeleteExternalCourse?: (courseId: string) => void;
+  onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
+  onToggleSkipExternalLesson?: (courseId: string, lessonId: string) => void;
+  onRemoveExternalLesson?: (courseId: string, lessonId: string) => void;
+  onUpdateExternalLessonFlashcards?: (
+    courseId: string,
+    lessonId: string,
+    cards: import('../../core/types').ExternalCustomFlashcard[],
+  ) => void;
+  onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
+  onReviewExternalLesson?: (
+    courseId: string,
+    lessonId: string,
+    decision: 'verified-mastered' | 'needs-review',
+    note?: string,
+  ) => void;
+  onLaunchPlacement?: (subjectId: SubjectId) => void;
   onRecordBackup?: () => void;
   onImportState?: (nextState: PlayerState) => void;
   onChangeSpeechRateMode?: (mode: SpeechRateMode) => void;
@@ -104,6 +125,15 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onSetBaselineTier,
   onSaveWeeklySchedule,
   onDeleteWeeklySchedule,
+  onUpsertExternalCourse,
+  onDeleteExternalCourse,
+  onUpdateExternalCoursePace,
+  onToggleSkipExternalLesson,
+  onRemoveExternalLesson,
+  onUpdateExternalLessonFlashcards,
+  onSetReturnTaiwanTargetDate,
+  onReviewExternalLesson,
+  onLaunchPlacement,
   onRecordBackup,
   onImportState,
   onChangeSpeechRateMode,
@@ -130,6 +160,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const weeklyGoalProgress = useMemo(() => computeWeeklyGoalProgress(player), [player]);
   const backupStatus = useMemo(() => isBackupOverdue(player), [player]);
   const reportText = useMemo(() => formatWeeklyReportText(player), [player]);
+  const pendingVoiceCount = useMemo(() => getPendingVoiceReviewLessons(player).length, [player]);
 
   const handleCopyReport = async () => {
     try {
@@ -159,6 +190,78 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const handleJumpToLabAccordion = (labId: string) => {
     setFocusedAccordion(LAB_ID_TO_ACCORDION[labId] ?? 'subject-labs');
     setActiveTab('planner');
+  };
+
+  const latestPlayerRef = React.useRef(player);
+  latestPlayerRef.current = player;
+
+  const handleSyncExternalCoursesToCurrentWeek = () => {
+    if (!onSaveWeeklySchedule) return;
+    const now = new Date();
+    const targetWeekKey = getIsoWeekKey(now);
+    const weekday = now.getDay() === 0 ? 7 : now.getDay();
+    const todayDayIndex = (weekday >= 6 ? 5 : weekday) as 1 | 2 | 3 | 4 | 5;
+
+    void import('../../core/scheduleGenerator')
+      .then((mod) => {
+        const livePlayer = latestPlayerRef.current;
+        const existingSched = livePlayer.weeklySchedules?.[targetWeekKey];
+        const existingPace = existingSched?.pace ?? 'steady';
+        const generated = mod.generateSmartWeeklySchedule(livePlayer, {
+          targetWeekKey,
+          pace: existingPace,
+          includeCarryoverAndWeaknesses: true,
+          now,
+        });
+
+        // If syncing mid-week (Tue–Fri) with an existing schedule, preserve already-scheduled
+        // items from earlier days / completed items and fill only open slots (<= perDay) on
+        // today..Fri, prioritizing delayed-review and external video lessons first.
+        if (existingSched && existingSched.items.length > 0 && todayDayIndex > 1) {
+          const perDay = existingPace === 'light' ? 2 : existingPace === 'sprint' ? 4 : 3;
+          const kept = existingSched.items.filter(
+            (it) => it.dayIndex < todayDayIndex || Boolean(it.completedAt),
+          );
+          const keptIds = new Set(kept.map((it) => it.questSetId));
+          const remainingDays = ([1, 2, 3, 4, 5] as const).filter((d) => d >= todayDayIndex);
+          const dayCounts = new Map<number, number>();
+          for (const d of remainingDays) {
+            dayCounts.set(d, kept.filter((it) => it.dayIndex === d).length);
+          }
+          const priorityRank = (kind?: string) =>
+            kind === 'delayed-review' ? 0 : kind === 'external' ? 1 : 2;
+          const incoming = generated.items
+            .filter((it) => !keptIds.has(it.questSetId))
+            .sort((a, b) => priorityRank(a.kind) - priorityRank(b.kind));
+
+          const remapped: typeof incoming = [];
+          let dayCursor = 0;
+          for (const item of incoming) {
+            let chosen: (1 | 2 | 3 | 4 | 5) | null = null;
+            for (let offset = 0; offset < remainingDays.length; offset++) {
+              const d = remainingDays[(dayCursor + offset) % remainingDays.length];
+              if ((dayCounts.get(d) ?? 0) < perDay) {
+                chosen = d;
+                dayCursor = (dayCursor + offset + 1) % remainingDays.length;
+                break;
+              }
+            }
+            if (!chosen) break;
+            dayCounts.set(chosen, (dayCounts.get(chosen) ?? 0) + 1);
+            remapped.push({ ...item, dayIndex: chosen });
+          }
+
+          onSaveWeeklySchedule({
+            ...generated,
+            createdAt: existingSched.createdAt,
+            items: [...kept, ...remapped].slice(0, 30),
+          });
+          return;
+        }
+
+        onSaveWeeklySchedule(generated);
+      })
+      .catch(() => {});
   };
 
   if (!unlocked) {
@@ -193,7 +296,12 @@ export const ParentView: React.FC<ParentViewProps> = ({
       icon: ClipboardList,
       ...(pendingSoloCount > 0 ? { badge: pendingSoloCount, badgeTone: 'amber' as const } : {}),
     },
-    { id: 'planner', label: '排課與專館進度', icon: Target },
+    {
+      id: 'planner',
+      label: '排課與返台銜接',
+      icon: Target,
+      ...(pendingVoiceCount > 0 ? { badge: pendingVoiceCount, badgeTone: 'amber' as const } : {}),
+    },
     {
       id: 'settings',
       label: '備份與安全',
@@ -596,6 +704,29 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-6"
           data-testid="parent-tab-panel-planner"
         >
+          {onUpsertExternalCourse &&
+            onDeleteExternalCourse &&
+            onUpdateExternalCoursePace &&
+            onToggleSkipExternalLesson &&
+            onRemoveExternalLesson &&
+            onUpdateExternalLessonFlashcards &&
+            onSetReturnTaiwanTargetDate &&
+            onReviewExternalLesson && (
+              <ParentExternalCoursesPanel
+                player={player}
+                onUpsertCourse={onUpsertExternalCourse}
+                onDeleteCourse={onDeleteExternalCourse}
+                onUpdateCoursePace={onUpdateExternalCoursePace}
+                onToggleSkipLesson={onToggleSkipExternalLesson}
+                onRemoveLesson={onRemoveExternalLesson}
+                onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
+                onSetReturnTargetDate={onSetReturnTaiwanTargetDate}
+                onReviewExternalLesson={onReviewExternalLesson}
+                onLaunchPlacement={onLaunchPlacement}
+                onApplyCoursesToWeeklySchedule={handleSyncExternalCoursesToCurrentWeek}
+              />
+            )}
+
           <ParentWeeklyScheduleEditor
             player={player}
             onSetBaselineTier={onSetBaselineTier}

@@ -292,6 +292,23 @@ export interface SessionRouterHandlers {
   onSetBaselineTier?: (subjectId: SubjectId, tier: DifficultyTier) => void;
   onSaveWeeklySchedule?: (schedule: import('../core/types').WeeklySchedule) => void;
   onDeleteWeeklySchedule?: (weekKey: string) => void;
+  onUpsertExternalCourse?: (track: import('../core/types').ExternalCourseTrack) => void;
+  onDeleteExternalCourse?: (courseId: string) => void;
+  onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
+  onToggleSkipExternalLesson?: (courseId: string, lessonId: string) => void;
+  onRemoveExternalLesson?: (courseId: string, lessonId: string) => void;
+  onUpdateExternalLessonFlashcards?: (
+    courseId: string,
+    lessonId: string,
+    cards: import('../core/types').ExternalCustomFlashcard[],
+  ) => void;
+  onSetReturnTaiwanTargetDate?: (dateKey: string | undefined) => void;
+  onReviewExternalLesson?: (
+    courseId: string,
+    lessonId: string,
+    decision: 'verified-mastered' | 'needs-review',
+    note?: string,
+  ) => void;
   onRecordBackup: () => void;
   onImportState: (nextState: PlayerState) => void;
   onChangeSpeechRateMode: (mode: SpeechRateMode) => void;
@@ -428,6 +445,15 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onSetBaselineTier={handlers.onSetBaselineTier}
           onSaveWeeklySchedule={handlers.onSaveWeeklySchedule}
           onDeleteWeeklySchedule={handlers.onDeleteWeeklySchedule}
+          onUpsertExternalCourse={handlers.onUpsertExternalCourse}
+          onDeleteExternalCourse={handlers.onDeleteExternalCourse}
+          onUpdateExternalCoursePace={handlers.onUpdateExternalCoursePace}
+          onToggleSkipExternalLesson={handlers.onToggleSkipExternalLesson}
+          onRemoveExternalLesson={handlers.onRemoveExternalLesson}
+          onUpdateExternalLessonFlashcards={handlers.onUpdateExternalLessonFlashcards}
+          onSetReturnTaiwanTargetDate={handlers.onSetReturnTaiwanTargetDate}
+          onReviewExternalLesson={handlers.onReviewExternalLesson}
+          onLaunchPlacement={(subj) => handlers.setSession({ kind: 'placement', subjectId: subj })}
           onRecordBackup={handlers.onRecordBackup}
           onImportState={handlers.onImportState}
           onChangeSpeechRateMode={handlers.onChangeSpeechRateMode}

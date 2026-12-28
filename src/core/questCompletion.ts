@@ -21,6 +21,7 @@ import {
   sanitizeDurationSec,
   sanitizeTier,
 } from './soloCheck';
+import { markDelayedReviewCompleted } from './externalCourses';
 import { markScheduledQuestCompleted } from './weeklySchedule';
 import type { DifficultyTier, PlayerState, RunSummary, SubjectId, WritingEntry } from './types';
 
@@ -247,6 +248,12 @@ export function completeQuestRun(
     nextState,
     input.scheduleQuestSetId ?? input.questSetId,
     nowIso,
+  );
+  nextState = markDelayedReviewCompleted(
+    nextState,
+    input.scheduleQuestSetId ?? input.questSetId,
+    Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date(),
+    assisted,
   );
 
   return {

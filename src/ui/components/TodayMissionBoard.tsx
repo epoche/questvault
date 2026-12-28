@@ -1,14 +1,23 @@
 import React, { useRef } from 'react';
 import {
+  Brain,
   CalendarCheck2,
   CheckCircle2,
+  ExternalLink,
   Gift,
+  Mic,
   Play,
   RotateCcw,
   Sparkles,
+  Tv,
+  X,
   Zap,
 } from 'lucide-react';
-import type { SubjectId } from '../../core/types';
+import type {
+  DelayedReviewItem,
+  ParentVerifiedBonusNotice,
+  SubjectId,
+} from '../../core/types';
 import {
   DAILY_MISSION_CHEST_BONUS,
   SCHEDULE_DAY_LABELS,
@@ -22,6 +31,11 @@ interface TodayMissionBoardProps {
   onOpenTestOut?: (questSetId: string) => void;
   supportsTestOutIds?: ReadonlySet<string>;
   onClaimDailyMissionChest: () => void;
+  onOpenExternalCheckIn?: (courseId: string, lessonId: string) => void;
+  onOpenDelayedRecall?: (reviewId: string) => void;
+  delayedReviewsById?: ReadonlyMap<string, DelayedReviewItem>;
+  pendingParentVerifiedBonus?: ParentVerifiedBonusNotice;
+  onDismissParentVerifiedBonus?: () => void;
 }
 
 const SUBJECT_BADGE: Record<
@@ -40,6 +54,11 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
   onOpenTestOut,
   supportsTestOutIds,
   onClaimDailyMissionChest,
+  onOpenExternalCheckIn,
+  onOpenDelayedRecall,
+  delayedReviewsById,
+  pendingParentVerifiedBonus,
+  onDismissParentVerifiedBonus,
 }) => {
   const claimingRef = useRef(false);
 
@@ -67,6 +86,35 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
       data-testid="today-mission-board"
       className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3.5 border-2 border-[#1C1917] bg-gradient-to-br from-[#FFFDF9] via-white to-[#EFF6FF]/60"
     >
+      {/* Parent-verified voice teach-back celebration notice */}
+      {pendingParentVerifiedBonus && pendingParentVerifiedBonus.tokens > 0 && (
+        <div
+          data-testid="parent-verified-bonus-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#34D399] bg-gradient-to-r from-[#ECFDF5] to-[#FEF3C7] px-3.5 py-2.5"
+        >
+          <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm font-extrabold text-[#065F46]">
+            <Sparkles className="h-4 w-4 shrink-0 text-[#D97706]" />
+            <span>
+              爸媽聽完你的小老師語音，認證真懂！額外加碼 +{pendingParentVerifiedBonus.tokens} 代幣
+              {pendingParentVerifiedBonus.titles.length > 0
+                ? `（${pendingParentVerifiedBonus.titles.slice(0, 2).join('、')}）`
+                : ''}
+            </span>
+          </div>
+          {onDismissParentVerifiedBonus && (
+            <button
+              type="button"
+              onClick={onDismissParentVerifiedBonus}
+              aria-label="收到通知"
+              className="qv-btn inline-flex items-center gap-1 rounded-xl border border-[#A7F3D0] bg-white px-2.5 py-1 text-xs font-extrabold text-[#047857]"
+            >
+              <span>太棒了！</span>
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -172,8 +220,20 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
             const { item, isCarryover, done, assisted } = mission;
             const subj = SUBJECT_BADGE[item.subjectId];
             const isNextStep = idx === firstPendingIdx;
+            const isExternal = item.kind === 'external' && Boolean(item.externalCourseId && item.externalLessonId);
+            const isDelayedReview = item.kind === 'delayed-review';
+            const delayedRecord = item.delayedReviewId
+              ? delayedReviewsById?.get(item.delayedReviewId)
+              : undefined;
+            const isRecallModalReview =
+              isDelayedReview &&
+              Boolean(item.delayedReviewId) &&
+              (delayedRecord ? delayedRecord.mode !== 'paired-quest' : item.questSetId.startsWith('dr:'));
+
             const canTestOut =
               !done &&
+              !isExternal &&
+              !isDelayedReview &&
               Boolean(onOpenTestOut) &&
               Boolean(supportsTestOutIds?.has(item.questSetId));
 
@@ -184,9 +244,13 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                 className={`rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                   done
                     ? 'border-[#A7F3D0] bg-[#ECFDF5]/70'
-                    : isNextStep
-                      ? 'border-[#2563EB] bg-white shadow-[0_4px_0_#2563EB]'
-                      : 'border-[#E5DFD3] bg-white'
+                    : isDelayedReview
+                      ? 'border-[#7C3AED] bg-gradient-to-br from-white to-[#F5F3FF]'
+                      : isExternal
+                        ? 'border-[#DB2777] bg-gradient-to-br from-white to-[#FFF8FB]'
+                        : isNextStep
+                          ? 'border-[#2563EB] bg-white shadow-[0_4px_0_#2563EB]'
+                          : 'border-[#E5DFD3] bg-white'
                 }`}
               >
                 <div className="space-y-2">
@@ -196,19 +260,35 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                           done
                             ? 'bg-[#059669] text-white'
-                            : isNextStep
-                              ? 'bg-[#2563EB] text-white'
-                              : 'bg-[#F3EFE7] text-[#57534E]'
+                            : isDelayedReview
+                              ? 'bg-[#7C3AED] text-white'
+                              : isExternal
+                                ? 'bg-[#DB2777] text-white'
+                                : isNextStep
+                                  ? 'bg-[#2563EB] text-white'
+                                  : 'bg-[#F3EFE7] text-[#57534E]'
                         }`}
                       >
                         {done ? '✓' : `Step ${idx + 1}`}
                       </span>
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
-                        style={{ backgroundColor: subj.bg, color: subj.text }}
-                      >
-                        {subj.label}
-                      </span>
+                      {isExternal ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2F8] border border-[#FBCFE8] px-2 py-0.5 text-[11px] font-extrabold text-[#BE185D]">
+                          <Tv className="h-3 w-3" />
+                          {item.externalPlatform || 'OneStudy+'}
+                        </span>
+                      ) : isDelayedReview ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
+                          <Brain className="h-3 w-3" />
+                          3 天延遲驗收
+                        </span>
+                      ) : (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                          style={{ backgroundColor: subj.bg, color: subj.text }}
+                        >
+                          {subj.label}
+                        </span>
+                      )}
                     </div>
 
                     {isCarryover && !done && (
@@ -217,7 +297,7 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                         {isZh ? '順延' : 'Rollover'}
                       </span>
                     )}
-                    {!isCarryover && !done && snapshot.hasParentSchedule && (
+                    {!isCarryover && !done && snapshot.hasParentSchedule && !isExternal && !isDelayedReview && (
                       <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8]">
                         100%
                       </span>
@@ -239,55 +319,108 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onLaunchMission(item.questSetId)}
-                    className={`qv-btn flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-1.5 font-display text-xs font-extrabold ${
-                      done
-                        ? 'border-[#A7F3D0] bg-white text-[#047857]'
-                        : isNextStep
-                          ? 'border-[#1C1917] bg-[#2563EB] text-white'
-                          : 'border-[#1C1917] bg-[#FAF7F2] text-[#1C1917] hover:bg-[#F3EFE7]'
-                    }`}
-                  >
-                    {done ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>{isZh ? '已完成' : 'Done'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                        <span>
-                          {isNextStep
-                            ? isZh
-                              ? '開始這關'
-                              : 'Start Next'
-                            : isZh
-                              ? '開始'
-                              : 'Play'}
-                        </span>
-                      </>
+                {/* Action buttons per mission flavor */}
+                {isExternal && item.externalCourseId && item.externalLessonId ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {item.externalUrl && !done && (
+                      <a
+                        href={item.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="qv-btn inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border-2 border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-xs font-extrabold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>開啟影片</span>
+                      </a>
                     )}
-                  </button>
-
-                  {canTestOut && (
                     <button
                       type="button"
-                      onClick={() => onOpenTestOut?.(item.questSetId)}
-                      title={
-                        isZh
-                          ? '已經都會了？做 3 題無提示快考全對直接跳關！'
-                          : 'Already know this? Pass 3 quick questions to test out!'
+                      onClick={() =>
+                        onOpenExternalCheckIn?.(item.externalCourseId!, item.externalLessonId!)
                       }
-                      className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-extrabold text-[#B45309] hover:border-[#F59E0B]"
+                      className={`qv-btn flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-1.5 font-display text-xs font-extrabold ${
+                        done
+                          ? 'border-[#A7F3D0] bg-white text-[#047857]'
+                          : 'border-[#1C1917] bg-[#EC4899] text-white'
+                      }`}
                     >
-                      <Zap className="h-3.5 w-3.5 fill-[#F59E0B]" />
-                      <span>{isZh ? '快考跳關' : 'Test Out'}</span>
+                      {done ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>已交小老師語音</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5" />
+                          <span>看完了！60秒教爸媽</span>
+                        </>
+                      )}
                     </button>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isRecallModalReview && item.delayedReviewId) {
+                          onOpenDelayedRecall?.(item.delayedReviewId);
+                        } else {
+                          onLaunchMission(item.questSetId);
+                        }
+                      }}
+                      className={`qv-btn flex-1 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-1.5 font-display text-xs font-extrabold ${
+                        done
+                          ? 'border-[#A7F3D0] bg-white text-[#047857]'
+                          : isDelayedReview
+                            ? 'border-[#1C1917] bg-[#7C3AED] text-white'
+                            : isNextStep
+                              ? 'border-[#1C1917] bg-[#2563EB] text-white'
+                              : 'border-[#1C1917] bg-[#FAF7F2] text-[#1C1917] hover:bg-[#F3EFE7]'
+                      }`}
+                    >
+                      {done ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{isZh ? '已完成' : 'Done'}</span>
+                        </>
+                      ) : isDelayedReview ? (
+                        <>
+                          <Brain className="h-3.5 w-3.5" />
+                          <span>開始 3 天驗收</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>
+                            {isNextStep
+                              ? isZh
+                                ? '開始這關'
+                                : 'Start Next'
+                              : isZh
+                                ? '開始'
+                                : 'Play'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+
+                    {canTestOut && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenTestOut?.(item.questSetId)}
+                        title={
+                          isZh
+                            ? '已經都會了？做 3 題無提示快考全對直接跳關！'
+                            : 'Already know this? Pass 3 quick questions to test out!'
+                        }
+                        className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-extrabold text-[#B45309] hover:border-[#F59E0B]"
+                      >
+                        <Zap className="h-3.5 w-3.5 fill-[#F59E0B]" />
+                        <span>{isZh ? '快考跳關' : 'Test Out'}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

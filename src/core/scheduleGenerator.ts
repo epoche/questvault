@@ -21,6 +21,13 @@ import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import type { MathVisualSpec } from '../subjects/math/types';
 import { getLocalDateKey } from './date';
 import {
+  EXTERNAL_SUBJECT_META,
+  getDueDelayedReviews,
+  getNextUncompletedLessonsForCourse,
+  makeExternalScheduleQuestSetId,
+  mapExternalSubjectToCoreSubject,
+} from './externalCourses';
+import {
   getIsoWeekKey,
   getNextWeekStartTimestamp,
   getWeekStartTimestamp,
@@ -355,6 +362,13 @@ interface CandidateQuest {
   tag: string;
   tier: DifficultyTier;
   source: ScheduleItemSource;
+  kind?: 'quest' | 'external' | 'delayed-review';
+  externalCourseId?: string;
+  externalLessonId?: string;
+  externalPlatform?: string;
+  externalUrl?: string;
+  pairedQuestSetId?: string;
+  delayedReviewId?: string;
 }
 
 /**
@@ -654,6 +668,62 @@ export function generateSmartWeeklySchedule(
 
   const usedIds = new Set<string>();
   const priorityQueue: CandidateQuest[] = [];
+  const externalVideoQueue: CandidateQuest[] = [];
+  const todayKey = getLocalDateKey(now);
+
+  // 0. Due +3 day delayed verification items (up to 2)
+  for (const dr of getDueDelayedReviews(player, todayKey).slice(0, 2)) {
+    if (usedIds.has(dr.questSetId)) continue;
+    usedIds.add(dr.questSetId);
+    priorityQueue.push({
+      questSetId: dr.questSetId,
+      subjectId: dr.subjectId,
+      title: dr.title,
+      tag:
+        dr.mode === 'paired-quest'
+          ? '3 天配對驗收'
+          : dr.mode === 'custom-flashcards'
+            ? '3 天自訂抽考'
+            : '3 天盲考回想',
+      tier: getBaselineTierForSubject(player, dr.subjectId),
+      source: 'delayed-review',
+      kind: 'delayed-review',
+      externalCourseId: dr.sourceCourseId,
+      externalLessonId: dr.sourceLessonId,
+      delayedReviewId: dr.id,
+    });
+  }
+
+  // 0.5. Active External Course tracks (OneStudy+ Syllabus Autopilot — Chinese primary, other subjects rotated)
+  const extCourses = (player.externalCourses ?? []).slice().sort((a, b) => {
+    const order = { chinese: 0, math: 1, science: 2, social: 3, english: 4 };
+    return (order[a.subjectId] ?? 5) - (order[b.subjectId] ?? 5);
+  });
+  for (const course of extCourses) {
+    const weeklyQuota = Math.max(1, Math.min(3, Math.round(course.lessonsPerWeek)));
+    const nextLessons = getNextUncompletedLessonsForCourse(course, weeklyQuota);
+    const subjMeta = EXTERNAL_SUBJECT_META[course.subjectId];
+    const coreSubj = mapExternalSubjectToCoreSubject(course.subjectId);
+    for (const lesson of nextLessons) {
+      const extId = makeExternalScheduleQuestSetId(course.id, lesson.id);
+      if (usedIds.has(extId)) continue;
+      usedIds.add(extId);
+      externalVideoQueue.push({
+        questSetId: extId,
+        subjectId: coreSubj,
+        title: lesson.title,
+        tag: `${course.platformName} · ${subjMeta.labelZh}`,
+        tier: getBaselineTierForSubject(player, coreSubj),
+        source: 'external-course',
+        kind: 'external',
+        externalCourseId: course.id,
+        externalLessonId: lesson.id,
+        externalPlatform: course.platformName,
+        externalUrl: lesson.url ?? course.baseUrl,
+        ...(lesson.pairedQuestSetId ? { pairedQuestSetId: lesson.pairedQuestSetId } : {}),
+      });
+    }
+  }
 
   // 1. Pending Solo Verification items (up to 2)
   for (const sc of listPendingSoloChecks(player).slice(0, 2)) {
@@ -682,6 +752,13 @@ export function generateSmartWeeklySchedule(
         tag: item.tag ?? '↪️ 上週順延',
         tier: item.tier ?? getBaselineTierForSubject(player, item.subjectId),
         source: 'carryover',
+        ...(item.kind ? { kind: item.kind } : {}),
+        ...(item.externalCourseId ? { externalCourseId: item.externalCourseId } : {}),
+        ...(item.externalLessonId ? { externalLessonId: item.externalLessonId } : {}),
+        ...(item.externalPlatform ? { externalPlatform: item.externalPlatform } : {}),
+        ...(item.externalUrl ? { externalUrl: item.externalUrl } : {}),
+        ...(item.pairedQuestSetId ? { pairedQuestSetId: item.pairedQuestSetId } : {}),
+        ...(item.delayedReviewId ? { delayedReviewId: item.delayedReviewId } : {}),
       });
     }
     for (const weak of recap.weakestQuests.slice(0, 2)) {
@@ -740,11 +817,25 @@ export function generateSmartWeeklySchedule(
     5: [],
   };
 
-  // Place priority items into Mon..Wed first (at most 1 priority item per day before overflow)
+  // Spread external video lessons cleanly across Mon–Fri (at most 1 video per day first, up to 5/week)
+  const videoDayOrder: ScheduleDayIndex[] = [1, 3, 2, 4, 5];
+  let vidCursor = 0;
+  for (const vid of externalVideoQueue.slice(0, Math.min(5, totalSlots))) {
+    const preferred = videoDayOrder.find(
+      (d) =>
+        dayBuckets[d].length < perDay && !dayBuckets[d].some((existing) => existing.kind === 'external'),
+    );
+    const chosenDay =
+      preferred ?? SCHEDULE_DAYS[(vidCursor++) % 5];
+    if (dayBuckets[chosenDay].length < perDay) {
+      dayBuckets[chosenDay].push(vid);
+    }
+  }
+
+  // Place priority items into Mon..Fri (preferring days without the same subject)
   let prioDayCursor = 0;
   for (const pItem of priorityQueue) {
     if (Object.values(dayBuckets).reduce((s, arr) => s + arr.length, 0) >= totalSlots) break;
-    // Find earliest day with room and preferably not already having the same subject
     let chosenDay: ScheduleDayIndex | null = null;
     for (let offset = 0; offset < 5; offset++) {
       const day = SCHEDULE_DAYS[(prioDayCursor + offset) % 5];
@@ -773,7 +864,6 @@ export function generateSmartWeeklySchedule(
     while (dayBuckets[day].length < perDay && guard < 12) {
       guard += 1;
       const existingSubjects = new Set(dayBuckets[day].map((x) => x.subjectId));
-      // Prefer a subject not yet scheduled today
       const nextSubj =
         subjectRotation.find((s) => !existingSubjects.has(s) && queues[s].length > 0) ??
         subjectRotation[(rotOffset++) % 3];
@@ -800,6 +890,13 @@ export function generateSmartWeeklySchedule(
         tier: c.tier,
         dayIndex: day,
         source: c.source,
+        ...(c.kind ? { kind: c.kind } : {}),
+        ...(c.externalCourseId ? { externalCourseId: c.externalCourseId } : {}),
+        ...(c.externalLessonId ? { externalLessonId: c.externalLessonId } : {}),
+        ...(c.externalPlatform ? { externalPlatform: c.externalPlatform } : {}),
+        ...(c.externalUrl ? { externalUrl: c.externalUrl } : {}),
+        ...(c.pairedQuestSetId ? { pairedQuestSetId: c.pairedQuestSetId } : {}),
+        ...(c.delayedReviewId ? { delayedReviewId: c.delayedReviewId } : {}),
       });
     }
   }

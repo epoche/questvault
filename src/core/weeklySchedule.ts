@@ -71,6 +71,8 @@ export const VALID_SCHEDULE_SOURCES = new Set<string>([
   'carryover',
   'solo-check',
   'weakness',
+  'external-course',
+  'delayed-review',
 ]);
 
 /** Local weekday index: 1 = Monday .. 7 = Sunday */
@@ -235,10 +237,34 @@ export function deleteWeeklySchedule(state: PlayerState, weekKey: string): Playe
  */
 export function getScheduledItemCompletion(
   item: WeeklyScheduleItem,
-  state: Pick<PlayerState, 'runHistory'>,
+  state: Pick<PlayerState, 'runHistory' | 'externalCourses' | 'delayedReviews'>,
   weekStartMs: number,
   weekEndMs: number,
 ): { done: boolean; assisted: boolean; completedAt?: string } {
+  // External video lesson completion is authoritative from externalCourses
+  if (item.kind === 'external' && item.externalCourseId && item.externalLessonId) {
+    const course = state.externalCourses?.find((c) => c.id === item.externalCourseId);
+    const lesson = course?.lessons.find((l) => l.id === item.externalLessonId);
+    if (lesson?.completedAt) {
+      return { done: true, assisted: false, completedAt: lesson.completedAt };
+    }
+    if (lesson?.skipped) {
+      return { done: true, assisted: false, completedAt: item.completedAt };
+    }
+  }
+
+  // Delayed review completion is authoritative from delayedReviews for ALL 3 modes
+  // (prevents Day 0 early runs or guided runs from prematurely completing a Day +3 check)
+  if (item.kind === 'delayed-review' && item.delayedReviewId) {
+    const rev = state.delayedReviews?.find((r) => r.id === item.delayedReviewId);
+    if (rev?.completedAt) {
+      return { done: true, assisted: false, completedAt: rev.completedAt };
+    }
+    if (rev) {
+      return { done: false, assisted: false };
+    }
+  }
+
   // runHistory is stored newest-first; scan oldest-first so earliest valid completion anchors completedAt
   const matchingRuns = state.runHistory
     .filter((run) => {
@@ -279,6 +305,7 @@ export function getScheduledItemCompletion(
 /**
  * Stamps `completedAt` on the first uncompleted matching item in the current week's schedule
  * when a quest is finished (so rollover immediately clears and weekly progress ticks up).
+ * Deliberately skips `delayed-review` items, which are governed solely by `markDelayedReviewCompleted`.
  */
 export function markScheduledQuestCompleted(
   state: PlayerState,
@@ -291,7 +318,11 @@ export function markScheduledQuestCompleted(
   if (!schedule || schedule.items.length === 0) return state;
 
   const idx = schedule.items.findIndex(
-    (item) => item.questSetId === questSetId && !item.completedAt,
+    (item) =>
+      item.kind !== 'delayed-review' &&
+      item.kind !== 'external' &&
+      item.questSetId === questSetId &&
+      !item.completedAt,
   );
   if (idx < 0) return state;
 
@@ -337,11 +368,61 @@ export interface TodayMissionSnapshot {
   canClaimChest: boolean;
 }
 
+function buildAutoDelayedReviewMissions(
+  state: Pick<PlayerState, 'delayedReviews'>,
+  todayKey: string,
+  effectiveDay: ScheduleDayIndex,
+  existingMissions: ResolvedTodayMission[],
+): ResolvedTodayMission[] {
+  const reviews = state.delayedReviews ?? [];
+  if (reviews.length === 0) return [];
+
+  const existingReviewIds = new Set(
+    existingMissions.map((m) => m.item.delayedReviewId).filter(Boolean),
+  );
+  const existingQuestIds = new Set(existingMissions.map((m) => m.item.questSetId));
+
+  const out: ResolvedTodayMission[] = [];
+  for (const rev of reviews) {
+    const isDueNow = !rev.completedAt && rev.dueDate <= todayKey;
+    const finishedToday = Boolean(
+      rev.completedAt && getLocalDateKey(new Date(rev.completedAt)) === todayKey,
+    );
+    if (!isDueNow && !finishedToday) continue;
+    if (existingReviewIds.has(rev.id)) continue;
+    if (rev.mode === 'paired-quest' && existingQuestIds.has(rev.questSetId)) continue;
+
+    out.push({
+      item: {
+        id: `auto-dr-${rev.id}`,
+        questSetId: rev.questSetId,
+        subjectId: rev.subjectId,
+        title: rev.title,
+        tag:
+          rev.mode === 'paired-quest'
+            ? '3 天配對驗收'
+            : rev.mode === 'custom-flashcards'
+              ? '3 天自訂抽考'
+              : '3 天盲考回想',
+        dayIndex: effectiveDay,
+        source: 'delayed-review',
+        kind: 'delayed-review',
+        externalCourseId: rev.sourceCourseId,
+        externalLessonId: rev.sourceLessonId,
+        delayedReviewId: rev.id,
+        ...(rev.completedAt ? { completedAt: rev.completedAt } : {}),
+      },
+      isCarryover: rev.dueDate < todayKey && !rev.completedAt,
+      done: Boolean(rev.completedAt),
+      assisted: false,
+    });
+  }
+  return out;
+}
+
 /**
- * Computes today's Mission Board state with automatic Mon–Fri rollover:
- * - Unfinished items from earlier weekdays in the same week automatically roll into today (`isCarryover: true`).
- * - On weekends (Sat/Sun), unfinished Mon–Fri items surface cleanly as weekend catch-up missions.
- * - Completed items for today stay visible with a checkmark so the child sees clear progress toward the daily chest.
+ * Computes today's Mission Board state with automatic Mon–Fri rollover and automatic
+ * surfacing of due +3 day delayed verification checks from external video courses.
  */
 export function computeTodayMissions(
   state: PlayerState,
@@ -371,7 +452,6 @@ export function computeTodayMissions(
         weekCompleted += 1;
       }
       if (isWeekend) {
-        // Weekend: surface all remaining unfinished items from Mon–Fri, or items first completed today
         const finishedToday =
           status.done && status.completedAt
             ? getLocalDateKey(new Date(status.completedAt)) === todayKey
@@ -393,7 +473,6 @@ export function computeTodayMissions(
           status.completedAt &&
           getLocalDateKey(new Date(status.completedAt)) === todayKey
         ) {
-          // Keep carryover items that the child first cleared today visible with checkmarks!
           carryover.push({
             item,
             isCarryover: true,
@@ -411,7 +490,9 @@ export function computeTodayMissions(
       }
     }
 
-    const missions = [...carryover, ...scheduledToday];
+    const baseMissions = [...carryover, ...scheduledToday];
+    const autoDelayed = buildAutoDelayedReviewMissions(state, todayKey, effectiveDay, baseMissions);
+    const missions = [...autoDelayed, ...baseMissions];
     const todayTotal = missions.length;
     const todayCompleted = missions.filter((m) => m.done).length;
     const allTodayDone = todayTotal > 0 && todayCompleted === todayTotal;
@@ -425,7 +506,7 @@ export function computeTodayMissions(
       hasParentSchedule: true,
       pace: schedule.pace,
       missions,
-      carryoverCount: carryover.filter((m) => !m.done).length,
+      carryoverCount: missions.filter((m) => m.isCarryover && !m.done).length,
       todayTotal,
       todayCompleted,
       weekTotal: schedule.items.length,
@@ -438,7 +519,13 @@ export function computeTodayMissions(
 
   // Fallback auto-path (when parent hasn't created a weekly schedule yet):
   const items = fallbackItems ?? [];
-  const missions: ResolvedTodayMission[] = items.map((item) => {
+  const baseMissions: ResolvedTodayMission[] = items.map((item) => {
+    if (item.kind === 'external' && item.externalCourseId && item.externalLessonId) {
+      const course = state.externalCourses?.find((c) => c.id === item.externalCourseId);
+      const lesson = course?.lessons.find((l) => l.id === item.externalLessonId);
+      const done = Boolean(lesson?.completedAt || lesson?.skipped);
+      return { item, isCarryover: false, done, assisted: false };
+    }
     const todayRuns = state.runHistory.filter(
       (r) =>
         r.questSetId === item.questSetId &&
@@ -455,6 +542,9 @@ export function computeTodayMissions(
     };
   });
 
+  const autoDelayed = buildAutoDelayedReviewMissions(state, todayKey, effectiveDay, baseMissions);
+  const missions = [...autoDelayed, ...baseMissions];
+
   const todayTotal = missions.length;
   const todayCompleted = missions.filter((m) => m.done).length;
   const allTodayDone = todayTotal > 0 && todayCompleted === todayTotal;
@@ -468,7 +558,7 @@ export function computeTodayMissions(
     hasParentSchedule: false,
     pace: 'steady',
     missions,
-    carryoverCount: 0,
+    carryoverCount: missions.filter((m) => m.isCarryover && !m.done).length,
     todayTotal,
     todayCompleted,
     weekTotal: todayTotal,
@@ -493,6 +583,12 @@ export function verifyDailyMissionChestEligibility(
   if (activeSchedule && activeSchedule.items.length > 0) {
     return computeTodayMissions(state, now).canClaimChest;
   }
+  // Any uncompleted due delayed review blocks chest until cleared
+  const hasDueDelayed = (state.delayedReviews ?? []).some(
+    (r) => !r.completedAt && r.dueDate <= todayKey,
+  );
+  if (hasDueDelayed) return false;
+
   // Auto-path eligibility: must have at least 1 qualifying non-arcade/non-warmup run today in each of EN, Math, ZH
   const subjectsClearedToday = new Set<SubjectId>();
   for (const run of state.runHistory) {
@@ -550,6 +646,19 @@ export function createScheduleItemId(weekKey: string, questSetId: string, seq: n
   return `sch-${weekKey}-${questSetId.slice(0, 28)}-${seq}`;
 }
 
+function sanitizeSafeHttpUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
@@ -593,6 +702,31 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
     typeof obj.completedAt === 'string' && Number.isFinite(Date.parse(obj.completedAt))
       ? obj.completedAt
       : undefined;
+  const kind =
+    obj.kind === 'external' || obj.kind === 'delayed-review' || obj.kind === 'quest'
+      ? obj.kind
+      : undefined;
+  const externalCourseId =
+    typeof obj.externalCourseId === 'string' && obj.externalCourseId.trim()
+      ? obj.externalCourseId.trim().slice(0, 80)
+      : undefined;
+  const externalLessonId =
+    typeof obj.externalLessonId === 'string' && obj.externalLessonId.trim()
+      ? obj.externalLessonId.trim().slice(0, 80)
+      : undefined;
+  const externalPlatform =
+    typeof obj.externalPlatform === 'string' && obj.externalPlatform.trim()
+      ? obj.externalPlatform.trim().slice(0, 40)
+      : undefined;
+  const externalUrl = sanitizeSafeHttpUrl(obj.externalUrl);
+  const pairedQuestSetId =
+    typeof obj.pairedQuestSetId === 'string' && obj.pairedQuestSetId.trim()
+      ? obj.pairedQuestSetId.trim().slice(0, 80)
+      : undefined;
+  const delayedReviewId =
+    typeof obj.delayedReviewId === 'string' && obj.delayedReviewId.trim()
+      ? obj.delayedReviewId.trim().slice(0, 100)
+      : undefined;
 
   return {
     id,
@@ -604,5 +738,12 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
     dayIndex: dayRaw,
     source,
     ...(completedAt ? { completedAt } : {}),
+    ...(kind ? { kind } : {}),
+    ...(externalCourseId ? { externalCourseId } : {}),
+    ...(externalLessonId ? { externalLessonId } : {}),
+    ...(externalPlatform ? { externalPlatform } : {}),
+    ...(externalUrl ? { externalUrl } : {}),
+    ...(pairedQuestSetId ? { pairedQuestSetId } : {}),
+    ...(delayedReviewId ? { delayedReviewId } : {}),
   };
 }

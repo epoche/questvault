@@ -13,6 +13,12 @@ import {
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
 import {
+  MAX_DELAYED_REVIEWS,
+  MAX_EXTERNAL_COURSES,
+  sanitizeDelayedReviewItem,
+  sanitizeExternalCourseTrack,
+} from './externalCourses';
+import {
   MAX_ITEMS_PER_WEEKLY_SCHEDULE,
   MAX_STORED_WEEKLY_SCHEDULES,
   sanitizeScheduleItem,
@@ -1407,6 +1413,81 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           testOutDailyAttempts: {
             dateKey: obj.testOutDailyAttempts.dateKey,
             counts,
+          },
+        };
+      }
+      return {};
+    })(),
+    ...(() => {
+      if (!Array.isArray(obj.externalCourses)) return {};
+      const seenIds = new Set<string>();
+      const cleaned = [];
+      for (const rawC of obj.externalCourses) {
+        if (cleaned.length >= MAX_EXTERNAL_COURSES) break;
+        const track = sanitizeExternalCourseTrack(rawC);
+        if (!track || seenIds.has(track.id)) continue;
+        seenIds.add(track.id);
+        cleaned.push(track);
+      }
+      return cleaned.length > 0 ? { externalCourses: cleaned } : {};
+    })(),
+    ...(() => {
+      if (!Array.isArray(obj.delayedReviews)) return {};
+      const seenIds = new Set<string>();
+      const cleaned = [];
+      for (const rawR of obj.delayedReviews) {
+        if (cleaned.length >= MAX_DELAYED_REVIEWS) break;
+        const item = sanitizeDelayedReviewItem(rawR);
+        if (!item || seenIds.has(item.id)) continue;
+        seenIds.add(item.id);
+        cleaned.push(item);
+      }
+      return cleaned.length > 0 ? { delayedReviews: cleaned } : {};
+    })(),
+    ...(typeof obj.returnTaiwanTargetDate === 'string' && DATE_KEY_RE.test(obj.returnTaiwanTargetDate)
+      ? { returnTaiwanTargetDate: obj.returnTaiwanTargetDate }
+      : {}),
+    ...(() => {
+      if (
+        isRecord(obj.externalDailyTokens) &&
+        typeof obj.externalDailyTokens.dateKey === 'string' &&
+        DATE_KEY_RE.test(obj.externalDailyTokens.dateKey) &&
+        typeof obj.externalDailyTokens.count === 'number' &&
+        Number.isFinite(obj.externalDailyTokens.count) &&
+        typeof obj.externalDailyTokens.earned === 'number' &&
+        Number.isFinite(obj.externalDailyTokens.earned)
+      ) {
+        return {
+          externalDailyTokens: {
+            dateKey: obj.externalDailyTokens.dateKey,
+            count: Math.max(0, Math.min(20, Math.floor(obj.externalDailyTokens.count))),
+            earned: Math.max(0, Math.min(500, Math.floor(obj.externalDailyTokens.earned))),
+          },
+        };
+      }
+      return {};
+    })(),
+    ...(() => {
+      if (
+        isRecord(obj.pendingParentVerifiedBonus) &&
+        typeof obj.pendingParentVerifiedBonus.count === 'number' &&
+        Number.isFinite(obj.pendingParentVerifiedBonus.count) &&
+        obj.pendingParentVerifiedBonus.count > 0 &&
+        typeof obj.pendingParentVerifiedBonus.tokens === 'number' &&
+        Number.isFinite(obj.pendingParentVerifiedBonus.tokens) &&
+        obj.pendingParentVerifiedBonus.tokens > 0
+      ) {
+        const titles = Array.isArray(obj.pendingParentVerifiedBonus.titles)
+          ? obj.pendingParentVerifiedBonus.titles
+              .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+              .map((t) => t.trim().slice(0, 100))
+              .slice(0, 5)
+          : [];
+        return {
+          pendingParentVerifiedBonus: {
+            count: Math.min(20, Math.floor(obj.pendingParentVerifiedBonus.count)),
+            tokens: Math.min(500, Math.floor(obj.pendingParentVerifiedBonus.tokens)),
+            titles,
           },
         };
       }

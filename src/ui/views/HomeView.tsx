@@ -112,6 +112,9 @@ interface HomeViewProps {
   onLaunchQuestById?: (questSetId: string) => void;
   onClaimDailyMissionChest?: () => void;
   onOpenTestOut?: (questSetId: string) => void;
+  onOpenExternalCheckIn?: (courseId: string, lessonId: string) => void;
+  onOpenDelayedRecall?: (reviewId: string) => void;
+  onDismissParentVerifiedBonus?: () => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartEnglishRootFamily: (family: EnglishRootFamily) => void;
   onStartGrammarRepairSet: (set: GrammarRepairSet) => void;
@@ -203,6 +206,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onLaunchQuestById,
   onClaimDailyMissionChest,
   onOpenTestOut,
+  onOpenExternalCheckIn,
+  onOpenDelayedRecall,
+  onDismissParentVerifiedBonus,
   onStartEnglishRun,
   onStartEnglishRootFamily,
   onStartGrammarRepairSet,
@@ -740,6 +746,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onOpenTestOut={onOpenTestOut}
         supportsTestOutIds={testOutSupportedIds}
         onClaimDailyMissionChest={() => onClaimDailyMissionChest?.()}
+        onOpenExternalCheckIn={onOpenExternalCheckIn}
+        onOpenDelayedRecall={onOpenDelayedRecall}
+        delayedReviewsById={new Map((player.delayedReviews ?? []).map((r) => [r.id, r]))}
+        pendingParentVerifiedBonus={player.pendingParentVerifiedBonus}
+        onDismissParentVerifiedBonus={onDismissParentVerifiedBonus}
       />
 
       {/* 🗺️ Weekly 7-Day Adventure Map (Compact collapsed strip by default) */}

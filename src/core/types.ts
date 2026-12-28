@@ -335,7 +335,110 @@ export type ScheduleItemSource =
   | 'parent'
   | 'carryover'
   | 'solo-check'
-  | 'weakness';
+  | 'weakness'
+  | 'external-course'
+  | 'delayed-review';
+
+export type ExternalSubjectId = 'chinese' | 'math' | 'science' | 'social' | 'english';
+
+export type ExternalGradeLevel =
+  | 'g2-1'
+  | 'g2-2'
+  | 'g3-1'
+  | 'g3-2'
+  | 'g4-1'
+  | 'g4-2'
+  | 'g5-1'
+  | 'g5-2'
+  | 'custom';
+
+export type ExternalLessonReviewStatus =
+  | 'pending-review'
+  | 'verified-mastered'
+  | 'needs-review';
+
+export type ExternalLessonSelfRating = 'got-it' | 'fuzzy' | 'need-help';
+
+export interface ExternalCustomFlashcard {
+  prompt: string;
+  answer: string;
+  isVocab?: boolean;
+}
+
+export type DelayedReviewMode = 'paired-quest' | 'custom-flashcards' | 'blind-recall';
+
+export interface ExternalCourseLesson {
+  id: string;
+  title: string;
+  url?: string;
+  pairedQuestSetId?: string;
+  pairedQuestTitle?: string;
+  /** Optional Tier-2 parent-supplied vocab words or Q=A cards for +3 day delayed check */
+  customFlashcards?: ExternalCustomFlashcard[];
+  /** Marked already known/skipped by parent without awarding tokens */
+  skipped?: boolean;
+  completedAt?: string;
+  reviewStatus?: ExternalLessonReviewStatus;
+  selfRating?: ExternalLessonSelfRating;
+  quizScore?: number;
+  teachBackNote?: string;
+  voiceMemoId?: string;
+  voiceDurationSec?: number;
+  parentFeedbackNote?: string;
+  parentVerifiedAt?: string;
+  rewardGrantedAt?: string;
+}
+
+export interface ExternalCourseTrack {
+  id: string;
+  platformName: string;
+  subjectId: ExternalSubjectId;
+  gradeLevel: ExternalGradeLevel;
+  title: string;
+  baseUrl?: string;
+  /** Target lessons per week (e.g., 0.5, 1, 2, 3) */
+  lessonsPerWeek: number;
+  lessons: ExternalCourseLesson[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DelayedReviewItem {
+  id: string;
+  /** Tier 1: built-in quest; Tier 2: custom vocab/Q&A flashcards; Tier 3: 30s no-peek blind recall */
+  mode: DelayedReviewMode;
+  questSetId: string;
+  subjectId: SubjectId;
+  title: string;
+  sourceCourseId: string;
+  sourceCourseTitle: string;
+  sourceLessonId: string;
+  sourceLessonTitle: string;
+  customFlashcards?: ExternalCustomFlashcard[];
+  day0VoiceMemoId?: string;
+  day0TeachBackNote?: string;
+  recallVoiceMemoId?: string;
+  recallVoiceDurationSec?: number;
+  recallNote?: string;
+  flashcardScorePct?: number;
+  /** YYYY-MM-DD local date when this delayed verification becomes due */
+  dueDate: string;
+  createdAt: string;
+  completedAt?: string;
+  rewardGrantedAt?: string;
+}
+
+export interface ExternalDailyCheckInTracker {
+  dateKey: string;
+  count: number;
+  earned: number;
+}
+
+export interface ParentVerifiedBonusNotice {
+  count: number;
+  tokens: number;
+  titles: string[];
+}
 
 export interface WeeklyScheduleItem {
   id: string;
@@ -347,6 +450,13 @@ export interface WeeklyScheduleItem {
   dayIndex: ScheduleDayIndex;
   source: ScheduleItemSource;
   completedAt?: string;
+  kind?: 'quest' | 'external' | 'delayed-review';
+  externalCourseId?: string;
+  externalLessonId?: string;
+  externalPlatform?: string;
+  externalUrl?: string;
+  pairedQuestSetId?: string;
+  delayedReviewId?: string;
 }
 
 export interface WeeklySchedule {
@@ -456,6 +566,16 @@ export interface PlayerState {
   testOutDailyAttempts?: DailyQuestClaims;
   /** Quests awaiting independent solo re-verification by the child (keyed by questSetId, max 60) */
   pendingSoloChecks?: Record<string, SoloCheckEntry>;
+  /** External video course tracks (e.g., OneStudy+ Taiwan 108 curriculum) for Return-to-Taiwan planning */
+  externalCourses?: ExternalCourseTrack[];
+  /** +3 day delayed verification quests auto-scheduled after external video lessons */
+  delayedReviews?: DelayedReviewItem[];
+  /** Optional target date (YYYY-MM-DD) for Return-to-Taiwan school transition countdown */
+  returnTaiwanTargetDate?: string;
+  /** Daily anti-farming tracker for external lesson teach-back check-ins */
+  externalDailyTokens?: ExternalDailyCheckInTracker;
+  /** Pending parent-verified teach-back celebration notice shown to the child on HomeView */
+  pendingParentVerifiedBonus?: ParentVerifiedBonusNotice;
   pinnedWishlistPackId?: PackId;
   lastBackupAt?: string;
   parentPinHash?: string;

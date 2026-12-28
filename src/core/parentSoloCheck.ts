@@ -18,6 +18,7 @@ import { BAR_MODEL_UNITS } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS } from '../subjects/math/clockMeasureEngine';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import { getWeakSpotRadar } from './analytics';
+import { getPendingVoiceReviewLessons } from './externalCourses';
 import { resetWordsToDue } from './mastery';
 import { isBackupOverdue } from './playerHelpers';
 import {
@@ -505,6 +506,22 @@ export function buildParentActionAlerts(
   nowIso: string = new Date().toISOString(),
 ): ParentActionAlert[] {
   const alerts: ParentActionAlert[] = [];
+  const pendingVoices = getPendingVoiceReviewLessons(player);
+  if (pendingVoices.length > 0) {
+    alerts.push({
+      id: 'external-voice-reviews',
+      tone: 'blue',
+      emoji: '🎙️',
+      title: `有 ${pendingVoices.length} 則 OneStudy+「小老師語音」待抽聽`,
+      detail: `最近回報：${pendingVoices
+        .slice(0, 2)
+        .map((p) => p.lesson.title)
+        .join('、')}${pendingVoices.length > 2 ? ' 等' : ''}。花 30 秒聽聽孩子講解就能驗收真懂／假懂。`,
+      actionTab: 'planner',
+      actionLabel: '前往抽聽驗收',
+    });
+  }
+
   const pending = listPendingSoloChecks(player);
   if (pending.length > 0) {
     alerts.push({
