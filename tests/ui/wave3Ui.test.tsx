@@ -146,6 +146,10 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
     );
 
     expect(screen.getByTestId('market-pity-badge').textContent).toContain('2× Epic+ Boost');
+    // Unclaimed bonus in Classic wing surfaces badge on Classic wing tab even while Storybook wing is active
+    expect(screen.getByTestId('market-wing-classic-bonus-dot')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('market-wing-classic'));
+
     fireEvent.click(screen.getByTestId('pack-preview-critter'));
     expect(screen.getByTestId('market-pack-preview-modal')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Close pack preview'));

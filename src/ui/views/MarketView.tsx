@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpDown,
   BookOpen,
   Check,
   Coins,
   Crown,
   Eye,
+  EyeOff,
   Gift,
   Info,
+  RotateCcw,
+  Search,
   Sparkles,
   Star,
   X,
@@ -27,12 +31,54 @@ import {
   RARITY_CONFIGS,
   RARITY_ORDER,
 } from '../../core/packs';
-import type { PackCategory, PackId, PlayerState } from '../../core/types';
+import type { MysteryPack, PackCategory, PackId, PlayerState } from '../../core/types';
 import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { CollectibleArtWindow, getVaultCollectorCardStyle } from '../components/CollectibleCardFrame';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 
+type MarketWing = 'storybook' | 'classic';
+type ClassicCategoryFilter = 'all' | Exclude<PackCategory, 'storybook'>;
 type MarketSortMode = 'default' | 'closest' | 'price';
+
+const MARKET_PAGE_SIZE = 12;
+
+const STORYBOOK_WING_PACKS: MysteryPack[] = MYSTERY_PACKS.filter((p) => p.category === 'storybook');
+const CLASSIC_WING_PACKS: MysteryPack[] = MYSTERY_PACKS.filter((p) => p.category !== 'storybook');
+const MIN_PACK_COST = Math.min(...MYSTERY_PACKS.map((p) => p.cost));
+const MIN_STORYBOOK_COST = Math.min(...STORYBOOK_WING_PACKS.map((p) => p.cost));
+const CLASSIC_MIN_COST = Math.min(...CLASSIC_WING_PACKS.map((p) => p.cost));
+const CLASSIC_MAX_COST = Math.max(...CLASSIC_WING_PACKS.map((p) => p.cost));
+const CLASSIC_CATEGORIES: { id: Exclude<PackCategory, 'storybook'>; label: string }[] =
+  PACK_CATEGORIES.filter(
+    (c): c is { id: Exclude<PackCategory, 'storybook'>; label: string } =>
+      c.id !== 'all' && c.id !== 'storybook',
+  );
+const CATEGORY_LABEL_BY_ID = new Map<string, string>(
+  PACK_CATEGORIES.map((c) => [c.id, c.label]),
+);
+
+const PACK_SEARCH_HAYSTACK = new Map<PackId, string>(
+  MYSTERY_PACKS.map((pack) => {
+    const items = getCollectiblesByPack(pack.id);
+    const parts: string[] = [
+      pack.name,
+      pack.subtitle,
+      pack.editionTag ?? '',
+      pack.category,
+      CATEGORY_LABEL_BY_ID.get(pack.category) ?? '',
+    ];
+    for (const item of items) {
+      parts.push(
+        item.name,
+        item.tagline,
+        item.lore?.zhName ?? '',
+        item.lore?.originTag ?? '',
+        item.lore?.elementLabel ?? '',
+      );
+    }
+    return [pack.id, parts.join(' ').toLowerCase()];
+  }),
+);
 
 interface MarketViewProps {
   player: PlayerState;
@@ -54,8 +100,13 @@ export const MarketView: React.FC<MarketViewProps> = ({
   onToggleWishlistPack,
 }) => {
   const [showOdds, setShowOdds] = useState(false);
-  const [category, setCategory] = useState<'all' | PackCategory>('all');
+  const [wing, setWing] = useState<MarketWing>('storybook');
+  const [classicCategory, setClassicCategory] = useState<ClassicCategoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [hideCompleted, setHideCompleted] = useState(false);
+  const [affordableOnly, setAffordableOnly] = useState(false);
   const [sortMode, setSortMode] = useState<MarketSortMode>('default');
+  const [visibleLimit, setVisibleLimit] = useState(MARKET_PAGE_SIZE);
   const [previewPackId, setPreviewPackId] = useState<PackId | null>(null);
   const [claimBanner, setClaimBanner] = useState<string | null>(null);
 
@@ -64,9 +115,11 @@ export const MarketView: React.FC<MarketViewProps> = ({
     onClose: () => setPreviewPackId(null),
   });
 
-  const minPackCost = Math.min(...MYSTERY_PACKS.map((p) => p.cost));
-  const canAffordAny = player.tokens >= minPackCost;
-  const pinnedPack = player.pinnedWishlistPackId ? getPackById(player.pinnedWishlistPackId) : undefined;
+  const hasClaimHandler = Boolean(onClaimPackCompletion);
+  const canAffordAny = player.tokens >= MIN_PACK_COST;
+  const pinnedPack = player.pinnedWishlistPackId
+    ? getPackById(player.pinnedWishlistPackId)
+    : undefined;
   const claimedSet = useMemo(
     () => new Set<string>(player.claimedPackCompletionIds ?? []),
     [player.claimedPackCompletionIds],
@@ -74,35 +127,152 @@ export const MarketView: React.FC<MarketViewProps> = ({
   const rawPity = player.packPityCounter ?? 0;
   const pityCount = Number.isFinite(rawPity) ? Math.max(0, Math.floor(rawPity)) : 0;
 
-  const visiblePacks = useMemo(() => {
-    const filtered =
-      category === 'all'
-        ? MYSTERY_PACKS
-        : MYSTERY_PACKS.filter((p) => p.category === category);
+  const packStatsById = useMemo(() => {
+    const map = new Map<
+      PackId,
+      { ownedCount: number; totalCount: number; isComplete: boolean; canClaimBonus: boolean }
+    >();
+    for (const pack of MYSTERY_PACKS) {
+      const items = getCollectiblesByPack(pack.id);
+      const ownedCount = items.filter((item) => (player.vault[item.id] ?? 0) > 0).length;
+      const isComplete = ownedCount === items.length;
+      const canClaimBonus = hasClaimHandler && isComplete && !claimedSet.has(pack.id);
+      map.set(pack.id, { ownedCount, totalCount: items.length, isComplete, canClaimBonus });
+    }
+    return map;
+  }, [player.vault, claimedSet, hasClaimHandler]);
+
+  const { completedPackCount, storybookUnclaimedCount, classicUnclaimedCount } = useMemo(() => {
+    let completed = 0;
+    let sbUnclaimed = 0;
+    let clUnclaimed = 0;
+    for (const pack of MYSTERY_PACKS) {
+      const stat = packStatsById.get(pack.id);
+      if (!stat) continue;
+      if (stat.isComplete) completed += 1;
+      if (stat.canClaimBonus) {
+        if (pack.category === 'storybook') sbUnclaimed += 1;
+        else clUnclaimed += 1;
+      }
+    }
+    return {
+      completedPackCount: completed,
+      storybookUnclaimedCount: sbUnclaimed,
+      classicUnclaimedCount: clUnclaimed,
+    };
+  }, [packStatsById]);
+
+  const classicCategoryCounts = useMemo(() => {
+    const counts = new Map<ClassicCategoryFilter, number>();
+    counts.set('all', CLASSIC_WING_PACKS.length);
+    for (const pack of CLASSIC_WING_PACKS) {
+      const cat = pack.category as Exclude<PackCategory, 'storybook'>;
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return counts;
+  }, []);
+
+  const trimmedQuery = searchQuery.trim();
+  const isSearching = trimmedQuery.length > 0;
+
+  const filteredPacks = useMemo(() => {
+    let base: MysteryPack[];
+    if (isSearching) {
+      // Cross-wing instant search: Storybook packs first, then Classic packs
+      const tokens = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean);
+      base = [...STORYBOOK_WING_PACKS, ...CLASSIC_WING_PACKS].filter((pack) => {
+        const hay = PACK_SEARCH_HAYSTACK.get(pack.id) ?? '';
+        return tokens.every((tok) => hay.includes(tok));
+      });
+    } else if (wing === 'storybook') {
+      base = STORYBOOK_WING_PACKS;
+    } else if (classicCategory === 'all') {
+      base = CLASSIC_WING_PACKS;
+    } else {
+      base = CLASSIC_WING_PACKS.filter((p) => p.category === classicCategory);
+    }
+
+    const filtered = base.filter((pack) => {
+      if (hideCompleted && packStatsById.get(pack.id)?.isComplete) return false;
+      if (affordableOnly && player.tokens < pack.cost) return false;
+      return true;
+    });
+
     if (sortMode === 'default') return filtered;
+
     return [...filtered].sort((a, b) => {
       if (sortMode === 'price') {
         return a.cost - b.cost;
       }
-      // Closest to complete: prioritize uncompleted packs with highest completion ratio!
-      const itemsA = getCollectiblesByPack(a.id);
-      const itemsB = getCollectiblesByPack(b.id);
-      const ownedA = itemsA.filter((i) => (player.vault[i.id] ?? 0) > 0).length;
-      const ownedB = itemsB.filter((i) => (player.vault[i.id] ?? 0) > 0).length;
-      const doneA = ownedA >= itemsA.length ? 1 : 0;
-      const doneB = ownedB >= itemsB.length ? 1 : 0;
+      // Almost Complete: prioritize uncompleted packs with highest completion ratio
+      const statA = packStatsById.get(a.id);
+      const statB = packStatsById.get(b.id);
+      const ownedA = statA?.ownedCount ?? 0;
+      const ownedB = statB?.ownedCount ?? 0;
+      const totalA = statA?.totalCount ?? 1;
+      const totalB = statB?.totalCount ?? 1;
+      const doneA = ownedA >= totalA ? 1 : 0;
+      const doneB = ownedB >= totalB ? 1 : 0;
       if (doneA !== doneB) return doneA - doneB;
-      const ratioA = ownedA / Math.max(1, itemsA.length);
-      const ratioB = ownedB / Math.max(1, itemsB.length);
+      const ratioA = ownedA / Math.max(1, totalA);
+      const ratioB = ownedB / Math.max(1, totalB);
       if (ratioB !== ratioA) return ratioB - ratioA;
       return ownedB - ownedA;
     });
-  }, [category, player.vault, sortMode]);
+  }, [
+    affordableOnly,
+    classicCategory,
+    hideCompleted,
+    isSearching,
+    packStatsById,
+    player.tokens,
+    sortMode,
+    trimmedQuery,
+    wing,
+  ]);
 
-  const completedPackCount = MYSTERY_PACKS.filter((pack) => {
-    const items = getCollectiblesByPack(pack.id);
-    return items.every((item) => (player.vault[item.id] ?? 0) > 0);
-  }).length;
+  const displayedPacks = filteredPacks.slice(0, visibleLimit);
+  const remainingCount = Math.max(0, filteredPacks.length - displayedPacks.length);
+
+  const handleSelectWing = (nextWing: MarketWing) => {
+    setWing(nextWing);
+    setSearchQuery('');
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleSelectClassicCategory = (nextCat: ClassicCategoryFilter) => {
+    setClassicCategory(nextCat);
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleToggleHideCompleted = () => {
+    setHideCompleted((prev) => !prev);
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleToggleAffordable = () => {
+    setAffordableOnly((prev) => !prev);
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleSortChange = (nextSort: MarketSortMode) => {
+    setSortMode(nextSort);
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setHideCompleted(false);
+    setAffordableOnly(false);
+    setSortMode('default');
+    setClassicCategory('all');
+    setVisibleLimit(MARKET_PAGE_SIZE);
+  };
 
   const previewPack = previewPackId ? getPackById(previewPackId) : undefined;
   const previewItems = previewPack ? getCollectiblesByPack(previewPack.id) : [];
@@ -113,18 +283,204 @@ export const MarketView: React.FC<MarketViewProps> = ({
     Math.round((pityCount / Math.max(1, PACK_EPIC_PITY_THRESHOLD)) * 100),
   );
 
+  const hasActiveQuickFilter = isSearching || hideCompleted || affordableOnly;
+
+  const renderPackCard = (pack: MysteryPack) => {
+    const stat = packStatsById.get(pack.id);
+    const ownedCount = stat?.ownedCount ?? 0;
+    const totalCount = stat?.totalCount ?? getCollectiblesByPack(pack.id).length;
+    const isComplete = stat?.isComplete ?? false;
+    const isClaimed = claimedSet.has(pack.id);
+    const canClaimBonus = Boolean(stat?.canClaimBonus && onClaimPackCompletion);
+    const setReward = getPackCompletionReward(pack.id);
+    const isPinned = player.pinnedWishlistPackId === pack.id;
+    const isStorybook = pack.category === 'storybook';
+    const canAffordPack = player.tokens >= pack.cost;
+    const canAffordMulti =
+      Boolean(onOpenPackMulti) && player.tokens >= pack.cost * PACK_MULTI_OPEN_COUNT;
+    const sizeBadge = pack.editionTag
+      ? { label: pack.editionTag, cls: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]' }
+      : pack.cost < PACK_COST
+        ? { label: `Mini · ${totalCount}`, cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
+        : pack.cost > PACK_COST
+          ? { label: `Deluxe · ${totalCount}`, cls: 'bg-[#FAF5FF] text-[#7C3AED] border-[#DDD6FE]' }
+          : totalCount !== 8
+            ? { label: `${totalCount} Cards`, cls: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]' }
+            : null;
+
+    return (
+      <div
+        key={pack.id}
+        data-testid={`market-pack-card-${pack.id}`}
+        className={`group qv-surface qv-hover-lift rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center justify-between gap-3 ${
+          isPinned
+            ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF7]'
+            : isComplete
+              ? 'ring-2 ring-[#F59E0B]'
+              : isStorybook
+                ? 'border-2 border-[#E5C185] bg-gradient-to-b from-[#FFFDF8] to-[#FDF6E9]'
+                : ''
+        }`}
+      >
+        <div className="w-full flex items-center justify-between gap-1 text-xs font-extrabold text-[#57534E] tabular-nums">
+          <span
+            className={
+              isComplete
+                ? 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[#B45309]'
+                : 'shrink-0 whitespace-nowrap'
+            }
+          >
+            {isComplete && <Crown className="h-3.5 w-3.5 text-[#D97706]" />}
+            {ownedCount}/{totalCount}
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            {sizeBadge && (
+              <span
+                className={`whitespace-nowrap shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${sizeBadge.cls}`}
+              >
+                {sizeBadge.label}
+              </span>
+            )}
+            <button
+              type="button"
+              data-testid={`pack-preview-${pack.id}`}
+              onClick={() => setPreviewPackId(pack.id)}
+              aria-label={`Preview critters inside ${pack.name}`}
+              className="qv-btn inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E7E2D8] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
+            >
+              <Eye className="h-3 w-3" />
+              <span>Preview</span>
+            </button>
+            {onToggleWishlistPack && (
+              <button
+                type="button"
+                onClick={() => onToggleWishlistPack(pack.id)}
+                aria-label={isPinned ? `Unpin ${pack.name} wishlist` : `Pin ${pack.name} as wishlist`}
+                className={`qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
+                  isPinned
+                    ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                    : 'border-[#E7E2D8] bg-white text-[#78716C] hover:border-[#F59E0B] hover:text-[#B45309]'
+                }`}
+              >
+                <Star className={`h-3 w-3 ${isPinned ? 'fill-[#F59E0B] text-[#D97706]' : ''}`} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Boutique Collector Shelf Showcase */}
+        <div
+          style={{
+            background: `linear-gradient(180deg, ${pack.surfaceHex} 0%, #FFFDF9 76%, #EFE5D3 100%)`,
+          }}
+          className="relative w-full rounded-2xl border border-[#EAE2D3] pt-4 pb-3 px-3 flex flex-col items-center justify-end min-h-[184px] overflow-hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewPackId(pack.id)}
+            aria-label={`Inspect ${pack.name} critters`}
+            className="qv-pack-shelf-tilt relative z-[2] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-2xl"
+          >
+            <PackEnvelopeArt packId={pack.id} size={116} foilSheen />
+          </button>
+          {/* Warm wooden boutique shelf ledge */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-[#E7D8BE] to-[#D6C19F] border-t border-[#CEB692]"
+          />
+        </div>
+
+        <div>
+          <h2 className="font-display text-xl font-extrabold text-[#1C1917]">{pack.name}</h2>
+          <p className="mt-0.5 text-xs font-medium text-[#57534E] line-clamp-2">{pack.subtitle}</p>
+        </div>
+
+        <div className="w-full space-y-2">
+          {canClaimBonus && (
+            <button
+              type="button"
+              data-testid={`claim-pack-bonus-${pack.id}`}
+              onClick={() => {
+                const res = onClaimPackCompletion?.(pack.id);
+                if (res) {
+                  setClaimBanner(
+                    `🎉 ${pack.name} Complete Bonus claimed! +${res.tokensAwarded} Tokens & +${res.starDustAwarded} Star Dust!`,
+                  );
+                }
+              }}
+              className="qv-arcade-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-2.5 py-2 font-display text-xs font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
+              style={{ borderBottomColor: '#B45309' }}
+            >
+              <Gift className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Claim Set Bonus · +{setReward.tokens}🪙 +{setReward.starDust}✨
+              </span>
+            </button>
+          )}
+
+          {isComplete && isClaimed && (
+            <div className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#047857]">
+              <Check className="h-3 w-3" />
+              <span>Set Bonus Claimed</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!canAffordPack}
+              onClick={() => onOpenPack(pack.id)}
+              className={`qv-arcade-btn flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 font-display text-base font-extrabold tabular-nums ${
+                canAffordPack
+                  ? 'border-[#1C1917] text-white'
+                  : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
+              }`}
+              style={
+                canAffordPack
+                  ? { backgroundColor: pack.accentHex, borderBottomColor: '#1C1917' }
+                  : undefined
+              }
+            >
+              <Coins className="h-4 w-4" />
+              <span>Open · {pack.cost}</span>
+            </button>
+
+            {onOpenPackMulti && (
+              <button
+                type="button"
+                data-testid={`open-pack-multi-${pack.id}`}
+                disabled={!canAffordMulti}
+                onClick={() => onOpenPackMulti(pack.id)}
+                title={`Open ${PACK_MULTI_OPEN_COUNT} packs (${pack.cost * PACK_MULTI_OPEN_COUNT} Tokens)`}
+                className={`qv-arcade-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 px-3 py-2.5 font-display text-sm font-extrabold tabular-nums ${
+                  canAffordMulti
+                    ? 'border-[#1C1917] bg-[#7C3AED] text-white'
+                    : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
+                }`}
+                style={canAffordMulti ? { borderBottomColor: '#4C1D95' } : undefined}
+              >
+                ×{PACK_MULTI_OPEN_COUNT}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
-      <div className="rounded-3xl border-2 border-[#E7DEC9] bg-gradient-to-br from-[#FFFDF7] via-[#FFF9EC] to-[#FFF2D9] px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+      {/* Compact Boutique Market Header */}
+      <div className="rounded-3xl border-2 border-[#E7DEC9] bg-gradient-to-br from-[#FFFDF7] via-[#FFF9EC] to-[#FFF2D9] px-4 py-3 sm:px-5 sm:py-3.5 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
             Pack Market · {MYSTERY_PACKS.length} Themes
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {completedPackCount > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309] tabular-nums">
                 <Crown className="h-3.5 w-3.5 text-[#D97706]" />
-                {completedPackCount}/{MYSTERY_PACKS.length} Packs Completed
+                {completedPackCount}/{MYSTERY_PACKS.length} 已集齊
               </span>
             )}
             <span
@@ -162,13 +518,48 @@ export const MarketView: React.FC<MarketViewProps> = ({
           <button
             type="button"
             onClick={() => setShowOdds((v) => !v)}
-            className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DAC2] bg-white/95 px-3.5 py-2 text-xs font-extrabold text-[#57534E] shadow-[0_2px_0_rgba(28,25,23,0.05)]"
+            className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DAC2] bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#57534E] shadow-[0_2px_0_rgba(28,25,23,0.05)]"
           >
             <Info className="h-3.5 w-3.5" />
             <span>{showOdds ? 'Hide Odds' : 'Drop Rates'}</span>
           </button>
         </div>
       </div>
+
+      {showOdds && (
+        <div className="qv-surface rounded-2xl p-4 space-y-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            {RARITY_ORDER.map((r) => {
+              const cfg = RARITY_CONFIGS[r];
+              const isChroma = r === 'chroma';
+              return (
+                <div
+                  key={r}
+                  className="rounded-xl px-2.5 py-2 text-center"
+                  style={{ backgroundColor: cfg.bgTintHex }}
+                >
+                  <span
+                    className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white ${isChroma ? 'qv-chroma-bg' : ''}`}
+                    style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
+                  >
+                    {cfg.label}
+                  </span>
+                  <div className="mt-1 font-display text-sm font-extrabold tabular-nums">
+                    {cfg.weight}%
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#57534E] tabular-nums">
+                    Sell +{cfg.resaleTokens}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs font-semibold text-[#57534E] text-center">
+            ✨ Lucky Boost: 2× Epic+ odds after {PACK_SOFT_PITY_START} pulls · Guaranteed Epic+ at{' '}
+            {PACK_EPIC_PITY_THRESHOLD} pulls!
+          </p>
+        </div>
+      )}
 
       {claimBanner && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#047857]">
@@ -185,111 +576,312 @@ export const MarketView: React.FC<MarketViewProps> = ({
       )}
 
       {/* ⭐ Pinned Wishlist Pack Goal Banner */}
-      {pinnedPack && (() => {
-        const remaining = Math.max(0, pinnedPack.cost - player.tokens);
-        const pct = Math.max(0, Math.min(100, Math.round((player.tokens / Math.max(1, pinnedPack.cost)) * 100)));
-        const ready = remaining === 0;
-        return (
-          <div className="rounded-3xl border-2 border-[#F59E0B] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-3 min-w-0">
-              <PackEnvelopeArt packId={pinnedPack.id} size={46} />
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B45309]">
-                  <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
-                  <span>Wishlist Goal</span>
-                </div>
-                <div className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] truncate">
-                  {pinnedPack.name}
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <div className="h-2.5 w-32 sm:w-44 overflow-hidden rounded-full bg-white/90 border border-[#FCD34D]">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{ width: `${pct}%`, backgroundColor: ready ? '#059669' : '#F59E0B' }}
-                    />
+      {pinnedPack &&
+        (() => {
+          const remaining = Math.max(0, pinnedPack.cost - player.tokens);
+          const pct = Math.max(
+            0,
+            Math.min(100, Math.round((player.tokens / Math.max(1, pinnedPack.cost)) * 100)),
+          );
+          const ready = remaining === 0;
+          return (
+            <div className="rounded-3xl border-2 border-[#F59E0B] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-3 min-w-0">
+                <PackEnvelopeArt packId={pinnedPack.id} size={46} />
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B45309]">
+                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
+                    <span>Wishlist Goal</span>
                   </div>
-                  <span className="text-xs font-extrabold text-[#92400E] tabular-nums">
-                    {ready
-                      ? '🎉 Ready to open!'
-                      : `${remaining} more Tokens (${player.tokens}/${pinnedPack.cost})`}
-                  </span>
+                  <div className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] truncate">
+                    {pinnedPack.name}
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="h-2.5 w-32 sm:w-44 overflow-hidden rounded-full bg-white/90 border border-[#FCD34D]">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: ready ? '#059669' : '#F59E0B' }}
+                      />
+                    </div>
+                    <span className="text-xs font-extrabold text-[#92400E] tabular-nums">
+                      {ready
+                        ? '🎉 Ready to open!'
+                        : `${remaining} more Tokens (${player.tokens}/${pinnedPack.cost})`}
+                    </span>
+                  </div>
                 </div>
               </div>
+              <div className="flex items-center gap-2">
+                {ready ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPack(pinnedPack.id)}
+                    className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+                    style={{ borderBottomColor: '#065F46' }}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>Open Now · {pinnedPack.cost}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onGoToQuests}
+                    className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>Earn Tokens</span>
+                  </button>
+                )}
+                {onToggleWishlistPack && (
+                  <button
+                    type="button"
+                    aria-label="Unpin wishlist pack"
+                    onClick={() => onToggleWishlistPack(pinnedPack.id)}
+                    className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FCD34D] bg-white text-[#92400E]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {ready ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenPack(pinnedPack.id)}
-                  className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
-                  style={{ borderBottomColor: '#065F46' }}
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>Open Now · {pinnedPack.cost}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onGoToQuests}
-                  className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white"
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Earn Tokens</span>
-                </button>
-              )}
-              {onToggleWishlistPack && (
-                <button
-                  type="button"
-                  aria-label="Unpin wishlist pack"
-                  onClick={() => onToggleWishlistPack(pinnedPack.id)}
-                  className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FCD34D] bg-white text-[#92400E]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
 
-      {/* Boutique Counter Category Ribbon + Sort Bar */}
-      <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] p-2.5 space-y-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
-        <div className="relative">
-          <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8">
-            {PACK_CATEGORIES.map((cat) => {
-              const active = category === cat.id;
-              const isStorybookTab = cat.id === 'storybook';
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  data-testid={isStorybookTab ? 'market-category-storybook' : undefined}
-                  onClick={() => setCategory(cat.id)}
-                  className={`qv-btn shrink-0 min-h-[38px] rounded-2xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
-                    active
-                      ? isStorybookTab
-                        ? 'border-[#5C4033] bg-[#5C4033] text-[#FEF3C7] shadow-[0_2px_0_#3F2A1D]'
-                        : 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
-                      : isStorybookTab
-                        ? 'border-[#E5C185] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] text-[#92400E]'
-                        : 'border-[#E7E2D8] bg-white text-[#57534E]'
-                  }`}
+      {/* Two-Wing Primary Boutique Switcher: 🎨 繪本典藏館 ⇄ ✨ 經典盲盒館 */}
+      <div
+        role="tablist"
+        aria-label="盲盒市集雙館切換"
+        className="grid grid-cols-2 gap-2.5 sm:gap-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isSearching && wing === 'storybook'}
+          data-testid="market-wing-storybook"
+          onClick={() => handleSelectWing('storybook')}
+          className={`qv-btn relative flex items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left transition-all ${
+            !isSearching && wing === 'storybook'
+              ? 'border-[#5C4033] bg-gradient-to-r from-[#5C4033] to-[#784F3B] text-[#FFFDF7] shadow-[0_3px_0_#3F2A1D]'
+              : 'border-[#E5C185] bg-gradient-to-r from-[#FFFDF7] to-[#FEF5E2] text-[#5C4033] hover:border-[#C28E4E]'
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-display text-sm sm:text-base font-extrabold whitespace-nowrap">
+                🎨 繪本典藏館
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums whitespace-nowrap ${
+                  !isSearching && wing === 'storybook'
+                    ? 'bg-[#FDE68A] text-[#5C4033]'
+                    : 'bg-[#FEF3C7] text-[#92400E]'
+                }`}
+              >
+                {STORYBOOK_WING_PACKS.length} 主題
+              </span>
+              {storybookUnclaimedCount > 0 && (
+                <span
+                  data-testid="market-wing-storybook-bonus-dot"
+                  className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
                 >
-                  {cat.label}
-                </button>
-              );
-            })}
+                  🎁 {storybookUnclaimedCount}
+                </span>
+              )}
+            </div>
+            <div
+              className={`mt-0.5 text-[11px] font-bold truncate hidden sm:block ${
+                !isSearching && wing === 'storybook' ? 'text-[#FDE68A]/95' : 'text-[#8C6D55]'
+              }`}
+            >
+              全幅水彩閃卡・3D 雙語百科・與小屋 100% 同畫風
+            </div>
           </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#FFFDF9] via-[#FFFDF9]/85 to-transparent"
-          />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isSearching && wing === 'classic'}
+          data-testid="market-wing-classic"
+          onClick={() => handleSelectWing('classic')}
+          className={`qv-btn relative flex items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left transition-all ${
+            !isSearching && wing === 'classic'
+              ? 'border-[#1C1917] bg-gradient-to-r from-[#1C1917] to-[#374151] text-white shadow-[0_3px_0_#111827]'
+              : 'border-[#E7E2D8] bg-white text-[#1C1917] hover:border-[#A8A29E]'
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-display text-sm sm:text-base font-extrabold whitespace-nowrap">
+                ✨ 經典盲盒館
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums whitespace-nowrap ${
+                  !isSearching && wing === 'classic'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[#F3EFE7] text-[#57534E]'
+                }`}
+              >
+                {CLASSIC_WING_PACKS.length} 主題
+              </span>
+              {classicUnclaimedCount > 0 && (
+                <span
+                  data-testid="market-wing-classic-bonus-dot"
+                  className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
+                >
+                  🎁 {classicUnclaimedCount}
+                </span>
+              )}
+            </div>
+            <div
+              className={`mt-0.5 text-[11px] font-bold truncate hidden sm:block ${
+                !isSearching && wing === 'classic' ? 'text-white/80' : 'text-[#78716C]'
+              }`}
+            >
+              {CLASSIC_CATEGORIES.length} 大經典分類・{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣超值收藏
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Unified Search + Quick Filters + Classic Sub-Categories + Sort Bar */}
+      <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] p-2.5 sm:p-3 space-y-2.5 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
+        {/* Search Input + Quick Filter Pills */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+            />
+            <input
+              type="text"
+              data-testid="market-search-input"
+              aria-label="搜尋盲盒卡包或裡面的角色"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="搜尋卡包或角色（例如：珍奶、貓、抹茶、獨角獸、Origami…）"
+              className="w-full min-h-[40px] rounded-xl border border-[#E2DACB] bg-white pl-9 pr-9 py-1.5 text-xs sm:text-sm font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#5C4033] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/25"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                data-testid="market-search-clear"
+                aria-label="清除搜尋"
+                onClick={() => handleSearchChange('')}
+                className="qv-btn absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#78716C] hover:bg-[#F3EFE7] hover:text-[#1C1917]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="market-filter-hide-completed"
+              aria-pressed={hideCompleted}
+              onClick={handleToggleHideCompleted}
+              className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                hideCompleted
+                  ? 'border-[#047857] bg-[#059669] text-white'
+                  : 'border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#A8A29E]'
+              }`}
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+              <span>隱藏已集齊</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="market-filter-affordable"
+              aria-pressed={affordableOnly}
+              onClick={handleToggleAffordable}
+              className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                affordableOnly
+                  ? 'border-[#B45309] bg-[#F59E0B] text-[#1C1917]'
+                  : 'border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#A8A29E]'
+              }`}
+            >
+              <Coins className="h-3.5 w-3.5" />
+              <span>只看買得起</span>
+            </button>
+          </div>
         </div>
 
+        {/* Classic Wing Sub-Category Ribbon (hidden while searching across both wings) */}
+        {!isSearching && wing === 'classic' && (
+          <div className="relative border-t border-[#EFEAE0] pt-2">
+            <div className="qv-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-8">
+              <button
+                type="button"
+                data-testid="market-classic-cat-all"
+                aria-pressed={classicCategory === 'all'}
+                onClick={() => handleSelectClassicCategory('all')}
+                className={`qv-btn shrink-0 min-h-[36px] rounded-2xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap tabular-nums transition-colors ${
+                  classicCategory === 'all'
+                    ? 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
+                    : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                }`}
+              >
+                All {classicCategoryCounts.get('all') ?? CLASSIC_WING_PACKS.length}
+              </button>
+              {CLASSIC_CATEGORIES.map((cat) => {
+                const active = classicCategory === cat.id;
+                const count = classicCategoryCounts.get(cat.id) ?? 0;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-testid={`market-classic-cat-${cat.id}`}
+                    aria-pressed={active}
+                    onClick={() => handleSelectClassicCategory(cat.id)}
+                    className={`qv-btn shrink-0 min-h-[36px] rounded-2xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap tabular-nums transition-colors ${
+                      active
+                        ? 'border-[#1C1917] bg-[#1C1917] text-white shadow-[0_2px_0_#1C1917]'
+                        : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                    }`}
+                  >
+                    {cat.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 top-2 w-8 bg-gradient-to-l from-[#FFFDF9] via-[#FFFDF9]/85 to-transparent"
+            />
+          </div>
+        )}
+
+        {/* Summary + Sort Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEAE0] pt-2">
-          <span className="text-xs font-extrabold text-[#78716C] tabular-nums">
-            Showing {visiblePacks.length} {visiblePacks.length === 1 ? 'theme pack' : 'theme packs'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#78716C] tabular-nums">
+            {isSearching ? (
+              <span
+                data-testid="market-search-status"
+                className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-0.5 text-[#3730A3]"
+              >
+                跨雙館搜尋「{trimmedQuery}」· 找到 {filteredPacks.length} 包
+              </span>
+            ) : (
+              <span data-testid="market-pack-count">
+                Showing {displayedPacks.length}
+                {remainingCount > 0 ? ` / ${filteredPacks.length}` : ''}{' '}
+                {filteredPacks.length === 1 ? 'theme pack' : 'theme packs'}
+              </span>
+            )}
+            {hasActiveQuickFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="qv-btn inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B45309] underline decoration-dotted underline-offset-2 hover:text-[#92400E]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>重設</span>
+              </button>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#78716C]">
               <ArrowUpDown className="h-3.5 w-3.5" />
@@ -307,7 +899,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 type="button"
                 data-testid={opt.testId}
                 aria-pressed={sortMode === opt.id}
-                onClick={() => setSortMode(opt.id)}
+                onClick={() => handleSortChange(opt.id)}
                 className={`qv-btn min-h-[34px] rounded-xl border px-2.5 py-1 text-xs font-extrabold transition-colors ${
                   sortMode === opt.id
                     ? 'border-[#1C1917] bg-[#1C1917] text-white'
@@ -321,36 +913,11 @@ export const MarketView: React.FC<MarketViewProps> = ({
         </div>
       </div>
 
-      {showOdds && (
-        <div className="qv-surface rounded-2xl p-4 space-y-2.5">
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-            {RARITY_ORDER.map((r) => {
-              const cfg = RARITY_CONFIGS[r];
-              const isChroma = r === 'chroma';
-              return (
-                <div key={r} className="rounded-xl px-2.5 py-2 text-center" style={{ backgroundColor: cfg.bgTintHex }}>
-                  <span
-                    className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white ${isChroma ? 'qv-chroma-bg' : ''}`}
-                    style={!isChroma ? { backgroundColor: cfg.colorHex } : undefined}
-                  >
-                    {cfg.label}
-                  </span>
-                  <div className="mt-1 font-display text-sm font-extrabold tabular-nums">{cfg.weight}%</div>
-                  <div className="text-[11px] font-semibold text-[#57534E] tabular-nums">Sell +{cfg.resaleTokens}</div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-xs font-semibold text-[#57534E] text-center">
-            ✨ Lucky Boost: 2× Epic+ odds after {PACK_SOFT_PITY_START} pulls · Guaranteed Epic+ at {PACK_EPIC_PITY_THRESHOLD} pulls!
-          </p>
-        </div>
-      )}
-
-      {!canAffordAny && (
+      {/* Token Affordability Nudges */}
+      {!canAffordAny ? (
         <div className="rounded-3xl border-2 border-[#E7E2D8] bg-[#F3EFE7] p-4 flex flex-wrap items-center justify-between gap-3">
           <span className="font-display text-base font-extrabold tabular-nums">
-            Need {minPackCost - player.tokens} more Tokens for a Mini Pack!
+            Need {MIN_PACK_COST - player.tokens} more Tokens for a Mini Pack!
           </span>
           <button
             type="button"
@@ -361,230 +928,154 @@ export const MarketView: React.FC<MarketViewProps> = ({
             <span>Play Quests</span>
           </button>
         </div>
+      ) : (
+        !isSearching &&
+        wing === 'storybook' &&
+        player.tokens < MIN_STORYBOOK_COST && (
+          <div className="rounded-2xl border border-[#E5C185] bg-[#FFFBEB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-[#92400E]">
+            <span className="tabular-nums">
+              ✨ 再存 {MIN_STORYBOOK_COST - player.tokens} 代幣就能開繪本典藏包！也可以先逛 {CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣的經典盲盒館喔
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectWing('classic')}
+              className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#D97706] bg-white px-3 py-1 text-xs font-extrabold text-[#92400E] hover:bg-[#FEF3C7]"
+            >
+              <span>逛經典盲盒館</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )
       )}
 
-      {(() => {
-        const splitStorybookShowcase = category === 'all' && sortMode === 'default';
-        const storybookPacks = splitStorybookShowcase
-          ? visiblePacks.filter((p) => p.category === 'storybook')
-          : [];
-        const mainGridPacks = splitStorybookShowcase
-          ? visiblePacks.filter((p) => p.category !== 'storybook')
-          : visiblePacks;
-
-        const renderPackCard = (pack: (typeof MYSTERY_PACKS)[number]) => {
-          const items = getCollectiblesByPack(pack.id);
-          const ownedCount = items.filter((item) => (player.vault[item.id] ?? 0) > 0).length;
-          const isComplete = ownedCount === items.length;
-          const isClaimed = claimedSet.has(pack.id);
-          const canClaimBonus = isComplete && !isClaimed && Boolean(onClaimPackCompletion);
-          const setReward = getPackCompletionReward(pack.id);
-          const isPinned = player.pinnedWishlistPackId === pack.id;
-          const isStorybook = pack.category === 'storybook';
-          const canAffordPack = player.tokens >= pack.cost;
-          const canAffordMulti = Boolean(onOpenPackMulti) && player.tokens >= pack.cost * PACK_MULTI_OPEN_COUNT;
-          const sizeBadge = pack.editionTag
-            ? { label: pack.editionTag, cls: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]' }
-            : pack.cost < PACK_COST
-              ? { label: `Mini · ${items.length}`, cls: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]' }
-              : pack.cost > PACK_COST
-                ? { label: `Deluxe · ${items.length}`, cls: 'bg-[#FAF5FF] text-[#7C3AED] border-[#DDD6FE]' }
-                : items.length !== 8
-                  ? { label: `${items.length} Cards`, cls: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]' }
-                  : null;
-
-          return (
-            <div
-              key={pack.id}
-              data-testid={`market-pack-card-${pack.id}`}
-              className={`group qv-surface qv-hover-lift rounded-3xl p-4 sm:p-5 flex flex-col items-center text-center justify-between gap-3 ${
-                isPinned
-                  ? 'ring-2 ring-[#F59E0B] bg-[#FFFDF7]'
-                  : isComplete
-                    ? 'ring-2 ring-[#F59E0B]'
-                    : isStorybook
-                      ? 'border-2 border-[#E5C185] bg-gradient-to-b from-[#FFFDF8] to-[#FDF6E9]'
-                      : ''
-              }`}
-            >
-              <div className="w-full flex items-center justify-between gap-1 text-xs font-extrabold text-[#57534E] tabular-nums">
-                <span
-                  className={
-                    isComplete
-                      ? 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[#B45309]'
-                      : 'shrink-0 whitespace-nowrap'
-                  }
-                >
-                  {isComplete && <Crown className="h-3.5 w-3.5 text-[#D97706]" />}
-                  {ownedCount}/{items.length}
-                </span>
-                <div className="flex items-center gap-1 shrink-0">
-                  {sizeBadge && (
-                    <span
-                      className={`whitespace-nowrap shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${sizeBadge.cls}`}
-                    >
-                      {sizeBadge.label}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    data-testid={`pack-preview-${pack.id}`}
-                    onClick={() => setPreviewPackId(pack.id)}
-                    aria-label={`Preview critters inside ${pack.name}`}
-                    className="qv-btn inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E7E2D8] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
-                  >
-                    <Eye className="h-3 w-3" />
-                    <span>Preview</span>
-                  </button>
-                  {onToggleWishlistPack && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleWishlistPack(pack.id)}
-                      aria-label={isPinned ? `Unpin ${pack.name} wishlist` : `Pin ${pack.name} as wishlist`}
-                      className={`qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
-                        isPinned
-                          ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
-                          : 'border-[#E7E2D8] bg-white text-[#78716C] hover:border-[#F59E0B] hover:text-[#B45309]'
-                      }`}
-                    >
-                      <Star className={`h-3 w-3 ${isPinned ? 'fill-[#F59E0B] text-[#D97706]' : ''}`} />
-                    </button>
-                  )}
+      {/* Main Content Area: Empty State vs Storybook Showcase vs Classic/Search Paginated Grid */}
+      {displayedPacks.length === 0 ? (
+        <div
+          data-testid="market-empty-state"
+          className="rounded-3xl border-2 border-dashed border-[#DFD6C5] bg-[#FFFDF9] px-6 py-10 text-center space-y-3"
+        >
+          <div className="text-3xl" aria-hidden="true">
+            🔍
+          </div>
+          <div className="font-display text-lg font-extrabold text-[#1C1917]">
+            找不到符合條件的盲盒卡包
+          </div>
+          <p className="text-xs sm:text-sm font-semibold text-[#78716C]">
+            試試看換個關鍵字，或取消「隱藏已集齊 / 只看買得起」篩選喔！
+          </p>
+          <button
+            type="button"
+            data-testid="market-reset-filters"
+            onClick={handleResetFilters}
+            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#5C4033] px-4 py-2 text-xs sm:text-sm font-extrabold text-[#FEF3C7]"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>重設搜尋與篩選</span>
+          </button>
+        </div>
+      ) : !isSearching && wing === 'storybook' ? (
+        <div className="space-y-4">
+          <section
+            aria-label="繪本典藏系列"
+            data-testid="market-storybook-showcase"
+            className="rounded-3xl border-2 border-[#E5C185] bg-gradient-to-br from-[#FFFDF7] via-[#FEF7E7] to-[#FDF2D6] p-4 sm:p-5 space-y-4 shadow-[0_3px_0_rgba(92,64,51,0.08)]"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C185] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                  <span>與 2.5D 小屋 100% 同畫風 · {STORYBOOK_WING_PACKS.length} 大主題</span>
                 </div>
-              </div>
-
-              {/* Boutique Collector Shelf Showcase */}
-              <div
-                style={{
-                  background: `linear-gradient(180deg, ${pack.surfaceHex} 0%, #FFFDF9 76%, #EFE5D3 100%)`,
-                }}
-                className="relative w-full rounded-2xl border border-[#EAE2D3] pt-4 pb-3 px-3 flex flex-col items-center justify-end min-h-[184px] overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => setPreviewPackId(pack.id)}
-                  aria-label={`Inspect ${pack.name} critters`}
-                  className="qv-pack-shelf-tilt relative z-[2] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-2xl"
-                >
-                  <PackEnvelopeArt packId={pack.id} size={116} foilSheen />
-                </button>
-                {/* Warm wooden boutique shelf ledge */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-b from-[#E7D8BE] to-[#D6C19F] border-t border-[#CEB692]"
-                />
-              </div>
-
-              <div>
-                <h2 className="font-display text-xl font-extrabold text-[#1C1917]">
-                  {pack.name}
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#3F2A1D]">
+                  🎨 繪本典藏系列 · 全幅水彩收藏卡
                 </h2>
-                <p className="mt-0.5 text-xs font-medium text-[#57534E] line-clamp-2">
-                  {pack.subtitle}
+                <p className="text-xs font-bold text-[#786557]">
+                  一卡三享：全幅水彩閃卡 ＋ 3D 翻面聽雙語小百科 ＋ 去背水彩小屋夥伴！
                 </p>
               </div>
-
-              <div className="w-full space-y-2">
-                {canClaimBonus && (
-                  <button
-                    type="button"
-                    data-testid={`claim-pack-bonus-${pack.id}`}
-                    onClick={() => {
-                      const res = onClaimPackCompletion?.(pack.id);
-                      if (res) {
-                        setClaimBanner(
-                          `🎉 ${pack.name} Complete Bonus claimed! +${res.tokensAwarded} Tokens & +${res.starDustAwarded} Star Dust!`,
-                        );
-                      }
-                    }}
-                    className="qv-arcade-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-2.5 py-2 font-display text-xs font-extrabold text-[#1C1917] tabular-nums whitespace-nowrap"
-                    style={{ borderBottomColor: '#B45309' }}
-                  >
-                    <Gift className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      Claim Set Bonus · +{setReward.tokens}🪙 +{setReward.starDust}✨
-                    </span>
-                  </button>
-                )}
-
-                {isComplete && isClaimed && (
-                  <div className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#047857]">
-                    <Check className="h-3 w-3" />
-                    <span>Set Bonus Claimed</span>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={!canAffordPack}
-                    onClick={() => onOpenPack(pack.id)}
-                    className={`qv-arcade-btn flex-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 px-3 py-2.5 font-display text-base font-extrabold tabular-nums ${
-                      canAffordPack
-                        ? 'border-[#1C1917] text-white'
-                        : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
-                    }`}
-                    style={canAffordPack ? { backgroundColor: pack.accentHex, borderBottomColor: '#1C1917' } : undefined}
-                  >
-                    <Coins className="h-4 w-4" />
-                    <span>Open · {pack.cost}</span>
-                  </button>
-
-                  {onOpenPackMulti && (
-                    <button
-                      type="button"
-                      data-testid={`open-pack-multi-${pack.id}`}
-                      disabled={!canAffordMulti}
-                      onClick={() => onOpenPackMulti(pack.id)}
-                      title={`Open ${PACK_MULTI_OPEN_COUNT} packs (${pack.cost * PACK_MULTI_OPEN_COUNT} Tokens)`}
-                      className={`qv-arcade-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 px-3 py-2.5 font-display text-sm font-extrabold tabular-nums ${
-                        canAffordMulti
-                          ? 'border-[#1C1917] bg-[#7C3AED] text-white'
-                          : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
-                      }`}
-                      style={canAffordMulti ? { borderBottomColor: '#4C1D95' } : undefined}
-                    >
-                      ×{PACK_MULTI_OPEN_COUNT}
-                    </button>
-                  )}
-                </div>
-              </div>
             </div>
-          );
-        };
 
-        return (
-          <div className="space-y-6">
-            {storybookPacks.length > 0 && (
-              <section
-                aria-label="繪本典藏系列"
-                data-testid="market-storybook-showcase"
-                className="rounded-3xl border-2 border-[#E5C185] bg-gradient-to-br from-[#FFFDF7] via-[#FEF7E7] to-[#FDF2D6] p-4 sm:p-5 space-y-4 shadow-[0_3px_0_rgba(92,64,51,0.08)]"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {displayedPacks.map(renderPackCard)}
+            </div>
+          </section>
+
+          {remainingCount > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                data-testid="market-load-more"
+                onClick={() => setVisibleLimit((prev) => prev + MARKET_PAGE_SIZE)}
+                className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#5C4033] px-5 py-2 font-display text-sm font-extrabold text-[#FEF3C7]"
+                style={{ borderBottomColor: '#3F2A1D' }}
               >
-                <div className="space-y-0.5">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5C185] bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-                    <span>NEW · 與 2.5D 小屋 100% 同畫風 · {storybookPacks.length} 大主題</span>
-                  </div>
-                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#3F2A1D]">
-                    🎨 繪本典藏系列 · 全幅水彩收藏卡
-                  </h2>
-                  <p className="text-xs font-bold text-[#786557]">
-                    一卡三享：全幅水彩閃卡 ＋ 3D 翻面聽雙語小百科 ＋ 去背水彩小屋夥伴！
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {storybookPacks.map(renderPackCard)}
-                </div>
-              </section>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {mainGridPacks.map(renderPackCard)}
+                <span>
+                  顯示更多 (+{Math.min(MARKET_PAGE_SIZE, remainingCount)}，還有 {remainingCount} 包)
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="market-show-all"
+                onClick={() => setVisibleLimit(filteredPacks.length)}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-4 py-2 text-xs font-extrabold text-[#57534E]"
+              >
+                <span>展開全部 ({filteredPacks.length})</span>
+              </button>
             </div>
+          )}
+
+          {/* Friendly Cross-Wing Discovery Footer */}
+          <div className="rounded-2xl border border-[#E7E2D8] bg-[#FFFDF9] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
+                ✨ 想逛更多主題嗎？經典盲盒館還有 {CLASSIC_WING_PACKS.length} 包！
+              </div>
+              <p className="text-xs font-semibold text-[#78716C]">
+                包含節慶限定、萌寵咖啡廳、甜點軟糖、恐龍宇宙與奇幻精靈（{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣）
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="market-jump-to-classic"
+              onClick={() => handleSelectWing('classic')}
+              className="qv-btn inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+            >
+              <span>逛經典盲盒館 ({CLASSIC_WING_PACKS.length})</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
-        );
-      })()}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {displayedPacks.map(renderPackCard)}
+          </div>
+
+          {remainingCount > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                data-testid="market-load-more"
+                onClick={() => setVisibleLimit((prev) => prev + MARKET_PAGE_SIZE)}
+                className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-5 py-2 font-display text-sm font-extrabold text-white"
+                style={{ borderBottomColor: '#1E3A8A' }}
+              >
+                <span>
+                  顯示更多 (+{Math.min(MARKET_PAGE_SIZE, remainingCount)}，還有 {remainingCount} 包)
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="market-show-all"
+                onClick={() => setVisibleLimit(filteredPacks.length)}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-4 py-2 text-xs font-extrabold text-[#57534E]"
+              >
+                <span>展開全部 ({filteredPacks.length})</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Pack Preview Modal */}
       {previewPack && (
@@ -712,7 +1203,9 @@ export const MarketView: React.FC<MarketViewProps> = ({
                       : undefined
                   }
                 >
-                  <span>Open ×{PACK_MULTI_OPEN_COUNT} ({previewPack.cost * PACK_MULTI_OPEN_COUNT})</span>
+                  <span>
+                    Open ×{PACK_MULTI_OPEN_COUNT} ({previewPack.cost * PACK_MULTI_OPEN_COUNT})
+                  </span>
                 </button>
               )}
             </div>
@@ -722,4 +1215,3 @@ export const MarketView: React.FC<MarketViewProps> = ({
     </div>
   );
 };
-

@@ -401,7 +401,8 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       { timeout: 5000 },
     );
 
-    // Click Open · 25 -> must show confirmation modal first without spending Tokens yet
+    // Switch to Classic wing (48 packs) then click Open · 25 -> must show confirmation modal first without spending Tokens yet
+    fireEvent.click(screen.getByTestId('market-wing-classic'));
     const openBtns = screen.getAllByRole('button', { name: /Open · 25/i });
     expect(openBtns.length).toBeGreaterThan(0);
     fireEvent.click(openBtns[0]);

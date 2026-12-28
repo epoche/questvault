@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MotionConfig, MotionGlobalConfig } from 'motion/react';
 import { audioService } from '../../src/core/audio';
 import { createInitialPlayerState } from '../../src/core/economy';
-import { getCollectibleById } from '../../src/core/packs';
+import { getCollectibleById, getCollectiblesByPack } from '../../src/core/packs';
 import { CollectibleArt, PackEnvelopeArt } from '../../src/ui/artwork/CollectibleArt';
 import { CollectibleCardFrame } from '../../src/ui/components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../../src/ui/components/CritterRoomPanel';
@@ -71,14 +71,22 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('displays all 6 Storybook packs in MarketView showcase without duplicating cards and filters cleanly via 🎨 繪本典藏', () => {
-    const player = { ...createInitialPlayerState('Mina'), tokens: 200 };
+  it('defaults MarketView to 🎨 繪本典藏館 (6 packs), paginates ✨ 經典盲盒館 (12/page), and supports cross-wing search & quick filters', () => {
+    const nmItems = getCollectiblesByPack('tw-nightmarket');
+    const vault: Record<string, number> = { 'critter-sprout-bunny': 1 };
+    for (const item of nmItems) vault[item.id] = 1;
+    const player = { ...createInitialPlayerState('Mina'), tokens: 30, vault };
     const onOpenPack = vi.fn();
 
-    render(<MarketView player={player} onOpenPack={onOpenPack} onGoToQuests={vi.fn()} />);
+    const { container } = render(
+      <MarketView player={player} onOpenPack={onOpenPack} onGoToQuests={vi.fn()} />,
+    );
 
+    // Default wing is Storybook Editions (6 packs only, zero classic clutter; no claim dot when onClaimPackCompletion omitted)
+    expect(screen.getByTestId('market-wing-storybook').getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('market-wing-storybook-bonus-dot')).toBeNull();
     expect(screen.getByTestId('market-storybook-showcase')).toBeTruthy();
-    // Each of the 6 Storybook pack cards appears strictly once on screen (no duplicate between showcase and classic grid)
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(6);
     for (const id of [
       'tw-nightmarket',
       'tw-wildlife',
@@ -90,12 +98,51 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
       expect(screen.getAllByTestId(`market-pack-card-${id}`)).toHaveLength(1);
     }
 
-    fireEvent.click(screen.getByTestId('market-category-storybook'));
-    expect(screen.getByText('Showing 6 theme packs')).toBeTruthy();
-    expect(screen.getByTestId('market-pack-card-tw-landmarks')).toBeTruthy();
+    // Hide Completed hides completed tw-nightmarket (6 -> 5 packs)
+    const hideCompletedBtn = screen.getByTestId('market-filter-hide-completed');
+    fireEvent.click(hideCompletedBtn);
+    expect(hideCompletedBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('market-pack-card-tw-nightmarket')).toBeNull();
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(5);
+
+    // Affordable Only with 30 Tokens hides 35-Token Storybook packs -> friendly empty state + reset
+    fireEvent.click(screen.getByTestId('market-filter-affordable'));
+    expect(screen.getByTestId('market-empty-state')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('market-reset-filters'));
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(6);
+
+    // Cross-wing instant live search finds Classic ("Origami") AND Storybook ("抹茶") from Storybook wing
+    const searchInput = screen.getByTestId('market-search-input');
+    fireEvent.change(searchInput, { target: { value: 'Origami' } });
+    expect(screen.getByTestId('market-search-status')).toBeTruthy();
+    expect(screen.getByTestId('market-pack-card-origami')).toBeTruthy();
+    expect(screen.queryByTestId('market-pack-card-tw-nightmarket')).toBeNull();
+
+    fireEvent.change(searchInput, { target: { value: '抹茶' } });
     expect(screen.getByTestId('market-pack-card-world-sweets')).toBeTruthy();
-    expect(screen.getByTestId('market-pack-card-jp-seasons')).toBeTruthy();
-    expect(screen.getByTestId('market-pack-card-starlight-myths')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('market-search-clear'));
+    expect(screen.queryByTestId('market-search-status')).toBeNull();
+
+    // Switch to Classic Wing: paginates strictly 12 cards initially, Show More -> 24, Show All -> 48
+    fireEvent.click(screen.getByTestId('market-wing-classic'));
+    expect(screen.getByTestId('market-wing-classic').getAttribute('aria-selected')).toBe('true');
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(12);
+    expect(screen.getByTestId('market-load-more')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('market-load-more'));
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(24);
+
+    // Sub-category pill inside Classic wing filters & resets cleanly
+    fireEvent.click(screen.getByTestId('market-classic-cat-holidays'));
+    expect(screen.getByTestId('market-classic-cat-holidays').getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]').length).toBeLessThan(12);
+    expect(screen.getByTestId('market-pack-card-halloween')).toBeTruthy();
+
+    // Affordable Only in Classic wing with 30 Tokens keeps 20-25 Token packs visible
+    fireEvent.click(screen.getByTestId('market-classic-cat-all'));
+    fireEvent.click(screen.getByTestId('market-filter-affordable'));
+    expect(screen.getByTestId('market-pack-card-critter')).toBeTruthy();
   });
 
   it('flips Full-Art Storybook card to bilingual lore back, toggles Zhuyin ruby, speaks via audioService, and stops speech on flip-back & unmount', () => {
