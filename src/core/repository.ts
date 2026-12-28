@@ -16,6 +16,7 @@ import type {
   AdventureMilestoneDays,
   CritterRoomLayout,
   CritterRoomThemeId,
+  DifficultyTier,
   PackId,
   PlayerState,
   SubjectId,
@@ -637,6 +638,17 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               typeof r.completedAt === 'string' && Number.isFinite(Date.parse(r.completedAt))
                 ? r.completedAt
                 : new Date(0).toISOString();
+            const tier =
+              r.tier === 1 || r.tier === 2 || r.tier === 3 || r.tier === 4
+                ? (r.tier as DifficultyTier)
+                : undefined;
+            const durationSec =
+              typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0
+                ? Math.min(7200, Math.round(r.durationSec))
+                : undefined;
+            const assisted = r.assisted === true ? true : undefined;
+            const zhuyinOn =
+              subj === 'chinese' && typeof r.zhuyinOn === 'boolean' ? r.zhuyinOn : undefined;
             return {
               id: r.id as string,
               subjectId: subj,
@@ -646,6 +658,10 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               maxCombo,
               accuracyPct: acc,
               completedAt,
+              ...(assisted ? { assisted: true } : {}),
+              ...(tier ? { tier } : {}),
+              ...(durationSec ? { durationSec } : {}),
+              ...(typeof zhuyinOn === 'boolean' ? { zhuyinOn } : {}),
             };
           })
           .slice(0, MAX_RUN_HISTORY) as PlayerState['runHistory'])
@@ -1218,6 +1234,61 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         }
       }
       return cleaned.length > 0 ? { weeklyFocusTracks: cleaned } : {};
+    })(),
+    ...(() => {
+      if (!isRecord(obj.pendingSoloChecks)) return {};
+      const cleaned: NonNullable<PlayerState['pendingSoloChecks']> = {};
+      let count = 0;
+      for (const rawVal of Object.values(obj.pendingSoloChecks)) {
+        if (count >= 60) break;
+        if (!isRecord(rawVal)) continue;
+        const questSetId =
+          typeof rawVal.questSetId === 'string' && rawVal.questSetId.trim().length > 0
+            ? rawVal.questSetId.trim().slice(0, 100)
+            : '';
+        if (!questSetId || cleaned[questSetId]) continue;
+        if (
+          rawVal.subjectId !== 'english' &&
+          rawVal.subjectId !== 'math' &&
+          rawVal.subjectId !== 'chinese'
+        ) {
+          continue;
+        }
+        const subj: SubjectId = rawVal.subjectId;
+        const title =
+          typeof rawVal.title === 'string' && rawVal.title.trim().length > 0
+            ? rawVal.title.trim().slice(0, 100)
+            : questSetId;
+        if (typeof rawVal.addedAt !== 'string' || !Number.isFinite(Date.parse(rawVal.addedAt))) {
+          continue;
+        }
+        const addedAt = rawVal.addedAt;
+        const reason = rawVal.reason === 'parent-flagged' ? 'parent-flagged' : 'guided';
+        const tier =
+          rawVal.tier === 1 || rawVal.tier === 2 || rawVal.tier === 3 || rawVal.tier === 4
+            ? (rawVal.tier as DifficultyTier)
+            : undefined;
+        const words = Array.isArray(rawVal.words)
+          ? Array.from(
+              new Set(
+                rawVal.words
+                  .filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+                  .map((w) => w.trim().slice(0, 80)),
+              ),
+            ).slice(0, 20)
+          : undefined;
+        cleaned[questSetId] = {
+          questSetId,
+          subjectId: subj,
+          title,
+          ...(tier ? { tier } : {}),
+          addedAt,
+          reason,
+          ...(words && words.length > 0 ? { words } : {}),
+        };
+        count += 1;
+      }
+      return count > 0 ? { pendingSoloChecks: cleaned } : {};
     })(),
     muted: Boolean(obj.muted),
   };

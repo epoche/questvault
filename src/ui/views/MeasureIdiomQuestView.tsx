@@ -20,8 +20,10 @@ import {
 } from '../../core/economy';
 import type { MeasureIdiomQuestion, MeasureIdiomSet } from '../../subjects/chinese/measureIdiomTypes';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface MeasureIdiomCompletionPayload {
@@ -34,6 +36,9 @@ export interface MeasureIdiomCompletionPayload {
   maxCombo: number;
   accuracyPct: number;
   wordOutcomes: { word: string; firstTryCorrect: boolean }[];
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 interface MeasureIdiomQuestViewProps {
@@ -59,6 +64,8 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
     () => rewardPolicy,
   );
@@ -132,9 +139,12 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
           word: q.targetAnswer,
           firstTryCorrect: !finalMissedMap[q.id],
         })),
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
       });
     },
-    [onComplete, policyMult, questSet.id, questSet.kind, questSet.questions, questSet.tier, questSet.title, totalUnique],
+    [assistedRef, getDurationSec, onComplete, policyMult, questSet.id, questSet.kind, questSet.questions, questSet.tier, questSet.title, showZhuyin, totalUnique],
   );
 
   const advanceAfterWrong = useCallback(() => {
@@ -198,6 +208,7 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
 
   const handleRestart = () => {
     clearTimer();
+    resetTelemetry();
     completedRef.current = false;
     answeringRef.current = false;
     advancingRef.current = false;
@@ -311,6 +322,10 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
           >
             注音 {showZhuyin ? '開' : '關'}
           </button>
+
+          {!completed && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
+          )}
 
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#1C1917] px-2.5 py-1 text-xs font-extrabold text-[#92400E]">
             <Coins className="h-3.5 w-3.5 text-[#D97706]" />+{displayedHudTokens}

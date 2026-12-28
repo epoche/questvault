@@ -10,19 +10,25 @@ import {
 import { audioService } from '../../core/audio';
 import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/economy';
 import type { LookAlikeHanziSet } from '../../subjects/chinese/lookAlikeTypes';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { QuestSummaryCard } from '../components/QuestSummaryCard';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubySentence } from '../components/RubySentence';
 import { RubyWord } from '../components/RubyWord';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
 export interface LookAlikeCompletionPayload {
   setId: string;
   title: string;
+  tier?: LookAlikeHanziSet['tier'];
   correctCount: number;
   totalQuestions: number;
   rawTokensEarned: number;
   wordOutcomes: { word: string; tier: LookAlikeHanziSet['tier']; outcome: 'clean' | 'missed' }[];
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 interface LookAlikeHanziViewProps {
@@ -48,6 +54,8 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy>(() => rewardPolicy);
   const [stage, setStage] = useState<'compare' | 'sprint' | 'done'>('compare');
   const [qIndex, setQIndex] = useState(0);
@@ -64,6 +72,7 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
 
   const handleRestart = () => {
     audioService.stopSpeech();
+    resetTelemetry();
     setLockedPolicy(rewardPolicy);
     answeringRef.current = false;
     settledRef.current = false;
@@ -110,10 +119,14 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
       onComplete({
         setId: questSet.id,
         title: `形近字：${questSet.title}`,
+        tier: questSet.tier,
         correctCount: correctCountRef.current,
         totalQuestions: questSet.questions.length,
         rawTokensEarned: rawTokens,
         wordOutcomes: outcomesRef.current,
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
       });
       setStage('done');
       audioService.playChest();
@@ -177,6 +190,7 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
             >
               注音：{showZhuyin ? '開' : '關'}
             </button>
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
           </div>
         </div>
 
@@ -313,6 +327,7 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
           >
             注音：{showZhuyin ? '開' : '關'}
           </button>
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
         </div>
       </div>
 

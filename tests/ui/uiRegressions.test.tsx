@@ -2359,6 +2359,9 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.change(screen.getByLabelText('家長 4 位數 PIN 碼'), { target: { value: '2468' } });
     fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
 
+    fireEvent.click(screen.getByTestId('parent-tab-planner'));
+    fireEvent.click(screen.getByTestId('accordion-toggle-spelling'));
+
     const radar = screen.getByTestId('parent-spelling-diagnostic-radar');
     expect(radar.textContent).toContain('分開記錄');
     expect(radar.textContent).toContain('🏅 過關金盃');
@@ -2566,7 +2569,13 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.change(screen.getByLabelText('家長 4 位數 PIN 碼'), { target: { value: '1357' } });
     fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
 
+    // Clock & Measure progress lives inside the Planner tab's collapsible subject-labs accordion
+    fireEvent.click(screen.getByTestId('parent-tab-planner'));
+    fireEvent.click(screen.getByTestId('accordion-toggle-subject-labs'));
     expect(container.textContent).toContain(`0/${CLOCK_MEASURE_UNITS.length}`);
+
+    // Weak spot radar (G4 instead of T3) lives in the Activity & Review tab
+    fireEvent.click(screen.getByTestId('parent-tab-activity'));
     expect(container.textContent).toContain('G4');
     expect(container.textContent).not.toContain('T3');
   });

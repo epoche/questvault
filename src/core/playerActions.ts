@@ -4,12 +4,19 @@ import {
   awardExploreUnitRewards,
   awardLogicModuleRewards,
   awardMixedWarmupCompletion,
+  getTodayQuestClaimCount,
   type MixedWarmupOutcomeInput,
+  recordDailyQuestClaim,
   recordDailySubjectCompletion,
 } from './economy';
 import { mergeCaughtFishIds } from './fishingEngine';
 import { recordWordOutcome } from './mastery';
 import { MAX_RUN_HISTORY } from './repository';
+import {
+  addSoloCheckToPlayer,
+  clearSoloCheckOnSoloPass,
+  sanitizeDurationSec,
+} from './soloCheck';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
 import type { ExploreDomain } from '../subjects/explore/exploreTypes';
 import type { LogicModuleId } from '../subjects/logic/logicTypes';
@@ -87,9 +94,17 @@ export function applyArcadeClosedLoop(
   return baseState;
 }
 
+export interface LogicCompletionMeta {
+  assisted?: boolean;
+  durationSec?: number;
+  tier?: DifficultyTier;
+  zhTitle?: string;
+}
+
 /**
  * Pure completion reducer for Logic & Spatial Lab modules:
- * awards capped Tokens, appends `logic-<moduleId>` to runHistory, and stamps Adventure Map on pass (>= 60%).
+ * awards capped Tokens, appends `logic-<moduleId>` to runHistory, syncs pendingSoloChecks,
+ * and stamps Adventure Map on pass (>= 60%).
  */
 export function applyLogicModuleCompletion(
   state: PlayerState,
@@ -98,26 +113,53 @@ export function applyLogicModuleCompletion(
   totalQuestions: number,
   todayKey: string,
   nowIso: string = new Date().toISOString(),
+  meta?: LogicCompletionMeta,
 ): { state: PlayerState; tokensAwarded: number; remainingDailyCap: number } {
+  const assisted = Boolean(meta?.assisted);
+  const safeDuration = sanitizeDurationSec(meta?.durationSec);
   const res = awardLogicModuleRewards(state, moduleId, correctCount, totalQuestions, todayKey);
+  // If guided, keep rewards/stats but do not mark module as independently cleared if it was not already cleared.
+  const prevCleared = state.completedLogicModuleIds ?? [];
+  const alreadyCleared = prevCleared.includes(moduleId);
+  const nextCompletedLogicIds =
+    assisted && !alreadyCleared ? prevCleared : res.state.completedLogicModuleIds;
   const logicPassed = totalQuestions > 0 && correctCount / totalQuestions >= 0.6;
   const accuracyPct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-  const withHistory: PlayerState = {
+  const displayTitle = meta?.zhTitle ? `邏輯與空間：${meta.zhTitle}` : `邏輯與空間：${moduleId}`;
+  let withHistory: PlayerState = {
     ...res.state,
+    ...(nextCompletedLogicIds !== undefined
+      ? { completedLogicModuleIds: nextCompletedLogicIds }
+      : {}),
     runHistory: [
       {
         id: `logic-${moduleId}-${Date.now().toString(36)}`,
         subjectId: 'math' as const,
         questSetId: `logic-${moduleId}`,
-        questSetTitle: `Logic & Spatial: ${moduleId}`,
+        questSetTitle: displayTitle,
         tokensEarned: res.tokensAwarded,
         maxCombo: correctCount,
         accuracyPct,
         completedAt: nowIso,
+        ...(assisted ? { assisted: true } : {}),
+        ...(meta?.tier ? { tier: meta.tier } : {}),
+        ...(safeDuration ? { durationSec: safeDuration } : {}),
       },
       ...res.state.runHistory,
     ].slice(0, MAX_RUN_HISTORY),
   };
+  if (assisted && !alreadyCleared) {
+    withHistory = addSoloCheckToPlayer(withHistory, {
+      questSetId: `logic-${moduleId}`,
+      subjectId: 'math',
+      title: displayTitle,
+      ...(meta?.tier ? { tier: meta.tier } : {}),
+      addedAt: nowIso,
+      reason: 'guided',
+    });
+  } else if (!assisted && logicPassed) {
+    withHistory = clearSoloCheckOnSoloPass(withHistory, `logic-${moduleId}`, false);
+  }
   const nextState = logicPassed ? recordAdventureStamp(withHistory, todayKey, 'logic') : withHistory;
   return {
     state: nextState,
@@ -134,12 +176,15 @@ export interface ExploreCompletionActionInput {
   firstTryCorrect: number;
   totalQuestions: number;
   outcomes: { questionId: string; correct: boolean }[];
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 /**
  * Pure completion reducer for Taiwan 108 Science & Social Explore Lab units:
  * awards Tokens, writes `explore:<unitId>:<questionId>` into wordMastery,
- * appends runHistory, updates daily Chinese subject streak, and stamps Adventure Map.
+ * syncs pendingSoloChecks, appends runHistory, updates daily Chinese subject streak, and stamps Adventure Map.
  */
 export function applyExploreUnitCompletion(
   state: PlayerState,
@@ -152,51 +197,104 @@ export function applyExploreUnitCompletion(
   isFirstClear: boolean;
   remainingDailyReplayCap: number;
 } {
+  const assisted = Boolean(input.assisted);
+  const safeDuration = sanitizeDurationSec(input.durationSec);
   // Completing Stage 1 Mastery Queue guarantees all 4 sprint items are mastered (>= 50%).
   const masteredCount = Math.max(input.firstTryCorrect, Math.ceil(input.totalQuestions * 0.5));
+  const prevExploreCleared = state.completedExploreUnitIds ?? [];
+  const alreadyCleared = prevExploreCleared.includes(input.unitId);
+  const alreadyPendingSolo = Boolean(state.pendingSoloChecks?.[input.unitId]);
+  const todayClaims = getTodayQuestClaimCount(state, input.unitId, todayKey);
+
+  // Anti-farming guard:
+  // - Repeat guided runs on an already-queued/already-claimed unit route through the daily replay cap (+15, max 60/day)
+  //   instead of granting uncapped +35 first-clear tokens repeatedly.
+  // - Independent solo pass on a pending solo-check unit grants +35 once if todayClaims < 2, else capped replay.
+  const forceCappedReplay =
+    !alreadyCleared &&
+    ((assisted && (alreadyPendingSolo || todayClaims >= 1)) ||
+      (!assisted && alreadyPendingSolo && todayClaims >= 2));
+
+  const stateForReward: PlayerState = forceCappedReplay
+    ? { ...state, completedExploreUnitIds: [...prevExploreCleared, input.unitId] }
+    : state;
+
   const res = awardExploreUnitRewards(
-    state,
+    stateForReward,
     input.unitId,
     masteredCount,
     input.totalQuestions,
     todayKey,
   );
+  const nextCompletedExploreIds =
+    assisted && !alreadyCleared
+      ? prevExploreCleared
+      : !alreadyCleared
+        ? [...prevExploreCleared, input.unitId]
+        : prevExploreCleared;
+
   let updatedMastery = res.state.wordMastery;
+  const exploreWordKeys: string[] = [];
   for (const outcome of input.outcomes) {
+    const wordKey = `explore:${input.unitId}:${outcome.questionId}`;
+    exploreWordKeys.push(wordKey);
     updatedMastery = recordWordOutcome(updatedMastery, {
-      word: `explore:${input.unitId}:${outcome.questionId}`,
+      word: wordKey,
       subjectId: 'chinese',
       tier: input.tier,
       outcome: outcome.correct ? 'clean' : 'missed',
+      assisted,
       nowIso,
     });
   }
   const accuracyPct = Math.round(
     (input.firstTryCorrect / Math.max(1, input.totalQuestions)) * 100,
   );
-  const withHistory: PlayerState = {
+  const questTitle = `${input.domain === 'science' ? '自然' : '社會'}：${input.unitTitle}`;
+  let withHistory: PlayerState = {
     ...res.state,
+    completedExploreUnitIds: nextCompletedExploreIds,
     wordMastery: updatedMastery,
     runHistory: [
       {
         id: `explore-${Date.now().toString(36)}`,
         subjectId: 'chinese' as const,
         questSetId: input.unitId,
-        questSetTitle: `${input.domain === 'science' ? '自然' : '社會'}：${input.unitTitle}`,
+        questSetTitle: questTitle,
         tokensEarned: res.tokensAwarded,
         maxCombo: input.firstTryCorrect,
         accuracyPct,
         completedAt: nowIso,
+        tier: input.tier,
+        ...(assisted ? { assisted: true } : {}),
+        ...(safeDuration ? { durationSec: safeDuration } : {}),
+        ...(typeof input.zhuyinOn === 'boolean' ? { zhuyinOn: input.zhuyinOn } : {}),
       },
       ...res.state.runHistory,
     ].slice(0, MAX_RUN_HISTORY),
   };
+  if (assisted && !alreadyCleared) {
+    withHistory = addSoloCheckToPlayer(withHistory, {
+      questSetId: input.unitId,
+      subjectId: 'chinese',
+      title: questTitle,
+      tier: input.tier,
+      addedAt: nowIso,
+      reason: 'guided',
+      words: exploreWordKeys,
+    });
+  } else if (!assisted) {
+    withHistory = clearSoloCheckOnSoloPass(withHistory, input.unitId, false);
+  }
+  if (res.tokensAwarded > 0 || assisted) {
+    withHistory = recordDailyQuestClaim(withHistory, input.unitId, todayKey);
+  }
   const withDaily = recordDailySubjectCompletion(withHistory, 'chinese', todayKey);
   const stamped = recordAdventureStamp(withDaily, todayKey, 'explore');
   return {
     state: stamped,
     tokensAwarded: res.tokensAwarded,
-    isFirstClear: res.isFirstClear,
+    isFirstClear: !assisted && !alreadyCleared,
     remainingDailyReplayCap: res.remainingDailyReplayCap,
   };
 }

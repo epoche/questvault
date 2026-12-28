@@ -29,8 +29,10 @@ import type {
   ChineseWordSet,
 } from '../../subjects/chinese/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { useKeyboardSafeArea } from '../hooks/useKeyboardSafeArea';
 
 type ChineseStage = 'spotlight' | 'sprint' | 'upgrade' | 'forge' | 'complete';
@@ -76,6 +78,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
   onGoToMarket,
 }) => {
   const prefersReduced = useReducedMotion();
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const plan = useMemo(() => buildChineseRun(wordSet), [wordSet]);
   const multiplier = wordSet.tokenMultiplier ?? 1;
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
@@ -177,7 +180,10 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
     audioService.stopSpeech();
     if (stage !== 'complete' && outcomes.length > 0 && !partialSavedRef.current) {
       partialSavedRef.current = true;
-      onRecordPartialMastery?.(outcomes);
+      const tagged = assistedRef.current
+        ? outcomes.map((o) => ({ ...o, assisted: true }))
+        : outcomes;
+      onRecordPartialMastery?.(tagged);
     }
     onExit();
   };
@@ -432,6 +438,10 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
         maxCombo,
         accuracyPct,
         completedAt: nowIso,
+        tier: wordSet.tier,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
       writingEntry: {
         id: `zhwrite-${Date.now().toString(36)}`,
@@ -442,7 +452,9 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
         sentence: sentence.trim(),
         createdAt: nowIso,
       },
-      wordOutcomes: [...outcomes, ...writingOutcomes],
+      wordOutcomes: assistedRef.current
+        ? [...outcomes, ...writingOutcomes].map((o) => ({ ...o, assisted: true }))
+        : [...outcomes, ...writingOutcomes],
       rawTokensEarned: rawTotalRunTokens,
     });
 
@@ -474,8 +486,14 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
         maxCombo,
         accuracyPct,
         completedAt: nowIso,
+        tier: wordSet.tier,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
-      wordOutcomes: [...outcomes],
+      wordOutcomes: assistedRef.current
+        ? outcomes.map((o) => ({ ...o, assisted: true }))
+        : [...outcomes],
       rawTokensEarned: rawTotalRunTokens,
     });
 
@@ -516,6 +534,10 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
           >
             注音 {showZhuyin ? '開' : '關'}
           </button>
+
+          {stage !== 'complete' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
+          )}
         </div>
 
         <div className="flex items-center gap-1 text-xs font-extrabold">
@@ -888,17 +910,29 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {currentUpgradeItem.question.hideChoiceZhuyin && !feedback && (
+              <p className="text-xs font-extrabold text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-3 py-1.5 inline-flex items-center gap-1.5">
+                🔍 火眼金睛模式：仔細觀察每個字的筆畫與部首，選出唯一正確的寫法！
+              </p>
+            )}
+
+            <div
+              className={`grid grid-cols-1 gap-3.5 ${
+                currentUpgradeItem.question.choices.length >= 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+              }`}
+            >
               {currentUpgradeItem.question.choices.map((choice, idx) => {
                 const theme = ARCADE_TILES[idx % ARCADE_TILES.length];
                 const isAnswer = feedback && choice.word === currentUpgradeItem.question.correctWord;
+                const shouldShowChoiceZhuyin =
+                  showZhuyin && (!currentUpgradeItem.question.hideChoiceZhuyin || Boolean(feedback));
                 return (
                   <button
                     key={choice.word}
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => handleUpgradePick(choice.word)}
-                    className="qv-arcade-btn rounded-2xl border-2 border-[#1C1917] px-4 py-4 font-display text-xl font-extrabold text-white disabled:cursor-default"
+                    className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-4 text-left font-display text-xl font-extrabold text-white disabled:cursor-default"
                     style={{
                       backgroundColor: isAnswer ? '#059669' : theme.bg,
                       borderBottomColor: isAnswer ? '#065F46' : theme.border,
@@ -908,9 +942,12 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                     <RubyWord
                       word={choice.word}
                       zhuyin={choice.zhuyin}
-                      showZhuyin={showZhuyin}
+                      showZhuyin={shouldShowChoiceZhuyin}
                       zhuyinClassName="text-white/90"
                     />
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold tabular-nums">
+                      {CHOICE_KEYS[idx]}
+                    </span>
                   </button>
                 );
               })}

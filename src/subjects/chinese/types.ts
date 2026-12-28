@@ -47,6 +47,10 @@ export interface ChineseUpgradeQuestion {
   sentenceAfter: string;
   correctWord: string;
   choices: { word: string; zhuyin: string }[];
+  /** True for 易錯辨析 proofreading items using high-similarity confusable distractors */
+  isProofread?: boolean;
+  /** Hides Zhuyin ruby on choice buttons before answering so kids inspect actual Hanzi strokes */
+  hideChoiceZhuyin?: boolean;
 }
 
 export interface ChineseForgePrompt {

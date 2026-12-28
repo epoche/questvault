@@ -8,6 +8,8 @@ export interface WordOutcomeInput {
   tier: DifficultyTier;
   outcome: 'clean' | 'missed' | 'writing';
   nowIso?: string;
+  /** When true (guided parent-assisted run), records exposure without advancing SRS or solo clean hits */
+  assisted?: boolean;
 }
 
 export function getMasteryKey(word: string, subjectId: SubjectId = 'english'): string {
@@ -63,7 +65,11 @@ export function recordWordOutcome(
   let nextSrsLevel = prevSrs;
   let nextReviewAt = prev.nextReviewAt;
 
-  if (input.outcome === 'missed') {
+  if (input.assisted) {
+    // Parent-assisted practice keeps item due for solo verification instead of advancing SRS
+    nextSrsLevel = 0;
+    nextReviewAt = now;
+  } else if (input.outcome === 'missed') {
     nextSrsLevel = 0;
     nextReviewAt = now;
   } else {
@@ -77,9 +83,9 @@ export function recordWordOutcome(
     subjectId,
     tier: input.tier,
     seen: prev.seen + 1,
-    correctFirstTry: prev.correctFirstTry + (input.outcome === 'clean' ? 1 : 0),
+    correctFirstTry: prev.correctFirstTry + (!input.assisted && input.outcome === 'clean' ? 1 : 0),
     missed: prev.missed + (input.outcome === 'missed' ? 1 : 0),
-    usedInWriting: prev.usedInWriting + (input.outcome === 'writing' ? 1 : 0),
+    usedInWriting: prev.usedInWriting + (!input.assisted && input.outcome === 'writing' ? 1 : 0),
     lastSeenAt: now,
     srsLevel: nextSrsLevel,
     nextReviewAt,
@@ -90,6 +96,33 @@ export function recordWordOutcome(
     ...current,
     [key]: next,
   };
+}
+
+/**
+ * Resets SRS level to 0 (due immediately) for existing mastery records of the specified words,
+ * used when a parent retroactively marks a completed run as guided / awaiting solo verification.
+ */
+export function resetWordsToDue(
+  current: Record<string, WordMasteryRecord>,
+  words: readonly string[],
+  subjectId: SubjectId,
+  nowIso: string = new Date().toISOString(),
+): Record<string, WordMasteryRecord> {
+  if (words.length === 0) return current;
+  let changed = false;
+  const next: Record<string, WordMasteryRecord> = { ...current };
+  for (const w of words) {
+    const key = getMasteryKey(w, subjectId);
+    const rec = next[key];
+    if (!rec) continue;
+    next[key] = {
+      ...rec,
+      srsLevel: 0,
+      nextReviewAt: nowIso,
+    };
+    changed = true;
+  }
+  return changed ? next : current;
 }
 
 export function isItemDueForReview(

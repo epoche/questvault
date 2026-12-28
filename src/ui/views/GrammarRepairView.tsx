@@ -20,7 +20,9 @@ import {
 } from '../../core/economy';
 import type { GrammarRepairQuestion, GrammarRepairSet } from '../../subjects/english/rootsGrammarTypes';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface GrammarRepairCompletionPayload {
@@ -32,6 +34,8 @@ export interface GrammarRepairCompletionPayload {
   maxCombo: number;
   accuracyPct: number;
   wordOutcomes: { word: string; firstTryCorrect: boolean }[];
+  assisted?: boolean;
+  durationSec?: number;
 }
 
 interface GrammarRepairViewProps {
@@ -53,6 +57,8 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
     () => rewardPolicy,
   );
@@ -124,9 +130,11 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
           word: q.targetAnswer,
           firstTryCorrect: !finalMissedMap[q.id],
         })),
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
       });
     },
-    [onComplete, policyMult, questSet.id, questSet.questions, questSet.tier, questSet.title, totalUnique],
+    [assistedRef, getDurationSec, onComplete, policyMult, questSet.id, questSet.questions, questSet.tier, questSet.title, totalUnique],
   );
 
   const advanceAfterWrong = useCallback(() => {
@@ -186,6 +194,7 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
 
   const handleRestart = () => {
     clearTimer();
+    resetTelemetry();
     completedRef.current = false;
     answeringRef.current = false;
     advancingRef.current = false;
@@ -246,6 +255,9 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 tabular-nums">
+          {!completed && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          )}
           <span className="rounded-full bg-[#F3EFE7] px-2.5 py-1 text-xs font-extrabold text-[#57534E]">
             {completed ? 'Repaired!' : `Q ${Math.min(doneCount + 1, totalUnique)}/${totalUnique}`}
           </span>

@@ -22,10 +22,12 @@ import {
 import type { ReadingQuestSet } from '../../core/readingTypes';
 import type { RunSummary } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubySentence } from '../components/RubySentence';
 import { RubyWord } from '../components/RubyWord';
 import { useChineseReadAlong } from '../hooks/useChineseReadAlong';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 
 export interface ReadingCompletionPayload {
   summary: RunSummary;
@@ -62,6 +64,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
 }) => {
   const isZh = questSet.subjectId === 'chinese';
   const speechLang = isZh ? 'zh-TW' : 'en-US';
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
@@ -135,6 +138,10 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
         maxCombo: finalMaxCombo,
         accuracyPct,
         completedAt: new Date().toISOString(),
+        tier: questSet.tier,
+        durationSec: getDurationSec(),
+        ...(isZh ? { zhuyinOn: showZhuyin } : {}),
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
       rawTokensEarned: rawTotalTokens,
     });
@@ -294,6 +301,8 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
               <span>注音 {showZhuyin ? '開' : '關'}</span>
             </button>
           )}
+
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
         </div>
 
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#57534E] tabular-nums">

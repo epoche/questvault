@@ -26,8 +26,10 @@ import {
 } from '../../subjects/chinese/radicalEngine';
 import type { RadicalFamily, RadicalLayout } from '../../subjects/chinese/radicalTypes';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface RadicalCompletionPayload {
@@ -38,6 +40,9 @@ export interface RadicalCompletionPayload {
   rawTokensEarned?: number;
   accuracyPct: number;
   masteredChars: { char: string; firstTryCorrect: boolean }[];
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 interface RadicalQuestViewProps {
@@ -69,6 +74,7 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
     () => rewardPolicy,
   );
@@ -153,10 +159,13 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
           char: it.char,
           firstTryCorrect: !missedMap[it.char],
         })),
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
       });
       setStage('summary');
     },
-    [family.id, family.items, family.tier, family.title, onCompleteRadical, policyMult, totalUniqueQs],
+    [assistedRef, family.id, family.items, family.tier, family.title, getDurationSec, onCompleteRadical, policyMult, showZhuyin, totalUniqueQs],
   );
 
   const advanceBuildAfterWrong = useCallback(() => {
@@ -290,6 +299,7 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
 
   const handleRestart = () => {
     clearPendingTimer();
+    resetTelemetry();
     completedRef.current = false;
     answeringRef.current = false;
     advancingRef.current = false;
@@ -397,6 +407,9 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
           >
             注音 {showZhuyin ? '開' : '關'}
           </button>
+          {stage !== 'summary' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
+          )}
         </div>
       </div>
 

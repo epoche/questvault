@@ -24,6 +24,23 @@ export const RewardPolicyBanner: React.FC<RewardPolicyBannerProps> = ({
 
   const isZh = lang === 'zh';
 
+  if (policy.tier === 'full-solo-check') {
+    return (
+      <div
+        className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] font-extrabold text-[#92400E] ${
+          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-xs sm:text-sm'
+        }`}
+      >
+        <Sparkles className="h-4 w-4 shrink-0 text-[#D97706]" />
+        <span>
+          {isZh
+            ? '⭐ 獨立挑戰模式：自己完成這關享 100% 全額代幣，過關即正式精熟！'
+            : '⭐ Solo Challenge: Complete this quest on your own for 100% Full Tokens!'}
+        </span>
+      </div>
+    );
+  }
+
   if (policy.tier === 'full-srs-due') {
     return (
       <div

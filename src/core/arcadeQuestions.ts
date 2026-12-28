@@ -1,5 +1,6 @@
 import { getDueReviewItems, getTrickyWords } from './mastery';
 import type { DifficultyTier, SubjectId, WordMasteryRecord } from './types';
+import { stripHanziSpoilerHint } from '../subjects/chinese/confusableDistractors';
 import type { ChineseTargetWord } from '../subjects/chinese/types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import type { TargetWord } from '../subjects/english/types';
@@ -331,10 +332,10 @@ export function buildChineseArcadeQuestion(
   if (picked.length < 3) tryPush(allWords);
 
   // Keep Chinese arcades focused on reading Hanzi: show plain Chinese clue when spoiler-free,
+  // stripping any parenthetical character-shape notes (e.g., 用「因」不是「應」),
   // and place English translation inside tap-to-peek `englishPeek` instead of printing it automatically.
-  const zhClue = finalTarget.plainBridge.includes(finalTarget.word)
-    ? undefined
-    : `提示：${finalTarget.plainBridge}`;
+  const safeBridge = stripHanziSpoilerHint(finalTarget.plainBridge, finalTarget.word);
+  const zhClue = safeBridge ? `提示：${safeBridge}` : undefined;
   const subHint = isSrsBoosted
     ? zhClue
       ? `🎯 複習加強 · ${zhClue}`

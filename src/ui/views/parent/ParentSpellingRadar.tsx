@@ -13,9 +13,13 @@ import {
 
 interface ParentSpellingRadarProps {
   player: PlayerState;
+  embedded?: boolean;
 }
 
-export const ParentSpellingRadar: React.FC<ParentSpellingRadarProps> = ({ player }) => {
+export const ParentSpellingRadar: React.FC<ParentSpellingRadarProps> = ({
+  player,
+  embedded = false,
+}) => {
   const spellingDiagnosticSummaries = useMemo(
     () =>
       (['one-bee', 'two-bee', 'three-bee'] as const satisfies readonly SpellingBeeLevel[]).map(
@@ -32,7 +36,11 @@ export const ParentSpellingRadar: React.FC<ParentSpellingRadarProps> = ({ player
   return (
     <section
       data-testid="parent-spelling-diagnostic-radar"
-      className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#FDE68A] bg-[#FFFDF7]"
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#FDE68A] bg-[#FFFDF7]'
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

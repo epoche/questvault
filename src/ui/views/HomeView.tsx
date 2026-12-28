@@ -258,10 +258,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   }, [rawClinicPossible, player]);
 
-  // Lazily compute parent Weekly Focus recommendation ONLY when tracks are configured
-  const hasFocusTracks = (player.weeklyFocusTracks?.length ?? 0) > 0;
+  // Lazily compute Hero recommendation whenever parent Weekly Focus OR pendingSoloChecks exist
+  const hasFocusOrSoloChecks =
+    (player.weeklyFocusTracks?.length ?? 0) > 0 ||
+    Object.keys(player.pendingSoloChecks ?? {}).length > 0;
   useEffect(() => {
-    if (!hasFocusTracks) {
+    if (!hasFocusOrSoloChecks) {
       setFocusState(null);
       return;
     }
@@ -280,7 +282,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return () => {
       active = false;
     };
-  }, [hasFocusTracks, player, activeSubjectId]);
+  }, [hasFocusOrSoloChecks, player, activeSubjectId]);
 
   // Lazily resolve next Math or Chinese set for the Hero CTA only when that subject is active
   useEffect(() => {
@@ -398,7 +400,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ((focusRec.action.kind === 'clock-measure' && Boolean(onStartClockMeasureUnit)) ||
       (focusRec.action.kind === 'bar-model' && Boolean(onStartBarModelUnit)) ||
       focusRec.action.kind === 'chinese-reading' ||
+      focusRec.action.kind === 'english-reading' ||
       focusRec.action.kind === 'english-word' ||
+      focusRec.action.kind === 'chinese-word' ||
+      focusRec.action.kind === 'math-core' ||
+      (focusRec.action.kind === 'look-alike' && Boolean(onStartLookAlikeSet)) ||
+      focusRec.action.kind === 'measure-idiom' ||
+      focusRec.action.kind === 'radical' ||
+      (focusRec.action.kind === 'sentence-pattern' && Boolean(onStartSentencePatternSet)) ||
+      focusRec.action.kind === 'grammar' ||
+      focusRec.action.kind === 'english-root' ||
+      (focusRec.action.kind === 'figurative' && Boolean(onStartFigurativeSet)) ||
+      (focusRec.action.kind === 'spelling-set' && Boolean(onOpenSpellingHub)) ||
+      focusRec.action.kind === 'chinese-chapter' ||
+      (focusRec.action.kind === 'english-chapter' && Boolean(onStartEnglishChapterSeries)) ||
       (focusRec.action.kind === 'logic-lab' && Boolean(onOpenLogicLab)) ||
       (focusRec.action.kind === 'explore-lab' && Boolean(onOpenExploreLab)));
 
@@ -426,10 +441,47 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onStartBarModelUnit?.(focusRec.action.unit);
           return;
         case 'chinese-reading':
+        case 'english-reading':
           onStartReadingRun(focusRec.action.set);
           return;
         case 'english-word':
           onStartEnglishRun(focusRec.action.set);
+          return;
+        case 'chinese-word':
+          onStartChineseRun(focusRec.action.set);
+          return;
+        case 'math-core':
+          onStartMathRun(focusRec.action.set);
+          return;
+        case 'look-alike':
+          onStartLookAlikeSet?.(focusRec.action.set);
+          return;
+        case 'measure-idiom':
+          onStartMeasureIdiomSet(focusRec.action.set);
+          return;
+        case 'radical':
+          onStartRadicalFamily(focusRec.action.family);
+          return;
+        case 'sentence-pattern':
+          onStartSentencePatternSet?.(focusRec.action.set);
+          return;
+        case 'grammar':
+          onStartGrammarRepairSet(focusRec.action.set);
+          return;
+        case 'english-root':
+          onStartEnglishRootFamily(focusRec.action.family);
+          return;
+        case 'figurative':
+          onStartFigurativeSet?.(focusRec.action.set);
+          return;
+        case 'spelling-set':
+          onOpenSpellingHub?.();
+          return;
+        case 'chinese-chapter':
+          onStartChapterSeries(focusRec.action.series);
+          return;
+        case 'english-chapter':
+          onStartEnglishChapterSeries?.(focusRec.action.series);
           return;
         case 'logic-lab':
           onOpenLogicLab?.(focusRec.action.moduleId);

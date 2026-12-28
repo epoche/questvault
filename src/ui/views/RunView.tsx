@@ -25,7 +25,9 @@ import { buildEnglishRun } from '../../subjects/english/runEngine';
 import type { SprintQuestion, UpgradeQuestion, WordSet } from '../../subjects/english/types';
 import { deterministicWritingEvaluator } from '../../subjects/english/writingChecks';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { useKeyboardSafeArea } from '../hooks/useKeyboardSafeArea';
 
 type RunStage = 'spotlight' | 'sprint' | 'upgrade' | 'forge' | 'complete';
@@ -67,6 +69,7 @@ export const RunView: React.FC<RunViewProps> = ({
   onGoToMarket,
 }) => {
   const prefersReduced = useReducedMotion();
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const plan = useMemo(() => buildEnglishRun(wordSet), [wordSet]);
   const multiplier = wordSet.tokenMultiplier ?? 1;
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
@@ -170,7 +173,10 @@ export const RunView: React.FC<RunViewProps> = ({
     audioService.stopSpeech();
     if (stage !== 'complete' && outcomes.length > 0 && !partialSavedRef.current) {
       partialSavedRef.current = true;
-      onRecordPartialMastery?.(outcomes);
+      const tagged = assistedRef.current
+        ? outcomes.map((o) => ({ ...o, assisted: true }))
+        : outcomes;
+      onRecordPartialMastery?.(tagged);
     }
     onExit();
   };
@@ -405,6 +411,9 @@ export const RunView: React.FC<RunViewProps> = ({
         maxCombo,
         accuracyPct,
         completedAt: nowIso,
+        tier: wordSet.tier,
+        durationSec: getDurationSec(),
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
       writingEntry: {
         id: `write-${Date.now().toString(36)}`,
@@ -415,7 +424,9 @@ export const RunView: React.FC<RunViewProps> = ({
         sentence: sentence.trim(),
         createdAt: nowIso,
       },
-      wordOutcomes: [...outcomes, ...writingOutcomes],
+      wordOutcomes: assistedRef.current
+        ? [...outcomes, ...writingOutcomes].map((o) => ({ ...o, assisted: true }))
+        : [...outcomes, ...writingOutcomes],
       rawTokensEarned: rawTotalRunTokens,
     });
 
@@ -447,8 +458,13 @@ export const RunView: React.FC<RunViewProps> = ({
         maxCombo,
         accuracyPct,
         completedAt: nowIso,
+        tier: wordSet.tier,
+        durationSec: getDurationSec(),
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
-      wordOutcomes: [...outcomes],
+      wordOutcomes: assistedRef.current
+        ? outcomes.map((o) => ({ ...o, assisted: true }))
+        : [...outcomes],
       rawTokensEarned: rawTotalRunTokens,
     });
 
@@ -472,14 +488,19 @@ export const RunView: React.FC<RunViewProps> = ({
     <div className="mx-auto max-w-3xl space-y-5">
       {/* Compact Arcade HUD */}
       <div className="qv-surface rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleExitWithMastery}
-          className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Exit</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExitWithMastery}
+            className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Exit</span>
+          </button>
+          {stage !== 'complete' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          )}
+        </div>
 
         <div className="flex items-center gap-1 text-xs font-extrabold">
           {[

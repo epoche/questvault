@@ -292,6 +292,9 @@ export interface SessionRouterHandlers {
   onRecordBackup: () => void;
   onImportState: (nextState: PlayerState) => void;
   onChangeSpeechRateMode: (mode: SpeechRateMode) => void;
+  onToggleRunGuided?: (runId: string) => void;
+  onRemoveSoloCheck?: (questSetId: string) => void;
+  onLaunchQuestById?: (questSetId: string) => void;
   onCompleteReadingRun: (payload: ReadingCompletionPayload) => void;
   onCompleteChapterEpisode: (payload: ChapterEpisodeCompletionPayload) => void;
   onClaimChapterSeriesChest: (series: ChapterSeries) => boolean;
@@ -299,6 +302,7 @@ export interface SessionRouterHandlers {
     moduleId: LogicModuleId,
     correctCount: number,
     totalQuestions: number,
+    meta?: import('../core/playerActions').LogicCompletionMeta,
   ) => { tokensAwarded: number; remainingDailyCap: number };
   onCompleteExploreUnit: (payload: ExploreUnitCompletionPayload) => {
     tokensAwarded: number;
@@ -421,6 +425,9 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onRecordBackup={handlers.onRecordBackup}
           onImportState={handlers.onImportState}
           onChangeSpeechRateMode={handlers.onChangeSpeechRateMode}
+          onToggleRunGuided={handlers.onToggleRunGuided}
+          onRemoveSoloCheck={handlers.onRemoveSoloCheck}
+          onLaunchQuestById={handlers.onLaunchQuestById}
         />
       );
     case 'reading':

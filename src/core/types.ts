@@ -174,6 +174,25 @@ export interface RunSummary {
   maxCombo: number;
   accuracyPct: number;
   completedAt: string;
+  /** True when completed together with a parent/adult (guided mode) */
+  assisted?: boolean;
+  /** Grade tier (1=G2 .. 4=G5) of the quest for weekly grade distribution analytics */
+  tier?: DifficultyTier;
+  /** Total elapsed session duration in seconds (clamped 0..7200) */
+  durationSec?: number;
+  /** For Chinese sessions: whether Zhuyin ruby annotations were turned ON */
+  zhuyinOn?: boolean;
+}
+
+export interface SoloCheckEntry {
+  questSetId: string;
+  subjectId: SubjectId;
+  title: string;
+  tier?: DifficultyTier;
+  addedAt: string;
+  reason: 'guided' | 'parent-flagged';
+  /** Optional target words in this quest whose SRS should stay due */
+  words?: string[];
 }
 
 export interface CustomWordInput {
@@ -388,6 +407,8 @@ export interface PlayerState {
   arcadeDailyTokens?: BlitzDailyTokens;
   weeklyGoal?: WeeklyGoalConfig;
   weeklyFocusTracks?: FocusTrackId[];
+  /** Quests awaiting independent solo re-verification by the child (keyed by questSetId, max 60) */
+  pendingSoloChecks?: Record<string, SoloCheckEntry>;
   pinnedWishlistPackId?: PackId;
   lastBackupAt?: string;
   parentPinHash?: string;

@@ -59,6 +59,7 @@ import {
   applyExploreUnitCompletion,
   applyLogicModuleCompletion,
   applyMixedWarmupCompletion,
+  type LogicCompletionMeta,
 } from './core/playerActions';
 import { completeQuestRun } from './core/questCompletion';
 import {
@@ -68,6 +69,7 @@ import {
   mergePreservedLocalSecurity,
   saveRollbackSnapshot,
 } from './core/repository';
+import { removeSoloCheckFromPlayer } from './core/soloCheck';
 import type {
   Collectible,
   CritterRoomThemeId,
@@ -671,6 +673,7 @@ export const App: React.FC = () => {
     moduleId: LogicModuleId,
     correctCount: number,
     totalQuestions: number,
+    meta?: LogicCompletionMeta,
   ) => {
     const res = applyLogicModuleCompletion(
       playerRef.current,
@@ -678,6 +681,8 @@ export const App: React.FC = () => {
       correctCount,
       totalQuestions,
       getLocalDateKey(),
+      undefined,
+      meta,
     );
     commitPlayer(() => res.state);
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
@@ -903,6 +908,10 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-rad',
           wordsInSet,
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
           wordOutcomes: payload.masteredChars.map((ch) => ({
             word: ch.char,
             subjectId: 'chinese',
@@ -926,6 +935,7 @@ export const App: React.FC = () => {
           maxCombo: 3,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-chap',
+          zhuyinOn: showZhuyin,
         }).state,
     );
   };
@@ -960,6 +970,10 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-meas',
           wordsInSet,
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
           wordOutcomes: payload.wordOutcomes.map((out) => ({
             word: out.word,
             subjectId: 'chinese',
@@ -994,6 +1008,9 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'en-root',
           wordsInSet,
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
           wordOutcomes: payload.wordOutcomes.map((out) => ({
             word: out.word,
             subjectId: 'english',
@@ -1022,6 +1039,9 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'en-gram',
           wordsInSet,
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
           wordOutcomes: payload.wordOutcomes.map((out) => ({
             word: out.word,
             subjectId: 'english',
@@ -1427,6 +1447,9 @@ export const App: React.FC = () => {
           maxCombo: 4,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'math-bm',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
         }).state,
     );
   };
@@ -1445,6 +1468,9 @@ export const App: React.FC = () => {
           maxCombo: 5,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'math-cm',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
           wordOutcomes: payload.wordOutcomes,
         }).state,
     );
@@ -1463,6 +1489,10 @@ export const App: React.FC = () => {
           maxCombo: payload.maxCombo,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-sp',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
         }).state,
     );
   };
@@ -1482,6 +1512,10 @@ export const App: React.FC = () => {
           maxCombo: payload.correctCount,
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-la',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
           wordsInSet: payload.wordOutcomes.map((w) => w.word),
           wordOutcomes: payload.wordOutcomes.map((out) => ({ ...out, subjectId: 'chinese' })),
         }).state,
@@ -1532,6 +1566,96 @@ export const App: React.FC = () => {
       ...prev,
       customWordSets: prev.customWordSets.filter((s) => s.id !== id),
     }));
+  };
+
+  const handleToggleRunGuided = (runId: string) => {
+    void import('./core/parentSoloCheck')
+      .then(({ toggleRunGuidedStatus }) => {
+        commitPlayer((prev) => toggleRunGuidedStatus(prev, runId));
+      })
+      .catch(() => {});
+  };
+
+  const handleRemoveSoloCheck = (questSetId: string) => {
+    commitPlayer((prev) => removeSoloCheckFromPlayer(prev, questSetId));
+  };
+
+  const handleLaunchQuestById = (questSetId: string) => {
+    const seq = ++sessionLaunchSeqRef.current;
+    void import('./core/focusPlanner')
+      .then(({ resolveQuestLaunchAction }) => {
+        if (sessionLaunchSeqRef.current !== seq) return;
+        const action = resolveQuestLaunchAction(questSetId, playerRef.current);
+        if (!action) return;
+        audioService.stopSpeech();
+        switch (action.kind) {
+          case 'english-word':
+            setSession({ kind: 'english-run', set: action.set });
+            return;
+          case 'chinese-word':
+            setSession({ kind: 'chinese-run', set: action.set });
+            return;
+          case 'math-core':
+            setSession({ kind: 'math-run', set: action.set });
+            return;
+          case 'chinese-reading':
+          case 'english-reading':
+            setSession({ kind: 'reading', set: action.set });
+            return;
+          case 'look-alike':
+            setSession({ kind: 'look-alike', set: action.set });
+            return;
+          case 'measure-idiom':
+            setSession({ kind: 'measure', set: action.set });
+            return;
+          case 'radical':
+            setSession({ kind: 'radical', family: action.family });
+            return;
+          case 'sentence-pattern':
+            setSession({ kind: 'sentence-pattern', set: action.set });
+            return;
+          case 'grammar':
+            setSession({ kind: 'grammar', set: action.set });
+            return;
+          case 'english-root':
+            setSession({ kind: 'english-root', family: action.family });
+            return;
+          case 'figurative':
+            setSession({ kind: 'figurative', set: action.set });
+            return;
+          case 'spelling-set':
+            setSession({
+              kind: 'spelling',
+              set: action.set,
+              initialMode: 'practice',
+              returnTo: 'home',
+            });
+            return;
+          case 'chinese-chapter':
+            setSession({ kind: 'zh-chapter', series: action.series });
+            return;
+          case 'english-chapter':
+            setSession({ kind: 'en-chapter', series: action.series });
+            return;
+          case 'bar-model':
+            setSession({ kind: 'bar-model', unit: action.unit });
+            return;
+          case 'clock-measure':
+            setSession({ kind: 'clock-measure', unit: action.unit });
+            return;
+          case 'logic-lab':
+            setSession({ kind: 'logic-lab', initialModuleId: action.moduleId });
+            return;
+          case 'explore-lab':
+            setSession({
+              kind: 'explore-lab',
+              initialDomain: action.domain,
+              initialUnitId: action.unitId,
+            });
+            return;
+        }
+      })
+      .catch(() => {});
   };
 
   const blitzDailyEarned =
@@ -1596,6 +1720,9 @@ export const App: React.FC = () => {
         ...prev,
         speechRateMode: mode === 'slow' ? 'slow' : 'normal',
       })),
+    onToggleRunGuided: handleToggleRunGuided,
+    onRemoveSoloCheck: handleRemoveSoloCheck,
+    onLaunchQuestById: handleLaunchQuestById,
     onCompleteReadingRun: handleCompleteReadingRun,
     onCompleteChapterEpisode: handleCompleteChapterEpisode,
     onClaimChapterSeriesChest: handleClaimChapterSeriesChest,

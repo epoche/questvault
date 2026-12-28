@@ -69,8 +69,12 @@ const VALID_ZH_CHAPTER_EP_IDS = new Set<string>(
 export interface WeeklySnapshot {
   windowDays: number;
   totalRuns: number;
+  soloRuns: number;
+  assistedRuns: number;
   runsBySubject: Record<SubjectId, number>;
   avgAccuracyPct: number;
+  soloAvgAccuracyPct: number | null;
+  pendingSoloCheckCount: number;
   tokensEarned: number;
   activeDays: number;
   streakDays: number;
@@ -230,12 +234,21 @@ export function computeWeeklySnapshot(
 
   const runsBySubject: Record<SubjectId, number> = { english: 0, math: 0, chinese: 0 };
   let accSum = 0;
+  let soloRuns = 0;
+  let assistedRuns = 0;
+  let soloAccSum = 0;
   let tokensEarned = 0;
   const daySet = new Set<string>();
 
   for (const r of recentRuns) {
     runsBySubject[r.subjectId] = (runsBySubject[r.subjectId] ?? 0) + 1;
     accSum += r.accuracyPct;
+    if (r.assisted) {
+      assistedRuns += 1;
+    } else {
+      soloRuns += 1;
+      soloAccSum += r.accuracyPct;
+    }
     tokensEarned += r.tokensEarned;
     daySet.add(isoToLocalDateKey(r.completedAt));
   }
@@ -263,12 +276,19 @@ export function computeWeeklySnapshot(
   const completedChapterSeriesCount = BUILTIN_CHAPTER_SERIES.filter((s) =>
     isSeriesFullyCompleted(s, completedEpIds),
   ).length;
+  const pendingSoloCheckCount = player.pendingSoloChecks
+    ? Object.keys(player.pendingSoloChecks).length
+    : 0;
 
   return {
     windowDays,
     totalRuns: recentRuns.length,
+    soloRuns,
+    assistedRuns,
     runsBySubject,
     avgAccuracyPct: recentRuns.length > 0 ? Math.round(accSum / recentRuns.length) : 0,
+    soloAvgAccuracyPct: soloRuns > 0 ? Math.round(soloAccSum / soloRuns) : null,
+    pendingSoloCheckCount,
     tokensEarned,
     activeDays: daySet.size,
     streakDays: player.streakDays ?? 0,
@@ -575,17 +595,56 @@ export function computeLogicLabOverview(player: PlayerState): LogicLabOverview {
   };
 }
 
+export interface ExploreLabOverview {
+  scienceCleared: number;
+  scienceTotal: number;
+  socialCleared: number;
+  socialTotal: number;
+  totalCleared: number;
+  totalUnits: number;
+  units: {
+    id: string;
+    domain: 'science' | 'social';
+    tier: DifficultyTier;
+    title: string;
+    emoji: string;
+    cleared: boolean;
+  }[];
+}
+
+export function computeExploreLabOverview(player: PlayerState): ExploreLabOverview {
+  const validSciSet = new Set<string>(SCIENCE_EXPLORE_UNIT_IDS);
+  const validSocSet = new Set<string>(SOCIAL_EXPLORE_UNIT_IDS);
+  const completedSet = new Set(
+    Array.isArray(player.completedExploreUnitIds) ? player.completedExploreUnitIds : [],
+  );
+  const scienceCleared = countUniqueIds(player.completedExploreUnitIds, validSciSet);
+  const socialCleared = countUniqueIds(player.completedExploreUnitIds, validSocSet);
+  return {
+    scienceCleared,
+    scienceTotal: SCIENCE_EXPLORE_UNIT_IDS.length,
+    socialCleared,
+    socialTotal: SOCIAL_EXPLORE_UNIT_IDS.length,
+    totalCleared: scienceCleared + socialCleared,
+    totalUnits: ALL_EXPLORE_UNIT_IDS.length,
+    units: EXPLORE_UNIT_META_LIST.map((u) => ({
+      id: u.id,
+      domain: u.domain,
+      tier: u.tier,
+      title: u.title,
+      emoji: u.domain === 'science' ? '🔬' : '🗺️',
+      cleared: completedSet.has(u.id),
+    })),
+  };
+}
+
 export function formatWeeklyReportText(
   player: PlayerState,
   nowIso: string = new Date().toISOString(),
 ): string {
   const snap = computeWeeklySnapshot(player, nowIso);
   const logicOverview = computeLogicLabOverview(player);
-  const validSciSet = new Set<string>(SCIENCE_EXPLORE_UNIT_IDS);
-  const validSocSet = new Set<string>(SOCIAL_EXPLORE_UNIT_IDS);
-  const exploreClearedSci = countUniqueIds(player.completedExploreUnitIds, validSciSet);
-  const exploreClearedSoc = countUniqueIds(player.completedExploreUnitIds, validSocSet);
-  const exploreTotalCleared = exploreClearedSci + exploreClearedSoc;
+  const exploreOverview = computeExploreLabOverview(player);
   const spellingCleared = countUniqueIds(player.completedSpellingIds, VALID_EN_SPELLING_IDS);
   const weakEn = getWeakSpotRadar(player.wordMastery, 'english', 5);
   const weakZh = getWeakSpotRadar(player.wordMastery, 'chinese', 5);
@@ -599,12 +658,16 @@ export function formatWeeklyReportText(
   const zhGrade = (player.subjectTiers?.chinese ?? 2) + 1;
   const zhGradeChar = ['二', '三', '四', '五'][Math.max(0, Math.min(3, zhGrade - 2))];
 
+  const pendingTitles = Object.values(player.pendingSoloChecks ?? {})
+    .slice(0, 5)
+    .map((p) => p.title);
+
   const lines: string[] = [
     `QuestVault 每週學習報告（${player.displayName}｜截至 ${dateLabel}）`,
     `========================================`,
     `目前各科年級：英文 Grade ${enGrade}｜數學 Grade ${mathGrade}｜中文 小${zhGradeChar} (G${zhGrade})`,
-    `近 7 天完成關卡：${snap.totalRuns} 次（英文 ${snap.runsBySubject.english}｜數學 ${snap.runsBySubject.math}｜中文 ${snap.runsBySubject.chinese}）`,
-    `平均正確率：${snap.totalRuns > 0 ? `${snap.avgAccuracyPct}%` : '尚無本週紀錄'}`,
+    `近 7 天完成關卡：${snap.totalRuns} 次（獨立 ${snap.soloRuns}｜親子共學 ${snap.assistedRuns}；英文 ${snap.runsBySubject.english}｜數學 ${snap.runsBySubject.math}｜中文 ${snap.runsBySubject.chinese}）`,
+    `平均正確率：${snap.soloAvgAccuracyPct !== null ? `獨立 ${snap.soloAvgAccuracyPct}%` : snap.totalRuns > 0 ? `${snap.avgAccuracyPct}%` : '尚無本週紀錄'}${snap.pendingSoloCheckCount > 0 ? `｜待獨立複驗 ${snap.pendingSoloCheckCount} 關` : ''}`,
     `近 7 天活躍天數：${snap.activeDays} 天｜連續學習：${snap.streakDays} 天`,
     `本週 7 天尋寶地圖：${adventure.stampedCount} / 7 天（${adventure.weekKey}${clearedWeeks > 0 ? `｜累計全勤 ${clearedWeeks} 週` : ''}）`,
     `近 7 天賺取 Tokens：+${snap.tokensEarned}｜本週造句：${snap.writingCountThisWeek} 句`,
@@ -612,7 +675,10 @@ export function formatWeeklyReportText(
     `美式 Spelling Bee：通關 ${spellingCleared} / ${ENGLISH_SPELLING_SETS.length} 組（${spellingCleared * 5}/${ENGLISH_SPELLING_SETS.length * 5} 詞）｜90 秒 Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
     `中文部首工廠：${snap.completedRadicalsCount} / ${snap.totalRadicalsCount} 家族｜章節微小說：${snap.completedChapterEpisodesCount} / ${snap.totalChapterEpisodesCount} 集（全系列通關 ${snap.completedChapterSeriesCount}/${snap.totalChapterSeriesCount}）`,
     `邏輯與空間思維館：通關 ${logicOverview.totalCleared} / ${logicOverview.totalModules} 模組（空間 ${logicOverview.spatialCleared}/${logicOverview.spatialTotal}｜邏輯運算 ${logicOverview.logicCleared}/${logicOverview.logicTotal}）｜累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? `（正確率 ${logicOverview.avgAccuracyPct}%）` : ''}`,
-    `自然＆台灣社會探索館：通關 ${exploreTotalCleared} / ${ALL_EXPLORE_UNIT_IDS.length} 單元（自然 ${exploreClearedSci}/${SCIENCE_EXPLORE_UNIT_IDS.length}｜社會 ${exploreClearedSoc}/${SOCIAL_EXPLORE_UNIT_IDS.length}）`,
+    `自然＆台灣社會探索館：通關 ${exploreOverview.totalCleared} / ${exploreOverview.totalUnits} 單元（自然 ${exploreOverview.scienceCleared}/${exploreOverview.scienceTotal}｜社會 ${exploreOverview.socialCleared}/${exploreOverview.socialTotal}）`,
+    ...(pendingTitles.length > 0
+      ? [`待獨立複驗關卡：${pendingTitles.join('、')}${snap.pendingSoloCheckCount > pendingTitles.length ? ' 等' : ''}`]
+      : []),
     ``,
     `【待加強弱點雷達】`,
     `- 英文重點詞：${weakEn.length > 0 ? weakEn.map((w) => `${w.word}（錯 ${w.missed} 次）`).join('、') : '目前無常錯詞，表現很棒！'}`,

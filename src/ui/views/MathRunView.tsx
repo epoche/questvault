@@ -28,7 +28,9 @@ import type {
 } from '../../subjects/math/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 
 type MathStage = 'concept' | 'sprint' | 'challenge' | 'complete';
 
@@ -68,6 +70,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   onGoToMarket,
 }) => {
   const prefersReduced = useReducedMotion();
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const plan = useMemo(() => buildMathRun(questSet), [questSet]);
   const multiplier = questSet.tokenMultiplier ?? 1;
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
@@ -138,7 +141,10 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     audioService.stopSpeech();
     if (stage !== 'complete' && outcomes.length > 0 && !partialSavedRef.current) {
       partialSavedRef.current = true;
-      onRecordPartialMastery?.(outcomes);
+      const tagged = assistedRef.current
+        ? outcomes.map((o) => ({ ...o, assisted: true }))
+        : outcomes;
+      onRecordPartialMastery?.(tagged);
     }
     onExit();
   };
@@ -174,8 +180,13 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
         maxCombo: finalMaxCombo,
         accuracyPct,
         completedAt: nowIso,
+        tier: questSet.tier,
+        durationSec: getDurationSec(),
+        ...(assistedRef.current ? { assisted: true } : {}),
       },
-      wordOutcomes: finalOutcomes,
+      wordOutcomes: assistedRef.current
+        ? finalOutcomes.map((o) => ({ ...o, assisted: true }))
+        : finalOutcomes,
       rawTokensEarned: rawTotal,
     });
 
@@ -412,14 +423,19 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     <div className="mx-auto max-w-3xl space-y-5">
       {/* Compact Arcade HUD */}
       <div className="qv-surface rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleExitWithMastery}
-          className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Exit</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExitWithMastery}
+            className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Exit</span>
+          </button>
+          {stage !== 'complete' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          )}
+        </div>
 
         <div className="flex items-center gap-1 text-xs font-extrabold">
           {[

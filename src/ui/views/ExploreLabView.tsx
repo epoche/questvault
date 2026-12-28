@@ -33,7 +33,9 @@ import { SOCIAL_EXPLORE_UNITS } from '../../subjects/explore/socialUnits';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RubySentence } from '../components/RubySentence';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 
 const ALL_EXPLORE_UNITS: ExploreUnit[] = [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS];
 
@@ -51,6 +53,9 @@ export interface ExploreUnitCompletionPayload {
   firstTryCorrect: number;
   totalQuestions: number;
   outcomes: ExploreQuestionOutcome[];
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 export interface ExploreUnitRewardResult {
@@ -135,6 +140,8 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
   onGoToMarket,
   onActiveRunChange,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
   const initialUnit = useMemo(
     () => (initialUnitId ? ALL_EXPLORE_UNITS.find((u) => u.id === initialUnitId) ?? null : null),
     [initialUnitId],
@@ -232,6 +239,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
 
   const startUnit = (unit: ExploreUnit) => {
     audioService.stopSpeech();
+    resetTelemetry();
     answeringRef.current = false;
     advancingRef.current = false;
     completedRef.current = false;
@@ -317,6 +325,9 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
       firstTryCorrect,
       totalQuestions: activeUnit.questions.length,
       outcomes,
+      assisted: assistedRef.current || undefined,
+      durationSec: getDurationSec(),
+      zhuyinOn: showZhuyin,
     });
     setRewardResult(reward);
     setStage('summary');
@@ -587,6 +598,9 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
           >
             注音：{showZhuyin ? '開' : '關'}
           </button>
+          {stage !== 'summary' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
+          )}
         </div>
       </div>
 

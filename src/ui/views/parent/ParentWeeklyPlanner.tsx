@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Download, Gift, Sparkles, Target } from 'lucide-react';
+import { Check, Gift, Sparkles, Target } from 'lucide-react';
 import {
   computeWeeklyGoalProgress,
-  isBackupOverdue,
   WEEKLY_REWARD_PRESETS,
 } from '../../../core/analytics';
 import {
@@ -11,16 +10,13 @@ import {
   sanitizeFocusTracks,
   toggleFocusTrack,
 } from '../../../core/focusPlanner';
-import { exportPlayerStateJson } from '../../../core/repository';
 import type { FocusTrackId, PlayerState, WeeklyGoalConfig } from '../../../core/types';
-import { useSafeTimers } from '../../hooks/useSafeTimers';
 
 interface ParentWeeklyPlannerProps {
   player: PlayerState;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks?: (tracks: FocusTrackId[]) => void;
   onRedeemWeeklyReward?: (weekKey: string) => void;
-  onRecordBackup?: () => void;
 }
 
 export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
@@ -28,9 +24,7 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
   onUpdateWeeklyGoal,
   onUpdateWeeklyFocusTracks,
   onRedeemWeeklyReward,
-  onRecordBackup,
 }) => {
-  const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const [goalEn, setGoalEn] = useState<number>(() => player.weeklyGoal?.enTarget ?? 3);
   const [goalZh, setGoalZh] = useState<number>(() => player.weeklyGoal?.zhTarget ?? 3);
   const [goalMath, setGoalMath] = useState<number>(() => player.weeklyGoal?.mathTarget ?? 3);
@@ -38,10 +32,6 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
     () => player.weeklyGoal?.rewardText ?? WEEKLY_REWARD_PRESETS[0],
   );
   const [goalSavedMsg, setGoalSavedMsg] = useState<string | null>(null);
-  const [backupSavedNotice, setBackupSavedNotice] = useState<{
-    tone: 'ok' | 'warn';
-    text: string;
-  } | null>(null);
 
   useEffect(() => {
     setGoalEn(player.weeklyGoal?.enTarget ?? 3);
@@ -56,7 +46,6 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
   ]);
 
   const weeklyGoalProgress = useMemo(() => computeWeeklyGoalProgress(player), [player]);
-  const backupStatus = useMemo(() => isBackupOverdue(player), [player]);
   const activeTracks = useMemo(
     () => sanitizeFocusTracks(player.weeklyFocusTracks),
     [player.weeklyFocusTracks],
@@ -81,70 +70,8 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
     );
   };
 
-  const handleQuickExportBackup = () => {
-    try {
-      const nowIso = new Date().toISOString();
-      const json = exportPlayerStateJson({ ...player, lastBackupAt: nowIso });
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `questvault-backup-${player.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
-      a.click();
-      scheduleTimeout(() => URL.revokeObjectURL(url), 1000);
-      onRecordBackup?.();
-      setBackupSavedNotice({ tone: 'ok', text: '✅ JSON 備份檔已下載！本機備份日期已更新。' });
-    } catch {
-      setBackupSavedNotice({
-        tone: 'warn',
-        text: '⚠️ 當前沙盒環境限制自動下載，可於「Progress」分頁手動匯出。',
-      });
-    }
-  };
-
   return (
     <>
-      {/* 7-Day Backup Reminder Banner */}
-      {(backupStatus.overdue || backupSavedNotice) && (
-        <section
-          className={`rounded-3xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            backupSavedNotice?.tone === 'ok'
-              ? 'border-[#10B981] bg-[#ECFDF5]'
-              : 'border-[#F59E0B] bg-[#FFFBEB]'
-          }`}
-        >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
-              <AlertTriangle
-                className={`h-4 w-4 shrink-0 ${
-                  backupSavedNotice?.tone === 'ok' ? 'text-[#059669]' : 'text-[#D97706]'
-                }`}
-              />
-              <span>
-                {backupSavedNotice
-                  ? backupSavedNotice.text
-                  : backupStatus.daysSinceBackup === null
-                    ? `貼心提醒：孩子已完成 ${player.runHistory.length} 關，尚未建立本機 JSON 備份檔喔！`
-                    : `貼心提醒：距離上次匯出備份已經過 ${backupStatus.daysSinceBackup} 天了！`}
-              </span>
-            </div>
-            {!backupSavedNotice && (
-              <p className="text-xs font-semibold text-[#92400E]">
-                iPad Safari 久未開啟可能清理快取，建議每週順手點一下下載備份檔存進「檔案」或 iCloud。
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleQuickExportBackup}
-            className="qv-btn shrink-0 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-4 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
-          >
-            <Download className="h-4 w-4" />
-            <span>一鍵匯出 JSON 備份</span>
-          </button>
-        </section>
-      )}
-
       {/* Weekly Focus Track Selector (Auto-Pilot on HomeView Hero CTA) */}
       <section
         data-testid="parent-weekly-focus-section"
@@ -152,9 +79,9 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[#7C3AED]" />
+            <Sparkles className="h-5 w-5 shrink-0 text-[#7C3AED]" />
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              🎯 本週重點加強（首頁自動排課 · 最多選 {MAX_WEEKLY_FOCUS_TRACKS} 項）
+              本週重點加強（首頁自動排課 · 最多選 {MAX_WEEKLY_FOCUS_TRACKS} 項）
             </h2>
           </div>
           <span className="rounded-full bg-white border border-[#C4B5FD] px-3 py-1 text-xs font-extrabold text-[#6D28D9] tabular-nums">
@@ -232,9 +159,9 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
       <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-[#FDE68A] bg-[#FFFDF8]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Target className="h-5 w-5 text-[#D97706]" />
+            <Target className="h-5 w-5 shrink-0 text-[#D97706]" />
             <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-              🎯 每週目標與真實獎勵券（{weeklyGoalProgress.weekKey}）
+              每週目標與真實獎勵券（{weeklyGoalProgress.weekKey}）
             </h2>
           </div>
           {weeklyGoalProgress.enabled && (

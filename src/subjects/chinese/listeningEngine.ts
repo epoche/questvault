@@ -1,4 +1,5 @@
 import type { DifficultyTier } from '../../core/types';
+import { getConfusableDistractors } from './confusableDistractors';
 import type { ChineseTargetWord, ChineseWordSet } from './types';
 import { BUILTIN_CHINESE_SETS } from './wordSets';
 
@@ -35,7 +36,7 @@ const CHOICE_COUNT = 4;
  * for contrast exercises (e.g., 記錄 vs 紀錄) and therefore MUST NOT be used as
  * audio-only wrong-character distractors.
  */
-const VALID_STANDARD_HOMOPHONES = new Set(['紀錄', '須要']);
+const VALID_STANDARD_HOMOPHONES = new Set(['紀錄', '須要', '代領', '待領', '載']);
 
 function normalizeZhuyin(zhuyin: string): string {
   return zhuyin.trim().replace(/\s+/g, ' ');
@@ -165,6 +166,30 @@ function pickListeningChoices(
   if (typoChoice && !usedWords.has(typoChoice.word)) {
     usedWords.add(typoChoice.word);
     distractors.push(typoChoice);
+  }
+
+  // 1b. Curated high-similarity Traditional Chinese confusable distractors for multi-char 易錯辨析 sets
+  // (single-character homophones like 在/再/的/得/地 require sentence context and are tested in Stage 2 proofreading)
+  if (
+    targetEntry.shortTag === '易錯辨析' &&
+    Array.from(targetWord.word).length >= 2 &&
+    distractors.length < CHOICE_COUNT - 1
+  ) {
+    const curated = shuffleWithRng(
+      getConfusableDistractors(targetWord.word, targetWord.upgradePlainSpan, 3),
+      rng,
+    );
+    for (const confWord of curated) {
+      if (distractors.length >= CHOICE_COUNT - 1) break;
+      if (usedWords.has(confWord)) continue;
+      if (allValidWords.has(confWord) || VALID_STANDARD_HOMOPHONES.has(confWord)) continue;
+      usedWords.add(confWord);
+      distractors.push({
+        word: confWord,
+        zhuyin: '',
+        isTarget: false,
+      });
+    }
   }
 
   const addFromCandidates = (candidates: PoolEntry[], avoidDuplicateDistractorSound: boolean) => {

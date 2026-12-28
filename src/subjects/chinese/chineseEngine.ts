@@ -1,6 +1,7 @@
 import { getDueReviewItems, getTrickyWords } from '../../core/mastery';
 import type { WordMasteryRecord } from '../../core/types';
 import { getLocalDateKey } from '../english/runEngine';
+import { getConfusableDistractors } from './confusableDistractors';
 import type {
   ChineseRunPlan,
   ChineseSprintQuestion,
@@ -151,6 +152,7 @@ export function buildChineseRun(
 ): ChineseRunPlan {
   const ordered = shuffleWithRng(wordSet.words, rng);
   const globalPool = BUILTIN_CHINESE_SETS.flatMap((s) => s.words);
+  const isProofreadSet = wordSet.shortTag === '易錯辨析';
 
   const sprintQuestions: ChineseSprintQuestion[] = ordered.map((targetWord, idx) => {
     const distractors = pickDistractors(targetWord, wordSet.words, 3, rng, globalPool);
@@ -171,13 +173,23 @@ export function buildChineseRun(
   const upgradeSource = ordered.slice(0, Math.min(3, ordered.length));
   const upgradeQuestions: ChineseUpgradeQuestion[] = upgradeSource.map((targetWord, idx) => {
     const excludeSpan = targetWord.upgradePlainSpan?.trim();
-    const filteredSetWords = excludeSpan
-      ? wordSet.words.filter((w) => w.word !== excludeSpan)
-      : wordSet.words;
-    const filteredGlobalPool = excludeSpan
-      ? globalPool.filter((w) => w.word !== excludeSpan)
-      : globalPool;
-    const distractors = pickDistractors(targetWord, filteredSetWords, 2, rng, filteredGlobalPool);
+    const curatedConfusables = isProofreadSet
+      ? getConfusableDistractors(targetWord.word, excludeSpan, 3)
+      : [];
+
+    let distractors: { word: string; zhuyin: string }[];
+    if (curatedConfusables.length >= 3) {
+      distractors = curatedConfusables.map((w) => ({ word: w, zhuyin: '' }));
+    } else {
+      const filteredSetWords = excludeSpan
+        ? wordSet.words.filter((w) => w.word !== excludeSpan)
+        : wordSet.words;
+      const filteredGlobalPool = excludeSpan
+        ? globalPool.filter((w) => w.word !== excludeSpan)
+        : globalPool;
+      distractors = pickDistractors(targetWord, filteredSetWords, 2, rng, filteredGlobalPool);
+    }
+
     const choices = shuffleWithRng(
       [{ word: targetWord.word, zhuyin: targetWord.zhuyin }, ...distractors],
       rng,
@@ -190,6 +202,9 @@ export function buildChineseRun(
       sentenceAfter: targetWord.upgradeAfter ?? '」的詞語。',
       correctWord: targetWord.word,
       choices,
+      ...(isProofreadSet && curatedConfusables.length >= 3
+        ? { isProofread: true, hideChoiceZhuyin: true }
+        : {}),
     };
   });
 

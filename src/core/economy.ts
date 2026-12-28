@@ -1560,6 +1560,7 @@ export type QuestRewardKind = 'static' | 'math';
 export type QuestRewardTier =
   | 'full-new'
   | 'full-special'
+  | 'full-solo-check'
   | 'full-srs-due'
   | 'full-math'
   | 'review-50'
@@ -1624,6 +1625,9 @@ export interface QuestRewardPolicyInput {
  * Plan A anti-farming reward policy:
  * - SRS Warm-Up & Boss Rematch: always 100% (naturally bounded by due items / daily rematch date).
  * - Custom Sets & Weekly Parent Review: up to 2 full-reward runs per set per day (3rd+ => 0% Practice Mode).
+ * - Pending Solo Verification quests (`pendingSoloChecks`): 100% encouraging reward for independent retry
+ *   (strictly bounded to `todayCount < 2`, i.e., at most 1 guided + 1 solo verification claim per day,
+ *   and removed from `pendingSoloChecks` immediately upon independent completion).
  * - Dynamic Math units: up to 2 full-reward runs per unit per day (100%), 3rd+ run same day = 30%.
  * - Static quests (EN/ZH vocab sets, Reading Quests, Radicals, Chapter Episodes):
  *   - Already rewarded today (todayCount >= 1) => 0% Practice Mode (prevents same-day farming).
@@ -1640,6 +1644,7 @@ export function getQuestRewardPolicy(
   const todayCount = getTodayQuestClaimCount(state, questSetId, todayKey);
   const completedPool = input.completedIds ?? state.completedQuestSetIds;
   const isAlreadyCompleted = completedPool.includes(questSetId);
+  const isPendingSoloCheck = Boolean(state.pendingSoloChecks?.[questSetId]);
 
   if (isExemptFullRewardQuest(questSetId)) {
     return {
@@ -1673,6 +1678,26 @@ export function getQuestRewardPolicy(
       dueWordCount: 0,
       badgeLabel: 'Daily Reward Limit · Practice (+0)',
       zhBadgeLabel: '今日已達上限 · 純練習 (+0)',
+    };
+  }
+
+  // Pending Solo Verification (guided-with-parent quest awaiting independent retry):
+  // Grants full 100% encouraging tokens (never penalized to 50%), capped at todayCount < 2 to prevent farming,
+  // and only when not already solo-completed (unless explicitly flagged by a parent).
+  const soloEntry = state.pendingSoloChecks?.[questSetId];
+  if (
+    isPendingSoloCheck &&
+    todayCount < 2 &&
+    (!isAlreadyCompleted || soloEntry?.reason === 'parent-flagged')
+  ) {
+    return {
+      multiplier: 1,
+      tier: 'full-solo-check',
+      todayCount,
+      isAlreadyCompleted,
+      dueWordCount: 0,
+      badgeLabel: 'Solo Challenge · 100%',
+      zhBadgeLabel: '⭐ 獨立挑戰 · 100%',
     };
   }
 

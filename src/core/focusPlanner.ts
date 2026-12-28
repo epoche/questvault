@@ -6,7 +6,29 @@ import {
   VALID_FOCUS_TRACK_IDS,
   type FocusTrackMeta,
 } from './focusTrackMeta';
+import { BUILTIN_CHAPTER_SERIES } from '../subjects/chinese/chapterStories';
+import type { ChapterSeries } from '../subjects/chinese/chapterTypes';
+import { customChineseRecordToWordSet } from '../subjects/chinese/chineseCustomParser';
+import { BUILTIN_LOOK_ALIKE_SETS, type LookAlikeHanziSet } from '../subjects/chinese/lookAlikeSets';
+import { BUILTIN_MEASURE_IDIOM_SETS, type MeasureIdiomSet } from '../subjects/chinese/measureIdiomSets';
+import { BUILTIN_RADICAL_FAMILIES, type RadicalFamily } from '../subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
+import {
+  BUILTIN_SENTENCE_PATTERN_SETS,
+  type SentencePatternSet,
+} from '../subjects/chinese/sentencePatternSets';
+import type { ChineseWordSet } from '../subjects/chinese/types';
+import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
+import { customRecordToWordSet } from '../subjects/english/customParser';
+import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
+import type { EnglishChapterSeries } from '../subjects/english/englishChapterTypes';
+import { BUILTIN_FIGURATIVE_SETS, type FigurativeQuestSet } from '../subjects/english/figurativeSets';
+import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
+import { ENGLISH_READING_QUESTS } from '../subjects/english/readingQuests';
+import { ENGLISH_ROOT_FAMILIES } from '../subjects/english/rootFamilies';
+import type { EnglishRootFamily, GrammarRepairSet } from '../subjects/english/rootsGrammarTypes';
+import { ENGLISH_SPELLING_SETS, getSpellingItemLookup } from '../subjects/english/spellingSets';
+import { customSpellingRecordToSet, type SpellingSet } from '../subjects/english/spellingTypes';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import type { WordSet } from '../subjects/english/types';
 import {
@@ -17,7 +39,10 @@ import {
 import { ALL_LOGIC_MODULES, type LogicModuleId } from '../subjects/logic/logicTypes';
 import { BAR_MODEL_UNITS, type BarModelUnitMeta } from '../subjects/math/barModelEngine';
 import { CLOCK_MEASURE_UNITS, type ClockMeasureUnitMeta } from '../subjects/math/clockMeasureEngine';
+import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
+import type { MathQuestSet } from '../subjects/math/types';
 import type { ReadingQuestSet } from './readingTypes';
+import { listPendingSoloChecks } from './soloCheck';
 
 export {
   FOCUS_TRACK_CATALOG,
@@ -52,17 +77,153 @@ export type FocusRecommendationAction =
   | { kind: 'clock-measure'; unit: ClockMeasureUnitMeta }
   | { kind: 'bar-model'; unit: BarModelUnitMeta }
   | { kind: 'chinese-reading'; set: ReadingQuestSet }
+  | { kind: 'english-reading'; set: ReadingQuestSet }
   | { kind: 'english-word'; set: WordSet }
+  | { kind: 'chinese-word'; set: ChineseWordSet }
+  | { kind: 'math-core'; set: MathQuestSet }
+  | { kind: 'look-alike'; set: LookAlikeHanziSet }
+  | { kind: 'measure-idiom'; set: MeasureIdiomSet }
+  | { kind: 'radical'; family: RadicalFamily }
+  | { kind: 'sentence-pattern'; set: SentencePatternSet }
+  | { kind: 'grammar'; set: GrammarRepairSet }
+  | { kind: 'english-root'; family: EnglishRootFamily }
+  | { kind: 'figurative'; set: FigurativeQuestSet }
+  | { kind: 'spelling-set'; set: SpellingSet }
+  | { kind: 'chinese-chapter'; series: ChapterSeries }
+  | { kind: 'english-chapter'; series: EnglishChapterSeries }
   | { kind: 'logic-lab'; moduleId: LogicModuleId }
   | { kind: 'explore-lab'; domain: ExploreDomain; unitId: ExploreUnitId };
 
 export interface FocusRecommendation {
-  trackId: FocusTrackId;
+  trackId: FocusTrackId | 'solo-check';
+  isSoloCheck?: boolean;
   badgeEn: string;
   badgeZh: string;
   ctaTitleEn: string;
   ctaTitleZh: string;
   action: FocusRecommendationAction;
+}
+
+/**
+ * Resolves a questSetId into a concrete launchable FocusRecommendationAction if supported.
+ */
+export function resolveQuestLaunchAction(
+  questSetId: string,
+  player?: Pick<PlayerState, 'customWordSets' | 'customSpellingSets'>,
+): FocusRecommendationAction | null {
+  const enWord = BUILTIN_WORD_SETS.find((s) => s.id === questSetId);
+  if (enWord) return { kind: 'english-word', set: enWord };
+
+  const enRead = ENGLISH_READING_QUESTS.find((s) => s.id === questSetId);
+  if (enRead) return { kind: 'english-reading', set: enRead };
+
+  const enGram = ENGLISH_GRAMMAR_SETS.find((s) => s.id === questSetId);
+  if (enGram) return { kind: 'grammar', set: enGram };
+
+  const enRoot = ENGLISH_ROOT_FAMILIES.find((f) => f.id === questSetId);
+  if (enRoot) return { kind: 'english-root', family: enRoot };
+
+  const enFig = BUILTIN_FIGURATIVE_SETS.find((s) => s.id === questSetId);
+  if (enFig) return { kind: 'figurative', set: enFig };
+
+  const spelling = ENGLISH_SPELLING_SETS.find((s) => s.id === questSetId);
+  if (spelling) return { kind: 'spelling-set', set: spelling };
+
+  const enChapter = BUILTIN_ENGLISH_CHAPTER_SERIES.find(
+    (s) => s.id === questSetId || s.episodes.some((ep) => ep.id === questSetId),
+  );
+  if (enChapter) return { kind: 'english-chapter', series: enChapter };
+
+  const zhWord = BUILTIN_CHINESE_SETS.find((s) => s.id === questSetId);
+  if (zhWord) return { kind: 'chinese-word', set: zhWord };
+
+  const zhRead = CHINESE_READING_QUESTS.find((s) => s.id === questSetId);
+  if (zhRead) return { kind: 'chinese-reading', set: zhRead };
+
+  const zhChapter = BUILTIN_CHAPTER_SERIES.find(
+    (s) => s.id === questSetId || s.episodes.some((ep) => ep.id === questSetId),
+  );
+  if (zhChapter) return { kind: 'chinese-chapter', series: zhChapter };
+
+  const zhLook = BUILTIN_LOOK_ALIKE_SETS.find((s) => s.id === questSetId);
+  if (zhLook) return { kind: 'look-alike', set: zhLook };
+
+  const zhMeasure = BUILTIN_MEASURE_IDIOM_SETS.find((s) => s.id === questSetId);
+  if (zhMeasure) return { kind: 'measure-idiom', set: zhMeasure };
+
+  const zhRad = BUILTIN_RADICAL_FAMILIES.find((f) => f.id === questSetId);
+  if (zhRad) return { kind: 'radical', family: zhRad };
+
+  const zhPat = BUILTIN_SENTENCE_PATTERN_SETS.find((s) => s.id === questSetId);
+  if (zhPat) return { kind: 'sentence-pattern', set: zhPat };
+
+  const mathCore = BUILTIN_MATH_SETS.find((m) => m.id === questSetId);
+  if (mathCore) return { kind: 'math-core', set: mathCore };
+
+  const bar = BAR_MODEL_UNITS.find((u) => u.id === questSetId);
+  if (bar) return { kind: 'bar-model', unit: bar };
+
+  const clock = CLOCK_MEASURE_UNITS.find((u) => u.id === questSetId);
+  if (clock) return { kind: 'clock-measure', unit: clock };
+
+  const logicRawId = questSetId.startsWith('logic-') ? questSetId.slice(6) : questSetId;
+  const logicMod = ALL_LOGIC_MODULES.find((m) => m.id === logicRawId);
+  if (logicMod) return { kind: 'logic-lab', moduleId: logicMod.id };
+
+  const exploreUnit = EXPLORE_UNIT_META_LIST.find((u) => u.id === questSetId);
+  if (exploreUnit) {
+    return { kind: 'explore-lab', domain: exploreUnit.domain, unitId: exploreUnit.id };
+  }
+
+  // Player-created custom word & spelling lists
+  const customWord = (player?.customWordSets ?? []).find((c) => c.id === questSetId);
+  if (customWord) {
+    if (customWord.subjectId === 'chinese') {
+      return { kind: 'chinese-word', set: customChineseRecordToWordSet(customWord) };
+    }
+    return { kind: 'english-word', set: customRecordToWordSet(customWord) };
+  }
+
+  const customSpelling = (player?.customSpellingSets ?? []).find((c) => c.id === questSetId);
+  if (customSpelling) {
+    return {
+      kind: 'spelling-set',
+      set: customSpellingRecordToSet(customSpelling, getSpellingItemLookup()),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Picks a pending Solo Verification quest (previously completed with parent guidance)
+ * to surface on HomeView's primary Hero CTA with a 100% reward encouragement badge.
+ * Prefers entries matching the active subject tab, falling back to any pending entry.
+ */
+export function pickSoloCheckRecommendation(
+  player: PlayerState,
+  activeSubjectId: SubjectId,
+): FocusRecommendation | null {
+  const pending = listPendingSoloChecks(player);
+  if (pending.length === 0) return null;
+
+  const sameSubject = pending.filter((p) => p.subjectId === activeSubjectId);
+  const ordered = [...sameSubject, ...pending.filter((p) => p.subjectId !== activeSubjectId)];
+
+  for (const item of ordered) {
+    const action = resolveQuestLaunchAction(item.questSetId, player);
+    if (!action) continue;
+    return {
+      trackId: 'solo-check',
+      isSoloCheck: true,
+      badgeEn: '⭐ Solo Check · 100%',
+      badgeZh: '⭐ 獨立挑戰 · 100%',
+      ctaTitleEn: `Solo Retry: ${item.title}`,
+      ctaTitleZh: `獨立挑戰：${item.title}`,
+      action,
+    };
+  }
+  return null;
 }
 
 function lastPlayedTimestamp(
@@ -249,17 +410,18 @@ function trackMatchesSubject(trackId: FocusTrackId, subjectId: SubjectId): boole
 
 /**
  * Pure recommendation engine for HomeView's HeroStage primary CTA.
- * Returns null when no Weekly Focus tracks are enabled (preserving default subject flow).
- * When 1–2 focus tracks are enabled:
- * - Prefers tracks matching the currently viewed subject tab (`explore-tw` matches Chinese,
- *   `logic-spatial` matches Math so cross-subject labs are never permanently shadowed!).
- * - When multiple candidate tracks qualify (or none match the current tab), picks whichever
- *   configured focus track was played least recently so both tracks alternate fairly.
+ * Priority:
+ * 1. Pending Solo Verification quests (guided-with-parent quests awaiting independent retry).
+ * 2. Parent Weekly Focus tracks (1–2 auto-pilot tracks matching active tab or least recently played).
+ * 3. Returns null when neither is active (preserving default subject flow).
  */
 export function pickFocusRecommendation(
   player: PlayerState,
   activeSubjectId: SubjectId,
 ): FocusRecommendation | null {
+  const soloRec = pickSoloCheckRecommendation(player, activeSubjectId);
+  if (soloRec) return soloRec;
+
   const tracks = sanitizeFocusTracks(player.weeklyFocusTracks);
   if (tracks.length === 0) return null;
 

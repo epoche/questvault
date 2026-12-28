@@ -19,8 +19,10 @@ import {
   type SentencePatternSet,
 } from '../../subjects/chinese/sentencePatternTypes';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubySentence } from '../components/RubySentence';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface SentencePatternCompletionPayload {
@@ -31,6 +33,9 @@ export interface SentencePatternCompletionPayload {
   rawTokensEarned: number;
   accuracyPct: number;
   maxCombo: number;
+  assisted?: boolean;
+  durationSec?: number;
+  zhuyinOn?: boolean;
 }
 
 interface SentencePatternViewProps {
@@ -95,6 +100,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
@@ -182,12 +188,15 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
         rawTokensEarned: raw,
         accuracyPct: acc,
         maxCombo: bestCombo,
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
+        zhuyinOn: showZhuyin,
       });
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
       setStage('summary');
     },
-    [clearTimer, onComplete, policyMult, questSet, totalSteps],
+    [assistedRef, clearTimer, getDurationSec, onComplete, policyMult, questSet, showZhuyin, totalSteps],
   );
 
   // Stage 1: Conjunction / Pattern Fill-In handler
@@ -403,6 +412,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
           >
             注音：{showZhuyin ? '開' : '關'}
           </button>
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="zh" />
           <span
             className="rounded-full border px-3 py-1 text-xs font-extrabold"
             style={{

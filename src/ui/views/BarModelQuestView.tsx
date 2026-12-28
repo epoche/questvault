@@ -18,7 +18,9 @@ import {
 } from '../../subjects/math/barModelEngine';
 import { BarModelSvg } from '../artwork/BarModelSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface BarModelCompletionPayload {
@@ -28,6 +30,8 @@ export interface BarModelCompletionPayload {
   tokensEarned: number;
   rawTokensEarned: number;
   accuracyPct: number;
+  assisted?: boolean;
+  durationSec?: number;
 }
 
 interface BarModelQuestViewProps {
@@ -49,6 +53,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
@@ -106,12 +111,14 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
         tokensEarned: awarded,
         rawTokensEarned: raw,
         accuracyPct: acc,
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
       });
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
       setFinished(true);
     },
-    [clearTimer, onComplete, policyMult, unit],
+    [assistedRef, clearTimer, getDurationSec, onComplete, policyMult, unit],
   );
 
   const handleSelectChoice = (choice: string) => {
@@ -230,6 +237,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
           <span
             className="rounded-full border px-3 py-1 text-xs font-extrabold"
             style={{ backgroundColor: unit.bgHex, borderColor: unit.accentHex, color: unit.accentHex }}

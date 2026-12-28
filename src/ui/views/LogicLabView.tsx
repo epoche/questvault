@@ -26,7 +26,10 @@ import {
 import { buildLogicReasoningSession } from '../../subjects/logic/logicReasoningEngine';
 import { buildSpatialSession } from '../../subjects/logic/spatialEngine';
 import { LogicVisual } from '../artwork/LogicVisual';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
+import type { LogicCompletionMeta } from '../../core/playerActions';
 
 interface LogicLabViewProps {
   player: PlayerState;
@@ -36,6 +39,7 @@ interface LogicLabViewProps {
     moduleId: LogicModuleId,
     correctCount: number,
     totalQuestions: number,
+    meta?: LogicCompletionMeta,
   ) => { tokensAwarded: number; remainingDailyCap: number };
   onExit: () => void;
   onGoToMarket: () => void;
@@ -51,6 +55,8 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
   onGoToMarket,
   onActiveRunChange,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
   const [lang, setLang] = useState<'zh' | 'en'>(initialLang);
   const [activeModule, setActiveModule] = useState<LogicModuleMeta | null>(null);
   const [questions, setQuestions] = useState<LogicQuestion[]>([]);
@@ -109,6 +115,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
       mod.category === 'spatial'
         ? buildSpatialSession(mod.id as SpatialModuleId, seed, 5)
         : buildLogicReasoningSession(mod.id as LogicReasoningModuleId, seed, 5);
+    resetTelemetry();
     answeringRef.current = false;
     settledRef.current = false;
     correctCountRef.current = 0;
@@ -159,6 +166,12 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
         activeModule.id,
         correctCountRef.current,
         questions.length,
+        {
+          assisted: assistedRef.current || undefined,
+          durationSec: getDurationSec(),
+          tier: 3,
+          zhTitle: activeModule.zhTitle,
+        },
       );
       setSessionSummary({
         correctCount: correctCountRef.current,
@@ -286,6 +299,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
             <span className="rounded-full border border-[#E5DFD3] bg-white px-3 py-1 text-xs font-extrabold text-[#1C1917] tabular-nums">
               {activeModule.emoji} {qIndex + 1} / {questions.length}
             </span>

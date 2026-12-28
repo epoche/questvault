@@ -16,6 +16,14 @@ export function renderDoneRewardBadge(
       </span>
     );
   }
+  if (policy.tier === 'full-solo-check') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#D97706] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E]">
+        <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+        {isZh ? '⭐ 獨立挑戰 · 100%' : '⭐ Solo Check · 100%'}
+      </span>
+    );
+  }
   if (policy.tier === 'full-srs-due') {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#059669] px-2.5 py-0.5 text-xs font-extrabold text-[#047857]">
@@ -90,6 +98,8 @@ export const QuestCard: React.FC<QuestCardProps> = ({
   const resolvedBadge =
     statusBadge !== undefined ? (
       statusBadge
+    ) : policy?.tier === 'full-solo-check' ? (
+      renderDoneRewardBadge(policy, isZh, doneDefaultLabel)
     ) : done && policy ? (
       renderDoneRewardBadge(policy, isZh, doneDefaultLabel)
     ) : rewardRange ? (

@@ -153,8 +153,9 @@ describe('Phase 2A Layer 1: Expansion Rules (English + Traditional Chinese)', ()
         expect(new Set(q.choices.map((c) => c.word)).size).toBe(4);
         expect(q.choices.map((c) => c.word)).toContain(q.correctWord);
       }
+      const expectedUpgradeChoices = set.shortTag === '易錯辨析' ? 4 : 3;
       for (const q of run.upgradeQuestions) {
-        expect(new Set(q.choices.map((c) => c.word)).size).toBe(3);
+        expect(new Set(q.choices.map((c) => c.word)).size).toBe(expectedUpgradeChoices);
         expect(q.choices.map((c) => c.word)).toContain(q.correctWord);
         expect(q.plainSpan).not.toBe(q.correctWord);
         expect(q.choices.map((c) => c.word)).not.toContain(q.plainSpan);

@@ -527,6 +527,9 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
     fireEvent.change(pinInput, { target: { value: '2468' } });
     fireEvent.click(screen.getByRole('button', { name: '解鎖進入' }));
 
+    fireEvent.click(screen.getByTestId('parent-tab-planner'));
+    fireEvent.click(screen.getByTestId('accordion-toggle-subject-labs'));
+
     expect(
       screen.getByText(new RegExp(`數學圖解 ${BAR_MODEL_UNITS.length}/${BAR_MODEL_UNITS.length}`)),
     ).toBeTruthy();

@@ -22,7 +22,9 @@ import {
 } from '../../subjects/english/rootEngine';
 import type { EnglishRootFamily, EnglishRootItem } from '../../subjects/english/rootsGrammarTypes';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface EnglishRootCompletionPayload {
@@ -33,6 +35,8 @@ export interface EnglishRootCompletionPayload {
   rawTokensEarned: number;
   accuracyPct: number;
   wordOutcomes: { word: string; firstTryCorrect: boolean }[];
+  assisted?: boolean;
+  durationSec?: number;
 }
 
 interface EnglishRootQuestViewProps {
@@ -54,6 +58,7 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
     () => rewardPolicy,
   );
@@ -131,10 +136,12 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
           word: it.word,
           firstTryCorrect: !missedMap[it.word],
         })),
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
       });
       setStage('summary');
     },
-    [family.id, family.items, family.tier, family.title, onComplete, policyMult, totalUniqueQs],
+    [assistedRef, family.id, family.items, family.tier, family.title, getDurationSec, onComplete, policyMult, totalUniqueQs],
   );
 
   const advanceBuildAfterWrong = useCallback(() => {
@@ -249,6 +256,7 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
 
   const handleRestart = () => {
     clearTimer();
+    resetTelemetry();
     completedRef.current = false;
     answeringRef.current = false;
     advancingRef.current = false;
@@ -379,9 +387,14 @@ export const EnglishRootQuestView: React.FC<EnglishRootQuestViewProps> = ({
           </span>
         </div>
 
-        <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#57534E] tabular-nums">
-          {stageLabel}
-        </span>
+        <div className="flex items-center gap-2">
+          {stage !== 'summary' && (
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          )}
+          <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#57534E] tabular-nums">
+            {stageLabel}
+          </span>
+        </div>
       </div>
 
       <RewardPolicyBanner policy={lockedPolicy} lang="en" />

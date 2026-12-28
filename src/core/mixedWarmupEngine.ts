@@ -7,6 +7,7 @@ import {
 import { getDueReviewItems, getTrickyWords } from './mastery';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
+import { stripHanziSpoilerHint } from '../subjects/chinese/confusableDistractors';
 import type { ChineseTargetWord } from '../subjects/chinese/types';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import type { TargetWord } from '../subjects/english/types';
@@ -261,9 +262,10 @@ function buildTargetedChineseItem(
     rng,
   );
   const correctIndex = allChoices.findIndex((c) => c.label === target.word);
-  const subHint = target.plainBridge.includes(target.word)
-    ? target.englishBridge
-    : `${target.englishBridge} · ${target.plainBridge}`;
+  const safeBridge = stripHanziSpoilerHint(target.plainBridge, target.word);
+  const subHint = safeBridge
+    ? `${target.englishBridge} · ${safeBridge}`
+    : target.englishBridge;
 
   return {
     id: `mw-zh-${seq}-${target.word}`,

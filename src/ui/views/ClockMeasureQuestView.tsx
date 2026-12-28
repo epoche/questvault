@@ -23,7 +23,9 @@ import {
 } from '../../subjects/math/clockMeasureEngine';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface ClockMeasureCompletionPayload {
@@ -34,6 +36,8 @@ export interface ClockMeasureCompletionPayload {
   rawTokensEarned: number;
   accuracyPct: number;
   wordOutcomes: WordOutcomeInput[];
+  assisted?: boolean;
+  durationSec?: number;
 }
 
 interface ClockMeasureQuestViewProps {
@@ -55,6 +59,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
@@ -139,12 +144,14 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
         rawTokensEarned: raw,
         accuracyPct: acc,
         wordOutcomes,
+        assisted: assistedRef.current || undefined,
+        durationSec: getDurationSec(),
       });
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
       setFinished(true);
     },
-    [clearTimer, onComplete, policyMult, unit],
+    [assistedRef, clearTimer, getDurationSec, onComplete, policyMult, unit],
   );
 
   const recordAnswer = (chosenLabel: string, isCorrect: boolean) => {
@@ -283,6 +290,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
           <button
             type="button"
             onClick={() => setShowZhHint((v) => !v)}
