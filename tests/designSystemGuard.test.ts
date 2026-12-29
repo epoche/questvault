@@ -23,10 +23,7 @@ import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
 import { AdventureMapSvg } from '../src/ui/artwork/AdventureMapSvg';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
-import {
-  EXTRA_CLASSIC_PACK_TEXTURES,
-  VALID_PACK_TEXTURE_CATEGORIES,
-} from '../src/ui/artwork/packFoilDetails';
+import { ALL_CLASSIC_PACK_TEXTURES } from '../src/ui/artwork/packFoilDetails';
 import {
   QV_ACCENT_COLORS,
   QV_DIAGRAM_PALETTE,
@@ -202,6 +199,15 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     // Reduced-motion media query present
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
 
+    // Anti-regression guard: iOS anti-zoom 16px floor MUST stay scoped to sub-16px utility classes
+    // (never bare `input, textarea, select { font-size: 16px !important; }` which crushes text-xl..3xl inputs)
+    expect(
+      /(?:^|[}\s])(?:input|textarea|select)(?:\s*,\s*(?:input|textarea|select))*\s*\{[^}]*font-size\s*:\s*16px\s*!important/m.test(
+        css,
+      ),
+      'Unscoped font-size: 16px !important on bare input/textarea/select shrinks large text-xl..3xl quiz inputs',
+    ).toBe(false);
+
     // DESIGN.md v2.0 single-source-of-truth parity against live catalogs (anti-drift)
     const classicPacks = MYSTERY_PACKS.filter((p) => p.category !== 'storybook');
     const classicCosts = Array.from(new Set(classicPacks.map((p) => p.cost))).sort((a, b) => a - b);
@@ -210,8 +216,7 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
       CRITTER_ROOM_THEMES.length +
       QV_STORYBOOK_SCENE_FILES.length +
       ROOM_DECOR_ITEMS.length +
-      VALID_PACK_TEXTURE_CATEGORIES.length +
-      EXTRA_CLASSIC_PACK_TEXTURES.length +
+      ALL_CLASSIC_PACK_TEXTURES.length +
       STORYBOOK_PACK_IDS.length +
       STORYBOOK_COLLECTIBLES.length * 2;
 

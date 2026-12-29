@@ -13,7 +13,9 @@ Verifies:
 
 import argparse
 import http.server
+import math
 import os
+import re
 import sys
 import threading
 import time
@@ -31,43 +33,111 @@ def make_handler(dist_dir: str):
     return QuietHandler
 
 
-def assert_header_geometry(page, tag: str, errors: list[str]) -> None:
-    """Generic pairwise bounding-box collision guard across ALL visible interactive elements in <header>."""
-    res = page.evaluate("""() => {
-        const header = document.querySelector('header');
-        if (!header) return { ok: true };
+def try_solve_parent_gate(prompt: str):
+    m = re.match(r"(\d+)x\s*([−+\-])\s*(\d+)\s*=\s*(\d+)", prompt.strip())
+    if m:
+        a, op, b, c = int(m.group(1)), m.group(2), int(m.group(3)), int(m.group(4))
+        return (c + b) // a if op in ("−", "-") else (c - b) // a
+    m = re.match(r"√(\d+)\s*\+\s*(\d+)", prompt.strip())
+    if m:
+        return int(math.isqrt(int(m.group(1)))) + int(m.group(2))
+    return None
+
+
+def draw_canvas_stroke(page, selector: str) -> None:
+    """Simulate a real mouse/pointer stroke across a Canvas element."""
+    canvas = page.locator(selector).first
+    canvas.wait_for(timeout=5000)
+    box = canvas.bounding_box()
+    if not box or box["width"] < 20 or box["height"] < 20:
+        raise RuntimeError(f"Canvas {selector} has invalid bounding box: {box}")
+    x0 = box["x"] + box["width"] * 0.25
+    y0 = box["y"] + box["height"] * 0.35
+    x1 = box["x"] + box["width"] * 0.72
+    y1 = box["y"] + box["height"] * 0.65
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move((x0 + x1) / 2, y0 + 8, steps=4)
+    page.mouse.move(x1, y1, steps=4)
+    page.mouse.up()
+
+
+def assert_container_no_overlap(page, js_container_expr: str, tag: str, errors: list[str]) -> None:
+    """Generic pairwise bounding-box collision guard across all visible interactive elements in a toolbar container."""
+    res = page.evaluate(f"""() => {{
+        const root = {js_container_expr};
+        if (!root) return {{ ok: false, msg: 'toolbar container not found' }};
         const vw = window.innerWidth;
-        const els = Array.from(header.querySelectorAll('button, a')).filter((el) => {
+        const els = Array.from(root.querySelectorAll('button, a')).filter((el) => {{
             if (el.getAttribute('role') === 'menuitem') return false;
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0;
-        });
-        for (const el of els) {
+        }});
+        if (els.length < 2) return {{ ok: true }};
+        for (const el of els) {{
             const r = el.getBoundingClientRect();
-            if (r.left < -1 || r.right > vw + 1) {
+            if (r.left < -1 || r.right > vw + 1) {{
                 const lbl = (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30);
-                return { ok: false, msg: `"${lbl}" clips viewport (${r.left.toFixed(1)}..${r.right.toFixed(1)} vs 0..${vw})` };
-            }
-        }
-        for (let i = 0; i < els.length; i++) {
-            for (let j = i + 1; j < els.length; j++) {
+                return {{ ok: false, msg: `"${{lbl}}" clips viewport (${{r.left.toFixed(1)}}..${{r.right.toFixed(1)}} vs 0..${{vw}})` }};
+            }}
+        }}
+        for (let i = 0; i < els.length; i++) {{
+            for (let j = i + 1; j < els.length; j++) {{
                 const a = els[i], b = els[j];
                 if (a.contains(b) || b.contains(a)) continue;
                 const ra = a.getBoundingClientRect();
                 const rb = b.getBoundingClientRect();
                 const overlapX = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
                 const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-                if (overlapX > 1.5 && overlapY > 1.5) {
+                if (overlapX > 1.5 && overlapY > 1.5) {{
                     const la = (a.getAttribute('aria-label') || a.textContent || a.tagName).trim().slice(0, 28);
                     const lb = (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 28);
-                    return { ok: false, msg: `"${la}" collides with "${lb}" (${overlapX.toFixed(1)}x${overlapY.toFixed(1)}px)` };
-                }
+                    return {{ ok: false, msg: `"${{la}}" collides with "${{lb}}" (${{overlapX.toFixed(1)}}x${{overlapY.toFixed(1)}}px)` }};
+                }}
+            }}
+        }}
+        return {{ ok: true }};
+    }}""")
+    if not res.get("ok"):
+        errors.append(f"[{tag}] Toolbar overlap: {res.get('msg')}")
+
+
+def assert_header_geometry(page, tag: str, errors: list[str]) -> None:
+    """Pairwise collision + cross-OS font-width breathing-room guard (>=16px desktop, >=6px mobile) across <header>."""
+    assert_container_no_overlap(page, "document.querySelector('header')", tag, errors)
+    margin_res = page.evaluate("""() => {
+        const header = document.querySelector('header');
+        if (!header) return { ok: true };
+        const vw = window.innerWidth;
+        const vis = (el) => {
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 ? r : null;
+        };
+        const nav = vis(header.querySelector('nav'));
+        const lang = vis(header.querySelector('[data-testid="child-lang-toggle"]'));
+        const subj = vis(header.querySelector('button[aria-haspopup="menu"]'));
+        const brand = vis(header.querySelector('button[title="Go to Quests Home"]'));
+        const leftRight = Math.max(subj ? subj.right : 0, brand ? brand.right : 0);
+        if (vw >= 1024 && nav && lang && leftRight > 0) {
+            const gapL = nav.left - leftRight;
+            const gapR = lang.left - nav.right;
+            if (gapL < 16) {
+                return { ok: false, msg: `left-to-nav gap (${gapL.toFixed(1)}px) < 16px cross-OS font safety buffer` };
+            }
+            if (gapR < 16) {
+                return { ok: false, msg: `nav-to-right gap (${gapR.toFixed(1)}px) < 16px cross-OS font safety buffer` };
+            }
+        } else if (vw < 1024 && lang && leftRight > 0) {
+            const gap = lang.left - leftRight;
+            if (gap < 6) {
+                return { ok: false, msg: `mobile brand-to-right gap (${gap.toFixed(1)}px) < 6px safety buffer` };
             }
         }
         return { ok: true };
     }""")
-    if not res.get("ok"):
-        errors.append(f"[{tag}] Header element overlap: {res.get('msg')}")
+    if not margin_res.get("ok"):
+        errors.append(f"[{tag}] Header cross-OS buffer violation: {margin_res.get('msg')}")
 
 
 def assert_open_subject_menu_clearance(page, tag: str, errors: list[str]) -> None:
@@ -167,6 +237,14 @@ def main() -> int:
                     page.get_by_role("button", name="Arcade Games (5)").click()
                     page.wait_for_selector("text=Tower Defense", timeout=5000)
 
+                    # Home quick-launch dock geometric non-overlap check
+                    assert_container_no_overlap(
+                        page,
+                        "document.querySelector(\"main button[aria-expanded]\")?.parentElement",
+                        "ipad-home-dock",
+                        errors,
+                    )
+
                     # Lazy routes: LogicLab, Packs, Vault, Progress, Parent
                     page.get_by_role("button", name="Logic & Spatial").click()
                     page.locator("h1").filter(has_text="邏輯與空間").or_(page.locator("h1").filter(has_text="Logic")).first.wait_for(timeout=10000)
@@ -175,6 +253,13 @@ def main() -> int:
 
                     page.get_by_role("button", name="Packs").first.click()
                     page.wait_for_selector("text=Pack Market", timeout=10000)
+                    # Market header (dual Epic+/Legendary+ pity meters + Drop Rates) non-overlap check
+                    assert_container_no_overlap(
+                        page,
+                        "document.querySelector('main section')",
+                        "ipad-market-header",
+                        errors,
+                    )
                     # Two-Wing Market E2E: Defaults to Storybook Editions wing (10 packs), then switch to Classic wing (12 paginated)
                     page.wait_for_selector("[data-testid='market-storybook-showcase']", timeout=5000)
                     page.locator("[data-testid='market-wing-classic']").click()
@@ -197,6 +282,13 @@ def main() -> int:
 
                     page.get_by_role("button", name="Vault").first.click()
                     page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
+                    # Vault single-row iPad 1024px rarity + sort filter bar non-overlap check
+                    assert_container_no_overlap(
+                        page,
+                        "document.querySelector(\"[data-testid='vault-rarity-filter-common']\")?.closest('div.flex')",
+                        "ipad-vault-filter-bar",
+                        errors,
+                    )
 
                     # Vault composable Owned Only + Multi-Select Rarity + Sort check
                     owned_toggle = page.locator("[data-testid='vault-owned-only-toggle']")
@@ -257,7 +349,25 @@ def main() -> int:
                     page.wait_for_selector("[data-testid='pwa-offline-status-badge']", timeout=10000)
 
                     page.get_by_role("button", name="Parent Corner").first.click()
-                    page.wait_for_selector("text=Parent", timeout=10000)
+                    page.wait_for_selector("input[aria-label='數學題答案']", timeout=10000)
+                    # Unlock Parent Corner via math gate and verify 6-tab bar non-overlap
+                    for _ in range(25):
+                        prompt_text = page.locator("main .tabular-nums").first.inner_text()
+                        ans = try_solve_parent_gate(prompt_text)
+                        if ans is not None:
+                            inp = page.locator("input[aria-label='數學題答案']")
+                            inp.fill(str(ans))
+                            inp.press("Enter")
+                            break
+                        page.locator("button[aria-label='換一題數學題']").click()
+                        page.wait_for_timeout(60)
+                    page.wait_for_selector("[data-testid='parent-weekend-checklist']", timeout=10000)
+                    assert_container_no_overlap(
+                        page,
+                        "document.querySelector(\"main [role='tablist']\")",
+                        "ipad-parent-6tab-bar",
+                        errors,
+                    )
                     page.get_by_role("button", name="Quests").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
@@ -341,6 +451,24 @@ def main() -> int:
                     page.wait_for_selector("text=Hundreds & Tens Place", timeout=10000)
                     page.locator("main button", has_text="Hundreds & Tens Place").first.click()
                     page.wait_for_selector("[data-testid='math-concept-zh-term']", timeout=10000)
+                    # Wave B1 E2E: advance to Sprint and exercise real MathScratchpadOverlay canvas pointer drawing + Undo/Clear
+                    for _ in range(5):
+                        if page.locator("[data-testid='math-scratchpad-toggle']").count() > 0:
+                            break
+                        next_btn = page.locator("main button", has_text="Got It! Next Trick").or_(
+                            page.locator("main button", has_text="Ready! Start Sprint!")
+                        )
+                        if next_btn.count() > 0:
+                            next_btn.first.click()
+                            page.wait_for_timeout(150)
+                    page.locator("[data-testid='math-scratchpad-toggle']").wait_for(timeout=10000)
+                    page.locator("[data-testid='math-scratchpad-toggle']").click()
+                    page.wait_for_selector("[data-testid='math-scratchpad-panel']", timeout=5000)
+                    draw_canvas_stroke(page, "[data-testid='math-scratchpad-canvas']")
+                    draw_canvas_stroke(page, "[data-testid='math-scratchpad-canvas']")
+                    page.locator("[data-testid='math-scratchpad-undo']").click()
+                    page.locator("[data-testid='math-scratchpad-clear']").click()
+                    page.locator("[data-testid='math-scratchpad-toggle']").click()
                     page.get_by_role("button", name="Exit").first.wait_for(timeout=10000)
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
@@ -438,6 +566,17 @@ def main() -> int:
                     page.wait_for_selector("text=自然科學探究", timeout=10000)
                     page.locator("main button", has_text="小二").first.click()
                     page.wait_for_selector("text=溫暖的家", timeout=10000)
+                    # Wave B1 E2E: open Chinese word set Spotlight and exercise real Mi-zi-ge handwriting canvas pointer drawing
+                    page.locator("main button", has_text="溫暖的家").first.click()
+                    page.wait_for_selector("[data-testid='spotlight-handwriting-btn']", timeout=10000)
+                    page.locator("[data-testid='spotlight-handwriting-btn']").click()
+                    page.wait_for_selector("[data-testid='chinese-handwriting-modal']", timeout=5000)
+                    draw_canvas_stroke(page, "[data-testid='handwriting-canvas']")
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='chinese-handwriting-modal']").wait_for(state="detached", timeout=5000)
+                    page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
                     page.get_by_role("button", name="短篇閱讀").first.click()
                     page.wait_for_selector("text=30%", timeout=5000)
                     page.locator("main button", has_text="短文 1：").first.click()
@@ -611,6 +750,19 @@ def main() -> int:
                     st.activeTier = 4;
                     st.subjectTiers = { english: 4, math: 4, chinese: 4 };
                     st.completedQuestSetIds = ['en-verbs-1', 'en-verbs-2', 'en-verbs-3', 'en-verbs-4', 'en-verbs-5'];
+                    st.writingLog = [
+                        {
+                            id: 'we-e2e-1',
+                            subjectId: 'english',
+                            questSetId: 'en-verbs-1',
+                            questSetTitle: 'Fast Action Verbs',
+                            targetWords: ['dazzling'],
+                            sentence: 'The dazzling stars glowed over Taiwan.',
+                            createdAt: new Date().toISOString(),
+                            inputMode: 'blocks',
+                            voiceMemoId: 'memo-e2e-1',
+                        },
+                    ];
                     localStorage.setItem('questvault.player.v1', JSON.stringify(st));
                 }""")
                 page.reload(wait_until="load")
@@ -635,6 +787,11 @@ def main() -> int:
                     errors.append(f"[{label}-stress-zh] Horizontal overflow detected")
                 assert_header_geometry(page, f"{label}-stress-zh", errors)
                 assert_open_subject_menu_clearance(page, f"{label}-stress-zh", errors)
+
+                if label == "ipad":
+                    # Wave B1 Write-Read E2E: verify saved Story-Blocks + voiceMemoId renders VoiceMemoPlayerButton cleanly
+                    page.locator("header nav button").last.click()
+                    page.wait_for_selector("[data-testid='voice-memo-load-memo-e2e-1']", timeout=10000)
 
                 if stress_errs:
                     errors.append(f"[{label}-stress] page/console errors: {stress_errs}")

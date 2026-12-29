@@ -60,6 +60,14 @@ jobs:
                 console.error("ERROR: Vite JS chunk exceeds 500 kB:", f, sz);
                 process.exit(1);
               }
+              if (f.startsWith("shared-core-") && sz >= 80 * 1024) {
+                console.error("ERROR: shared-core chunk regressed >= 80 kB:", f, sz);
+                process.exit(1);
+              }
+              if (f.startsWith("index-") && sz >= 380 * 1024) {
+                console.error("ERROR: Home index entry chunk regressed >= 380 kB:", f, sz);
+                process.exit(1);
+              }
             }
             console.log(`Verified ${files.length} JS chunks, max=${maxFile} (${(max / 1024).toFixed(2)} kB < 500 kB)`);
 

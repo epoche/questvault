@@ -123,6 +123,11 @@ export const EXTRA_CLASSIC_PACK_TEXTURES = [
   'food-savory',
 ] as const;
 
+export const ALL_CLASSIC_PACK_TEXTURES = [
+  ...VALID_PACK_TEXTURE_CATEGORIES,
+  ...EXTRA_CLASSIC_PACK_TEXTURES,
+] as const;
+
 export const PACK_SPECIFIC_FOIL_OVERRIDES: Partial<Record<PackId, string>> = {
   halloween: './art/packs/holidays-spooky.webp',
   thanksgiving: './art/packs/holidays-spooky.webp',

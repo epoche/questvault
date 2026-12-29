@@ -28,10 +28,9 @@ import {
 import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
 import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import {
-  EXTRA_CLASSIC_PACK_TEXTURES,
+  ALL_CLASSIC_PACK_TEXTURES,
   getPackCoverUrl,
   getPackFoilTier,
-  VALID_PACK_TEXTURE_CATEGORIES,
 } from '../src/ui/artwork/packFoilDetails';
 import { QV_STORYBOOK_SCENE_FILES } from '../src/ui/designTokens';
 
@@ -241,15 +240,14 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     }
 
     // 3. 22 Pack foil covers: 12 classic (8 base + 4 seasonal/savory, 360x480) + 10 Storybook (480x720), < 50 kB, zero orphans
-    const allClassicPackTextures = [...VALID_PACK_TEXTURE_CATEGORIES, ...EXTRA_CLASSIC_PACK_TEXTURES];
     const expectedPackFiles = [
-      ...allClassicPackTextures.map((c) => `${c}.webp`),
+      ...ALL_CLASSIC_PACK_TEXTURES.map((c) => `${c}.webp`),
       ...STORYBOOK_PACK_IDS.map((id) => `${id}.webp`),
     ].sort();
     const actualPackFiles = fs.readdirSync(path.join(publicArtDir, 'packs')).sort();
     expect(actualPackFiles).toEqual(expectedPackFiles);
 
-    for (const cat of allClassicPackTextures) {
+    for (const cat of ALL_CLASSIC_PACK_TEXTURES) {
       const full = path.join(publicArtDir, 'packs', `${cat}.webp`);
       const buf = fs.readFileSync(full);
       expect(buf.length, `packs/${cat}.webp exceeds 50 kB`).toBeLessThan(50 * 1024);
@@ -316,9 +314,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect([...ciRooms].sort()).toEqual(CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort());
     expect([...ciScenes].sort()).toEqual([...QV_STORYBOOK_SCENE_FILES].sort());
     expect([...ciDecors].sort()).toEqual(ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort());
-    expect([...ciPacks].sort()).toEqual(
-      [...VALID_PACK_TEXTURE_CATEGORIES, ...EXTRA_CLASSIC_PACK_TEXTURES, ...STORYBOOK_PACK_IDS].sort(),
-    );
+    expect([...ciPacks].sort()).toEqual([...ALL_CLASSIC_PACK_TEXTURES, ...STORYBOOK_PACK_IDS].sort());
     expect([...ciStorybookIds].sort()).toEqual(STORYBOOK_COLLECTIBLES.map((c) => c.id).sort());
   });
 
