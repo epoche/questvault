@@ -27,6 +27,7 @@ import {
   EXTERNAL_SUBJECT_META,
   getPendingVoiceReviewLessons,
   getRecommendedStartGradeForSubject,
+  isExternalLessonDone,
   ORDERED_EXTERNAL_GRADES,
   parseCustomFlashcardsText,
   RETURN_TAIWAN_BUFFER_PRESETS,
@@ -56,6 +57,9 @@ interface ParentExternalCoursesPanelProps {
   onDeleteCourse: (courseId: string) => void;
   onUpdateCoursePace: (courseId: string, lessonsPerWeek: number) => void;
   onToggleSkipLesson: (courseId: string, lessonId: string) => void;
+  onTogglePriorCompletedLesson?: (courseId: string, lessonId: string) => void;
+  onMarkLessonsPriorCompletedUpTo?: (courseId: string, lessonId: string) => void;
+  onSetCourseAllPriorCompleted?: (courseId: string, markDone: boolean) => void;
   onRemoveLesson: (courseId: string, lessonId: string) => void;
   onUpdateLessonFlashcards: (
     courseId: string,
@@ -129,6 +133,9 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
   onDeleteCourse,
   onUpdateCoursePace,
   onToggleSkipLesson,
+  onTogglePriorCompletedLesson,
+  onMarkLessonsPriorCompletedUpTo,
+  onSetCourseAllPriorCompleted,
   onRemoveLesson,
   onUpdateLessonFlashcards,
   onRenameLesson,
@@ -1243,7 +1250,11 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
             const meta = EXTERNAL_SUBJECT_META[course.subjectId];
             const expanded = Boolean(expandedCourseIds[course.id]);
             const activeCount = course.lessons.filter((l) => !l.skipped).length;
-            const doneCount = course.lessons.filter((l) => !l.skipped && Boolean(l.completedAt)).length;
+            const doneCount = course.lessons.filter((l) => !l.skipped && isExternalLessonDone(l)).length;
+            const priorCount = course.lessons.filter((l) => !l.skipped && Boolean(l.priorCompleted)).length;
+            const markableRemaining = course.lessons.filter(
+              (l) => !l.completedAt && !l.priorCompleted && !l.skipped,
+            ).length;
             const pct = activeCount > 0 ? Math.round((doneCount / activeCount) * 100) : 0;
 
             return (
@@ -1280,11 +1291,40 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                       </div>
                       <div className="text-[11px] font-bold text-[#78716C] tabular-nums">
                         {course.platformName} · 進度 {doneCount}/{activeCount}（{pct}%）
+                        {priorCount > 0 ? ` · 含 ${priorCount} 堂先前已上過` : ''}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {onSetCourseAllPriorCompleted && (markableRemaining > 0 || priorCount > 0) && (
+                      <button
+                        type="button"
+                        data-testid={`course-mark-all-prior-${course.id}`}
+                        title={
+                          markableRemaining > 0
+                            ? '將本冊尚未上過的課程一次標為「先前已上過」（計入返台總進度，不發代幣、不灌水本週曲線）'
+                            : '取消本冊所有「先前已上過」標記（不影響孩子實際打卡的課）'
+                        }
+                        onClick={() => {
+                          const markDone = markableRemaining > 0;
+                          onSetCourseAllPriorCompleted(course.id, markDone);
+                          setFeedbackBanner(
+                            markDone
+                              ? `✅ 已將《${course.title}》標為「整冊先前已上過」（已計入返台總進度，不發代幣、不觸發抽考）`
+                              : `↩ 已取消《${course.title}》的「先前已上過」標記。`,
+                          );
+                        }}
+                        className={`qv-btn inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+                          markableRemaining > 0
+                            ? 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]'
+                            : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>{markableRemaining > 0 ? '整冊標為已上過' : '取消整冊已上過'}</span>
+                      </button>
+                    )}
                     <select
                       aria-label={`調整 ${course.title} 每週課數`}
                       value={course.lessonsPerWeek}
@@ -1329,11 +1369,20 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                       const editKey = `${course.id}:${lesson.id}`;
                       const isEditingCards = editingFlashcardKey === editKey;
                       const isRenaming = renamingLessonKey === editKey;
+                      const hasEarlierUnmarked =
+                        idx > 0 &&
+                        course.lessons
+                          .slice(0, idx)
+                          .some((prev) => !prev.completedAt && !prev.priorCompleted && !prev.skipped);
                       return (
                         <div
                           key={lesson.id}
                           className={`px-3.5 py-2.5 space-y-2 ${
-                            lesson.skipped ? 'opacity-50 bg-[#FAF7F2]' : 'bg-white'
+                            lesson.skipped
+                              ? 'opacity-50 bg-[#FAF7F2]'
+                              : lesson.priorCompleted
+                                ? 'bg-[#F0FDFA]/50'
+                                : 'bg-white'
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1345,13 +1394,23 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                                 className={`text-xs font-extrabold ${
                                   lesson.skipped
                                     ? 'line-through text-[#78716C]'
-                                    : 'text-[#1C1917]'
+                                    : lesson.priorCompleted
+                                      ? 'text-[#0F766E]'
+                                      : 'text-[#1C1917]'
                                 }`}
                               >
                                 {lesson.title}
                               </span>
 
                               {/* Status badge */}
+                              {lesson.priorCompleted && !lesson.completedAt && (
+                                <span
+                                  data-testid={`prior-completed-badge-${lesson.id}`}
+                                  className="rounded-full bg-[#CCFBF1] border border-[#5EEAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#0F766E]"
+                                >
+                                  ✓ 先前已上過
+                                </span>
+                              )}
                               {lesson.reviewStatus === 'verified-mastered' && (
                                 <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
                                   🏆 真懂通關
@@ -1378,7 +1437,47 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {!lesson.completedAt && onTogglePriorCompletedLesson && (
+                                <button
+                                  type="button"
+                                  data-testid={`toggle-prior-complete-${lesson.id}`}
+                                  title={
+                                    lesson.priorCompleted
+                                      ? '取消「先前已上過」標記，恢復排課'
+                                      : '標記為先前已上過（計入完課進度，不發代幣、不觸發抽考）'
+                                  }
+                                  onClick={() => onTogglePriorCompletedLesson(course.id, lesson.id)}
+                                  className={`qv-btn inline-flex items-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-extrabold ${
+                                    lesson.priorCompleted
+                                      ? 'border-[#5EEAD4] bg-[#CCFBF1] text-[#0F766E]'
+                                      : 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  <span>{lesson.priorCompleted ? '取消已上過' : '標為已上過'}</span>
+                                </button>
+                              )}
+                              {!lesson.completedAt &&
+                                !lesson.priorCompleted &&
+                                !lesson.skipped &&
+                                hasEarlierUnmarked &&
+                                onMarkLessonsPriorCompletedUpTo && (
+                                  <button
+                                    type="button"
+                                    data-testid={`mark-up-to-${lesson.id}`}
+                                    title={`將 #1～#${idx + 1} 全部標為先前已上過（不發代幣、不觸發抽考）`}
+                                    onClick={() => {
+                                      onMarkLessonsPriorCompletedUpTo(course.id, lesson.id);
+                                      setFeedbackBanner(
+                                        `✅ 已將《${course.title}》第 1～${idx + 1} 課全部標為「先前已上過」！`,
+                                      );
+                                    }}
+                                    className="qv-btn inline-flex items-center gap-0.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-1 text-[10px] font-extrabold text-[#047857]"
+                                  >
+                                    <span>⏫ 含前全完成</span>
+                                  </button>
+                                )}
                               {onRenameLesson && (
                                 <button
                                   type="button"
@@ -1416,10 +1515,10 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                               >
                                 {isEditingCards ? '收合抽考卡' : '⚡ 編輯抽考卡'}
                               </button>
-                              {!lesson.completedAt && (
+                              {!lesson.completedAt && !lesson.priorCompleted && (
                                 <button
                                   type="button"
-                                  title={lesson.skipped ? '恢復排課' : '已學會，略過此課'}
+                                  title={lesson.skipped ? '恢復排課' : '不需上此課，從總課數中略過'}
                                   onClick={() => onToggleSkipLesson(course.id, lesson.id)}
                                   className="qv-btn inline-flex items-center gap-0.5 rounded-lg border border-[#E5DFD3] bg-white px-2 py-1 text-[10px] font-extrabold text-[#57534E]"
                                 >

@@ -298,6 +298,9 @@ export interface SessionRouterHandlers {
   onDeleteExternalCourse?: (courseId: string) => void;
   onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
   onToggleSkipExternalLesson?: (courseId: string, lessonId: string) => void;
+  onTogglePriorCompletedExternalLesson?: (courseId: string, lessonId: string) => void;
+  onMarkExternalLessonsPriorCompletedUpTo?: (courseId: string, lessonId: string) => void;
+  onSetCourseAllPriorCompleted?: (courseId: string, markDone: boolean) => void;
   onRemoveExternalLesson?: (courseId: string, lessonId: string) => void;
   onUpdateExternalLessonFlashcards?: (
     courseId: string,
@@ -461,6 +464,9 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onDeleteExternalCourse={handlers.onDeleteExternalCourse}
           onUpdateExternalCoursePace={handlers.onUpdateExternalCoursePace}
           onToggleSkipExternalLesson={handlers.onToggleSkipExternalLesson}
+          onTogglePriorCompletedExternalLesson={handlers.onTogglePriorCompletedExternalLesson}
+          onMarkExternalLessonsPriorCompletedUpTo={handlers.onMarkExternalLessonsPriorCompletedUpTo}
+          onSetCourseAllPriorCompleted={handlers.onSetCourseAllPriorCompleted}
           onRemoveExternalLesson={handlers.onRemoveExternalLesson}
           onUpdateExternalLessonFlashcards={handlers.onUpdateExternalLessonFlashcards}
           onRenameExternalLesson={handlers.onRenameExternalLesson}

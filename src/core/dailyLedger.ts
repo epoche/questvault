@@ -158,7 +158,9 @@ export function foldExternalCourseIntoArchivedLog(
   existing: Record<string, DailyLearningLogEntry> | undefined,
   course: ExternalCourseTrack,
 ): Record<string, DailyLearningLogEntry> | undefined {
-  const completedLessons = course.lessons.filter((l) => Boolean(l.completedAt) && !l.skipped);
+  const completedLessons = course.lessons.filter(
+    (l) => Boolean(l.completedAt) && !l.skipped && !l.priorCompleted,
+  );
   if (completedLessons.length === 0) return existing;
   const next: Record<string, DailyLearningLogEntry> = { ...(existing ?? {}) };
   let touched = false;
@@ -261,10 +263,10 @@ export function buildEffectiveDailyLog(
     byDay.set(dk, entry);
   }
 
-  // 3) Live External / OneStudy+ completed lessons
+  // 3) Live External / OneStudy+ completed lessons (never count parent-marked priorCompleted lessons)
   for (const course of state.externalCourses ?? []) {
     for (const lesson of course.lessons) {
-      if (!lesson.completedAt || lesson.skipped) continue;
+      if (!lesson.completedAt || lesson.skipped || lesson.priorCompleted) continue;
       const dk = isoToDateKeySafe(lesson.completedAt);
       if (!dk) continue;
       const entry = byDay.get(dk) ?? emptyEntry();

@@ -1579,16 +1579,18 @@ export function mergePreservedLocalSecurity(
   const { parentPinHash: _incomingPinHash, weeklyReportEmailConfig: incomingEmailCfg, ...restIncoming } = incoming;
   void _incomingPinHash;
   const localWebhook = current.weeklyReportEmailConfig?.webhookUrl;
+  const localWebhookSecret = current.weeklyReportEmailConfig?.webhookSecret;
   const incomingRecipients = incomingEmailCfg?.recipients ?? [];
   const mergedRecipients =
     incomingRecipients.length > 0
       ? [...incomingRecipients]
       : [...(current.weeklyReportEmailConfig?.recipients ?? [])];
   const mergedEmailCfg =
-    mergedRecipients.length > 0 || localWebhook
+    mergedRecipients.length > 0 || localWebhook || localWebhookSecret
       ? {
           recipients: mergedRecipients,
           ...(localWebhook ? { webhookUrl: localWebhook } : {}),
+          ...(localWebhookSecret ? { webhookSecret: localWebhookSecret } : {}),
         }
       : undefined;
 

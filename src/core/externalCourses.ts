@@ -537,6 +537,10 @@ export function updateExternalCoursePace(
   };
 }
 
+export function isExternalLessonDone(lesson: Pick<ExternalCourseLesson, 'completedAt' | 'priorCompleted'>): boolean {
+  return Boolean(lesson.completedAt || lesson.priorCompleted);
+}
+
 export function toggleSkipExternalLesson(
   state: PlayerState,
   courseId: string,
@@ -551,12 +555,115 @@ export function toggleSkipExternalLesson(
       return {
         ...c,
         updatedAt: nowIso,
-        lessons: c.lessons.map((l) =>
-          l.id === lessonId && !l.completedAt ? { ...l, skipped: !l.skipped } : l,
-        ),
+        lessons: c.lessons.map((l) => {
+          if (l.id !== lessonId || l.completedAt) return l;
+          const nextSkipped = !l.skipped;
+          const nextLesson: ExternalCourseLesson = { ...l, skipped: nextSkipped };
+          if (nextSkipped) {
+            delete nextLesson.priorCompleted;
+          }
+          return nextLesson;
+        }),
       };
     }),
   };
+}
+
+/**
+ * Toggles parent-declared "previously completed" (`priorCompleted`) on a single OneStudy+ lesson.
+ * Never touches real kid check-ins (`completedAt`), never awards tokens, never triggers +3 day
+ * delayed reviews, and never inflates weekly learning trends or recent pace.
+ */
+export function togglePriorCompletedExternalLesson(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  let changed = false;
+  const nextCourses = existing.map((c) => {
+    if (c.id !== courseId) return c;
+    const nextLessons = c.lessons.map((l) => {
+      if (l.id !== lessonId || l.completedAt) return l;
+      changed = true;
+      const nextPrior = !l.priorCompleted;
+      const updated: ExternalCourseLesson = { ...l };
+      if (nextPrior) {
+        updated.priorCompleted = true;
+        delete updated.skipped;
+      } else {
+        delete updated.priorCompleted;
+      }
+      return updated;
+    });
+    return changed ? { ...c, updatedAt: nowIso, lessons: nextLessons } : c;
+  });
+  return changed ? { ...state, externalCourses: nextCourses } : state;
+}
+
+/**
+ * Batch-marks all lessons from #1 up through `lessonId` (inclusive) as `priorCompleted: true`
+ * (skipping lessons already genuinely checked in by the child).
+ */
+export function markExternalLessonsPriorCompletedUpTo(
+  state: PlayerState,
+  courseId: string,
+  lessonId: string,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  let changed = false;
+  const nextCourses = existing.map((c) => {
+    if (c.id !== courseId) return c;
+    const targetIdx = c.lessons.findIndex((l) => l.id === lessonId);
+    if (targetIdx < 0) return c;
+    let courseChanged = false;
+    const nextLessons = c.lessons.map((l, idx) => {
+      if (idx > targetIdx || l.completedAt || l.skipped) return l;
+      if (l.priorCompleted) return l;
+      courseChanged = true;
+      changed = true;
+      return { ...l, priorCompleted: true };
+    });
+    return courseChanged ? { ...c, updatedAt: nowIso, lessons: nextLessons } : c;
+  });
+  return changed ? { ...state, externalCourses: nextCourses } : state;
+}
+
+/**
+ * Batch-marks an entire course track as `priorCompleted` (or clears `priorCompleted` flags),
+ * preserving any lessons genuinely checked in by the child (`completedAt`) or explicitly `skipped`.
+ */
+export function setCourseAllPriorCompleted(
+  state: PlayerState,
+  courseId: string,
+  markDone: boolean,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const existing = state.externalCourses ?? [];
+  let changed = false;
+  const nextCourses = existing.map((c) => {
+    if (c.id !== courseId) return c;
+    let courseChanged = false;
+    const nextLessons = c.lessons.map((l) => {
+      if (l.completedAt || l.skipped) return l;
+      if (markDone) {
+        if (l.priorCompleted) return l;
+        courseChanged = true;
+        changed = true;
+        return { ...l, priorCompleted: true };
+      }
+      if (!l.priorCompleted) return l;
+      courseChanged = true;
+      changed = true;
+      const updated: ExternalCourseLesson = { ...l };
+      delete updated.priorCompleted;
+      return updated;
+    });
+    return courseChanged ? { ...c, updatedAt: nowIso, lessons: nextLessons } : c;
+  });
+  return changed ? { ...state, externalCourses: nextCourses } : state;
 }
 
 export function removeLessonFromCourseTrack(
@@ -987,7 +1094,7 @@ export function applyRecommendedPacesToCourses(
 
   let changed = false;
   const nextCourses = courses.map((c) => {
-    const activeRemaining = c.lessons.filter((l) => !l.skipped && !l.completedAt).length;
+    const activeRemaining = c.lessons.filter((l) => !l.skipped && !isExternalLessonDone(l)).length;
     if (activeRemaining === 0) return c;
     const rec = recBySubj.get(c.subjectId);
     if (rec === undefined) return c;
@@ -1126,6 +1233,7 @@ export function completeExternalLessonCheckIn(
     ...(cleanDuration ? { voiceDurationSec: cleanDuration } : {}),
     rewardGrantedAt: lesson.rewardGrantedAt ?? (awardedTokens > 0 ? nowIso : undefined),
   };
+  delete updatedLesson.priorCompleted;
 
   const nextCourses = courses.map((c) =>
     c.id === course.id
@@ -1589,7 +1697,7 @@ export function getNextUncompletedLessonsForCourse(
   limit: number = 3,
 ): ExternalCourseLesson[] {
   return course.lessons
-    .filter((l) => !l.completedAt && !l.skipped)
+    .filter((l) => !isExternalLessonDone(l) && !l.skipped)
     .slice(0, Math.max(0, limit));
 }
 
@@ -1785,13 +1893,15 @@ export function computeReturnTaiwanProgress(
     for (const c of subjCourses) {
       if (c.gradeLevel !== 'custom') importedGradeSet.add(c.gradeLevel);
       const activeLessons = c.lessons.filter((l) => !l.skipped);
-      const doneLessons = activeLessons.filter((l) => Boolean(l.completedAt));
+      const doneLessons = activeLessons.filter((l) => isExternalLessonDone(l));
       const done = doneLessons.length;
-      const verified = activeLessons.filter((l) => l.reviewStatus === 'verified-mastered').length;
+      const verified = activeLessons.filter(
+        (l) => l.reviewStatus === 'verified-mastered' || l.priorCompleted === true,
+      ).length;
       const remaining = Math.max(0, activeLessons.length - done);
 
       for (const l of doneLessons) {
-        if (!l.completedAt) continue;
+        if (!l.completedAt || l.priorCompleted) continue;
         const ts = Date.parse(l.completedAt);
         if (Number.isFinite(ts)) {
           const dk = getLocalDateKey(new Date(ts));
@@ -2112,6 +2222,13 @@ export function sanitizeExternalCourseTrack(raw: unknown): ExternalCourseTrack |
         ? Math.max(1, Math.min(120, Math.round(lo.voiceDurationSec)))
         : undefined;
 
+    const validCompletedAt =
+      typeof lo.completedAt === 'string' && Number.isFinite(Date.parse(lo.completedAt))
+        ? lo.completedAt
+        : undefined;
+    const isSkipped = !validCompletedAt && lo.skipped === true;
+    const isPriorCompleted = !validCompletedAt && !isSkipped && lo.priorCompleted === true;
+
     cleanLessons.push({
       id: cleanLessonId,
       title: lo.title.trim().slice(0, 100),
@@ -2123,10 +2240,9 @@ export function sanitizeExternalCourseTrack(raw: unknown): ExternalCourseTrack |
         ? { pairedQuestTitle: lo.pairedQuestTitle.trim().slice(0, 100) }
         : {}),
       ...(cards ? { customFlashcards: cards } : {}),
-      ...(lo.skipped === true ? { skipped: true } : {}),
-      ...(typeof lo.completedAt === 'string' && Number.isFinite(Date.parse(lo.completedAt))
-        ? { completedAt: lo.completedAt }
-        : {}),
+      ...(isSkipped ? { skipped: true } : {}),
+      ...(isPriorCompleted ? { priorCompleted: true } : {}),
+      ...(validCompletedAt ? { completedAt: validCompletedAt } : {}),
       ...(reviewStatus ? { reviewStatus } : {}),
       ...(selfRating ? { selfRating } : {}),
       ...(quizScore !== undefined ? { quizScore } : {}),

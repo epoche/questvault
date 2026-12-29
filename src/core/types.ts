@@ -397,6 +397,8 @@ export interface ExternalCourseLesson {
   customFlashcards?: ExternalCustomFlashcard[];
   /** Marked already known/skipped by parent without awarding tokens */
   skipped?: boolean;
+  /** Marked already completed prior to tracking by parent (counts toward total progress; never awards tokens, never inflates weekly trends/pace, never queues delayed reviews) */
+  priorCompleted?: boolean;
   completedAt?: string;
   reviewStatus?: ExternalLessonReviewStatus;
   selfRating?: ExternalLessonSelfRating;
@@ -519,6 +521,8 @@ export interface WeeklyReportEmailConfig {
   recipients: string[];
   /** Optional parent-owned Google Apps Script Web App HTTPS URL for 1-click direct HTML email */
   webhookUrl?: string;
+  /** Optional shared secret token verified by the parent's Google Apps Script doPost (never exported in JSON/QV1) */
+  webhookSecret?: string;
 }
 
 export interface PlayerState {

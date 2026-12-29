@@ -241,7 +241,7 @@ export function getScheduledItemCompletion(
   state: Pick<PlayerState, 'runHistory' | 'externalCourses' | 'delayedReviews'>,
   weekStartMs: number,
   weekEndMs: number,
-): { done: boolean; assisted: boolean; completedAt?: string } {
+): { done: boolean; assisted: boolean; completedAt?: string; exempt?: boolean } {
   // External video lesson completion is authoritative from externalCourses
   if (item.kind === 'external' && item.externalCourseId && item.externalLessonId) {
     const course = state.externalCourses?.find((c) => c.id === item.externalCourseId);
@@ -249,8 +249,8 @@ export function getScheduledItemCompletion(
     if (lesson?.completedAt) {
       return { done: true, assisted: false, completedAt: lesson.completedAt };
     }
-    if (lesson?.skipped) {
-      return { done: true, assisted: false, completedAt: item.completedAt };
+    if (lesson?.skipped || lesson?.priorCompleted) {
+      return { done: true, assisted: false, completedAt: item.completedAt, exempt: true };
     }
   }
 
@@ -350,6 +350,8 @@ export interface ResolvedTodayMission {
   isCarryover: boolean;
   done: boolean;
   assisted: boolean;
+  /** True when marked done solely via parent priorCompleted/skipped (must not farm Daily Mission Chest alone) */
+  exempt?: boolean;
   rolloverReason?: MissionRolloverReason;
   rolloverBadgeZh?: string;
 }
@@ -731,6 +733,7 @@ export function computeTodayMissions(
           isCarryover: false,
           done: status.done,
           assisted: status.assisted,
+          ...(status.exempt ? { exempt: true } : {}),
           ...prov,
         });
       }
@@ -741,6 +744,7 @@ export function computeTodayMissions(
     const missions = [...autoDelayed, ...baseMissions];
     const todayTotal = missions.length;
     const todayCompleted = missions.filter((m) => m.done).length;
+    const realDoneTodayCount = missions.filter((m) => m.done && !m.exempt).length;
     const allTodayDone = todayTotal > 0 && todayCompleted === todayTotal;
 
     return {
@@ -761,7 +765,7 @@ export function computeTodayMissions(
       weekCompleted,
       allTodayDone,
       chestClaimed,
-      canClaimChest: allTodayDone && !chestClaimed,
+      canClaimChest: allTodayDone && realDoneTodayCount > 0 && !chestClaimed,
     };
   }
 
@@ -771,8 +775,15 @@ export function computeTodayMissions(
     if (item.kind === 'external' && item.externalCourseId && item.externalLessonId) {
       const course = state.externalCourses?.find((c) => c.id === item.externalCourseId);
       const lesson = course?.lessons.find((l) => l.id === item.externalLessonId);
-      const done = Boolean(lesson?.completedAt || lesson?.skipped);
-      return { item, isCarryover: false, done, assisted: false };
+      const genuineDone = Boolean(lesson?.completedAt);
+      const exemptDone = !genuineDone && Boolean(lesson?.priorCompleted || lesson?.skipped);
+      return {
+        item,
+        isCarryover: false,
+        done: genuineDone || exemptDone,
+        assisted: false,
+        ...(exemptDone ? { exempt: true } : {}),
+      };
     }
     const todayRuns = state.runHistory.filter(
       (r) =>
@@ -795,6 +806,7 @@ export function computeTodayMissions(
 
   const todayTotal = missions.length;
   const todayCompleted = missions.filter((m) => m.done).length;
+  const realDoneTodayCount = missions.filter((m) => m.done && !m.exempt).length;
   const allTodayDone = todayTotal > 0 && todayCompleted === todayTotal;
 
   return {
@@ -815,7 +827,7 @@ export function computeTodayMissions(
     weekCompleted: todayCompleted,
     allTodayDone,
     chestClaimed,
-    canClaimChest: allTodayDone && !chestClaimed,
+    canClaimChest: allTodayDone && realDoneTodayCount > 0 && !chestClaimed,
   };
 }
 

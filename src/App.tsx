@@ -82,10 +82,13 @@ import {
   completeExternalLessonCheckIn,
   applyRecommendedPacesToCourses,
   deleteExternalCourseTrack,
+  markExternalLessonsPriorCompletedUpTo,
   removeLessonFromCourseTrack,
   reviewExternalLessonByParent,
+  setCourseAllPriorCompleted,
   setReturnTaiwanBlueprint,
   setReturnTaiwanTargetDate,
+  togglePriorCompletedExternalLesson,
   toggleSkipExternalLesson,
   updateExternalCoursePace,
   renameExternalLesson,
@@ -1840,6 +1843,18 @@ export const App: React.FC = () => {
     commitPlayer((prev) => toggleSkipExternalLesson(prev, courseId, lessonId));
   };
 
+  const handleTogglePriorCompletedExternalLesson = (courseId: string, lessonId: string) => {
+    commitPlayer((prev) => togglePriorCompletedExternalLesson(prev, courseId, lessonId));
+  };
+
+  const handleMarkExternalLessonsPriorCompletedUpTo = (courseId: string, lessonId: string) => {
+    commitPlayer((prev) => markExternalLessonsPriorCompletedUpTo(prev, courseId, lessonId));
+  };
+
+  const handleSetCourseAllPriorCompleted = (courseId: string, markDone: boolean) => {
+    commitPlayer((prev) => setCourseAllPriorCompleted(prev, courseId, markDone));
+  };
+
   const handleRemoveExternalLesson = (courseId: string, lessonId: string) => {
     commitPlayer((prev) => removeLessonFromCourseTrack(prev, courseId, lessonId));
   };
@@ -1982,6 +1997,9 @@ export const App: React.FC = () => {
     onDeleteExternalCourse: handleDeleteExternalCourse,
     onUpdateExternalCoursePace: handleUpdateExternalCoursePace,
     onToggleSkipExternalLesson: handleToggleSkipExternalLesson,
+    onTogglePriorCompletedExternalLesson: handleTogglePriorCompletedExternalLesson,
+    onMarkExternalLessonsPriorCompletedUpTo: handleMarkExternalLessonsPriorCompletedUpTo,
+    onSetCourseAllPriorCompleted: handleSetCourseAllPriorCompleted,
     onRemoveExternalLesson: handleRemoveExternalLesson,
     onUpdateExternalLessonFlashcards: handleUpdateExternalLessonFlashcards,
     onRenameExternalLesson: handleRenameExternalLesson,

@@ -15,6 +15,20 @@ function scrubPinFieldsFromRawJson(raw: string): string {
       const safe = { ...(parsed as Record<string, unknown>) };
       delete safe.parentPinHash;
       delete safe.parentPin;
+      if (
+        safe.weeklyReportEmailConfig &&
+        typeof safe.weeklyReportEmailConfig === 'object' &&
+        !Array.isArray(safe.weeklyReportEmailConfig)
+      ) {
+        const emailCfg = { ...(safe.weeklyReportEmailConfig as Record<string, unknown>) };
+        delete emailCfg.webhookUrl;
+        delete emailCfg.webhookSecret;
+        if (Array.isArray(emailCfg.recipients) && emailCfg.recipients.length > 0) {
+          safe.weeklyReportEmailConfig = emailCfg;
+        } else {
+          delete safe.weeklyReportEmailConfig;
+        }
+      }
       return JSON.stringify(safe, null, 2);
     }
   } catch {
@@ -22,7 +36,9 @@ function scrubPinFieldsFromRawJson(raw: string): string {
   }
   return raw
     .replace(/"parentPinHash"\s*:\s*"[^"]*"\s*,?/g, '')
-    .replace(/"parentPin"\s*:\s*"[^"]*"\s*,?/g, '');
+    .replace(/"parentPin"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"webhookUrl"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"webhookSecret"\s*:\s*"[^"]*"\s*,?/g, '');
 }
 
 interface AppErrorBoundaryProps {
@@ -94,7 +110,9 @@ export class AppErrorBoundary extends React.Component<
       a.download = 'questvault-recovery-backup.json';
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.setState({ statusNote: '已匯出目前本機存檔（questvault-recovery-backup.json，已自動排除家長 PIN）。' });
+      this.setState({
+        statusNote: '已匯出目前本機存檔（questvault-recovery-backup.json，已自動排除家長 PIN 與寄信密鑰）。',
+      });
     } catch {
       this.setState({ statusNote: '目前瀏覽器環境無法下載檔案，請稍後再試。' });
     }

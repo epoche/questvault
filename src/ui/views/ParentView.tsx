@@ -86,6 +86,9 @@ interface ParentViewProps {
   onDeleteExternalCourse?: (courseId: string) => void;
   onUpdateExternalCoursePace?: (courseId: string, lessonsPerWeek: number) => void;
   onToggleSkipExternalLesson?: (courseId: string, lessonId: string) => void;
+  onTogglePriorCompletedExternalLesson?: (courseId: string, lessonId: string) => void;
+  onMarkExternalLessonsPriorCompletedUpTo?: (courseId: string, lessonId: string) => void;
+  onSetCourseAllPriorCompleted?: (courseId: string, markDone: boolean) => void;
   onRemoveExternalLesson?: (courseId: string, lessonId: string) => void;
   onUpdateExternalLessonFlashcards?: (
     courseId: string,
@@ -145,6 +148,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onDeleteExternalCourse,
   onUpdateExternalCoursePace,
   onToggleSkipExternalLesson,
+  onTogglePriorCompletedExternalLesson,
+  onMarkExternalLessonsPriorCompletedUpTo,
+  onSetCourseAllPriorCompleted,
   onRemoveExternalLesson,
   onUpdateExternalLessonFlashcards,
   onRenameExternalLesson,
@@ -814,6 +820,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
               onDeleteCourse={onDeleteExternalCourse}
               onUpdateCoursePace={onUpdateExternalCoursePace}
               onToggleSkipLesson={onToggleSkipExternalLesson}
+              onTogglePriorCompletedLesson={onTogglePriorCompletedExternalLesson}
+              onMarkLessonsPriorCompletedUpTo={onMarkExternalLessonsPriorCompletedUpTo}
+              onSetCourseAllPriorCompleted={onSetCourseAllPriorCompleted}
               onRemoveLesson={onRemoveExternalLesson}
               onUpdateLessonFlashcards={onUpdateExternalLessonFlashcards}
               onRenameLesson={onRenameExternalLesson}

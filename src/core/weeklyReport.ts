@@ -218,6 +218,34 @@ export function sanitizeWebhookUrl(raw: unknown): string | undefined {
   }
 }
 
+const WEBHOOK_SECRET_RE = /^[A-Za-z0-9_-]{12,64}$/;
+
+export function sanitizeWebhookSecret(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!WEBHOOK_SECRET_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+export function generateWebhookSecret(): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const length = 24;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    let out = '';
+    for (let i = 0; i < length; i += 1) {
+      out += alphabet[bytes[i] % alphabet.length];
+    }
+    return out;
+  }
+  let out = '';
+  for (let i = 0; i < length; i += 1) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
+
 export function sanitizeWeeklyReportEmailConfig(
   raw: unknown,
 ): WeeklyReportEmailConfig | undefined {
@@ -236,10 +264,12 @@ export function sanitizeWeeklyReportEmailConfig(
     }
   }
   const webhookUrl = sanitizeWebhookUrl(obj.webhookUrl);
-  if (recipients.length === 0 && !webhookUrl) return undefined;
+  const webhookSecret = sanitizeWebhookSecret(obj.webhookSecret);
+  if (recipients.length === 0 && !webhookUrl && !webhookSecret) return undefined;
   return {
     recipients,
     ...(webhookUrl ? { webhookUrl } : {}),
+    ...(webhookSecret ? { webhookSecret } : {}),
   };
 }
 
@@ -520,7 +550,7 @@ export function buildWeeklySummaryReport(
   for (const course of player.externalCourses ?? []) {
     const subjLabel = EXTERNAL_SUBJECT_META[course.subjectId]?.labelZh ?? '課程';
     for (const lesson of course.lessons) {
-      if (lesson.skipped) continue;
+      if (lesson.skipped || lesson.priorCompleted) continue;
       const doneTs = lesson.completedAt ? Date.parse(lesson.completedAt) : NaN;
       if (Number.isFinite(doneTs) && doneTs >= weekStartMs && doneTs < weekEndMs) {
         watchedLessonsThisWeek.push({
@@ -930,6 +960,7 @@ export async function sendWeeklyReportViaWebhook(
   recipients: string[],
   report: WeeklySummaryReport,
   fetchImpl: typeof fetch = fetch,
+  webhookSecret?: string,
 ): Promise<WebhookSendResult> {
   const safeUrl = sanitizeWebhookUrl(webhookUrl);
   if (!safeUrl) {
@@ -952,7 +983,9 @@ export async function sendWeeklyReportViaWebhook(
     };
   }
 
+  const cleanSecret = sanitizeWebhookSecret(webhookSecret);
   const payload = {
+    ...(cleanSecret ? { secret: cleanSecret } : {}),
     to: validRecipients.join(', '),
     recipients: validRecipients,
     subject: formatWeeklyReportSubject(report),
@@ -1012,28 +1045,92 @@ export async function sendWeeklyReportViaWebhook(
   }
 }
 
-export const GOOGLE_APPS_SCRIPT_TEMPLATE = `// 貼到 https://script.google.com/ 新專案 -> 部署為「網頁應用程式」
+/**
+ * Generates a hardened, zero-third-party Google Apps Script Web App snippet with 3-layer protection:
+ * 1) Hardcoded ALLOWED_TO recipient allowlist (ignores arbitrary external `to` addresses even if URL leaks)
+ * 2) Mandatory SECRET_TOKEN verification (blocks unauthorized requests)
+ * 3) Daily rate limit (MAX_PER_DAY = 5 via PropertiesService) + forced `[QuestVault 週報]` subject prefix + size cap
+ */
+export function buildHardenedAppsScriptTemplate(
+  recipients: readonly string[] = [],
+  secret?: string,
+): string {
+  const cleanRecipients = Array.from(
+    new Set(
+      recipients
+        .map((r) => sanitizeEmailAddress(r))
+        .filter((r): r is string => Boolean(r)),
+    ),
+  ).slice(0, MAX_WEEKLY_REPORT_RECIPIENTS);
+  const allowlist = cleanRecipients.length > 0 ? cleanRecipients : ['your-email@example.com'];
+  const cleanSecret = sanitizeWebhookSecret(secret) ?? 'REPLACE_WITH_YOUR_24_CHAR_SECRET';
+
+  return `// 貼到 https://script.google.com/ 新專案 -> 部署為「網頁應用程式」
 // 執行身分：我 ｜ 誰可以存取：任何人
+// 🛡️ 三層安全防護：1) 鎖死收件白名單  2) 24 碼專屬密鑰驗證  3) 每日上限 5 封 + 標題鎖定
+var ALLOWED_TO = ${JSON.stringify(allowlist)};
+var SECRET_TOKEN = ${JSON.stringify(cleanSecret)};
+var MAX_PER_DAY = 5;
+
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents || '{}');
-    if (!data.to || !data.subject) {
-      return ContentService.createTextOutput(
-        JSON.stringify({ ok: false, error: 'Missing to or subject' })
-      ).setMimeType(ContentService.MimeType.JSON);
+    var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+
+    // Layer 1: 強制核對專屬密鑰（未設定或錯誤一律拒絕）
+    if (!SECRET_TOKEN || SECRET_TOKEN.indexOf('REPLACE_') === 0 || String(data.secret || '') !== SECRET_TOKEN) {
+      return jsonOut({ ok: false, error: 'Unauthorized: 密鑰未設定或驗證失敗' });
     }
-    MailApp.sendEmail({
-      to: String(data.to),
-      subject: String(data.subject),
-      body: String(data.textBody || ''),
-      htmlBody: String(data.htmlBody || ''),
+
+    // Layer 2: 嚴格鎖死收件人白名單（完全無視並拒絕外部傳入的陌生信箱）
+    var cleanAllow = ALLOWED_TO.map(function (addr) {
+      return String(addr || '').trim().toLowerCase();
+    }).filter(function (clean) {
+      return clean && clean !== 'your-email@example.com';
     });
-    return ContentService.createTextOutput(
-      JSON.stringify({ ok: true })
-    ).setMimeType(ContentService.MimeType.JSON);
+    if (cleanAllow.length === 0) {
+      return jsonOut({ ok: false, error: '請先在 ALLOWED_TO 填入收件人 Email' });
+    }
+    var requested = Array.isArray(data.recipients)
+      ? data.recipients
+          .map(function (x) { return String(x || '').trim().toLowerCase(); })
+          .filter(Boolean)
+      : [];
+    var safeTargets = requested.length === 0
+      ? cleanAllow
+      : cleanAllow.filter(function (clean) { return requested.indexOf(clean) !== -1; });
+    if (safeTargets.length === 0) {
+      return jsonOut({ ok: false, error: '收件人不在 Apps Script ALLOWED_TO 白名單內，請先更新白名單並部署新版本' });
+    }
+
+    // Layer 3: 每日寄信上限保護（防惡意連打洗信）+ 強制主旨前綴、清除換行與內文長度上限
+    var props = PropertiesService.getScriptProperties();
+    var dayKey = 'qv_sent_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyy-MM-dd');
+    var sentToday = Number(props.getProperty(dayKey) || '0');
+    if (sentToday >= MAX_PER_DAY) {
+      return jsonOut({ ok: false, error: '今日寄信已達上限（每日最多 ' + MAX_PER_DAY + ' 封）' });
+    }
+
+    var rawSubject = String(data.subject || 'QuestVault 每週學習總覽').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 140);
+    var safeSubject = rawSubject.indexOf('[QuestVault 週報] ') === 0 ? rawSubject : '[QuestVault 週報] ' + rawSubject;
+    var safeText = String(data.textBody || '').slice(0, 30000);
+    var safeHtml = String(data.htmlBody || '').slice(0, 60000);
+
+    MailApp.sendEmail({
+      to: safeTargets.join(', '),
+      subject: safeSubject,
+      body: safeText,
+      htmlBody: safeHtml,
+    });
+    props.setProperty(dayKey, String(sentToday + 1));
+    return jsonOut({ ok: true });
   } catch (err) {
-    return ContentService.createTextOutput(
-      JSON.stringify({ ok: false, error: String(err) })
-    ).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: false, error: String(err) });
   }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }`;
+}
+
+export const GOOGLE_APPS_SCRIPT_TEMPLATE = buildHardenedAppsScriptTemplate([], '');

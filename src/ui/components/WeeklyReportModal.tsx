@@ -6,20 +6,24 @@ import {
   ChevronUp,
   Copy,
   FileText,
+  KeyRound,
   Mail,
   Printer,
   Send,
   Settings,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { EXTERNAL_GRADE_LABELS } from '../../core/externalCourses';
 import type { PlayerState, WeeklyReportEmailConfig } from '../../core/types';
 import {
+  buildHardenedAppsScriptTemplate,
   buildWeeklyReportMailtoUrl,
   buildWeeklySummaryReport,
   formatWeeklyReportPlainText,
-  GOOGLE_APPS_SCRIPT_TEMPLATE,
+  generateWebhookSecret,
   parseRecipientsInput,
+  sanitizeWebhookSecret,
   sanitizeWebhookUrl,
   sendWeeklyReportViaWebhook,
 } from '../../core/weeklyReport';
@@ -73,6 +77,9 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
   const [webhookDraft, setWebhookDraft] = useState(
     () => player.weeklyReportEmailConfig?.webhookUrl ?? '',
   );
+  const [webhookSecretDraft, setWebhookSecretDraft] = useState(
+    () => player.weeklyReportEmailConfig?.webhookSecret ?? '',
+  );
   const [statusNotice, setStatusNotice] = useState<{
     tone: 'ok' | 'warn' | 'err';
     text: string;
@@ -86,17 +93,19 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
   const prevOpenRef = useRef(false);
   const savedRecipientsJoined = (player.weeklyReportEmailConfig?.recipients ?? []).join(', ');
   const savedWebhook = player.weeklyReportEmailConfig?.webhookUrl ?? '';
+  const savedWebhookSecret = player.weeklyReportEmailConfig?.webhookSecret ?? '';
   useEffect(() => {
     const justOpened = open && !prevOpenRef.current;
     prevOpenRef.current = open;
     if (!justOpened) return;
     setRecipientsDraft(savedRecipientsJoined);
     setWebhookDraft(savedWebhook);
+    setWebhookSecretDraft(savedWebhookSecret);
     setSettingsOpen(initialOpenSettings);
     setStatusNotice(null);
     setCopiedText(false);
     setCopiedScript(false);
-  }, [open, savedRecipientsJoined, savedWebhook, initialOpenSettings]);
+  }, [open, savedRecipientsJoined, savedWebhook, savedWebhookSecret, initialOpenSettings]);
 
   // Keep body.qv-printing-report attached for the entire open lifetime of the modal
   // (matches PrintableCertificateModal: supports both button click AND Cmd+P with zero timer race)
@@ -117,8 +126,16 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
     [player, now],
   );
 
-  const savedRecipients = player.weeklyReportEmailConfig?.recipients ?? [];
-  const savedWebhookUrl = player.weeklyReportEmailConfig?.webhookUrl;
+  const parsedDraftRecipients = useMemo(
+    () => parseRecipientsInput(recipientsDraft),
+    [recipientsDraft],
+  );
+  const effectiveScriptRecipients = parsedDraftRecipients.valid;
+  const effectiveScriptSecret = sanitizeWebhookSecret(webhookSecretDraft);
+  const hardenedScript = useMemo(
+    () => buildHardenedAppsScriptTemplate(effectiveScriptRecipients, effectiveScriptSecret),
+    [effectiveScriptRecipients, effectiveScriptSecret],
+  );
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -158,10 +175,13 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
   const handleCopyAppsScript = async () => {
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_TEMPLATE);
+        await navigator.clipboard.writeText(hardenedScript);
         if (unmountedRef.current) return;
         setCopiedScript(true);
-        setStatusNotice({ tone: 'ok', text: '已複製 Google Apps Script 程式碼！' });
+        setStatusNotice({
+          tone: 'ok',
+          text: '已複製含「收件白名單＋專屬密鑰＋每日上限」的三層安全 Apps Script 程式碼！',
+        });
         scheduleTimeout(() => setCopiedScript(false), 2500);
         return;
       }
@@ -184,7 +204,7 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
       });
       return;
     }
-    const targets = recipientsDraft.trim() ? parsedDraft.valid : savedRecipients;
+    const targets = parsedDraft.valid;
     const { url, truncated } = buildWeeklyReportMailtoUrl(report, targets);
     try {
       window.location.href = url;
@@ -233,18 +253,33 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
         return;
       }
     }
+    const trimmedSecret = webhookSecretDraft.trim();
+    let cleanSecret: string | undefined;
+    if (trimmedSecret) {
+      cleanSecret = sanitizeWebhookSecret(trimmedSecret);
+      if (!cleanSecret) {
+        setStatusNotice({
+          tone: 'err',
+          text: '專屬寄信密鑰格式須為 12～64 碼英數字、底線（_）或連字號（-），建議直接點「產生 24 碼密鑰」。',
+        });
+        return;
+      }
+    }
     onSaveEmailConfig(
-      valid.length > 0 || cleanWebhook
+      valid.length > 0 || cleanWebhook || cleanSecret
         ? {
             recipients: valid,
             ...(cleanWebhook ? { webhookUrl: cleanWebhook } : {}),
+            ...(cleanSecret ? { webhookSecret: cleanSecret } : {}),
           }
         : undefined,
     );
     setStatusNotice({
       tone: 'ok',
       text: cleanWebhook
-        ? '已儲存收件 Email 與 Apps Script 一鍵直寄設定！（此網址僅存於本機，不會寫入分享備份檔）'
+        ? cleanSecret
+          ? '已儲存收件 Email、Apps Script 網址與 24 碼安全密鑰！（網址與密鑰僅存於本機，絕不寫入分享備份檔）'
+          : '已儲存收件 Email 與 Apps Script 網址（強烈建議補上安全密鑰並鎖死白名單，防止網址外洩被盜寄）。'
         : valid.length > 0
           ? `已儲存 ${valid.length} 位收件人 Email！`
           : '已清除週報寄信設定。',
@@ -274,11 +309,23 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
         });
         return;
       }
-    } else {
-      activeWebhook = savedWebhookUrl;
     }
 
-    const targets = recipientsDraft.trim() ? draftParsed.valid : savedRecipients;
+    const trimmedSecret = webhookSecretDraft.trim();
+    let activeSecret: string | undefined;
+    if (trimmedSecret) {
+      activeSecret = sanitizeWebhookSecret(trimmedSecret);
+      if (!activeSecret) {
+        setSettingsOpen(true);
+        setStatusNotice({
+          tone: 'err',
+          text: '專屬寄信密鑰格式有誤（須 12～64 碼英數／_／-），請修正或重新產生後再寄送。',
+        });
+        return;
+      }
+    }
+
+    const targets = draftParsed.valid;
 
     if (!activeWebhook) {
       setSettingsOpen(true);
@@ -301,7 +348,13 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
     setSendingWebhook(true);
     setStatusNotice({ tone: 'ok', text: '正在背景寄出精排版 HTML 週報…' });
     try {
-      const result = await sendWeeklyReportViaWebhook(activeWebhook, targets, report);
+      const result = await sendWeeklyReportViaWebhook(
+        activeWebhook,
+        targets,
+        report,
+        undefined,
+        activeSecret,
+      );
       if (unmountedRef.current) return;
       setStatusNotice({
         tone: result.ok ? 'ok' : 'err',
@@ -317,7 +370,7 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
 
   const rt = report.oneStudy.returnTaiwan;
   const rtBadge = PACE_STATUS_BADGE[rt.paceStatus];
-  const hasWebhookReady = Boolean(sanitizeWebhookUrl(webhookDraft) ?? savedWebhookUrl);
+  const hasWebhookReady = Boolean(sanitizeWebhookUrl(webhookDraft));
 
   const modalContent = (
     <div
@@ -435,7 +488,7 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
           {settingsOpen && (
             <div
               data-testid="weekly-report-settings-panel"
-              className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3"
+              className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3 max-h-[58vh] overflow-y-auto"
             >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
@@ -481,6 +534,50 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
                 </div>
               </div>
 
+              {/* Layer 1 + 2 Security: Shared Secret Token & Hardened Allowlist */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="weekly-report-secret-input"
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-950"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                    <span>專屬寄信密鑰（24 碼安全憑證，防網址外洩被盜寄）</span>
+                  </label>
+                  <button
+                    type="button"
+                    data-testid="weekly-report-generate-secret-btn"
+                    onClick={() => {
+                      const nextSecret = generateWebhookSecret();
+                      setWebhookSecretDraft(nextSecret);
+                      setGuideOpen(true);
+                      setStatusNotice({
+                        tone: 'ok',
+                        text: '已產生全新 24 碼隨機密鑰並自動填入下方 Apps Script！請記得複製新版程式碼並點「儲存寄信設定」。',
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800 cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>產生 24 碼安全密鑰</span>
+                  </button>
+                </div>
+                <input
+                  id="weekly-report-secret-input"
+                  data-testid="weekly-report-secret-input"
+                  type="text"
+                  value={webhookSecretDraft}
+                  onChange={(e) => setWebhookSecretDraft(e.target.value)}
+                  placeholder="點右側按鈕自動產生（12～64 碼英數），會自動帶入下方 Apps Script"
+                  className="w-full rounded-xl border border-emerald-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+                <p className="text-[11px] font-semibold text-emerald-900">
+                  {effectiveScriptSecret && effectiveScriptRecipients.length > 0
+                    ? `🛡️ 三層防護已套用至下方程式碼：1) 鎖死收件白名單（${effectiveScriptRecipients.join('、')}）2) 核對 24 碼專屬密鑰 3) 每日上限 5 封＋主旨前綴鎖定。即使網址外洩，外人也無法冒名寄信給陌生人！`
+                    : '💡 先填妥上方「收件人 Email」並點「產生 24 碼安全密鑰」，下方 Apps Script 會自動把白名單與密鑰寫死在程式碼內！'}
+                </p>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
@@ -488,7 +585,7 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
                   data-testid="weekly-report-gas-guide-toggle"
                   className="text-xs font-extrabold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
                 >
-                  {guideOpen ? '收合 3 分鐘 Apps Script 教學' : '如何 3 分鐘設定免費 Gmail 一鍵背景直寄？'}
+                  {guideOpen ? '收合安全版 Apps Script 教學與 Google 提醒說明' : '展開安全版 Apps Script 教學（含 Google「未驗證」提醒說明）'}
                 </button>
                 <button
                   type="button"
@@ -503,16 +600,29 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
               {guideOpen && (
                 <div
                   data-testid="weekly-report-gas-guide"
-                  className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3 space-y-2 text-xs text-slate-700"
+                  className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-3 space-y-2.5 text-xs text-slate-700"
                 >
                   <ol className="list-decimal list-inside space-y-1 font-semibold">
-                    <li>前往 <span className="font-mono font-bold text-indigo-800">script.google.com</span> 建立一個新專案，刪除預設程式碼後貼上下方程式。</li>
-                    <li>點右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」。</li>
-                    <li>執行身分選「我」，誰可以存取選「任何人」，按部署並完成 Google 授權。</li>
-                    <li>複製產生的 <span className="font-mono font-bold">https://script.google.com/macros/s/.../exec</span> 網址貼到上方欄位並儲存即可！</li>
+                    <li>先在上方填入收件 Email 並點「產生 24 碼安全密鑰」，再複製下方已自動鎖定白名單的程式碼。</li>
+                    <li>前往 <span className="font-mono font-bold text-indigo-800">script.google.com</span> 建立新專案（或覆蓋舊專案），貼上程式碼並存檔。</li>
+                    <li>點右上角「部署」→「新增部署作業」（若更新舊專案請選「管理部署作業 → 編輯 → 新版本」）→ 類型選「網頁應用程式」、執行身分選「我」、誰可以存取選「任何人」。</li>
+                    <li>複製產生的 <span className="font-mono font-bold">https://script.google.com/macros/s/.../exec</span> 網址貼到上方並按「儲存寄信設定」即可！</li>
                   </ol>
+
+                  <div
+                    data-testid="weekly-report-unverified-faq"
+                    className="rounded-lg border border-amber-200 bg-amber-50/90 p-2.5 text-[11px] leading-relaxed text-amber-950 space-y-1"
+                  >
+                    <p className="font-black">
+                      🔒 為什麼 Google 授權時會顯示「The app is requesting access... Until the developer (您的信箱) verifies this app」？
+                    </p>
+                    <p className="font-semibold">
+                      因為這段程式碼是由<strong>您本人帳號</strong>建立的個人專用腳本，沒有花費上架公開審核，所以 Google 會一律顯示標準提醒（括號內的開發者信箱正是您自己）。本腳本僅使用 <span className="font-mono font-bold">MailApp</span> <strong>單向寄信</strong>，無法讀取您的信件或雲端檔案；點左下角「<strong>進階 (Advanced) → 前往專案（不安全）</strong>」即可授權給自己的腳本。若完全不想開啟 Google 授權，隨時可用零權限的「<strong>開啟郵件 App</strong>」或「<strong>匯出 PDF</strong>」！
+                    </p>
+                  </div>
+
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] font-extrabold text-indigo-900">Apps Script 程式碼（直接從您的 Gmail 寄出，零第三方伺服器）</span>
+                    <span className="text-[11px] font-extrabold text-indigo-900">三層防護安全版 Apps Script（鎖死收件白名單＋密鑰＋每日上限 5 封）</span>
                     <button
                       type="button"
                       onClick={handleCopyAppsScript}
@@ -520,11 +630,14 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer"
                     >
                       {copiedScript ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {copiedScript ? '已複製程式碼' : '複製程式碼'}
+                      {copiedScript ? '已複製安全版程式碼' : '複製安全版程式碼'}
                     </button>
                   </div>
-                  <pre className="rounded-lg bg-slate-900 text-slate-100 p-2.5 text-[11px] leading-relaxed overflow-x-auto select-all">
-                    <code>{GOOGLE_APPS_SCRIPT_TEMPLATE}</code>
+                  <pre
+                    data-testid="weekly-report-gas-code"
+                    className="rounded-lg bg-slate-900 text-slate-100 p-2.5 text-[11px] leading-relaxed overflow-x-auto select-all"
+                  >
+                    <code>{hardenedScript}</code>
                   </pre>
                 </div>
               )}
