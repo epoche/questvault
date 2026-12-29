@@ -25,6 +25,7 @@ import {
 } from '../../core/mixedWarmupEngine';
 import type { PlayerState } from '../../core/types';
 import { getLocalDateKey } from '../../subjects/english/runEngine';
+import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
@@ -470,10 +471,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
             className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center"
           >
             <div className="w-full max-w-md">
-              {current.exploreVisual.kind === 'taiwan-map' ||
-              current.exploreVisual.kind === 'compass-map' ||
-              current.exploreVisual.kind === 'history-timeline' ||
-              current.exploreVisual.kind === 'civic-diagram' ? (
+              {isSocialExploreVisual(current.exploreVisual) ? (
                 <ExploreSocialSvg spec={current.exploreVisual} revealed={answered} />
               ) : (
                 <ExploreScienceSvg spec={current.exploreVisual} revealed={answered} />

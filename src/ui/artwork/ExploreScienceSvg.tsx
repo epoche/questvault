@@ -1200,5 +1200,313 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
         </svg>
       );
     }
+
+    case 'acid-base': {
+      const bgId = `${uid}-ab-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`水溶液與酸鹼實驗圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F5F3FF" />
+              <stop offset="100%" stopColor="#EFF6FF" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#C4B5FD" strokeWidth="2" />
+
+          {spec.mode === 'litmus-test' && (
+            <g>
+              {[
+                { x: 84, liquid: '#FEF08A', stripTop: '#3B82F6', stripBot: '#EF4444', item: '檸檬汁', res: '酸性：藍→紅', fg: '#B91C1C' },
+                { x: 180, liquid: '#E0F2FE', stripTop: '#60A5FA', stripBot: '#60A5FA', item: '食鹽水', res: '中性：不變色', fg: '#0369A1' },
+                { x: 276, liquid: '#D1FAE5', stripTop: '#EF4444', stripBot: '#2563EB', item: '小蘇打水', res: '鹼性：紅→藍', fg: '#1D4ED8' },
+              ].map((t, idx) => (
+                <g key={idx}>
+                  <rect x={t.x - 24} y="56" width="48" height="86" rx="16" fill="#FFFFFF" stroke="#64748B" strokeWidth="2.2" />
+                  <rect x={t.x - 20} y="92" width="40" height="46" rx="12" fill={t.liquid} />
+                  <rect x={t.x - 5} y="34" width="10" height="36" rx="2" fill={t.stripTop} stroke="#334155" strokeWidth="1" />
+                  <rect x={t.x - 5} y="70" width="10" height="34" rx="2" fill={revealed ? t.stripBot : '#CBD5E1'} stroke="#334155" strokeWidth="1" />
+                  <text x={t.x} y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#334155">{t.item}</text>
+                  <text x={t.x} y="170" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={revealed ? t.fg : '#64748B'}>
+                    {revealed ? t.res : '石蕊試紙 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'cabbage-indicator' && (
+            <g>
+              <text x="180" y="34" textAnchor="middle" fontSize="12" fontWeight="900" fill="#6D28D9">
+                紫色高麗菜汁天然酸鹼指示劑
+              </text>
+              {[
+                { x: 84, color: '#EC4899', item: '白醋', res: '酸性 → 偏紅粉' },
+                { x: 180, color: '#8B5CF6', item: '純水', res: '中性 → 保持紫' },
+                { x: 276, color: '#14B8A6', item: '肥皂水', res: '鹼性 → 偏藍綠' },
+              ].map((t, idx) => (
+                <g key={idx}>
+                  <rect x={t.x - 26} y="52" width="52" height="82" rx="14" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="2" />
+                  <rect x={t.x - 22} y="80" width="44" height="50" rx="10" fill={revealed ? t.color : '#A78BFA'} />
+                  <text x={t.x} y="150" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1E293B">{t.item}</text>
+                  <text x={t.x} y="166" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#5B21B6">
+                    {revealed ? t.res : '變色結果 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'dissolve-saturation' && (
+            <g>
+              <rect x="64" y="54" width="88" height="92" rx="10" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2.5" />
+              <line x1="68" y1="74" x2="148" y2="74" stroke="#38BDF8" strokeWidth="2" />
+              <circle cx="96" cy="108" r="2.5" fill="#0369A1" opacity="0.35" />
+              <circle cx="118" cy="118" r="2.5" fill="#0369A1" opacity="0.35" />
+              <text x="108" y="164" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">
+                {revealed ? '完全溶解（澄清均勻）' : '杯 A：透明無沉澱'}
+              </text>
+
+              <rect x="208" y="54" width="88" height="92" rx="10" fill="#E0F2FE" stroke="#0284C7" strokeWidth="2.5" />
+              <line x1="212" y1="74" x2="292" y2="74" stroke="#38BDF8" strokeWidth="2" />
+              <ellipse cx="252" cy="138" rx="28" ry="6" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1.5" />
+              <text x="252" y="164" textAnchor="middle" fontSize="11" fontWeight="900" fill="#B45309">
+                {revealed ? '已達飽和（底部沉澱）' : '杯 B：底部有顆粒'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#5B21B6" />
+        </svg>
+      );
+    }
+
+    case 'sound-light': {
+      const bgId = `${uid}-sl-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`聲音與光學圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFFBEB" />
+              <stop offset="100%" stopColor="#F0F9FF" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#FCD34D" strokeWidth="2" />
+
+          {spec.mode === 'string-pitch' && (
+            <g>
+              {/* Long string vs short string */}
+              <rect x="44" y="54" width="12" height="100" rx="4" fill="#92400E" />
+              <rect x="300" y="54" width="12" height="40" rx="4" fill="#92400E" />
+              <rect x="196" y="114" width="12" height="40" rx="4" fill="#92400E" />
+              <path d="M 56 74 Q 178 62 300 74" fill="none" stroke="#2563EB" strokeWidth="3.5" />
+              <text x="178" y="42" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1D4ED8">
+                {revealed ? '長弦・振動較慢 → 聲音較低' : '較長的弦（音調 = ?）'}
+              </text>
+              <path d="M 56 134 Q 126 122 196 134" fill="none" stroke="#DC2626" strokeWidth="3.5" />
+              <text x="64" y="106" textAnchor="start" fontSize="11" fontWeight="900" fill="#B91C1C">
+                {revealed ? '短弦・振動較快 → 聲音較高' : '較短的弦（音調 = ?）'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'volume-amplitude' && (
+            <g>
+              <text x="96" y="42" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#0369A1">輕敲（小幅度振動）</text>
+              <path d="M 32 94 Q 54 82 76 94 T 120 94 T 164 94" fill="none" stroke="#0284C7" strokeWidth="3" />
+              <text x="96" y="138" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">
+                {revealed ? '音量較小' : '音量 = ?'}
+              </text>
+
+              <line x1="180" y1="30" x2="180" y2="154" stroke="#CBD5E1" strokeWidth="1.8" strokeDasharray="4 4" />
+
+              <text x="266" y="42" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#DC2626">重敲（大幅度振動）</text>
+              <path d="M 196 94 Q 218 54 240 94 T 284 94 T 328 94" fill="none" stroke="#DC2626" strokeWidth="3.5" />
+              <text x="266" y="138" textAnchor="middle" fontSize="11" fontWeight="900" fill="#DC2626">
+                {revealed ? '音量較大' : '音量 = ?'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'light-reflect' && (
+            <g>
+              {/* Flat mirror at bottom */}
+              <rect x="64" y="142" width="232" height="10" rx="3" fill="#94A3B8" stroke="#475569" strokeWidth="2" />
+              <line x1="180" y1="42" x2="180" y2="142" stroke="#64748B" strokeWidth="1.6" strokeDasharray="4 4" />
+              {/* Incident ray */}
+              <line x1="92" y1="54" x2="180" y2="142" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
+              <polygon points="144,106 132,102 140,94" fill="#F59E0B" />
+              {/* Reflected ray */}
+              <line x1="180" y1="142" x2="268" y2="54" stroke="#EA580C" strokeWidth="4" strokeLinecap="round" />
+              <polygon points="240,82 228,86 236,94" fill="#EA580C" />
+              <text x="108" y="48" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">入射光</text>
+              <text x="252" y="48" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#C2410C">
+                {revealed ? '反射光（入射角＝反射角）' : '光遇鏡面 = ?'}
+              </text>
+              <text x="180" y="168" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#334155">平面鏡</text>
+            </g>
+          )}
+
+          {spec.mode === 'light-refract' && (
+            <g>
+              {/* Glass of water with bent straw */}
+              <rect x="132" y="48" width="116" height="106" rx="10" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2.5" />
+              <rect x="135" y="96" width="110" height="55" rx="7" fill="#BAE6FD" fillOpacity="0.7" />
+              <line x1="160" y1="30" x2="192" y2="96" stroke="#EF4444" strokeWidth="6" strokeLinecap="round" />
+              <line x1="204" y1="98" x2="222" y2="144" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" />
+              <text x="284" y="80" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#475569">空氣</text>
+              <text x="284" y="128" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">水中</text>
+              {revealed ? (
+                <text x="72" y="106" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B91C1C">
+                  光的折射
+                </text>
+              ) : (
+                <g>
+                  <text x="72" y="98" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
+                    吸管看起來折斷
+                  </text>
+                  <text x="72" y="114" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
+                    是什麼現象？
+                  </text>
+                </g>
+              )}
+            </g>
+          )}
+
+          {spec.mode === 'prism-spectrum' && (
+            <g>
+              <rect x="20" y="22" width="320" height="142" rx="14" fill="#0F172A" />
+              {/* White light entering prism */}
+              <line x1="36" y1="98" x2="144" y2="88" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" />
+              <text x="74" y="76" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#F8FAFC">白光</text>
+              {/* Glass prism */}
+              <polygon points="176,42 130,136 222,136" fill="#E0F2FE" fillOpacity="0.28" stroke="#7DD3FC" strokeWidth="2.5" />
+              {/* 7 rainbow rays */}
+              {['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#4F46E5', '#A855F7'].map((col, idx) => (
+                <line
+                  key={idx}
+                  x1="198"
+                  y1={84 + idx * 3}
+                  x2="320"
+                  y2={56 + idx * 14}
+                  stroke={revealed ? col : '#94A3B8'}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+              ))}
+              <text x="278" y="44" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#FDE047">
+                {revealed ? '紅橙黃綠藍靛紫（色散）' : '通過三稜鏡 = ?'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#B45309" />
+        </svg>
+      );
+    }
+
+    case 'microbe-lab': {
+      const bgId = `${uid}-mic-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`微生物與食品保存圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ECFDF5" />
+              <stop offset="100%" stopColor="#FEFCE8" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#86EFAC" strokeWidth="2" />
+
+          {spec.mode === 'mold-conditions' && (
+            <g>
+              {/* Warm & moist bread vs Cold & dry bread */}
+              <rect x="44" y="42" width="118" height="114" rx="14" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
+              <rect x="70" y="64" width="66" height="54" rx="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
+              <circle cx="90" cy="84" r="7" fill="#15803D" opacity={revealed ? 0.85 : 0.25} />
+              <circle cx="114" cy="96" r="9" fill="#166534" opacity={revealed ? 0.85 : 0.25} />
+              <text x="103" y="138" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">
+                溫暖＋潮溼
+              </text>
+              <text x="103" y="152" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#DC2626">
+                {revealed ? '容易長黴菌' : '變化 = ?'}
+              </text>
+
+              <rect x="198" y="42" width="118" height="114" rx="14" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+              <rect x="224" y="64" width="66" height="54" rx="10" fill="#FDE68A" stroke="#B45309" strokeWidth="2" />
+              <text x="257" y="138" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1D4ED8">
+                低溫＋乾燥
+              </text>
+              <text x="257" y="152" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#059669">
+                {revealed ? '不易發黴' : '變化 = ?'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'food-preserve' && (
+            <g>
+              {[
+                { x: 74, icon: '❄️', title: '低溫冷藏冷凍', sub: '減緩生長' },
+                { x: 180, icon: '☀️', title: '乾燥脫水', sub: '去除水分' },
+                { x: 286, icon: '📦', title: '真空密封', sub: '隔絕空氣' },
+              ].map((m, idx) => (
+                <g key={idx}>
+                  <rect x={m.x - 46} y="42" width="92" height="110" rx="14" fill="#FFFFFF" stroke="#059669" strokeWidth="2" />
+                  <text x={m.x} y="82" textAnchor="middle" fontSize="26">{m.icon}</text>
+                  <text x={m.x} y="114" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">
+                    {m.title}
+                  </text>
+                  <text x={m.x} y="134" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">
+                    {revealed ? m.sub : '原理 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'good-microbes' && (
+            <g>
+              {/* Microscope lens view */}
+              <circle cx="114" cy="96" r="52" fill="#FFFFFF" stroke="#059669" strokeWidth="4" />
+              <ellipse cx="96" cy="84" rx="14" ry="7" fill="#34D399" />
+              <ellipse cx="128" cy="108" rx="16" ry="7" fill="#10B981" />
+              <circle cx="124" cy="76" r="8" fill="#6EE7B7" />
+              <circle cx="94" cy="112" r="7" fill="#A7F3D0" />
+              <text x="114" y="164" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">
+                顯微鏡下的益菌
+              </text>
+              <rect x="190" y="48" width="142" height="96" rx="14" fill="#FFFFFF" stroke="#10B981" strokeWidth="2" />
+              <text x="261" y="76" textAnchor="middle" fontSize="11" fontWeight="900" fill="#065F46">
+                發酵美味好幫手
+              </text>
+              <text x="261" y="102" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#047857">
+                {revealed ? '🥛 乳酸菌 → 優格' : '🥛 優格 = ?'}
+              </text>
+              <text x="261" y="126" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#047857">
+                {revealed ? '🍞 酵母菌 → 麵包膨鬆' : '🍞 麵包 = ?'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#065F46" />
+        </svg>
+      );
+    }
   }
 };

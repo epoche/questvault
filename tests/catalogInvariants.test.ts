@@ -39,8 +39,8 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(ENGLISH_SPELLING_SETS).toHaveLength(90);
     expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
     expect(CHINESE_READING_QUESTS).toHaveLength(16);
-    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(21);
-    expect(SOCIAL_EXPLORE_UNITS).toHaveLength(21);
+    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(25);
+    expect(SOCIAL_EXPLORE_UNITS).toHaveLength(24);
   });
 
   it('guarantees globally unique pack IDs, collectible IDs, collectible names, and achievement IDs', () => {

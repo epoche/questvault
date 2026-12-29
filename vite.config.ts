@@ -203,6 +203,12 @@ export default defineConfig({
                   return 'shared-core';
                 }
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
+                if (id.includes('/src/subjects/explore/scienceUnitsExpansion')) {
+                  return 'subject-explore-science-exp';
+                }
+                if (id.includes('/src/subjects/explore/socialUnitsExpansion')) {
+                  return 'subject-explore-social-exp';
+                }
                 if (id.includes('/src/subjects/explore/scienceUnitsGrade6')) {
                   return 'subject-explore-science-g6';
                 }

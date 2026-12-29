@@ -27,21 +27,24 @@ function countCjk(text: string): number {
 }
 
 describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
-  it('contains 21 unique units (4 per grade G2–G5 + 5 in G6) matching SCIENCE_EXPLORE_UNIT_IDS', () => {
-    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(21);
-    expect(new Set(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).size).toBe(21);
+  it('contains 25 unique units matching SCIENCE_EXPLORE_UNIT_IDS (G2:4, G3:5, G4:6, G5:4, G6:6)', () => {
+    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(25);
+    expect(new Set(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).size).toBe(25);
     expect(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).toEqual([...SCIENCE_EXPLORE_UNIT_IDS]);
 
-    for (const tier of [1, 2, 3, 4] as const) {
-      expect(getScienceUnitsByTier(tier)).toHaveLength(4);
-    }
-    expect(getScienceUnitsByTier(5)).toHaveLength(5);
+    expect(getScienceUnitsByTier(1)).toHaveLength(4);
+    expect(getScienceUnitsByTier(2)).toHaveLength(5);
+    expect(getScienceUnitsByTier(3)).toHaveLength(6);
+    expect(getScienceUnitsByTier(4)).toHaveLength(4);
+    expect(getScienceUnitsByTier(5)).toHaveLength(6);
 
     expect(getScienceUnitById('sci-g4-circuits')?.title).toContain('電路');
     expect(getScienceUnitById('sci-g6-electromagnet')?.title).toContain('電磁鐵');
+    expect(getScienceUnitById('sci-g3-solutions-acids')?.title).toContain('水溶液');
+    expect(getScienceUnitById('sci-g6-food-microbes')?.title).toContain('微生物');
   });
 
-  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment, zero Simplified chars, MOE orthography, and valid choices across all 16 units / 96 questions', () => {
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment, zero Simplified chars, MOE orthography, and valid choices across all 25 units / 150 questions', () => {
     let totalCards = 0;
     let totalQuestions = 0;
 
@@ -123,8 +126,8 @@ describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
       }
     }
 
-    expect(totalCards).toBe(63);
-    expect(totalQuestions).toBe(126);
+    expect(totalCards).toBe(75);
+    expect(totalQuestions).toBe(150);
   });
 
   it('enforces Explore Lab economy: +35 first clear, +15 replay capped at 60/day, and daily reset', () => {

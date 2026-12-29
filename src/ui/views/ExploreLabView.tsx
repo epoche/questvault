@@ -23,6 +23,7 @@ import {
 import type { DifficultyTier, PlayerState } from '../../core/types';
 import {
   EXPLORE_GRADE_META,
+  isSocialExploreVisual,
   type ExploreDomain,
   type ExploreQuestion,
   type ExploreUnit,
@@ -110,19 +111,10 @@ const ExploreVisualRenderer: React.FC<{
   revealed: boolean;
 }> = ({ spec, revealed }) => {
   if (!spec) return null;
-  if (
-    spec.kind === 'circuit-board' ||
-    spec.kind === 'magnet-poles' ||
-    spec.kind === 'moon-phase' ||
-    spec.kind === 'water-physics' ||
-    spec.kind === 'plant-anatomy' ||
-    spec.kind === 'insect-cycle' ||
-    spec.kind === 'heat-fire' ||
-    spec.kind === 'solar-force'
-  ) {
-    return <ExploreScienceSvg spec={spec} revealed={revealed} />;
+  if (isSocialExploreVisual(spec)) {
+    return <ExploreSocialSvg spec={spec} revealed={revealed} />;
   }
-  return <ExploreSocialSvg spec={spec} revealed={revealed} />;
+  return <ExploreScienceSvg spec={spec} revealed={revealed} />;
 };
 
 type RunnerStage = 'cards' | 'sprint' | 'detective' | 'summary';

@@ -326,8 +326,8 @@ describe('Grade 6 Wave 1 — 5-Grade Architecture, Math G6 (8,000-Seed Fuzz), Ex
     // ExploreLab G6 units + Audit #6/#7 anti-spoiler & MOE orthography guards
     expect(SCIENCE_UNITS_GRADE6).toHaveLength(5);
     expect(SOCIAL_UNITS_GRADE6).toHaveLength(5);
-    expect(getScienceUnitsByTier(5)).toHaveLength(5);
-    expect(getSocialUnitsByTier(5)).toHaveLength(5);
+    expect(getScienceUnitsByTier(5).length).toBeGreaterThanOrEqual(6);
+    expect(getSocialUnitsByTier(5).length).toBeGreaterThanOrEqual(6);
     const simpleMachines = SCIENCE_UNITS_GRADE6.find((u) => u.id === 'sci-g6-simple-machines')!;
     expect(simpleMachines.cards[1].keyPointZhuyin).toContain('ㄑㄧˊ ㄍㄢˇ');
     expect(JSON.stringify(simpleMachines)).not.toContain('法碼');

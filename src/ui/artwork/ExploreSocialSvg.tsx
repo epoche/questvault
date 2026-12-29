@@ -237,14 +237,54 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
             </g>
           )}
 
-          {spec.pinLabel && revealed && (
-            <g>
-              <rect x="232" y="18" width="108" height="22" rx="8" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.5" />
-              <text x="286" y="33" textAnchor="middle" fontSize="10" fontWeight="900" fill="#92400E">
-                📍 {spec.pinLabel}
-              </text>
+          {overlay === 'prehistoric' && (
+            <g data-social-visual="prehistoric-map">
+              {[
+                { x: 180, y: 36, name: '十三行・大坌坑', lx: 158, ly: 58, anchor: 'end' as const, line: true },
+                { x: 192, y: 46, name: '圓山遺址（台北）', lx: 224, ly: 64, anchor: 'start' as const, line: true },
+                { x: 205, y: 112, name: '長濱文化（台東）', lx: 224, ly: 106, anchor: 'start' as const, line: false },
+                { x: 198, y: 136, name: '卑南遺址（台東）', lx: 252, ly: 134, anchor: 'start' as const, line: true },
+              ].map((site, idx) => (
+                <g key={idx}>
+                  {site.line && (
+                    <line
+                      x1={site.x}
+                      y1={site.y}
+                      x2={site.anchor === 'end' ? site.lx + 3 : site.lx - 3}
+                      y2={site.ly - 3}
+                      stroke="#D97706"
+                      strokeWidth="1.2"
+                      strokeDasharray="2 2"
+                    />
+                  )}
+                  <circle cx={site.x} cy={site.y} r="5" fill="#D97706" stroke="#FFFFFF" strokeWidth="1.6" />
+                  <text
+                    x={site.lx}
+                    y={site.ly}
+                    textAnchor={site.anchor}
+                    fontSize="9.5"
+                    fontWeight="900"
+                    fill="#92400E"
+                  >
+                    {revealed ? site.name : `史前遺址 ${idx + 1}`}
+                  </text>
+                </g>
+              ))}
             </g>
           )}
+
+          {spec.pinLabel && revealed && (() => {
+            const pinW = Math.min(144, Math.max(108, Math.round(spec.pinLabel.length * 10.5 + 24)));
+            const pinX = 344 - pinW;
+            return (
+              <g>
+                <rect x={pinX} y="16" width={pinW} height="22" rx="8" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.5" />
+                <text x={pinX + pinW / 2} y="31" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#92400E">
+                  📍 {spec.pinLabel}
+                </text>
+              </g>
+            );
+          })()}
 
           <SocialCaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#0369A1" />
         </svg>
@@ -585,6 +625,79 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
                   <text x={it.x} y="90" textAnchor="middle" fontSize="26">{it.icon}</text>
                   <text x={it.x} y="124" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1E3A8A">
                     {revealed ? it.label : '好習慣 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'five-powers' && (
+            <g data-social-visual="five-powers">
+              <rect x="96" y="22" width="168" height="28" rx="10" fill="#4C1D95" />
+              <text x="180" y="40" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#FFFFFF">
+                中華民國憲法（根本大法）
+              </text>
+              {[
+                { x: 48, name: '行政', duty: '執行政策', color: '#2563EB' },
+                { x: 114, name: '立法', duty: '制定法律', color: '#059669' },
+                { x: 180, name: '司法', duty: '公平審判', color: '#D97706' },
+                { x: 246, name: '考試', duty: '選拔人才', color: '#7C3AED' },
+                { x: 312, name: '監察', duty: '監督政府', color: '#DC2626' },
+              ].map((p, idx) => (
+                <g key={idx}>
+                  <line x1="180" y1="50" x2={p.x} y2="72" stroke="#94A3B8" strokeWidth="1.6" />
+                  <rect x={p.x - 28} y="72" width="56" height="82" rx="10" fill="#FFFFFF" stroke={p.color} strokeWidth="2" />
+                  <text x={p.x} y="102" textAnchor="middle" fontSize="11.5" fontWeight="900" fill={p.color}>
+                    {p.name}
+                  </text>
+                  <text x={p.x} y="132" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#334155">
+                    {revealed ? p.duty : '職權 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'crc-rights' && (
+            <g data-social-visual="crc-rights">
+              <text x="180" y="34" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#6D28D9">
+                聯合國兒童權利公約（CRC）四大權利
+              </text>
+              {[
+                { x: 98, y: 52, icon: '🩺', title: '生存權', sub: '健康成長' },
+                { x: 262, y: 52, icon: '🛡️', title: '受保護權', sub: '遠離傷害' },
+                { x: 98, y: 112, icon: '📚', title: '發展權', sub: '受教遊戲' },
+                { x: 262, y: 112, icon: '🗣️', title: '表意參與權', sub: '說出想法' },
+              ].map((r, idx) => (
+                <g key={idx}>
+                  <rect x={r.x - 74} y={r.y} width="148" height="48" rx="12" fill="#FFFFFF" stroke="#8B5CF6" strokeWidth="2" />
+                  <text x={r.x - 48} y={r.y + 30} textAnchor="middle" fontSize="20">{r.icon}</text>
+                  <text x={r.x + 12} y={r.y + 22} textAnchor="middle" fontSize="11" fontWeight="900" fill="#4C1D95">
+                    {revealed ? r.title : `權利 ${idx + 1} ?`}
+                  </text>
+                  <text x={r.x + 12} y={r.y + 39} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#6D28D9">
+                    {r.sub}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'qing-beliefs' && (
+            <g data-social-visual="qing-beliefs">
+              {[
+                { x: 74, icon: '🌊', title: '水利水圳', sub: '八堡圳・瑠公圳', color: '#0284C7' },
+                { x: 180, icon: '🏮', title: '多元信仰', sub: '媽祖・土地公・義民爺', color: '#DC2626' },
+                { x: 286, icon: '🤝', title: '族群交流', sub: '拓墾聚落與合作', color: '#D97706' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#475569">
+                    {revealed ? it.sub : '特色 = ?'}
                   </text>
                 </g>
               ))}

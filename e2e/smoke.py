@@ -348,18 +348,19 @@ def main() -> int:
                     page.locator("h1", has_text="自然＆台灣社會探索館").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab lobby expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="自然科學實驗室 (25)").wait_for(timeout=5000)
                     page.get_by_role("button", name="小四 G4").click()
                     page.get_by_role("button", name="注音：關").click()
                     page.get_by_role("button", name="注音：開").wait_for(timeout=5000)
-                    page.locator("main button", has_text="Series & Parallel Circuits").first.click()
+                    page.locator("main button", has_text="Sound, Vibration, Volume & Pitch").first.click()
                     page.wait_for_selector("svg[role='img']", timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab science runner expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="朗讀圖卡").click()
                     page.get_by_role("button", name="探索館大廳").click()
-                    page.get_by_role("button", name="台灣社會探索館 (21)").click()
+                    page.get_by_role("button", name="台灣社會探索館 (24)").click()
                     page.get_by_role("button", name="小六 G6").click()
-                    page.locator("main button", has_text="Global Citizenship & SDGs").first.click()
+                    page.locator("main button", has_text="Constitution, Five Powers & Children Rights").first.click()
                     page.wait_for_selector("svg[role='img']", timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab social runner expected 1 h1, got {page.locator('h1').count()}")

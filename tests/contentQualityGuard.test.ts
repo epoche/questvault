@@ -49,6 +49,7 @@ import {
 } from '../src/subjects/math/mathGenerator';
 import { BUILTIN_MATH_SETS, getAllMathSkills } from '../src/subjects/math/questSets';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
+import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
 import { MathVisual } from '../src/ui/artwork/MathVisual';
 
 const SRC_ROOT = path.resolve(process.cwd(), 'src');
@@ -106,13 +107,17 @@ function checkZhuyinAlignment(
     { word: '東南亞', badZhuyin: 'ㄉㄨㄥ ㄋㄢˊ ㄧㄚˇ' },
     { word: '亞利桑那', badZhuyin: 'ㄧㄚˇ ㄌㄧˋ ㄙㄤ ㄋㄚˋ' },
     { word: '阿卡迪亞', badZhuyin: 'ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˇ' },
+    { word: '角色', badZhuyin: 'ㄐㄧㄠˇ ㄙㄜˋ' },
+    { word: '參與', badZhuyin: 'ㄘㄢ ㄩˇ' },
+    { word: '發酵', badZhuyin: 'ㄈㄚ ㄐㄧㄠˋ' },
+    { word: '酵母', badZhuyin: 'ㄐㄧㄠˋ ㄇㄨˇ' },
   ];
   for (const { word, badZhuyin } of pairs) {
     if (zhText.includes(word) && zhuyinText.includes(badZhuyin)) {
       errors.push(`[MOE Zhuyin] ${label}: "${word}" must not use "${badZhuyin}"`);
     }
   }
-  // Guard against sandhi ㄅㄨˊ instead of base tone ㄅㄨˋ for 不, plus 攜/暫 PRC readings
+  // Guard against sandhi ㄅㄨˊ instead of base tone ㄅㄨˋ for 不, plus 攜/暫/凸/酵/辱 PRC readings
   for (let i = 0; i < chars.length; i += 1) {
     if (chars[i] === '不' && tokens[i] === 'ㄅㄨˊ') {
       errors.push(`[MOE Zhuyin] ${label}: 「不」should use base tone ㄅㄨˋ (found ㄅㄨˊ)`);
@@ -122,6 +127,15 @@ function checkZhuyinAlignment(
     }
     if (chars[i] === '暫' && tokens[i] === 'ㄗㄢˋ') {
       errors.push(`[MOE Zhuyin] ${label}: 「暫」must be ㄓㄢˋ (found ㄗㄢˋ)`);
+    }
+    if (chars[i] === '凸' && tokens[i] === 'ㄊㄨ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「凸」must be ㄊㄨˊ (found ㄊㄨ)`);
+    }
+    if (chars[i] === '酵' && tokens[i] === 'ㄐㄧㄠˋ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「酵」must be ㄒㄧㄠˋ (found ㄐㄧㄠˋ)`);
+    }
+    if (chars[i] === '辱' && tokens[i] === 'ㄖㄨˇ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「辱」must be ㄖㄨˋ (found ㄖㄨˇ)`);
     }
   }
 }
@@ -166,6 +180,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
       { term: '優化', re: /優化/ },
       { term: '聯繫', re: /聯繫/ },
       { term: '當前', re: /當前/ },
+      { term: '烘培', re: /烘培/ },
     ];
 
     const violations: string[] = [];
@@ -575,6 +590,77 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     }
     const catalog = listAllSchedulableQuests(createInitialPlayerState('Test'));
     const matched = autoMatchQuestVaultPair('第3單元 水溶液的性質', 'science', 'g5-1', catalog);
-    expect(matched?.questSetId).not.toBe('sci-g4-water-move');
+    expect(matched?.questSetId).toBe('sci-g3-solutions-acids');
+    expect(autoMatchQuestVaultPair('第2單元 聲音與樂器', 'science', 'g4-1', catalog)?.questSetId).toBe(
+      'sci-g4-sound-music',
+    );
+    expect(autoMatchQuestVaultPair('第3單元 光的反射與彩虹', 'science', 'g4-2', catalog)?.questSetId).toBe(
+      'sci-g4-light-optics',
+    );
+    expect(autoMatchQuestVaultPair('第4單元 食品保存與微生物', 'science', 'g6-1', catalog)?.questSetId).toBe(
+      'sci-g6-food-microbes',
+    );
+    expect(autoMatchQuestVaultPair('第1單元 台灣史前文化', 'social', 'g5-1', catalog)?.questSetId).toBe(
+      'soc-g4-prehistoric-taiwan',
+    );
+    expect(autoMatchQuestVaultPair('第3單元 憲法與兒童權利公約', 'social', 'g6-2', catalog)?.questSetId).toBe(
+      'soc-g6-constitution-crc',
+    );
+
+    // 6. Wave 1 ExploreScienceSvg & ExploreSocialSvg: strict anti-spoiler & zero duplicate defs IDs
+    const hiddenSci = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'acid-base', mode: 'litmus-test', caption: '檢測' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'sound-light', mode: 'prism-spectrum', caption: '稜鏡' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'microbe-lab', mode: 'mold-conditions', caption: '吐司' },
+          revealed: false,
+        }),
+      ),
+    );
+    expect(hiddenSci).not.toContain('酸性：藍→紅');
+    expect(hiddenSci).not.toContain('紅橙黃綠藍靛紫（色散）');
+    expect(hiddenSci).not.toContain('容易長黴菌');
+    const sciIds = [...hiddenSci.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(sciIds.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(sciIds).size).toBe(sciIds.length);
+
+    const hiddenSoc = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(ExploreSocialSvg, {
+          spec: { kind: 'taiwan-map', overlay: 'prehistoric', caption: '史前遺址' },
+          revealed: false,
+        }),
+        React.createElement(ExploreSocialSvg, {
+          spec: { kind: 'civic-diagram', mode: 'five-powers', caption: '五院分工' },
+          revealed: false,
+        }),
+        React.createElement(ExploreSocialSvg, {
+          spec: { kind: 'civic-diagram', mode: 'crc-rights', caption: '兒童權利' },
+          revealed: false,
+        }),
+        React.createElement(ExploreSocialSvg, {
+          spec: { kind: 'civic-diagram', mode: 'qing-beliefs', caption: '清代水利信仰' },
+          revealed: false,
+        }),
+      ),
+    );
+    expect(hiddenSoc).not.toContain('十三行・大坌坑');
+    expect(hiddenSoc).not.toContain('制定法律');
+    expect(hiddenSoc).not.toContain('表意參與權');
+    expect(hiddenSoc).not.toContain('八堡圳・瑠公圳');
+    const socIds = [...hiddenSoc.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(socIds.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(socIds).size).toBe(socIds.length);
   });
 });

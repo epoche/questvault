@@ -42,26 +42,29 @@ function countCjk(text: string): number {
 }
 
 describe('Phase 12B — Taiwan 108 Curriculum Social Studies Lab & Full-App Closed Loop', () => {
-  it('contains 21 unique Social Studies units (4 per grade G2–G5 + 5 in G6) and keeps EXPLORE_UNIT_META_LIST 100% synced across all 42 units', () => {
-    expect(SOCIAL_EXPLORE_UNITS).toHaveLength(21);
-    expect(new Set(SOCIAL_EXPLORE_UNITS.map((u) => u.id)).size).toBe(21);
+  it('contains 24 unique Social Studies units (G2:4, G3:4, G4:5, G5:5, G6:6) and keeps EXPLORE_UNIT_META_LIST 100% synced across all 49 units', () => {
+    expect(SOCIAL_EXPLORE_UNITS).toHaveLength(24);
+    expect(new Set(SOCIAL_EXPLORE_UNITS.map((u) => u.id)).size).toBe(24);
     expect(SOCIAL_EXPLORE_UNITS.map((u) => u.id)).toEqual([...SOCIAL_EXPLORE_UNIT_IDS]);
 
-    for (const tier of [1, 2, 3, 4] as const) {
-      expect(getSocialUnitsByTier(tier)).toHaveLength(4);
-    }
-    expect(getSocialUnitsByTier(5)).toHaveLength(5);
+    expect(getSocialUnitsByTier(1)).toHaveLength(4);
+    expect(getSocialUnitsByTier(2)).toHaveLength(4);
+    expect(getSocialUnitsByTier(3)).toHaveLength(5);
+    expect(getSocialUnitsByTier(4)).toHaveLength(5);
+    expect(getSocialUnitsByTier(5)).toHaveLength(6);
     expect(getSocialUnitById('soc-g5-age-of-sail')?.title).toContain('大航海');
     expect(getSocialUnitById('soc-g6-global-sdgs')?.title).toContain('全球');
+    expect(getSocialUnitById('soc-g4-prehistoric-taiwan')?.title).toContain('史前');
+    expect(getSocialUnitById('soc-g6-constitution-crc')?.title).toContain('憲法');
 
-    const all42 = [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS];
-    expect(EXPLORE_UNIT_META_LIST).toHaveLength(42);
+    const all49 = [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS];
+    expect(EXPLORE_UNIT_META_LIST).toHaveLength(49);
     expect(EXPLORE_UNIT_META_LIST.map((m) => [m.id, m.domain, m.tier, m.title])).toEqual(
-      all42.map((u) => [u.id, u.domain, u.tier, u.title]),
+      all49.map((u) => [u.id, u.domain, u.tier, u.title]),
     );
   });
 
-  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment, zero Simplified chars, MOE orthography, and valid choices across all 16 Social units / 96 questions', () => {
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment, zero Simplified chars, MOE orthography, and valid choices across all 24 Social units / 144 questions', () => {
     let totalCards = 0;
     let totalQuestions = 0;
 
@@ -138,8 +141,8 @@ describe('Phase 12B — Taiwan 108 Curriculum Social Studies Lab & Full-App Clos
       }
     }
 
-    expect(totalCards).toBe(63);
-    expect(totalQuestions).toBe(126);
+    expect(totalCards).toBe(72);
+    expect(totalQuestions).toBe(144);
   });
 
   it('closes the Mistake Clinic loop for missed Science & Social Explore questions and heals them on correct answer', () => {
@@ -227,10 +230,10 @@ describe('Phase 12B — Taiwan 108 Curriculum Social Studies Lab & Full-App Clos
     const exploreBar = trend.labCoverage.find((l) => l.id === 'explore');
     expect(exploreBar).toBeDefined();
     expect(exploreBar?.completed).toBe(2);
-    expect(exploreBar?.total).toBe(42);
+    expect(exploreBar?.total).toBe(49);
 
     const reportText = formatWeeklyReportText(player, '2026-12-07T12:00:00.000Z');
-    expect(reportText).toContain('自然＆台灣社會探索館：過關 2 / 42 單元（自然 1/21｜社會 1/21）');
+    expect(reportText).toContain('自然＆台灣社會探索館：過關 2 / 49 單元（自然 1/25｜社會 1/24）');
 
     // JSON backup round-trip preserves explore-tw weeklyFocusTracks and completedExploreUnitIds
     const exported = exportPlayerStateJson(player);

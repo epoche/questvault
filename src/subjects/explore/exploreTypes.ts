@@ -28,6 +28,10 @@ export const SCIENCE_EXPLORE_UNIT_IDS = [
   'sci-g6-electromagnet',
   'sci-g6-simple-machines',
   'sci-g6-ecosystems-earth',
+  'sci-g3-solutions-acids',
+  'sci-g4-sound-music',
+  'sci-g4-light-optics',
+  'sci-g6-food-microbes',
 ] as const;
 
 export const SOCIAL_EXPLORE_UNIT_IDS = [
@@ -52,6 +56,9 @@ export const SOCIAL_EXPLORE_UNIT_IDS = [
   'soc-g6-world-cultures',
   'soc-g6-tech-media',
   'soc-g6-global-sdgs',
+  'soc-g4-prehistoric-taiwan',
+  'soc-g5-qing-beliefs-society',
+  'soc-g6-constitution-crc',
 ] as const;
 
 export const ALL_EXPLORE_UNIT_IDS = [
@@ -61,7 +68,7 @@ export const ALL_EXPLORE_UNIT_IDS = [
 
 export type ExploreUnitId = (typeof ALL_EXPLORE_UNIT_IDS)[number];
 
-/** 8 original parameterizable Taiwan 108 Science visual models (zero external images). */
+/** 11 original parameterizable Taiwan 108 Science visual models (zero external images). */
 export type ExploreScienceVisualSpec =
   | {
       kind: 'circuit-board';
@@ -132,14 +139,32 @@ export type ExploreScienceVisualSpec =
         | 'lever-balance';
       caption?: string;
       answerLabel?: string;
+    }
+  | {
+      kind: 'acid-base';
+      mode: 'litmus-test' | 'cabbage-indicator' | 'dissolve-saturation';
+      caption?: string;
+      answerLabel?: string;
+    }
+  | {
+      kind: 'sound-light';
+      mode: 'string-pitch' | 'volume-amplitude' | 'light-reflect' | 'light-refract' | 'prism-spectrum';
+      caption?: string;
+      answerLabel?: string;
+    }
+  | {
+      kind: 'microbe-lab';
+      mode: 'mold-conditions' | 'food-preserve' | 'good-microbes';
+      caption?: string;
+      answerLabel?: string;
     };
 
-/** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B). */
+/** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B + Wave 1 Expansion). */
 export type ExploreSocialVisualSpec =
   | {
       kind: 'taiwan-map';
       highlightRegion?: 'north' | 'central' | 'south' | 'east' | 'islands' | 'all';
-      overlay?: 'landforms' | 'monsoon' | 'ports' | 'indigenous' | 'position' | 'specialties';
+      overlay?: 'landforms' | 'monsoon' | 'ports' | 'indigenous' | 'position' | 'specialties' | 'prehistoric';
       pinLabel?: string;
       caption?: string;
       answerLabel?: string;
@@ -159,12 +184,30 @@ export type ExploreSocialVisualSpec =
     }
   | {
       kind: 'civic-diagram';
-      mode: 'family' | 'school-rules' | 'eco-3r' | 'democracy-vote' | 'needs-wants' | 'disaster-kit';
+      mode:
+        | 'family'
+        | 'school-rules'
+        | 'eco-3r'
+        | 'democracy-vote'
+        | 'needs-wants'
+        | 'disaster-kit'
+        | 'five-powers'
+        | 'crc-rights'
+        | 'qing-beliefs';
       caption?: string;
       answerLabel?: string;
     };
 
 export type ExploreVisualSpec = ExploreScienceVisualSpec | ExploreSocialVisualSpec;
+
+export function isSocialExploreVisual(spec: ExploreVisualSpec): spec is ExploreSocialVisualSpec {
+  return (
+    spec.kind === 'taiwan-map' ||
+    spec.kind === 'compass-map' ||
+    spec.kind === 'history-timeline' ||
+    spec.kind === 'civic-diagram'
+  );
+}
 
 export interface ExploreEncyclopediaCard {
   title: string;
@@ -273,7 +316,7 @@ export interface ExploreUnitMetaLite {
   englishTag: string;
 }
 
-/** Lightweight 42-unit catalog metadata (zero heavy question payloads) for focusPlanner & analytics. */
+/** Lightweight 49-unit catalog metadata (zero heavy question payloads) for focusPlanner & analytics. */
 export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'sci-g2-senses-nature', domain: 'science', tier: 1, title: '五官大冒險：觀察動植物', englishTag: 'Five Senses & Nature' },
   { id: 'sci-g2-light-shadow', domain: 'science', tier: 1, title: '光與影子的捉迷藏', englishTag: 'Light & Shadow' },
@@ -296,6 +339,10 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'sci-g6-electromagnet', domain: 'science', tier: 5, title: '奇妙的電磁鐵與磁場', englishTag: 'Electromagnets & Magnetic Fields' },
   { id: 'sci-g6-simple-machines', domain: 'science', tier: 5, title: '簡單機械：槓桿、滑輪與輪軸', englishTag: 'Simple Machines: Levers & Pulleys' },
   { id: 'sci-g6-ecosystems-earth', domain: 'science', tier: 5, title: '生態系、食物網與永續地球', englishTag: 'Ecosystems, Food Webs & Sustainability' },
+  { id: 'sci-g3-solutions-acids', domain: 'science', tier: 2, title: '水溶液溶解與酸鹼探測', englishTag: 'Solutions, Dissolving & Acid-Base Indicators' },
+  { id: 'sci-g4-sound-music', domain: 'science', tier: 3, title: '聲音、振動與樂器魔法', englishTag: 'Sound, Vibration, Volume & Pitch' },
+  { id: 'sci-g4-light-optics', domain: 'science', tier: 3, title: '光的反射、折射與彩虹色散', englishTag: 'Reflection, Refraction & Rainbow Prism' },
+  { id: 'sci-g6-food-microbes', domain: 'science', tier: 5, title: '食品保存、黴菌與微生物', englishTag: 'Food Preservation, Mold & Microbes' },
   { id: 'soc-g2-family-home', domain: 'social', tier: 1, title: '家庭角色與溫暖互動', englishTag: 'Family & Roles' },
   { id: 'soc-g2-school-rules', domain: 'social', tier: 1, title: '校園規則與合作禮儀', englishTag: 'School Community' },
   { id: 'soc-g2-neighborhood', domain: 'social', tier: 1, title: '社區好鄰居與安全', englishTag: 'Neighborhood Helpers' },
@@ -317,4 +364,7 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'soc-g6-world-cultures', domain: 'social', tier: 5, title: '世界各大洲與多元文化交流', englishTag: 'World Cultures & Geography' },
   { id: 'soc-g6-tech-media', domain: 'social', tier: 5, title: '科技演進、媒體識讀與資訊安全', englishTag: 'Tech, Media Literacy & AI Safety' },
   { id: 'soc-g6-global-sdgs', domain: 'social', tier: 5, title: '全球議題、氣候變遷與國際公民', englishTag: 'Global Citizenship & SDGs' },
+  { id: 'soc-g4-prehistoric-taiwan', domain: 'social', tier: 3, title: '台灣史前文化大發現', englishTag: 'Prehistoric Cultures of Taiwan' },
+  { id: 'soc-g5-qing-beliefs-society', domain: 'social', tier: 4, title: '清代拓墾、水利與多元信仰', englishTag: 'Qing Era Canals, Communities & Beliefs' },
+  { id: 'soc-g6-constitution-crc', domain: 'social', tier: 5, title: '憲法、五權分立與兒童權利公約', englishTag: 'Constitution, Five Powers & Children Rights' },
 ];
