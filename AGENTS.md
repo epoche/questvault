@@ -23,27 +23,30 @@
 ## 2. 目前專案現況（以 `tests/catalogInvariants.test.ts` 為單一真相）
 
 ### 年級主分類與共用核心系統
-- **全站 4 年級分級架構**：底層保留 `DifficultyTier = 1 | 2 | 3 | 4`（零存檔遷移風險），全站呈現為 **Grade 2（小二）／Grade 3（小三）／Grade 4（小四）／Grade 5（小五）**。
+- **全站 5 年級分級架構（直通台灣國一）**：底層擴充為 `DifficultyTier = 1 | 2 | 3 | 4 | 5`（零存檔遷移風險），全站呈現為 **Grade 2（小二）／Grade 3（小三）／Grade 4（小四）／Grade 5（小五）／Grade 6（小六）**，支援三年後返台直銜國一。
 - **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**44 項成就**（`src/core/achievements.ts`）。
 - **精品市集、硬殼圖鑑 Vault 與我的盲盒小屋 4.0**：
   - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
   - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／雙語隨堂小考升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
-- **記憶循環、街機、安全防護與家長工具**：
-  - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日三科任務＋7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
+- **記憶循環、街機、安全防護與 5 分頁家長檢視室**：
+  - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日任務板（`TodayMissionBoard` ＋ 週一～週五智慧排課 `scheduleGenerator.ts` ＋ 週六日緩衝區與順延出處徽章 ＋ 年級縮放防刷代幣 ＋ Test-Out 跳級測驗）、7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
   - 5 款街機（Endless Blitz、Boba Café、Fishing、Boss Battle、Tower Defense）皆具深度玩法、每日代幣上限與防刷機制，並與邏輯／自然社會一同完整接入錯題、每日任務與冒險蓋章閉環。
   - 測驗進行中切換導覽具離開確認保護（`App.tsx` `isProtectedQuizSession`）；JSON／QV1 還原具差異預覽與二次確認；`localStorage` 寫入失敗顯示可關閉警示；Service Worker 具完整 JS/CSS 與 `/art/` WebP 離線資源預快取。
-  - 家長專區（模組化 `src/ui/views/parent/`：PIN 鎖與 3 錯冷卻、14 天趨勢圖、動態五大學習館完成進度、Spelling Bee 450 詞分級測驗進度與前五大常錯字源分析、每週生字／中文學校生字／Spelling List 匯入、語音速率調整與 QV1 跨裝置同步短碼）。
+  - **家長檢視室 5 分頁架構（`src/ui/views/parent/`：總覽／OneStudy+／每週排課／學習紀錄／設定）**：
+    - PIN 鎖（預設國中數學題門禁＋可自訂 4 位數 PIN 鎖與 3 錯冷卻）、家長陪練防盲點（`assisted` 標記＋待獨立複驗佇列 `soloCheck.ts`）、**2 年長週期彈性趨勢儀表板**（`dailyLedger.ts`，支援 14 天／1 月／2 月／1 季／半年／1 年／自訂起訖與 QuestVault／OneStudy+ 雙軌圖表）、動態五大學習館完成進度、Spelling Bee 450 詞分級測驗進度與前五大常錯字源分析。
+    - **返台 3 年銜接中樞 & OneStudy+ 專頁（`ParentExternalCoursesPanel.tsx`、`externalCourses.ts`、`externalCourseTemplates.ts`）**：內建 115 學年度南一／康軒／翰林 3 出版社共 **114 冊小二～小六官方課綱**（小二含生活、小三～小六含國語／數學／自然／社會）與通用範本；支援 60 秒小老師語音講解（IndexedDB `voiceMemoStore.ts`）、3 層保底 +3 天延遲驗收（內建配對／自訂抽考卡／30 秒盲考語音）、返台目標日與現實緩衝藍圖（扣假期與返台前緩衝，動態估算每週建議堂數與超前／落後警示）、以及「**先前已上過（`priorCompleted`）**」單堂／含前全完成／整冊批次標記（計入完課進度並自動跳過未來排課，但零代幣、零抽考、零趨勢與週報汙染）。
+    - **每週學習總覽報告（`WeeklyReportModal.tsx`、`weeklyReport.ts`）**：彙整本週完成度與延後／週末緩衝明細、下週課表、OneStudy+ 返台進度與弱點雷達，支援 A4 列印 PDF、郵件 App（`mailto:`）、LINE 純文字複製與 **三層安全強化 Google Apps Script 背景直寄**（程式碼鎖死 `ALLOWED_TO` 收件白名單＋24 碼 `webhookSecret` 驗證＋每日上限 5 封／強制 `[QuestVault 週報] ` 主旨前綴＋Google 未驗證提醒 FAQ），另含每週生字／中文學校生字／Spelling List 匯入、語音速率調整與 QV1 跨裝置同步短碼。
 
 ### 學科與專館內容規模
-- **English ELA（G2–G5）**：**100 組 / 500 詞**（Stage 0–2 完成即過關，Stage 3 造句為可略過加分項＋iPad 鍵盤避讓 `useKeyboardSafeArea`）、**12 篇閱讀**、**16 組文法修補**、**4 套章節小說**、字根與修辭實驗室。
+- **English ELA（G2–G6）**：**112 組 / 560 詞**（Stage 0–2 完成即過關，Stage 3 造句為可略過加分項＋iPad 鍵盤避讓 `useKeyboardSafeArea`）、**16 篇閱讀**、**20 組文法修補**、**4 套章節小說**、**20 組字根**與**15 組修辭實驗室**。
 - **Spelling Bee 獨立專區（`SpellingHubView.tsx`、`SpellingStudyListView.tsx`、`SpellingDiagnosticView.tsx`）**：
   - **90 組 / 450 詞**（One Bee 160／Two Bee 190／Three Bee 100 ＋ 10 大字源拼法祕笈），全 450 詞配備獨立葉子分包之台灣繁體中文意思（`spellingZhMeanings.ts`）與 `zh-TW` 國語點讀。
   - **4 態熟悉度閉環（`spellingDiagnosticEngine.ts`）**：`✅ 考過已會`／`🟠 不熟待複習`（複習不熟單字連對 2 次自動畢業）／`👀 自己勾會`（不計入過關金盃，防偷懶）／`⬜ 還沒碰過`；單字表支援一鍵標記、可折疊 5 態篩選抽屜、**⚡ 快速分類閃卡**、**複習不熟單字**與**抽考「我會了」的字**。
   - **分級測驗／考全部（`SpellingDiagnosticView.tsx`＋`SpellingDiagnosticSvg.tsx`）**：支援「🏁 考完全部（不重複）」⇄「🩺 快速小測」、5 段每回題數上限（10–30 題記憶偏好）、**3 種中英發音模式**（雙語輔助／純英文賽場／中文考拼）、字母方塊⇄鍵盤切換、每日 120 Token 上限防刷（`SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP`），以及整級考完達 85% 拿過關金盃（+60/+90/+120 Tokens）、達 95% 升金色皇冠（再加 +30 Tokens）。
   - 另含 5 詞考前預習（Cover & Peek）、Practice ⇄ Stage Bee 發音官 5 問賽場＋詞彙選擇輪、90 秒 Spell-Off 閃電賽與家長每週考單匯入。
-- **Math 動態視覺引擎（G2–G5）**：**40 個動態視覺單元**（含 G5 3D 長方體體積 `volume-prism`、分數、座標等）＋ **10 個時鐘與度量衡單元** ＋ 乘除流暢度熱力圖 ＋ 線段圖應用題。
-- **繁體中文（小二～小五）**：**100 組 / 500 詞**（台灣教育部標準正字與 1:1 精確注音，預設關閉、一鍵開關 `注音：開/關`、`zh-TW` 語音朗讀＋英文／白話雙橋接）、**12 篇逐句點讀暖黃高亮閱讀**、**8 套章節故事**、部首拆字、形近字與量詞成語、聽音辨字。
-- **台灣 108 課綱自然與社會探索館（`ExploreLabView.tsx`）**：**自然科學 16 單元（96 題）＋台灣社會與史地 16 單元（96 題）**，配全 `useId()` 隔離之原創互動科學與台灣地圖／歷史時間軸 SVG，並接入錯題急救診所與家長重點閉環。
+- **Math 動態視覺引擎（G2–G6）**：**50 個動態視覺單元**（含小六分數除分數、比與比值、圓面積、速率、基準量等 10 單元與全站教科書直式疊分數 `MathText` / `SvgFraction`）＋ **10 個時鐘與度量衡單元** ＋ 乘除流暢度熱力圖 ＋ 線段圖應用題。
+- **繁體中文（小二～小六）**：**112 組 / 560 詞**（台灣教育部標準正字與 1:1 精確注音，預設關閉、一鍵開關 `注音：開/關`、`zh-TW` 語音朗讀＋英文／白話雙橋接）、**16 篇逐句點讀暖黃高亮閱讀**（含小六文言／成語故事）、**8 套章節故事**、部首拆字、**20 組形近字**（高混淆同偏旁／同音誘答）、**19 組量詞成語**、聽音辨字。
+- **台灣 108 課綱自然與社會探索館（`ExploreLabView.tsx`）**：**自然科學 21 單元（126 題）＋台灣社會與史地 21 單元（126 題）**（含小六電磁鐵、簡單機械、台灣戰後與國際視野等 10 單元），配全 `useId()` 隔離之原創互動科學與台灣地圖／歷史時間軸 SVG，並接入錯題急救診所與家長重點閉環。
 - **邏輯與空間實驗室（`LogicLabView.tsx`）**：**8 個動態邏輯與 3D 空間視覺模組**。
 
 ---
@@ -55,11 +58,12 @@
    - **禁止硬編碼題庫分母與未過濾 `.length`**：統計與進度分母一律從 live catalog 動態計算，分子一律經內建 ID 白名單去重計算，保證匯入舊檔或自訂題組時恆滿足 `0 <= completed <= total`。
    - **優先復用共用基礎設施**：計時器與卸載清理用 `useSafeTimers`、錯題重排佇列用 `useMasteryQueue`、彈窗無障礙用 `useDialogA11y`、分級測驗外殼用 `PlacementShell`、跨科結算用 `playerActions`、新增盲盒美術一律掛入 `CollectibleArt.tsx` 的 `PACK_RENDERER_BY_PACK_ID` `Map` 註冊表（不再堆疊 `??` 鏈）。
    - 維持 `vite.config.ts` 的 `base: './'`（GitHub Pages 子路徑相容）並透過 `public/art/` 獨立 WebP 美術資產＋`public/sw.js` PWA 離線快取交付（不再強制單檔 HTML 限制，詳見 ADR-0008）。
-2. **嚴格沙盒、離線與 iPad Safari 語音／互動相容**
+2. **嚴格沙盒、離線、本機密鑰隔離與 iPad Safari 互動相容**
    - 全站 `src/` **零 `<form>`**、**零 `type="submit"`**（即使註解中也不可寫出字面 `<form` 或 `type="submit"`，避免觸發靜態掃描）。
    - **iPad Safari 語音統一出口**：`src/ui/` 內**零裸呼叫 `window.speechSynthesis`／`speechSynthesis`**，一律經 `audioService` 統一播報與防卡死管理；切頁或卸載時務必透過 `useSafeTimers` 清理所有 `setTimeout`/`setInterval` 並停止朗讀。
-   - **彈窗無障礙與破壞性操作防護**：所有 Modal／Drawer 必掛載 `useDialogA11y`（Focus Trap、`Escape` 關閉、焦點還原）與 `role="dialog"` / `aria-modal="true"`；覆寫進度（JSON／QV1 還原）須先呈現差異預覽與二次確認；測驗進行中切換導覽須受 `isProtectedQuizSession` 保護；`localStorage`、Web Audio、Web Speech 與 Clipboard 皆須 `try/catch` 防護且寫入失敗須提示使用者。
-   - **零執行期外部網路依賴**（所有靜態 WebP 圖檔、題庫與邏輯皆同源託管並納入 PWA 離線快取）。
+   - **本機密鑰全路徑清零與外掛腳本安全**：所有本機機密（`parentPinHash`、`weeklyReportEmailConfig.webhookUrl`、`webhookSecret`）須在 **所有匯出路徑**（`repository.ts` 的 JSON／QV1 匯出 **以及** `AppErrorBoundary.tsx` 緊急匯出與損毀 JSON regex fallback）一律剔除，並於還原時經 `mergePreservedLocalSecurity` 保留本機密鑰、忽略外來不明密鑰。動態產生的 Google Apps Script 必鎖死 `ALLOWED_TO`（收件人不在白名單一律明確拒絕，不可靜默改寄）、核對 24 碼 `SECRET_TOKEN`、清除主旨 `\r\n` 並強制 `[QuestVault 週報] ` 前綴與每日上限 5 封，且於單元測試以沙盒實跑 `doPost` 驗證。
+   - **彈窗無障礙、Live Drafts 與 iPad 捲動安全**：所有 Modal／Drawer 必掛載 `useDialogA11y`（Focus Trap、`Escape` 關閉、焦點還原）與 `role="dialog"` / `aria-modal="true"`；表單型 Modal 開啟時將已儲存值載入 draft 後，預覽與送出**一律以 live draft 為準（絕不 fallback 回已清空的 `saved*`）**；含長程式碼或折疊教學的 Modal 抽屜必加 `max-h-[58vh] overflow-y-auto` 防 iPad 橫向（`768px`）裁切；覆寫進度（JSON／QV1 還原）須先呈現差異預覽與二次確認；測驗進行中切換導覽須受 `isProtectedQuizSession` 保護；`localStorage`、Web Audio、Web Speech 與 Clipboard 皆須 `try/catch` 防護且寫入失敗須提示使用者。
+   - **零執行期外部網路依賴**（除了家長主動設定之自建 Apps Script Webhook 寄信動作外，全站靜態 WebP 圖檔、題庫與邏輯皆同源託管並納入 PWA 離線快取）。
 3. **SVG、動畫、字體、Hook 生命週期與效能鐵律**
    - **SVG `useId()` 隔離與靜態掃描**：`src/ui/artwork/` 內零硬編碼靜態 `id="..."`（所有 `<linearGradient>`、`<radialGradient>`、`<clipPath>` 等皆以 `React.useId()` 隔離並須通過雙實例併發測試）；因靜態規則 `! rg -n 'id="[^"$]+' src/ui/artwork/` 亦會命中字面 `data-testid="..."`，`src/ui/artwork/` 內測試掛點一律用語意 `data-*` 屬性（如 `data-decor-prop`、`data-pack-texture`、`data-particle-kind`、`data-variant`、`data-ambient-mood`）。
    - **SVG `transform`、接地陰影與 DOM 精簡**：絕不可在同一 `<g>` 元素上同時寫 SVG `transform="translate(...)"` 與會改動 `transform` 的 CSS 動畫 class（會覆蓋位移導致元素瞬移至 `(0, 0)`）；一律拆成外層定位 `<g transform="...">`＋內層動畫 `<g className="...">`，且接地接觸陰影須錨定在動畫 `<g>` 外層；高頻重複之 SVG 裝飾元素須合併 `<path>`（如卡包壓紋線條）並以 `React.memo` 包覆（`PackEnvelopeArt`、`VectorParticleSvg`、`CelebrationBurstLayer`）。
@@ -71,8 +75,9 @@
    - **2D 角色融入 2.5D 小屋**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 80 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。
    - **雙底色去背品管與 `800×450` 空間不重疊測試**：所有透明去背 WebP 擺飾與公仔絕不可只在白底檢查，須以「深靛夜色（`#1E1B4B`）＋暖木色」雙底色 QA 聯絡表驗證無殘邊光暈；8 間小屋的擺飾座標與接地陰影皆須通過 `tests/phase6B.test.ts` 的 `800×450` 邊界裁切（`<= 450`）與兩兩不重疊自動測試。
    - **分包與 202 張分級 WebP 預算＋精確檔名 CI 守門**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫拉入首頁 entry）；202 張獨立 WebP 預算為 **8 間小屋 `public/art/rooms/*.webp` `< 250 kB`**、**16 件擺飾 `public/art/decor/*.webp` `< 50 kB`**、**18 款卡包 `public/art/packs/*.webp` `< 50 kB`**、**80 張全幅繪本卡 `public/art/cards/*.webp` `< 75 kB`**、**80 隻去背水彩公仔 `public/art/figurines/*.webp` `< 35 kB`**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；CI 與單元測試皆須以精確檔名清單逐一 `fs.existsSync` 驗證，不可只檢查檔案數量。
-5. **經濟防刷、重入鎖與向下相容**
+5. **經濟防刷、零數據汙染、重入鎖與向下相容**
    - 所有作答按鈕、過關領獎、盲盒開盒與街機結算均須維持同步重入鎖（`answeringRef` / `completedRef` / `careLockRef`），防止單 tick 連點刷代幣。
+   - **免考／先前已上過（`priorCompleted`／`skipped`）零數據汙染與寶箱防刷**：不寫偽造 `completedAt`（絕不汙染 `dailyLedger.ts`、近 8 週步調、週報本週堂數與歸檔紀錄）；當日任務寶箱（`canClaimChest`）必驗 **`realDoneTodayCount > 0`**，避免純由家長標記免考意外解鎖當日免費寶箱；批次標記絕不覆寫孩子真實完成（`completedAt`）與家長手動略過（`skipped`）的課。
    - 所有 `PlayerState` 新增欄位一律採選填（optional），並於 `src/core/repository.ts` 的 `sanitizePlayerState` 完成白名單清洗與 v1/v2 JSON 100% 向下相容。
 6. **語文與教學正確性**
    - 繁體中文嚴格遵守**台灣教育部標準正字與 1:1 精確注音**（零簡體字、零誤標破音字、零大陸用語）。
@@ -89,7 +94,7 @@
 - 有多選方案、邊界規則或 UX 取捨時，先用 `ask_question` 選擇題確認，大改動可搭配 `/plan` 或 `/grill-me`（大型多階段任務使用 `/goal`）。
 
 ### Layer 1：自動化規則、Fuzz 與 UI 回歸測試
-- 補齊核心邏輯單元測試（含邊界值、v1/v2 JSON 往返、惡意竄改清洗與數學反算 Fuzz）與 `happy-dom` React Testing Library 回歸測試（`tests/ui/`）。
+- 補齊核心邏輯單元測試（含邊界值、v1/v2 JSON 往返、惡意竄改清洗、外掛腳本沙盒實跑與數學反算 Fuzz）與 `happy-dom` React Testing Library 回歸測試（`tests/ui/`）。
 - 通過靜態檢查、型別檢查與全量 Vitest：
   ```bash
   npx tsc --noEmit \
@@ -101,10 +106,10 @@
 
 ### Layer 2：獨立白盒稽核（強制歸零門檻）
 - 每次核心或 UI 改動完成後，派出獨立 **`research` 子代理**逐檔稽核：
-  - 狀態不變性、資料遷移／向下相容、經濟防刷／保底可達性與重入鎖
-  - 統計分母動態化與白名單去重一致性（`analytics.ts` vs `ParentView.tsx`）
+  - 狀態不變性、資料遷移／向下相容、本機密鑰全路徑清零（含 `AppErrorBoundary`）、經濟防刷（含 `realDoneTodayCount > 0` 寶箱保護）／保底可達性與重入鎖
+  - 統計分母動態化與白名單去重一致性（`analytics.ts` vs `ParentView.tsx`）以及 `priorCompleted`／`skipped` 零數據汙染
   - 教學內容正確性（台灣教育部正字注音／108 課綱／數學公式／英文詞性字源）
-  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷、800×450 擺飾邊界不重疊與 202 張 WebP 精確檔名一致、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
+  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷／Live Drafts 無殘影／iPad 捲動不裁切、800×450 擺飾邊界不重疊與 202 張 WebP 精確檔名一致、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
 - **硬門檻**：若發現任何客觀缺陷，全數修補並追加回歸測試後進行 Pass-2 複核，直到達成 **`0 Objective Bugs — PASS`**。
 
 ### Layer 3 & Final Gate：建置分包、202 張 WebP 預算、多裝置實機與目視截圖
@@ -112,7 +117,7 @@
   ```bash
   npm run build && python3 e2e/smoke.py --dist dist
   ```
-- **雙底色去背與 iPad 實機截圖目視檢查**：凡新增透明去背 WebP，必先以深靛夜色（`#1E1B4B`）＋暖木色雙底色 QA 聯絡表驗證無殘邊光暈；凡涉及 UI／視覺／SVG／美術資產改動，必於 Playwright iPad (`1024px @2x`) 擷取真實畫面（含小屋日／夜模式）並以 `view_file` 目視確認無破版、無重疊、無重複圖示與視覺層次清晰。
+- **雙底色去背與 iPad 實機截圖目視檢查**：凡新增透明去背 WebP，必先以深靛夜色（`#1E1B4B`）＋暖木色雙底色 QA 聯絡表驗證無殘邊光暈；凡涉及 UI／視覺／SVG／美術資產改動，必於 Playwright iPad (`1024px @2x`) 擷取真實畫面（含小屋日／夜模式或展開抽屜後的捲動狀態）並以 `view_file` 目視確認無破版、無裁切、無重疊與視覺層次清晰。
 
 ### Step 4：推送部署與線上驗證
 - 提交語意化 commit 並 `git push origin main`。
@@ -132,12 +137,15 @@ python3 scripts/optimize_art.py --src <in> --dst <out.webp>   # 壓縮 1600×900
 python3 e2e/smoke.py --dist dist                              # 三裝置實機與 WebP 資產驗收
 ```
 
-- `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相
+- `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相（58 包 470 隻、G2–G6 全科目錄）
 - `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 202 張實體 WebP 檔名驗證
+- `tests/priorCompletedAndEmailSecurity.test.ts` & `tests/ui/priorCompletedAndEmailSecurityUi.test.tsx` — OneStudy+ 先前已上過零汙染／當日寶箱防刷、三層強化 Apps Script 沙盒實跑與緊急備份密鑰遮罩回歸測試
+- `tests/grade6Wave1.test.ts` / `tests/grade6Wave2.test.ts` / `tests/grade6Wave3.test.ts` — 小六數學 8,000 題 Fuzz、小六自然社會、小六國語文言與小六英文全量驗證
 - `tests/ui/uiRegressions.test.tsx` / `tests/ui/wave2UxAndAudio.test.tsx` / `tests/ui/wave3Ui.test.tsx` / `tests/ui/wave4Ui.test.tsx` / `tests/ui/storybookCards.test.tsx` — `happy-dom` UI、Audio、街機、整合、繪本翻卡、Reduced Motion 與 SVG 隔離回歸測試
 - `src/core/playerActions.ts` & `src/ui/SessionRouter.tsx` — 純函式跨科結算器與 32 種任務懶載入路由
+- `src/core/externalCourses.ts` / `src/core/externalCourseTemplates.ts` / `src/core/dailyLedger.ts` / `src/core/weeklySchedule.ts` / `src/core/weeklyReport.ts` — OneStudy+ 114 冊官方課綱、返台 3 年藍圖、2 年彈性趨勢、週排課與三層安全每週報告引擎
 - `src/ui/hooks/useSafeTimers.ts` / `useMasteryQueue.ts` / `useDialogA11y.ts` — 共用生命週期計時器、錯題佇列與彈窗無障礙 Hooks
-- `src/ui/components/PlacementShell.tsx` & `src/ui/views/parent/` — 統一分級測驗外殼與模組化家長檢視室子面板
+- `src/ui/components/PlacementShell.tsx` / `src/ui/components/WeeklyReportModal.tsx` / `src/ui/views/parent/` — 統一分級測驗外殼、A4 PDF／三層安全寄信報告彈窗與 5 分頁模組化家長檢視室
 - `src/ui/components/CollectibleCardFrame.tsx` & `src/ui/artwork/SparkleParticles.tsx` — 6 階實體微傾閃卡框與 14 種暖可可水彩向量粒子／超橢圓爆發特效
 - `src/ui/artwork/CollectibleArt.tsx` — 58 包 / 470 隻盲盒 O(1) `Map` 渲染註冊表（經典 390 隻模切立牌底座＋繪本典藏 80 隻透明去背水彩公仔，皆含 `ambientMood` 日夜融合）
 - `public/art/{rooms,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、16 件去背擺飾、18 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
