@@ -1038,9 +1038,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="p-4 sm:p-5 space-y-3.5 border-t-2 border-[#F3EFE7]">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {((activeSubjectId === 'math' || activeSubjectId === 'chinese' || activeTier === 5
-                  ? [1, 2, 3, 4, 5]
-                  : [1, 2, 3, 4]) as DifficultyTier[]).map((t) => {
+                {([1, 2, 3, 4, 5] as DifficultyTier[]).map((t) => {
                   const meta = tierMeta[t];
                   const active = activeTier === t;
                   const isBaseline = baselineTier === t;
@@ -1072,12 +1070,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               )}
             </div>
-
-            {activeTier === 5 && activeSubjectId === 'english' && (
-              <div className="rounded-2xl border-2 border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-xs font-extrabold text-[#9F1239]">
-                🚀 Grade 6 English ELA sets are arriving in Wave 3! Meanwhile, Grade 6 Math Pre-Algebra, Grade 6 Traditional Chinese, and Grade 6 Science &amp; Social Explore Lab are live right now!
-              </div>
-            )}
 
             {activeTier < baselineTier && (
               <div className="rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#475569]">

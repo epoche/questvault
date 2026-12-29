@@ -120,8 +120,8 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     const trend = compute14DayTrend(player, '2026-12-13');
     const enHall = trend.labCoverage.find((h) => h.id === 'english')!;
     expect(enHall.completed).toBe(3); // only 3 built-in spelling sets counted
-    // 100 word sets + 12 reading + 16 roots + 16 grammar + 90 spelling + 12 figurative + 20 chapters = 266
-    expect(enHall.total).toBe(266);
+    // 112 word sets + 16 reading + 20 roots + 20 grammar + 90 spelling + 15 figurative + 20 chapters = 293
+    expect(enHall.total).toBe(293);
 
     const report = formatWeeklyReportText(player, '2026-12-13T12:00:00.000Z');
     expect(report).toContain('美式 Spelling Bee：通關 3 / 90 組（15/450 詞）');

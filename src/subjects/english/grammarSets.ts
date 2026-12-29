@@ -1,6 +1,7 @@
 import type { DifficultyTier } from '../../core/types';
 import type { GrammarRepairSet } from './rootsGrammarTypes';
 import { PHASE11_ENGLISH_GRAMMAR_SETS } from './grammarSetsPhase11';
+import { GRADE6_ENGLISH_GRAMMAR_SETS } from './grammarSetsGrade6';
 
 export const ENGLISH_GRAMMAR_SETS: GrammarRepairSet[] = [
   // ═══════════ TIER 1: FOUNDATIONAL MECHANICS (3 sets · 15 questions) ═══════════
@@ -978,6 +979,7 @@ export const ENGLISH_GRAMMAR_SETS: GrammarRepairSet[] = [
     ],
   },
   ...PHASE11_ENGLISH_GRAMMAR_SETS,
+  ...GRADE6_ENGLISH_GRAMMAR_SETS,
 ];
 
 export function getEnglishGrammarSetsByTier(

@@ -13,10 +13,10 @@ describe('Phase 11B — English ELA Grade 2 & Grade 5 Expansion (100 Sets / 500 
     expect(PHASE11_ENGLISH_SETS).toHaveLength(20);
     expect(PHASE11_ENGLISH_SETS.filter((s) => s.tier === 1)).toHaveLength(10);
     expect(PHASE11_ENGLISH_SETS.filter((s) => s.tier === 4)).toHaveLength(10);
-    expect(BUILTIN_WORD_SETS).toHaveLength(100);
+    expect(BUILTIN_WORD_SETS).toHaveLength(112);
 
     const totalWords = BUILTIN_WORD_SETS.reduce((acc, s) => acc + s.words.length, 0);
-    expect(totalWords).toBe(500);
+    expect(totalWords).toBe(560);
 
     // Every single Phase 11B word must be globally unique and NOT collide with any prior set
     const priorWords = new Set<string>();
@@ -130,7 +130,7 @@ describe('Phase 11B — English ELA Grade 2 & Grade 5 Expansion (100 Sets / 500 
 
   it('validates all 4 new English Reading Quests (2 Grade 2 + 2 Grade 5) and 4 new Grammar Repair sets', () => {
     expect(PHASE11_ENGLISH_READING_QUESTS).toHaveLength(4);
-    expect(ENGLISH_READING_QUESTS).toHaveLength(12);
+    expect(ENGLISH_READING_QUESTS).toHaveLength(16);
     expect(PHASE11_ENGLISH_READING_QUESTS.filter((r) => r.tier === 1)).toHaveLength(2);
     expect(PHASE11_ENGLISH_READING_QUESTS.filter((r) => r.tier === 4)).toHaveLength(2);
 
@@ -152,7 +152,7 @@ describe('Phase 11B — English ELA Grade 2 & Grade 5 Expansion (100 Sets / 500 
     }
 
     expect(PHASE11_ENGLISH_GRAMMAR_SETS).toHaveLength(4);
-    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(16);
+    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(20);
     expect(PHASE11_ENGLISH_GRAMMAR_SETS.filter((g) => g.tier === 1)).toHaveLength(2);
     expect(PHASE11_ENGLISH_GRAMMAR_SETS.filter((g) => g.tier === 4)).toHaveLength(2);
 

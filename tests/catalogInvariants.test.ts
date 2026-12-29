@@ -33,9 +33,9 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(ALL_LOGIC_MODULES).toHaveLength(8);
     expect(BUILTIN_MATH_SETS).toHaveLength(50);
     expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
-    expect(BUILTIN_WORD_SETS).toHaveLength(100);
-    expect(ENGLISH_READING_QUESTS).toHaveLength(12);
-    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(16);
+    expect(BUILTIN_WORD_SETS).toHaveLength(112);
+    expect(ENGLISH_READING_QUESTS).toHaveLength(16);
+    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(20);
     expect(ENGLISH_SPELLING_SETS).toHaveLength(90);
     expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
     expect(CHINESE_READING_QUESTS).toHaveLength(16);

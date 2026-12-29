@@ -5,7 +5,7 @@ export const SUBJECTS: SubjectDescriptor[] = [
     id: 'english',
     label: 'English ELA',
     shortLabel: 'English',
-    gradeTag: 'G2–G5',
+    gradeTag: 'G2–G6',
     speechLang: 'en-US',
     status: 'active',
     description: 'Tier 2 vocabulary sprints, vivid sentence upgrades, and creative mini-writing.',

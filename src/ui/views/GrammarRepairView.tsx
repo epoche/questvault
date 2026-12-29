@@ -292,7 +292,7 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
                 audioService.speak(
                   correctBanner || wrongFeedback
                     ? currentQ.spokenFullSentence
-                    : currentQ.promptSentence.replace('___', 'blank'),
+                    : currentQ.promptSentence.replace('___', ' blank ').replace(/\s+/g, ' ').trim(),
                   'en-US',
                 )
               }

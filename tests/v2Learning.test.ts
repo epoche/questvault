@@ -115,7 +115,7 @@ describe('v2 Fresh Transfer Sentences & Same-POS Distractors', () => {
 });
 
 describe('v2 Adaptive Placement Quest Seam', () => {
-  it('steps up to Tier 4 when Player answers all 8 placement questions cleanly', () => {
+  it('steps up to Tier 5 when Player answers all 8 placement questions cleanly', () => {
     let session = createPlacementSession(BUILTIN_WORD_SETS, () => 0.25);
     expect(session.currentTier).toBe(2);
     expect(session.totalQuestions).toBe(8);
@@ -125,7 +125,7 @@ describe('v2 Adaptive Placement Quest Seam', () => {
     }
 
     expect(session.completed).toBe(true);
-    expect(session.recommendedTier).toBe(4);
+    expect(session.recommendedTier).toBe(5);
     expect(session.recommendationReason.length).toBeGreaterThan(10);
   });
 

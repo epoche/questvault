@@ -133,6 +133,9 @@ const REGULAR_VERB_STEMS: readonly string[] = [
   'sprint', 'sprout', 'stack', 'stroll', 'stumble', 'summarize', 'swoop', 'synthesize',
   'tangle', 'tinker', 'tiptoe', 'transform', 'transport', 'trudge', 'tumble', 'twinkle',
   'twirl', 'unlock', 'unwrap', 'vanish', 'venture', 'wander', 'whisper', 'wiggle',
+  // Grade 6 (Wave 3) verb stems
+  'bolster', 'calibrate', 'cultivate', 'decipher', 'mobilize', 'ratify',
+  'reconcile', 'reform', 'scrutinize', 'substantiate', 'symbolize',
 ];
 
 function buildCommonVerbsSet(): Set<string> {

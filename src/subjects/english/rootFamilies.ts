@@ -1,10 +1,11 @@
 import type { DifficultyTier } from '../../core/types';
 import type { EnglishRootFamily } from './rootsGrammarTypes';
+import { GRADE6_ENGLISH_ROOT_FAMILIES } from './rootFamiliesGrade6';
 
 /**
- * Phase 4A English Roots & Affixes Builder (字根字綴工坊)
- * 16 curated families × 5 unique words = 80 words (4 families per tier, Tiers 1–4).
- * Aligned with CCSS Grade 4 → Grade 5 morphology standards (L.4.4.b / L.5.4.b).
+ * English Roots & Affixes Builder (字根字綴工坊)
+ * 20 curated families × 5 unique words = 100 words (4 families per tier, Tiers 1–5).
+ * Aligned with CCSS Grade 2 → Grade 6 morphology standards (L.4.4.b / L.5.4.b / L.6.4.b).
  */
 export const ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
   // =========================================================================
@@ -1206,6 +1207,7 @@ export const ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
       },
     ],
   },
+  ...GRADE6_ENGLISH_ROOT_FAMILIES,
 ];
 
 export function getEnglishRootFamiliesByTier(tier: DifficultyTier): EnglishRootFamily[] {

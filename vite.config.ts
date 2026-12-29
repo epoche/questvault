@@ -91,6 +91,15 @@ export default defineConfig({
                   return 'vendor-misc';
                 }
                 if (
+                  id.includes('/src/subjects/english/wordSetsGrade6') ||
+                  id.includes('/src/subjects/english/readingQuestsGrade6') ||
+                  id.includes('/src/subjects/english/grammarSetsGrade6') ||
+                  id.includes('/src/subjects/english/rootFamiliesGrade6') ||
+                  id.includes('/src/subjects/english/figurativeSetsGrade6')
+                ) {
+                  return 'subject-english-grade6';
+                }
+                if (
                   id.includes('/src/subjects/english/wordSetsPhase11') ||
                   id.includes('/src/subjects/english/readingQuestsPhase11') ||
                   id.includes('/src/subjects/english/grammarSetsPhase11')
