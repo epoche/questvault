@@ -195,8 +195,49 @@ def main() -> int:
                     page.get_by_role("button", name="Quests").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
-                    # Today's Mission Board + Collapsible Explore Library E2E check
+                    # Today's Mission Board + 3 Flagship Watercolor Scenes (Adventure Map, Boba Café, Deep-Sea Fishing) + Collapsible Explore Library E2E check
                     page.wait_for_selector("[data-testid='today-mission-board']", timeout=5000)
+
+                    # 1. Adventure Map watercolor island WebP (adventure-map.webp)
+                    page.get_by_role("button", name="Open Map").click()
+                    page.wait_for_selector("svg[data-scene-art='adventure-map']", timeout=5000)
+                    adv_ok = page.evaluate("""async () => {
+                        const img = document.querySelector("svg[data-scene-art='adventure-map'] image");
+                        const href = img?.getAttribute("href");
+                        if (href !== "./art/scenes/adventure-map.webp") return false;
+                        const res = await fetch(href);
+                        if (!res.ok) return false;
+                        const blob = await res.blob();
+                        return blob.size > 10000;
+                    }""")
+                    if not adv_ok:
+                        errors.append("[ipad] Adventure Map watercolor scene ./art/scenes/adventure-map.webp failed to load")
+                    page.get_by_role("button", name="Hide Map").click()
+
+                    # 2. Boba Café watercolor backdrop WebP (boba-cafe.webp) + non-blocking Start CTA
+                    page.locator("main button", has_text="Arcade Games").first.click()
+                    page.locator("main button", has_text="Boba Café").first.click()
+                    page.wait_for_function(
+                        "() => { const img = document.querySelector('img[src*=\"boba-cafe.webp\"]'); return Boolean(img && img.complete && img.naturalWidth === 1200); }",
+                        timeout=10000,
+                    )
+                    page.get_by_role("button", name="Open Café! (2 Min)").click()
+                    page.wait_for_selector("[data-testid='cafe-restock-btn']", timeout=5000)
+                    page.get_by_role("button", name="End Shift").click()
+                    page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
+
+                    # 3. Deep-Sea Fishing watercolor backdrop WebP (deep-fishing.webp) + non-blocking Start CTA
+                    page.locator("main button", has_text="Arcade Games").first.click()
+                    page.locator("main button", has_text="Fishing").first.click()
+                    page.wait_for_function(
+                        "() => { const img = document.querySelector('img[src*=\"deep-fishing.webp\"]'); return Boolean(img && img.complete && img.naturalWidth === 1200); }",
+                        timeout=10000,
+                    )
+                    page.get_by_role("button", name="Cast Line! (10 Casts)").click()
+                    page.get_by_role("button", name="End Trip").wait_for(timeout=5000)
+                    page.get_by_role("button", name="End Trip").click()
+                    page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
+
                     lib_toggle = page.locator("[data-testid='toggle-explore-library-btn']")
                     lib_toggle.wait_for(timeout=5000)
                     if lib_toggle.get_attribute("aria-expanded") != "false":

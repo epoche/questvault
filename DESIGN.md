@@ -18,7 +18,7 @@
 Every visual element in QuestVault belongs to one of three harmonized lanes. **Never mix lane rules** (for example, never put harsh `#000000` vector cartoon outlines inside a cozy watercolor studio, and never sacrifice legibility in an academic diagram for vague decorative wash):
 
 ### Lane 1 — Storybook Watercolor WebP (Hero Worlds & Collectibles)
-- **Where**: 8 Critter Rooms (`public/art/rooms/`), 16 Transparent Decor Props (`public/art/decor/`), 18 Pack Foil Covers (`public/art/packs/`), 80 Full-Art Storybook Cards (`public/art/cards/`), 80 Transparent Watercolor Figurines (`public/art/figurines/`), and Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing).
+- **Where**: 8 Critter Rooms (`public/art/rooms/`), 3 Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing), 16 Transparent Decor Props (`public/art/decor/`), 18 Pack Foil Covers (`public/art/packs/`), 80 Full-Art Storybook Cards (`public/art/cards/`), and 80 Transparent Watercolor Figurines (`public/art/figurines/`).
 - **Art Direction**: Hand-painted children's picture-book watercolor & gouache with delicate **warm cocoa brown ink contours (`#5C4033` / `#4A3426`)**, soft cream paper grain, cozy sunlit bounce light, and gentle storybook proportions.
 - **Strict Rules**:
   - **Style-Reference Locking**: Every new `generate_image` call MUST pass an existing storybook room WebP (typically `public/art/rooms/strawberry-cafe.webp`, `boba-beach.webp`, or `coral-pearl-palace.webp`) in `ImagePaths`.
@@ -26,7 +26,8 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
   - **Zero In-Image Garbled Text**: Prompt explicitly for zero embedded English/Chinese text or watermarks inside generated artwork (all card titles, numbers, badges, and interactive UI text are rendered crisply by React).
   - **2-Up Dynamic Seam Splitting**: When generating 2 figurines side-by-side in a 16:9 sheet, detect the cut seam using the **vertical minimum foreground projection column** (never hardcode `50%`, which clips wide noses, wings, or whiskers).
   - **Dual-Backdrop Alpha QA**: Every transparent cutout (`decor/*.webp`, `figurines/*.webp`) MUST carry a true WebP Alpha channel and pass visual inspection on a split **Warm Wood + Dark Indigo (`#1E1B4B`)** QA contact sheet with zero pale halo.
-  - **Exact Tiered Budgets** (enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
+  - **Subpath-Safe `./art/` & Non-Blocking Overlays**: Always reference art assets via relative `./art/...` paths (never leading `/art/...`, which 404s under GitHub Pages `/questvault/`), and mark decorative scene images and scrim overlays with `pointer-events-none` so interactive controls remain clickable.
+  - **Exact Tiered Budgets** (205 WebPs total, enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
     - `rooms/*.webp`: `1600×900`, `< 250 kB`
     - `scenes/*.webp`: `1200×675`, `< 200 kB`
     - `decor/*.webp`: Alpha required, longest edge `240px`, `< 50 kB`

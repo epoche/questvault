@@ -5,13 +5,25 @@ import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AdventureDayCell } from '../src/core/adventureMap';
+import { COLLECTIBLES, MYSTERY_PACKS } from '../src/core/packs';
+import {
+  STORYBOOK_COLLECTIBLES,
+  STORYBOOK_PACK_COST,
+  STORYBOOK_PACK_IDS,
+  STORYBOOK_PACKS,
+} from '../src/core/packsStorybook';
+import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import type {
   ExploreScienceVisualSpec,
   ExploreSocialVisualSpec,
 } from '../src/subjects/explore/exploreTypes';
+import { isSocialExploreVisual } from '../src/subjects/explore/exploreTypes';
+import { SCIENCE_EXPLORE_UNITS } from '../src/subjects/explore/scienceUnits';
+import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
 import { AdventureMapSvg } from '../src/ui/artwork/AdventureMapSvg';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
+import { VALID_PACK_TEXTURE_CATEGORIES } from '../src/ui/artwork/packFoilDetails';
 import {
   QV_ACCENT_COLORS,
   QV_DIAGRAM_PALETTE,
@@ -21,6 +33,7 @@ import {
   QV_WEBP_BUDGETS,
 } from '../src/ui/designTokens';
 
+const SRC_DIR = path.resolve(process.cwd(), 'src');
 const ARTWORK_DIR = path.resolve(process.cwd(), 'src/ui/artwork');
 const INDEX_CSS_PATH = path.resolve(process.cwd(), 'src/index.css');
 const DESIGN_MD_PATH = path.resolve(process.cwd(), 'DESIGN.md');
@@ -31,13 +44,31 @@ const FORBIDDEN_STATIC_STROKE_RE =
   /\bstroke\s*=\s*["'](?:#000000|#000|black|#1[cC]1917|#0[fF]172[aA])["']/g;
 const FORBIDDEN_DYNAMIC_STROKE_RE =
   /\bstroke\s*=\s*\{[^}]*(?:#000000|#000(?![0-9a-fA-F])|['"]black['"]|#1[cC]1917|#0[fF]172[aA])[^}]*\}/g;
+const FORBIDDEN_OBJ_PROP_STROKE_RE =
+  /\bstroke\s*:\s*["'](?:#000000|#000|black|#1[cC]1917|#0[fF]172[aA])["']/g;
+const FORBIDDEN_DEFAULT_PARAM_STROKE_RE =
+  /\b[A-Za-z_$]*[Ss]troke[A-Za-z0-9_$]*\s*(?::[^=,\n)]+)?=\s*["'](?:#000000|#000|black|#1[cC]1917|#0[fF]172[aA])["']/g;
 const VAR_DECL_RE = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g;
 const STROKE_EXPR_RE = /\bstroke\s*=\s*\{([^}]+)\}/g;
 const FORBIDDEN_STATIC_ID_RE = /\bid="[^"$]+"/g;
+const FORBIDDEN_ROOT_ART_PATH_RE = /['"`]\/art\//g;
 
 afterEach(() => {
   cleanup();
 });
+
+function walkSourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkSourceFiles(full));
+    } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
 
 function collectUniqueIdsAndRefs(container: HTMLElement): {
   ids: string[];
@@ -57,7 +88,7 @@ function collectUniqueIdsAndRefs(container: HTMLElement): {
 }
 
 describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwork Guards', () => {
-  it('bans stark black / harsh slate SVG strokes (inline or variable-indirected) and un-namespaced static IDs across all src/ui/artwork/ modules', () => {
+  it('bans stark black / harsh slate SVG strokes (inline, variable, object prop, or default param) and un-namespaced static IDs across all src/ui/artwork/ modules', () => {
     const files = fs
       .readdirSync(ARTWORK_DIR)
       .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
@@ -74,6 +105,12 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
       }
       for (const m of src.matchAll(FORBIDDEN_DYNAMIC_STROKE_RE)) {
         violations.push(`${file}: forbidden dynamic stroke ${m[0]}`);
+      }
+      for (const m of src.matchAll(FORBIDDEN_OBJ_PROP_STROKE_RE)) {
+        violations.push(`${file}: forbidden object-property stroke ${m[0]}`);
+      }
+      for (const m of src.matchAll(FORBIDDEN_DEFAULT_PARAM_STROKE_RE)) {
+        violations.push(`${file}: forbidden default-param stroke ${m[0]}`);
       }
 
       // Catch variable-indirected forbidden stroke colors (e.g., const INK = '#1C1917'; ... stroke={INK})
@@ -103,7 +140,22 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     expect(violations).toEqual([]);
   });
 
-  it('keeps src/ui/designTokens.ts, src/index.css, and DESIGN.md v2.0 synced with Taiwan TC font purity & reduced-motion rules', () => {
+  it('bans root-relative "/art/..." paths across src/ so GitHub Pages subpath (base: "./") never 404s', () => {
+    const files = walkSourceFiles(SRC_DIR);
+    expect(files.length).toBeGreaterThan(50);
+
+    const violations: string[] = [];
+    for (const full of files) {
+      const src = fs.readFileSync(full, 'utf8');
+      for (const m of src.matchAll(FORBIDDEN_ROOT_ART_PATH_RE)) {
+        const rel = path.relative(process.cwd(), full);
+        violations.push(`${rel}: root-relative art path ${m[0]} (must use "./art/...")`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps src/ui/designTokens.ts, src/index.css, and DESIGN.md v2.0 synced with live catalog counts, pricing, Taiwan TC font purity & reduced-motion rules', () => {
     const css = fs.readFileSync(INDEX_CSS_PATH, 'utf8');
     const designMd = fs.readFileSync(DESIGN_MD_PATH, 'utf8');
 
@@ -147,72 +199,136 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     // Reduced-motion media query present
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
 
-    // DESIGN.md v2.0 single source of truth
+    // DESIGN.md v2.0 single-source-of-truth parity against live catalogs (anti-drift)
+    const classicPacks = MYSTERY_PACKS.filter((p) => p.category !== 'storybook');
+    const classicCosts = Array.from(new Set(classicPacks.map((p) => p.cost))).sort((a, b) => a - b);
+    const classicCollectiblesCount = COLLECTIBLES.filter((c) => c.artStyle !== 'storybook').length;
+    const totalWebpCount =
+      CRITTER_ROOM_THEMES.length +
+      QV_STORYBOOK_SCENE_FILES.length +
+      ROOM_DECOR_ITEMS.length +
+      VALID_PACK_TEXTURE_CATEGORIES.length +
+      STORYBOOK_PACK_IDS.length +
+      STORYBOOK_COLLECTIBLES.length * 2;
+
     expect(designMd).toContain('Design System v2.0');
     expect(designMd).toContain('#4A3426');
     expect(designMd).toContain('#5C4033');
     expect(designMd).toContain('public/art/scenes/');
+    expect(designMd).toContain(`${MYSTERY_PACKS.length} Packs / ${COLLECTIBLES.length} Collectibles`);
+    expect(designMd).toContain(
+      `${classicPacks.length} Classic Packs (Mini ${classicCosts[0]} / Standard ${classicCosts[1]} / Deluxe ${classicCosts[2]} Tokens, ${classicCollectiblesCount} SVG collectibles)`,
+    );
+    expect(designMd).toContain(
+      `**${STORYBOOK_PACKS.length} Storybook Edition Packs** (Deluxe ${STORYBOOK_PACK_COST} Tokens each`,
+    );
+    expect(designMd).toContain(`${totalWebpCount} WebPs total`);
+    expect(designMd).toContain(`${CRITTER_ROOM_THEMES.length} Critter Rooms`);
+    expect(designMd).toContain(`${QV_STORYBOOK_SCENE_FILES.length} Storybook Scene Backdrops`);
+    expect(designMd).toContain(`${ROOM_DECOR_ITEMS.length} Transparent Decor Props`);
   });
 
-  it('renders concurrent dual instances of all redesigned Science & Social SVGs with zero duplicate IDs and valid url(#...) refs', () => {
-    const scienceSpecs: ExploreScienceVisualSpec[] = [
-      { kind: 'plant-anatomy', highlight: 'root', caption: '觀察植物構造', answerLabel: '根部吸收水分' },
-      { kind: 'plant-anatomy', highlight: 'leaf', caption: '觀察葉片', answerLabel: '葉片行光合作用' },
-      { kind: 'plant-anatomy', highlight: 'flower', caption: '觀察花朵', answerLabel: '花朵吸引授粉' },
-      { kind: 'plant-anatomy', highlight: 'photosynthesis', caption: '光合作用', answerLabel: '陽光與水分' },
-      { kind: 'insect-cycle', mode: 'insect-body', caption: '昆蟲身體構造', answerLabel: '頭、胸、腹與六隻腳' },
-      { kind: 'water-physics', mode: 'siphon', caption: '虹吸現象', answerLabel: '水往低處流' },
-      { kind: 'water-physics', mode: 'water-cycle', caption: '水循環', answerLabel: '蒸發、凝結與降雨' },
-      { kind: 'water-physics', mode: 'air-bubble', caption: '水中氣泡', answerLabel: '空氣佔有空間' },
-      { kind: 'circuit-board', mode: 'parallel', caption: '並聯電路', answerLabel: '獨立通路同時發亮' },
-      { kind: 'heat-fire', mode: 'candle-jar', caption: '氧氣與燃燒', answerLabel: '氧氣耗盡燭火熄滅' },
-      { kind: 'heat-fire', mode: 'rust-iron', caption: '鐵釘生鏽', answerLabel: '水與空氣使鐵生鏽' },
-      { kind: 'solar-force', mode: 'shadow-light', caption: '光與影子', answerLabel: '光線直線前進形成影子' },
-    ];
+  it('exhaustively renders dual instances of EVERY live Science & Social catalog SVG with zero duplicate IDs, valid url(#...) refs, and strict anti-spoiler gating', () => {
+    const scienceSpecMap = new Map<string, { label: string; spec: ExploreScienceVisualSpec }>();
+    const socialSpecMap = new Map<string, { label: string; spec: ExploreSocialVisualSpec }>();
 
-    for (const spec of scienceSpecs) {
-      const { container, unmount } = render(
-        React.createElement(
-          'div',
-          null,
-          React.createElement(ExploreScienceSvg, { spec, revealed: true }),
-          React.createElement(ExploreScienceSvg, { spec, revealed: true }),
-        ),
-      );
-      const { ids, uniqueIds, urlRefs } = collectUniqueIdsAndRefs(container);
-      expect(ids.length, `duplicate IDs in science ${spec.kind}`).toBe(uniqueIds.size);
-      for (const ref of urlRefs) {
-        expect(uniqueIds.has(ref), `broken url(#${ref}) in science ${spec.kind}`).toBe(true);
+    for (const unit of [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS]) {
+      const entries: Array<{ tag: string; spec: ExploreScienceVisualSpec | ExploreSocialVisualSpec }> = [
+        ...unit.cards.map((c, idx) => ({ tag: `${unit.id}:card${idx}`, spec: c.visual })),
+        ...unit.questions
+          .filter((q) => Boolean(q.visual))
+          .map((q) => ({ tag: `${unit.id}:${q.id}`, spec: q.visual! })),
+      ];
+      for (const entry of entries) {
+        const key = JSON.stringify(entry.spec);
+        if (isSocialExploreVisual(entry.spec)) {
+          if (!socialSpecMap.has(key)) socialSpecMap.set(key, { label: entry.tag, spec: entry.spec });
+        } else {
+          if (!scienceSpecMap.has(key)) scienceSpecMap.set(key, { label: entry.tag, spec: entry.spec });
+        }
       }
-      unmount();
     }
 
-    const socialSpecs: Extract<ExploreSocialVisualSpec, { kind: 'taiwan-map' }>[] = [
-      { kind: 'taiwan-map', overlay: 'position', caption: '台灣位置', answerLabel: '太平洋西岸島嶼' },
-      { kind: 'taiwan-map', overlay: 'landforms', highlightRegion: 'east', caption: '台灣地形', answerLabel: '中央山脈縱貫南北' },
-      { kind: 'taiwan-map', overlay: 'prehistoric', caption: '台灣史前遺址', answerLabel: '十三行與卑南文化' },
-      { kind: 'taiwan-map', overlay: 'ports', caption: '大航海時代', answerLabel: '安平與淡水貿易港' },
-    ];
+    // Sanity check that we are scanning the real full catalogs (25 science + 24 social units)
+    const scienceEntries = Array.from(scienceSpecMap.values());
+    const socialEntries = Array.from(socialSpecMap.values());
+    expect(scienceEntries.length).toBeGreaterThanOrEqual(70);
+    expect(socialEntries.length).toBeGreaterThanOrEqual(50);
 
-    for (const spec of socialSpecs) {
-      const { container, unmount } = render(
-        React.createElement(
-          'div',
-          null,
-          React.createElement(ExploreSocialSvg, { spec, revealed: true }),
-          React.createElement(ExploreSocialSvg, { spec, revealed: true }),
-        ),
-      );
-      const { ids, uniqueIds, urlRefs } = collectUniqueIdsAndRefs(container);
-      expect(ids.length, `duplicate IDs in social ${spec.overlay}`).toBe(uniqueIds.size);
-      for (const ref of urlRefs) {
-        expect(uniqueIds.has(ref), `broken url(#${ref}) in social ${spec.overlay}`).toBe(true);
-      }
-      unmount();
+    // 1. Mount ALL Science catalog specs simultaneously × 2 instances -> proves zero cross-diagram ID collision & 100% valid url(#...) refs
+    const sciAll = render(
+      React.createElement(
+        'div',
+        null,
+        ...scienceEntries.flatMap(({ label, spec }) => [
+          React.createElement(ExploreScienceSvg, { key: `${label}-a`, spec, revealed: true }),
+          React.createElement(ExploreScienceSvg, { key: `${label}-b`, spec, revealed: true }),
+        ]),
+      ),
+    );
+    const sciIds = collectUniqueIdsAndRefs(sciAll.container);
+    expect(sciIds.ids.length).toBeGreaterThan(0);
+    expect(sciIds.ids.length, 'duplicate SVG ID across live Science catalog').toBe(sciIds.uniqueIds.size);
+    for (const ref of sciIds.urlRefs) {
+      expect(sciIds.uniqueIds.has(ref), `broken url(#${ref}) in live Science catalog`).toBe(true);
     }
-  });
+    sciAll.unmount();
 
-  it('preserves strict anti-spoiler gating (revealed=false hides answerLabel) on redesigned botanical & Taiwan map diagrams', () => {
+    // 2. Mount ALL Social catalog specs simultaneously × 2 instances -> proves zero cross-diagram ID collision & 100% valid url(#...) refs
+    const socAll = render(
+      React.createElement(
+        'div',
+        null,
+        ...socialEntries.flatMap(({ label, spec }) => [
+          React.createElement(ExploreSocialSvg, { key: `${label}-a`, spec, revealed: true }),
+          React.createElement(ExploreSocialSvg, { key: `${label}-b`, spec, revealed: true }),
+        ]),
+      ),
+    );
+    const socIds = collectUniqueIdsAndRefs(socAll.container);
+    expect(socIds.ids.length).toBeGreaterThan(0);
+    expect(socIds.ids.length, 'duplicate SVG ID across live Social catalog').toBe(socIds.uniqueIds.size);
+    for (const ref of socIds.urlRefs) {
+      expect(socIds.uniqueIds.has(ref), `broken url(#${ref}) in live Social catalog`).toBe(true);
+    }
+    socAll.unmount();
+
+    // 3. Exhaustive anti-spoiler check across every Science & Social spec with a distinct answerLabel
+    const hiddenCheck = render(
+      React.createElement(
+        'div',
+        null,
+        ...scienceEntries
+          .filter(({ spec }) => Boolean(spec.answerLabel && spec.answerLabel !== spec.caption))
+          .map(({ label, spec }) =>
+            React.createElement(
+              'div',
+              { key: `sci-hide-${label}`, 'data-spec-label': label, 'data-answer': spec.answerLabel },
+              React.createElement(ExploreScienceSvg, { spec, revealed: false }),
+            ),
+          ),
+        ...socialEntries
+          .filter(({ spec }) => Boolean(spec.answerLabel && spec.answerLabel !== spec.caption))
+          .map(({ label, spec }) =>
+            React.createElement(
+              'div',
+              { key: `soc-hide-${label}`, 'data-spec-label': label, 'data-answer': spec.answerLabel },
+              React.createElement(ExploreSocialSvg, { spec, revealed: false }),
+            ),
+          ),
+      ),
+    );
+    const wrappers = Array.from(hiddenCheck.container.querySelectorAll('[data-spec-label]'));
+    expect(wrappers.length).toBeGreaterThan(0);
+    for (const el of wrappers) {
+      const lbl = el.getAttribute('data-spec-label') ?? '';
+      const ans = el.getAttribute('data-answer') ?? '';
+      expect(el.textContent, `spoiler leak in ${lbl} when revealed=false`).not.toContain(ans);
+    }
+    hiddenCheck.unmount();
+  }, 30000);
+
+  it('preserves strict anti-spoiler callout hiding on redesigned botanical & Taiwan map diagrams', () => {
     const plantSpec: ExploreScienceVisualSpec = {
       kind: 'plant-anatomy',
       highlight: 'root',
