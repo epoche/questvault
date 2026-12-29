@@ -490,103 +490,113 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
               data-testid="weekly-report-settings-panel"
               className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3 max-h-[58vh] overflow-y-auto"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="weekly-report-recipients-input"
-                    className="block text-xs font-extrabold text-slate-700 mb-1"
-                  >
-                    收件人 Email（最多 5 組，逗號分隔）
-                  </label>
-                  <input
-                    id="weekly-report-recipients-input"
-                    data-testid="weekly-report-recipients-input"
-                    type="text"
-                    value={recipientsDraft}
-                    onChange={(e) => setRecipientsDraft(e.target.value)}
-                    placeholder="mom@example.com, dad@example.com"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-500 font-semibold">
-                    「開啟郵件 App」與「一鍵背景直寄」皆會自動帶入這組收件名單。
-                  </p>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="weekly-report-webhook-input"
-                    className="block text-xs font-extrabold text-slate-700 mb-1"
-                  >
-                    Google Apps Script 網頁應用程式網址（選填，背景一鍵直寄用）
-                  </label>
-                  <input
-                    id="weekly-report-webhook-input"
-                    data-testid="weekly-report-webhook-input"
-                    type="url"
-                    value={webhookDraft}
-                    onChange={(e) => setWebhookDraft(e.target.value)}
-                    placeholder="https://script.google.com/macros/s/.../exec"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-500 font-semibold">
-                    僅存於本機瀏覽器，匯出備份檔／QV1 同步碼時會自動隱藏以防外洩。
-                  </p>
-                </div>
-              </div>
-
-              {/* Layer 1 + 2 Security: Shared Secret Token & Hardened Allowlist */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label
-                    htmlFor="weekly-report-secret-input"
-                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-950"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                    <span>專屬寄信密鑰（24 碼安全憑證，防網址外洩被盜寄）</span>
-                  </label>
-                  <button
-                    type="button"
-                    data-testid="weekly-report-generate-secret-btn"
-                    onClick={() => {
-                      const nextSecret = generateWebhookSecret();
-                      setWebhookSecretDraft(nextSecret);
-                      setGuideOpen(true);
-                      setStatusNotice({
-                        tone: 'ok',
-                        text: '已產生全新 24 碼隨機密鑰並自動填入下方 Apps Script！請記得複製新版程式碼並點「儲存寄信設定」。',
-                      });
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800 cursor-pointer"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>產生 24 碼安全密鑰</span>
-                  </button>
-                </div>
+              <div>
+                <label
+                  htmlFor="weekly-report-recipients-input"
+                  className="block text-xs font-extrabold text-slate-700 mb-1"
+                >
+                  收件人 Email（最多 5 組，逗號分隔）
+                </label>
                 <input
-                  id="weekly-report-secret-input"
-                  data-testid="weekly-report-secret-input"
+                  id="weekly-report-recipients-input"
+                  data-testid="weekly-report-recipients-input"
                   type="text"
-                  value={webhookSecretDraft}
-                  onChange={(e) => setWebhookSecretDraft(e.target.value)}
-                  placeholder="點右側按鈕自動產生（12～64 碼英數），會自動帶入下方 Apps Script"
-                  className="w-full rounded-xl border border-emerald-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  value={recipientsDraft}
+                  onChange={(e) => setRecipientsDraft(e.target.value)}
+                  placeholder="mom@example.com, dad@example.com"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 />
-                <p className="text-[11px] font-semibold text-emerald-900">
-                  {effectiveScriptSecret && effectiveScriptRecipients.length > 0
-                    ? `🛡️ 三層防護已套用至下方程式碼：1) 鎖死收件白名單（${effectiveScriptRecipients.join('、')}）2) 核對 24 碼專屬密鑰 3) 每日上限 5 封＋主旨前綴鎖定。即使網址外洩，外人也無法冒名寄信給陌生人！`
-                    : '💡 先填妥上方「收件人 Email」並點「產生 24 碼安全密鑰」，下方 Apps Script 會自動把白名單與密鑰寫死在程式碼內！'}
+                <p className="mt-1 text-[11px] text-slate-500 font-semibold">
+                  「郵件 App 寄出」會直接帶入這組名單，完全不需設定 Google Apps Script。
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setGuideOpen((v) => !v)}
-                  data-testid="weekly-report-gas-guide-toggle"
-                  className="text-xs font-extrabold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
-                >
-                  {guideOpen ? '收合安全版 Apps Script 教學與 Google 提醒說明' : '展開安全版 Apps Script 教學（含 Google「未驗證」提醒說明）'}
-                </button>
+              <details
+                open={Boolean(hasWebhookReady || webhookDraft.trim() || guideOpen)}
+                data-testid="weekly-report-advanced-gas"
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5"
+              >
+                <summary className="cursor-pointer select-none text-xs font-extrabold text-slate-700">
+                  ⚙️ 進階選填：設定 Google Apps Script 一鍵背景直寄（不設定也能正常使用 PDF／郵件 App／LINE）
+                </summary>
+                <div className="pt-2 space-y-2.5">
+                  <div>
+                    <label
+                      htmlFor="weekly-report-webhook-input"
+                      className="block text-xs font-extrabold text-slate-700 mb-1"
+                    >
+                      Google Apps Script 網頁應用程式網址（選填，背景一鍵直寄用）
+                    </label>
+                    <input
+                      id="weekly-report-webhook-input"
+                      data-testid="weekly-report-webhook-input"
+                      type="url"
+                      value={webhookDraft}
+                      onChange={(e) => setWebhookDraft(e.target.value)}
+                      placeholder="https://script.google.com/macros/s/.../exec"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-500 font-semibold">
+                      僅存於本機瀏覽器，匯出備份檔／QV1 同步碼時會自動隱藏以防外洩。
+                    </p>
+                  </div>
+
+                  {/* Layer 1 + 2 Security: Shared Secret Token & Hardened Allowlist */}
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor="weekly-report-secret-input"
+                        className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-950"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                        <span>專屬寄信密鑰（24 碼安全憑證，防網址外洩被盜寄）</span>
+                      </label>
+                      <button
+                        type="button"
+                        data-testid="weekly-report-generate-secret-btn"
+                        onClick={() => {
+                          const nextSecret = generateWebhookSecret();
+                          setWebhookSecretDraft(nextSecret);
+                          setGuideOpen(true);
+                          setStatusNotice({
+                            tone: 'ok',
+                            text: '已產生全新 24 碼隨機密鑰並自動填入下方 Apps Script！請記得複製新版程式碼並點「儲存寄信設定」。',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-black text-emerald-800 cursor-pointer"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>產生 24 碼安全密鑰</span>
+                      </button>
+                    </div>
+                    <input
+                      id="weekly-report-secret-input"
+                      data-testid="weekly-report-secret-input"
+                      type="text"
+                      value={webhookSecretDraft}
+                      onChange={(e) => setWebhookSecretDraft(e.target.value)}
+                      placeholder="點右側按鈕自動產生（12～64 碼英數），會自動帶入下方 Apps Script"
+                      className="w-full rounded-xl border border-emerald-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                    />
+                    <p className="text-[11px] font-semibold text-emerald-900">
+                      {effectiveScriptSecret && effectiveScriptRecipients.length > 0
+                        ? `🛡️ 三層防護已套用至下方程式碼：1) 鎖死收件白名單（${effectiveScriptRecipients.join('、')}）2) 核對 24 碼專屬密鑰 3) 每日上限 5 封＋主旨前綴鎖定。即使網址外洩，外人也無法冒名寄信給陌生人！`
+                        : '💡 先填妥上方「收件人 Email」並點「產生 24 碼安全密鑰」，下方 Apps Script 會自動把白名單與密鑰寫死在程式碼內！'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setGuideOpen((v) => !v)}
+                    data-testid="weekly-report-gas-guide-toggle"
+                    className="text-xs font-extrabold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
+                  >
+                    {guideOpen ? '收合安全版 Apps Script 教學與 Google 提醒說明' : '展開安全版 Apps Script 教學（含 Google「未驗證」提醒說明）'}
+                  </button>
+                </div>
+              </details>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleSaveSettings}

@@ -63,6 +63,9 @@ export const WEEKLY_EXAM_PASS_THRESHOLDS: readonly WeeklyExamPassThresholdPct[] 
 export const WEEKLY_EXAM_CROWN_THRESHOLDS: readonly WeeklyExamCrownThresholdPct[] = [90, 95];
 
 /** Non-inflationary once-per-week gatekeeper rewards */
+export const WEEKLY_EXAM_EFFORT_THRESHOLD_PCT = 65;
+export const WEEKLY_EXAM_EFFORT_TOKENS = 20;
+export const WEEKLY_EXAM_EFFORT_STAR_DUST = 5;
 export const WEEKLY_EXAM_PASS_TOKENS = 40;
 export const WEEKLY_EXAM_PASS_STAR_DUST = 15;
 export const WEEKLY_EXAM_CROWN_STAR_DUST = 15;
@@ -189,6 +192,7 @@ export interface WeeklyExamRecord {
   bestScorePct: number;
   passedAt?: string;
   crownAt?: string;
+  effortRewardClaimedAt?: string;
   rewardClaimedAt?: string;
   crownBonusClaimedAt?: string;
   retakeTracker?: { dateKey: string; count: number };

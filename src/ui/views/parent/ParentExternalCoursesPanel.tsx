@@ -715,9 +715,26 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                 小老師語音抽聽收件匣（待驗收 {pendingVoices.length} 則）
               </h3>
             </div>
-            <span className="text-[11px] font-bold text-[#9D174D]">
-              花 30 秒聽孩子講解 → 點「認證真懂」自動加碼 +{EXTERNAL_PARENT_VERIFY_BONUS} 幣！
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-[#9D174D]">
+                花 30 秒聽孩子講解 → 點「認證真懂」自動加碼 +{EXTERNAL_PARENT_VERIFY_BONUS} 幣！
+              </span>
+              {pendingVoices.length >= 2 && (
+                <button
+                  type="button"
+                  data-testid="verify-all-pending-btn"
+                  onClick={() => {
+                    for (const entry of pendingVoices) {
+                      onReviewExternalLesson(entry.courseId, entry.lesson.id, 'verified-mastered');
+                    }
+                  }}
+                  className="qv-btn inline-flex min-h-[36px] items-center gap-1 rounded-xl border-2 border-[#047857] bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#047857] hover:bg-[#D1FAE5]"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>全部標記已閱（{pendingVoices.length} 則）</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="space-y-2.5">
@@ -790,7 +807,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                         </button>
                       ) : day0State === 'missing' ? (
                         <p className="text-[11px] font-bold text-[#78716C]">
-                          （此語音檔儲存在原錄製裝置瀏覽器，本機未找到音檔）
+                          （本機未找到此語音檔：可能已超過本機保留上限自動清理，或錄製於另一台裝置）
                         </p>
                       ) : (
                         <audio controls src={day0State} className="w-full h-9" />

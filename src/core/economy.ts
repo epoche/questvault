@@ -95,7 +95,7 @@ export const STAR_DUST_WISH_COST: Record<Rarity, number> = {
   rare: 25,
   epic: 50,
   legendary: 95,
-  chroma: 180,
+  chroma: 100,
 };
 
 export const FUSE_NEXT_RARITY: Partial<Record<Rarity, Rarity>> = {

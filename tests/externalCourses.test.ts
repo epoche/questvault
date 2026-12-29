@@ -564,12 +564,12 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const overduePlayer = setReturnTaiwanTargetDate(player, '2026-12-20');
     expect(computeReturnTaiwanProgress(overduePlayer, '2026-12-28').paceStatus).toBe('behind');
 
-    // #8: Saving explicit custom flashcards on a paired lesson clears pairedQuestSetId so Tier-2 activates
+    // #8: Saving explicit custom flashcards on a paired lesson activates Tier-2 flashcards WITHOUT wiping pairedQuestSetId
     const withCards = updateExternalLessonVerification(player, 'ext-audit', 'l-a1', {
       customFlashcards: [{ prompt: '串聯', answer: '只有一條通路' }],
     });
     const updatedL1 = withCards.externalCourses![0].lessons[0];
-    expect(updatedL1.pairedQuestSetId).toBeUndefined();
+    expect(updatedL1.pairedQuestSetId).toBe('sci-g4-circuits');
     expect(resolveDelayedReviewModeForLesson(updatedL1)).toBe('custom-flashcards');
 
     // #3: Scheduled Tier-1 delayed review must NOT be satisfied by a Day 0 runHistory entry

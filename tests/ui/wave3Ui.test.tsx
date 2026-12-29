@@ -13,7 +13,7 @@ import {
   ROOM_DECOR_ITEMS,
   ROOM_MAGIC_TOYS,
 } from '../../src/ui/artwork/CritterRoomArt';
-import { getPackTextureUrl, VALID_PACK_TEXTURE_CATEGORIES } from '../../src/ui/artwork/packFoilDetails';
+import { getPackCoverUrl, VALID_PACK_TEXTURE_CATEGORIES } from '../../src/ui/artwork/packFoilDetails';
 import {
   hasMappedParticleToken,
   resolveVectorParticle,
@@ -883,7 +883,7 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
       );
       expect(packWrap.querySelector(`[data-pack-texture="${cat}"]`)).toBeTruthy();
       const texImg = packWrap.querySelector('image');
-      expect(texImg?.getAttribute('href')).toBe(getPackTextureUrl(cat));
+      expect(texImg?.getAttribute('href')).toBe(getPackCoverUrl(samplePack!.id, cat));
       unmountPack();
     }
 

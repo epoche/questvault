@@ -17,6 +17,9 @@ import {
   VALID_EXAM_SUBJECT_TAGS,
   WEEKLY_EXAM_CROWN_STAR_DUST,
   WEEKLY_EXAM_CROWN_THRESHOLDS,
+  WEEKLY_EXAM_EFFORT_STAR_DUST,
+  WEEKLY_EXAM_EFFORT_THRESHOLD_PCT,
+  WEEKLY_EXAM_EFFORT_TOKENS,
   WEEKLY_EXAM_MAX_RETAKES_PER_DAY,
   WEEKLY_EXAM_PASS_STAR_DUST,
   WEEKLY_EXAM_PASS_THRESHOLDS,
@@ -446,19 +449,38 @@ export function settleWeeklyOfficialExam(
   const scorePct =
     totalCount > 0 ? Math.min(100, Math.round((correctPoints / totalCount) * 100)) : 0;
 
+  const ungradedOralCount = Math.max(0, oralCount - gradedOralCount);
   const passed = totalCount > 0 && scorePct >= input.config.passThresholdPct;
   const crown = passed && scorePct >= input.config.crownThresholdPct;
+  const effortQualified =
+    !passed &&
+    ungradedOralCount === 0 &&
+    totalCount > 0 &&
+    scorePct >= WEEKLY_EXAM_EFFORT_THRESHOLD_PCT;
 
   const prevRecord = prev.weeklyExamHistory?.[input.weekKey];
   const alreadyClaimedPass = Boolean(prevRecord?.rewardClaimedAt);
+  const alreadyClaimedEffort = Boolean(prevRecord?.effortRewardClaimedAt);
   const alreadyClaimedCrown = Boolean(prevRecord?.crownBonusClaimedAt);
 
   const firstPassThisWeek = passed && !alreadyClaimedPass;
+  const firstEffortThisWeek = effortQualified && !alreadyClaimedPass && !alreadyClaimedEffort;
   const firstCrownThisWeek = crown && !alreadyClaimedCrown;
 
-  const tokensAwarded = firstPassThisWeek ? WEEKLY_EXAM_PASS_TOKENS : 0;
+  const passTokensDelta = alreadyClaimedEffort
+    ? Math.max(0, WEEKLY_EXAM_PASS_TOKENS - WEEKLY_EXAM_EFFORT_TOKENS)
+    : WEEKLY_EXAM_PASS_TOKENS;
+  const passDustDelta = alreadyClaimedEffort
+    ? Math.max(0, WEEKLY_EXAM_PASS_STAR_DUST - WEEKLY_EXAM_EFFORT_STAR_DUST)
+    : WEEKLY_EXAM_PASS_STAR_DUST;
+
+  const tokensAwarded = firstPassThisWeek
+    ? passTokensDelta
+    : firstEffortThisWeek
+      ? WEEKLY_EXAM_EFFORT_TOKENS
+      : 0;
   const starDustAwarded =
-    (firstPassThisWeek ? WEEKLY_EXAM_PASS_STAR_DUST : 0) +
+    (firstPassThisWeek ? passDustDelta : firstEffortThisWeek ? WEEKLY_EXAM_EFFORT_STAR_DUST : 0) +
     (firstCrownThisWeek ? WEEKLY_EXAM_CROWN_STAR_DUST : 0);
 
   const attempt: WeeklyExamAttemptSummary = {
@@ -493,6 +515,9 @@ export function settleWeeklyOfficialExam(
     bestScorePct: Math.max(prevRecord?.bestScorePct ?? 0, scorePct),
     ...(prevRecord?.passedAt || passed ? { passedAt: prevRecord?.passedAt ?? nowIso } : {}),
     ...(prevRecord?.crownAt || crown ? { crownAt: prevRecord?.crownAt ?? nowIso } : {}),
+    ...(prevRecord?.effortRewardClaimedAt || firstEffortThisWeek
+      ? { effortRewardClaimedAt: prevRecord?.effortRewardClaimedAt ?? nowIso }
+      : {}),
     ...(prevRecord?.rewardClaimedAt || firstPassThisWeek
       ? { rewardClaimedAt: prevRecord?.rewardClaimedAt ?? nowIso }
       : {}),
@@ -691,11 +716,31 @@ export function applyParentOralGrades(
     subjectBreakdown: nextSubjectBreakdown,
   };
 
+  const ungradedOralCount = Math.max(0, target.oralCount - gradedCount);
   const firstPass = passed && !rec.rewardClaimedAt;
+  const alreadyClaimedEffort = Boolean(rec.effortRewardClaimedAt);
+  const effortQualified =
+    !passed &&
+    ungradedOralCount === 0 &&
+    totalCount > 0 &&
+    scorePct >= WEEKLY_EXAM_EFFORT_THRESHOLD_PCT;
+  const firstEffort = effortQualified && !rec.rewardClaimedAt && !alreadyClaimedEffort;
   const firstCrown = crown && !rec.crownBonusClaimedAt;
-  const tokensAwarded = firstPass ? WEEKLY_EXAM_PASS_TOKENS : 0;
+
+  const passTokensDelta = alreadyClaimedEffort
+    ? Math.max(0, WEEKLY_EXAM_PASS_TOKENS - WEEKLY_EXAM_EFFORT_TOKENS)
+    : WEEKLY_EXAM_PASS_TOKENS;
+  const passDustDelta = alreadyClaimedEffort
+    ? Math.max(0, WEEKLY_EXAM_PASS_STAR_DUST - WEEKLY_EXAM_EFFORT_STAR_DUST)
+    : WEEKLY_EXAM_PASS_STAR_DUST;
+
+  const tokensAwarded = firstPass
+    ? passTokensDelta
+    : firstEffort
+      ? WEEKLY_EXAM_EFFORT_TOKENS
+      : 0;
   const starDustAwarded =
-    (firstPass ? WEEKLY_EXAM_PASS_STAR_DUST : 0) +
+    (firstPass ? passDustDelta : firstEffort ? WEEKLY_EXAM_EFFORT_STAR_DUST : 0) +
     (firstCrown ? WEEKLY_EXAM_CROWN_STAR_DUST : 0);
 
   const nextAttempts = rec.attempts.map((a, i) => (i === idx ? updatedAttempt : a));
@@ -705,6 +750,9 @@ export function applyParentOralGrades(
     bestScorePct: Math.max(rec.bestScorePct, scorePct),
     ...(rec.passedAt || passed ? { passedAt: rec.passedAt ?? nowIso } : {}),
     ...(rec.crownAt || crown ? { crownAt: rec.crownAt ?? nowIso } : {}),
+    ...(rec.effortRewardClaimedAt || firstEffort
+      ? { effortRewardClaimedAt: rec.effortRewardClaimedAt ?? nowIso }
+      : {}),
     ...(rec.rewardClaimedAt || firstPass ? { rewardClaimedAt: rec.rewardClaimedAt ?? nowIso } : {}),
     ...(rec.crownBonusClaimedAt || firstCrown
       ? { crownBonusClaimedAt: rec.crownBonusClaimedAt ?? nowIso }
@@ -825,6 +873,9 @@ export function settlePreExamReviewPaper(
     bestScorePct: prevRecord?.bestScorePct ?? 0,
     ...(prevRecord?.passedAt ? { passedAt: prevRecord.passedAt } : {}),
     ...(prevRecord?.crownAt ? { crownAt: prevRecord.crownAt } : {}),
+    ...(prevRecord?.effortRewardClaimedAt
+      ? { effortRewardClaimedAt: prevRecord.effortRewardClaimedAt }
+      : {}),
     ...(prevRecord?.rewardClaimedAt ? { rewardClaimedAt: prevRecord.rewardClaimedAt } : {}),
     ...(prevRecord?.crownBonusClaimedAt
       ? { crownBonusClaimedAt: prevRecord.crownBonusClaimedAt }
@@ -1070,6 +1121,7 @@ export function sanitizeWeeklyExamHistory(
 
     const passedAt = sanitizeIsoOpt(val.passedAt);
     const crownAt = sanitizeIsoOpt(val.crownAt);
+    const effortRewardClaimedAt = sanitizeIsoOpt(val.effortRewardClaimedAt);
     const rewardClaimedAt = sanitizeIsoOpt(val.rewardClaimedAt);
     const crownBonusClaimedAt = sanitizeIsoOpt(val.crownBonusClaimedAt);
     const lastRemedialReviewAt = sanitizeIsoOpt(val.lastRemedialReviewAt);
@@ -1112,6 +1164,7 @@ export function sanitizeWeeklyExamHistory(
       bestScorePct,
       ...(passedAt ? { passedAt } : {}),
       ...(crownAt ? { crownAt } : {}),
+      ...(effortRewardClaimedAt ? { effortRewardClaimedAt } : {}),
       ...(rewardClaimedAt ? { rewardClaimedAt } : {}),
       ...(crownBonusClaimedAt ? { crownBonusClaimedAt } : {}),
       ...(retakeTracker ? { retakeTracker } : {}),

@@ -19,6 +19,7 @@ import {
 import {
   getPackCompletionReward,
   PACK_EPIC_PITY_THRESHOLD,
+  PACK_LEGENDARY_PITY_THRESHOLD,
   PACK_MULTI_OPEN_COUNT,
   PACK_SOFT_PITY_START,
 } from '../../core/economy';
@@ -128,6 +129,8 @@ export const MarketView: React.FC<MarketViewProps> = ({
   );
   const rawPity = player.packPityCounter ?? 0;
   const pityCount = Number.isFinite(rawPity) ? Math.max(0, Math.floor(rawPity)) : 0;
+  const rawLegPity = player.packLegendaryPityCounter ?? 0;
+  const legendaryPityCount = Number.isFinite(rawLegPity) ? Math.max(0, Math.floor(rawLegPity)) : 0;
 
   const packStatsById = useMemo(() => {
     const map = new Map<
@@ -510,6 +513,35 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   style={{
                     width: `${pityProgressPct}%`,
                     backgroundColor: pityCount >= PACK_SOFT_PITY_START ? '#D97706' : '#7C3AED',
+                  }}
+                />
+              </span>
+            </span>
+            <span
+              data-testid="market-legendary-pity-badge"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
+                legendaryPityCount >= PACK_LEGENDARY_PITY_THRESHOLD - 5
+                  ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]'
+                  : 'border-[#FDE68A] bg-white/90 text-[#B45309]'
+              }`}
+            >
+              <Crown className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+              <span>
+                {legendaryPityCount >= PACK_LEGENDARY_PITY_THRESHOLD
+                  ? 'Next Pull: Guaranteed Legendary+!'
+                  : `Legendary+: ${legendaryPityCount}/${PACK_LEGENDARY_PITY_THRESHOLD}`}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-1.5 w-12 overflow-hidden rounded-full bg-[#FDE68A]/70"
+              >
+                <span
+                  className="block h-full rounded-full bg-[#D97706] transition-all"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((legendaryPityCount / Math.max(1, PACK_LEGENDARY_PITY_THRESHOLD)) * 100),
+                    )}%`,
                   }}
                 />
               </span>

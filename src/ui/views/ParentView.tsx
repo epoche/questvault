@@ -531,6 +531,59 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-5"
           data-testid="parent-tab-panel-overview"
         >
+          {/* 30-Second Weekend 3-Action Checklist */}
+          <section
+            data-testid="parent-weekend-checklist"
+            className="rounded-3xl border-2 border-[#D6C7B2] bg-[#FFFDF8] p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-extrabold text-[#4A3426]">
+                ⚡ 忙碌家長 30 秒週末 3 件事
+              </h2>
+              <span className="text-[11px] font-bold text-[#78716C]">
+                平常免排課也會自動推進 · 週末瞄一眼這三格就夠了
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('onestudy')}
+                className="qv-btn flex flex-col items-start justify-between gap-1 rounded-2xl border border-[#FBCFE8] bg-[#FFF5F7] p-3 text-left hover:bg-[#FCE7F3]/70"
+              >
+                <span className="text-[11px] font-extrabold text-[#BE185D]">1. 驗收小老師打卡</span>
+                <span className="font-display text-sm font-extrabold text-[#1C1917]">
+                  {pendingVoiceCount > 0 ? `待審閱 ${pendingVoiceCount} 則 →` : '✅ 本週都已閱畢'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('exam')}
+                className="qv-btn flex flex-col items-start justify-between gap-1 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-left hover:bg-[#FEF3C7]/70"
+              >
+                <span className="text-[11px] font-extrabold text-[#B45309]">2. 查看黃金把關考卷</span>
+                <span className="font-display text-sm font-extrabold text-[#1C1917]">
+                  {(() => {
+                    const rec = player.weeklyExamHistory?.[getIsoWeekKey()];
+                    if (rec?.crownAt) return `👑 已得皇冠（${rec.bestScorePct}%）`;
+                    if (rec?.passedAt) return `🏆 已過關（${rec.bestScorePct}%）`;
+                    if (rec && rec.attempts.length > 0) return `📝 已作答（最高 ${rec.bestScorePct}%）`;
+                    return '✨ 尚未作答 · 查看考卷 →';
+                  })()}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openWeeklyReportModal(false)}
+                className="qv-btn flex flex-col items-start justify-between gap-1 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-left hover:bg-[#DBEAFE]/70"
+              >
+                <span className="text-[11px] font-extrabold text-[#1D4ED8]">3. 留存／寄出週報</span>
+                <span className="font-display text-sm font-extrabold text-[#1C1917]">
+                  {backupStatus.overdue ? '⚠️ 順手存 PDF / 備份 →' : '📄 開啟本週總覽報告 →'}
+                </span>
+              </button>
+            </div>
+          </section>
+
           {/* Core 4 KPI Cards */}
           <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

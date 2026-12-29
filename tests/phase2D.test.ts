@@ -129,7 +129,8 @@ describe('Phase 2D Layer 1: Star Dust Wish Pool, 5-to-1 Fuse Upgrader & 6-Slot F
       expect(mc.ok).toBe(true);
       if (mc.ok) state = mc.state;
     }
-    expect(state.starDust).toBe(1 + 3 * STAR_DUST_MELT_VALUE.chroma);
+    const expectedBeforeWish = 1 + 3 * STAR_DUST_MELT_VALUE.chroma;
+    expect(state.starDust).toBe(expectedBeforeWish);
     expect(state.vault[standardChromaId]).toBe(1);
 
     const wish = wishUnlockWithStarDust(state, chromaId);
@@ -137,7 +138,7 @@ describe('Phase 2D Layer 1: Star Dust Wish Pool, 5-to-1 Fuse Upgrader & 6-Slot F
     if (!wish.ok) return;
     expect(wish.dustSpent).toBe(STAR_DUST_WISH_COST.chroma);
     expect(wish.state.vault[chromaId]).toBe(1);
-    expect(wish.state.starDust).toBe(1);
+    expect(wish.state.starDust).toBe(expectedBeforeWish - STAR_DUST_WISH_COST.chroma);
 
     // Cannot wish an already-owned card
     expect(wishUnlockWithStarDust(wish.state, chromaId)).toEqual({

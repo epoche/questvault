@@ -381,11 +381,11 @@ export function parseCustomFlashcardsText(raw: string): ExternalCustomFlashcard[
 }
 
 export function resolveDelayedReviewModeForLesson(lesson: ExternalCourseLesson): DelayedReviewMode {
-  if (lesson.pairedQuestSetId && lesson.pairedQuestSetId.trim()) {
-    return 'paired-quest';
-  }
   if (Array.isArray(lesson.customFlashcards) && lesson.customFlashcards.length > 0) {
     return 'custom-flashcards';
+  }
+  if (lesson.pairedQuestSetId && lesson.pairedQuestSetId.trim()) {
+    return 'paired-quest';
   }
   return 'blind-recall';
 }
@@ -786,12 +786,6 @@ export function updateExternalLessonVerification(
         updatedAt: nowIso,
         lessons: c.lessons.map((l) => {
           if (l.id !== lessonId) return l;
-          // When parent explicitly saves non-empty custom flashcards without specifying a paired quest,
-          // clear any auto-matched pairedQuestSetId so Tier-2 flashcards actually take effect!
-          const clearPairForCards =
-            patch.pairedQuestSetId === undefined &&
-            patch.customFlashcards !== undefined &&
-            Boolean(cleanCards && cleanCards.length > 0);
           return {
             ...l,
             ...(patch.pairedQuestSetId !== undefined
@@ -801,9 +795,7 @@ export function updateExternalLessonVerification(
                     ? patch.pairedQuestTitle || undefined
                     : undefined,
                 }
-              : clearPairForCards
-                ? { pairedQuestSetId: undefined, pairedQuestTitle: undefined }
-                : {}),
+              : {}),
             ...(patch.customFlashcards !== undefined ? { customFlashcards: cleanCards } : {}),
           };
         }),

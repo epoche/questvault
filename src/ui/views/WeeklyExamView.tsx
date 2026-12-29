@@ -616,7 +616,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                   達標：{config.passThresholdPct}% 過關 · {config.crownThresholdPct}% 特優皇冠
                 </p>
                 <p className="text-[11px] font-semibold text-[#92400E] leading-relaxed">
-                  🎁 過關獎每週限領 1 次（+{WEEKLY_EXAM_PASS_TOKENS} 代幣、+{WEEKLY_EXAM_PASS_STAR_DUST} 星塵，皇冠再 +{WEEKLY_EXAM_CROWN_STAR_DUST} 星塵）
+                  🎁 過關領 +{WEEKLY_EXAM_PASS_TOKENS} 代幣、+{WEEKLY_EXAM_PASS_STAR_DUST} 星塵（皇冠再 +{WEEKLY_EXAM_CROWN_STAR_DUST} 星塵；達 65% 先領努力獎 +20 幣 +5 星塵，過關再補差額）
                 </p>
               </div>
             </div>

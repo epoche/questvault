@@ -1021,6 +1021,78 @@ export function buildDefaultTodayAutoMissions(
     }
   }
 
+  // Zero-maintenance OneStudy+ Autopilot: if active external courses exist and parent hasn't created
+  // a weekly schedule this week, pin today's completed external check-in OR auto-slot the next unfinished lesson.
+  const extCourses = (player.externalCourses ?? []).slice().sort((a, b) => {
+    const order: Record<string, number> = {
+      chinese: 0,
+      math: 1,
+      science: 2,
+      social: 3,
+      life: 4,
+      english: 5,
+    };
+    return (order[a.subjectId] ?? 6) - (order[b.subjectId] ?? 6);
+  });
+  let slottedExternal = false;
+  for (const course of extCourses) {
+    const doneToday = course.lessons.find(
+      (l) => l.completedAt && getLocalDateKey(new Date(l.completedAt)) === todayKey,
+    );
+    if (!doneToday) continue;
+    const extId = makeExternalScheduleQuestSetId(course.id, doneToday.id);
+    if (usedIds.has(extId)) continue;
+    usedIds.add(extId);
+    const coreSubj = mapExternalSubjectToCoreSubject(course.subjectId);
+    items.push({
+      id: createScheduleItemId(weekKey, extId, seq++),
+      questSetId: extId,
+      subjectId: coreSubj,
+      title: doneToday.title,
+      tag: `✅ ${course.platformName} 今日已完成`,
+      tier: getBaselineTierForSubject(player, coreSubj),
+      dayIndex: 1,
+      source: 'external-course',
+      kind: 'external',
+      externalCourseId: course.id,
+      externalLessonId: doneToday.id,
+      externalPlatform: course.platformName,
+      externalUrl: doneToday.url ?? course.baseUrl,
+      completedAt: doneToday.completedAt,
+      ...(doneToday.pairedQuestSetId ? { pairedQuestSetId: doneToday.pairedQuestSetId } : {}),
+    });
+    slottedExternal = true;
+    break;
+  }
+  if (!slottedExternal) {
+    for (const course of extCourses) {
+      const nextLesson = getNextUncompletedLessonsForCourse(course, 1)[0];
+      if (!nextLesson) continue;
+      const extId = makeExternalScheduleQuestSetId(course.id, nextLesson.id);
+      if (usedIds.has(extId)) continue;
+      usedIds.add(extId);
+      const subjMeta = EXTERNAL_SUBJECT_META[course.subjectId];
+      const coreSubj = mapExternalSubjectToCoreSubject(course.subjectId);
+      items.push({
+        id: createScheduleItemId(weekKey, extId, seq++),
+        questSetId: extId,
+        subjectId: coreSubj,
+        title: nextLesson.title,
+        tag: `${course.platformName} · ${subjMeta.labelZh}`,
+        tier: getBaselineTierForSubject(player, coreSubj),
+        dayIndex: 1,
+        source: 'external-course',
+        kind: 'external',
+        externalCourseId: course.id,
+        externalLessonId: nextLesson.id,
+        externalPlatform: course.platformName,
+        externalUrl: nextLesson.url ?? course.baseUrl,
+        ...(nextLesson.pairedQuestSetId ? { pairedQuestSetId: nextLesson.pairedQuestSetId } : {}),
+      });
+      break;
+    }
+  }
+
   return items;
 }
 
