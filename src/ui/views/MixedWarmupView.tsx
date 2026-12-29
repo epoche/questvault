@@ -266,7 +266,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
                   ? `錯題急救完成！修補了 ${summary.healedCount} 個弱點`
                   : '這次當作熱身，再挑戰一次就能治癒弱點！'
                 : summary.passed
-                  ? '每日 5 分鐘混合暖身通關！'
+                  ? '每日 5 分鐘混合暖身過關！'
                   : '暖身完成，再試一次拿寶箱！'}
             </h1>
             <p className="text-sm font-bold text-[#57534E] tabular-nums">

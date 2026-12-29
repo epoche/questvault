@@ -215,7 +215,7 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               )}
               {!isTestItem && (
                 <text x="186" y="167" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#475569">
-                  {spec.mode === 'open' ? '開關打開' : '開關接通'}
+                  {spec.mode === 'open' ? '開關斷開' : '開關接通'}
                 </text>
               )}
             </g>
@@ -423,7 +423,7 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               <circle cx="154" cy="34" r="10" fill="#FEF08A" />
               <path d="M 154 24 A 10 10 0 0 0 154 44 Z" fill="#334155" />
               <circle cx="154" cy="158" r="10" fill="#FEF08A" />
-              <path d="M 154 148 A 10 10 0 0 1 154 168 Z" fill="#334155" />
+              <path d="M 154 148 A 10 10 0 0 0 154 168 Z" fill="#334155" />
               {revealed && (
                 <>
                   <text x="234" y="84" fontSize="10" fontWeight="800" fill="#CBD5E1">初一</text>
@@ -969,7 +969,7 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               {/* Glass jar inverted over candle */}
               {revealed && (
                 <text x="180" y="30" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#DC2626">
-                  氧氣耗盡 → 燭火熄滅
+                  氧氣不足 → 燭火熄滅
                 </text>
               )}
               <rect x="134" y="42" width="92" height="114" rx="12" fill="#E0F2FE" fillOpacity="0.45" stroke="#0284C7" strokeWidth="3" />

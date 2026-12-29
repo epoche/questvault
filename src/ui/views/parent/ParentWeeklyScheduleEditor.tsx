@@ -1099,7 +1099,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                           </span>
                           {opt.completed && (
                             <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                              已通關
+                              已過關
                             </span>
                           )}
                           {alreadyInWeek && (

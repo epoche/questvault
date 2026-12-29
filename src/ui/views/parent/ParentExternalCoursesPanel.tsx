@@ -1304,7 +1304,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                         title={
                           markableRemaining > 0
                             ? '將本冊尚未上過的課程一次標為「先前已上過」（計入返台總進度，不發代幣、不灌水本週曲線）'
-                            : '取消本冊所有「先前已上過」標記（不影響孩子實際打卡的課）'
+                            : '取消本冊所有「先前已上過」標記（不影響孩子實際回報完成的課）'
                         }
                         onClick={() => {
                           const markDone = markableRemaining > 0;
@@ -1413,7 +1413,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                               )}
                               {lesson.reviewStatus === 'verified-mastered' && (
                                 <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                                  🏆 真懂通關
+                                  🏆 真懂過關
                                 </span>
                               )}
                               {lesson.reviewStatus === 'pending-review' && (
@@ -1444,7 +1444,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                                   data-testid={`toggle-prior-complete-${lesson.id}`}
                                   title={
                                     lesson.priorCompleted
-                                      ? '取消「先前已上過」標記，恢復排課'
+                                      ? '取消「先前已上過」標記，重新納入排課'
                                       : '標記為先前已上過（計入完課進度，不發代幣、不觸發抽考）'
                                   }
                                   onClick={() => onTogglePriorCompletedLesson(course.id, lesson.id)}
@@ -1518,7 +1518,7 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                               {!lesson.completedAt && !lesson.priorCompleted && (
                                 <button
                                   type="button"
-                                  title={lesson.skipped ? '恢復排課' : '不需上此課，從總課數中略過'}
+                                  title={lesson.skipped ? '重新納入排課' : '不需上此課，從總課數中略過'}
                                   onClick={() => onToggleSkipLesson(course.id, lesson.id)}
                                   className="qv-btn inline-flex items-center gap-0.5 rounded-lg border border-[#E5DFD3] bg-white px-2 py-1 text-[10px] font-extrabold text-[#57534E]"
                                 >

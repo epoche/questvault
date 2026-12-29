@@ -1268,7 +1268,7 @@ export const BUILTIN_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         explanationEn:
           '"Drifted downward like sleepy feathers" pairs soft verbs and delicate imagery to match a calm, peaceful tone—while drums, monsters, and explosions sound loud!',
         explanationZh:
-          '要營造寧靜柔和的氣氛，把雪花比喻成「昏昏欲睡的羽毛輕輕飄落」最契合；其他選項的鼓聲、怒吼和爆炸都太吵雜了。',
+          '要營造寧靜柔和的氣氛，把雪花比喻成「像輕柔欲睡的羽毛般飄落」最契合；其他選項的鼓聲、怒吼和爆炸都太吵雜了。',
       },
       {
         id: 'en-fig-11-q4',
@@ -1408,7 +1408,7 @@ export const BUILTIN_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         explanationEn:
           'Because Noah compared "one inch" on the map to "fifty miles" of real trail, "scale" clearly refers to a map’s distance guide.',
         explanationZh:
-          'scale 有魚鱗、攀爬、體重計等多種意思；但這句提到地圖角落「一英寸代表五十英里」，指的就是地圖上的「比例尺」。',
+          'scale 有魚鱗、攀爬、體重計等多種意思；但這句提到地圖角落「一英吋代表五十英里」，指的就是地圖上的「比例尺」。',
       },
       {
         id: 'en-fig-12-q5',

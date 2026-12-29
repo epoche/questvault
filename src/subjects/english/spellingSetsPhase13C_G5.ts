@@ -349,7 +349,7 @@ export const SPELLING_SETS_PHASE13C_G5: SpellingSet[] = [
         definition:
           'To speak out strongly against something as wrong, unfair, or unsafe.',
         contextSentence:
-          'Town council members voted to ___ the unsafe wooden footbridge until engineers could rebuild it.',
+          'Community leaders spoke out to ___ the careless dumping of trash along our river trail.',
         memoryTip:
           'Keep the silent N at the end of conde-MN—you hear that N wake right up in "condemnation"!',
       },
@@ -696,7 +696,7 @@ export const SPELLING_SETS_PHASE13C_G5: SpellingSet[] = [
         languageOfOrigin: 'greek',
         syllables: 'hy-poth-e-sis',
         ruleTag: 'Greek y + -thesis',
-        trickyPart: 'poth',
+        trickyPart: 'hypo',
         definition:
           'A smart, testable scientific prediction made before running an experiment to check if it holds true.',
         contextSentence:

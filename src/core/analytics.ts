@@ -672,10 +672,10 @@ export function formatWeeklyReportText(
     `本週 7 天尋寶地圖：${adventure.stampedCount} / 7 天（${adventure.weekKey}${clearedWeeks > 0 ? `｜累計全勤 ${clearedWeeks} 週` : ''}）`,
     `近 7 天賺取 Tokens：+${snap.tokensEarned}｜本週造句：${snap.writingCountThisWeek} 句`,
     `累積精熟詞彙／技能：${snap.masteredWordsCount} / ${snap.practicedWordsCount}`,
-    `美式 Spelling Bee：通關 ${spellingCleared} / ${ENGLISH_SPELLING_SETS.length} 組（${spellingCleared * 5}/${ENGLISH_SPELLING_SETS.length * 5} 詞）｜90 秒 Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
-    `中文部首工廠：${snap.completedRadicalsCount} / ${snap.totalRadicalsCount} 家族｜章節微小說：${snap.completedChapterEpisodesCount} / ${snap.totalChapterEpisodesCount} 集（全系列通關 ${snap.completedChapterSeriesCount}/${snap.totalChapterSeriesCount}）`,
-    `邏輯與空間思維館：通關 ${logicOverview.totalCleared} / ${logicOverview.totalModules} 模組（空間 ${logicOverview.spatialCleared}/${logicOverview.spatialTotal}｜邏輯運算 ${logicOverview.logicCleared}/${logicOverview.logicTotal}）｜累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? `（正確率 ${logicOverview.avgAccuracyPct}%）` : ''}`,
-    `自然＆台灣社會探索館：通關 ${exploreOverview.totalCleared} / ${exploreOverview.totalUnits} 單元（自然 ${exploreOverview.scienceCleared}/${exploreOverview.scienceTotal}｜社會 ${exploreOverview.socialCleared}/${exploreOverview.socialTotal}）`,
+    `美式 Spelling Bee：過關 ${spellingCleared} / ${ENGLISH_SPELLING_SETS.length} 組（${spellingCleared * 5}/${ENGLISH_SPELLING_SETS.length * 5} 詞）｜90 秒 Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
+    `中文部首工廠：${snap.completedRadicalsCount} / ${snap.totalRadicalsCount} 家族｜章節微小說：${snap.completedChapterEpisodesCount} / ${snap.totalChapterEpisodesCount} 集（全系列過關 ${snap.completedChapterSeriesCount}/${snap.totalChapterSeriesCount}）`,
+    `邏輯與空間思維館：過關 ${logicOverview.totalCleared} / ${logicOverview.totalModules} 模組（空間 ${logicOverview.spatialCleared}/${logicOverview.spatialTotal}｜邏輯運算 ${logicOverview.logicCleared}/${logicOverview.logicTotal}）｜累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? `（正確率 ${logicOverview.avgAccuracyPct}%）` : ''}`,
+    `自然＆台灣社會探索館：過關 ${exploreOverview.totalCleared} / ${exploreOverview.totalUnits} 單元（自然 ${exploreOverview.scienceCleared}/${exploreOverview.scienceTotal}｜社會 ${exploreOverview.socialCleared}/${exploreOverview.socialTotal}）`,
     ...(pendingTitles.length > 0
       ? [`待獨立複驗關卡：${pendingTitles.join('、')}${snap.pendingSoloCheckCount > pendingTitles.length ? ' 等' : ''}`]
       : []),

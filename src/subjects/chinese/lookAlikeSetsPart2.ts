@@ -825,7 +825,7 @@ export const LOOK_ALIKE_SETS_PART2: LookAlikeHanziSet[] = [
     id: 'zh-la-16',
     tier: 4,
     title: '決・缺・快',
-    subtitle: '右邊同樣是「夬」，看左邊兩點水「決」、缶部「缺」，還是豎心「快」！',
+    subtitle: '右邊同樣是「夬」，看左邊三點水「決」、缶部「缺」，還是豎心「快」！',
     shortTag: '夬字家族',
     emblemCollectibleId: 'space-comet-whale',
     accentHex: '#0891B2',
@@ -834,8 +834,8 @@ export const LOOK_ALIKE_SETS_PART2: LookAlikeHanziSet[] = [
       {
         char: '決',
         zhuyin: 'ㄐㄩㄝˊ',
-        radicalCue: '兩點水「冫」（果斷定案）',
-        diffTipZh: '左邊是兩點水「冫」，表示果斷下定主意或解開難題，像是決定、解決。',
+        radicalCue: '水部・三點水「氵」（疏通果斷）',
+        diffTipZh: '左邊是三點水「氵」，本義為疏通水流，引申為果斷下定主意或解開難題，像是決定、解決。',
         diffTipEn: 'decide / resolve 🎯',
         sampleWord: '決定',
         sampleZhuyin: 'ㄐㄩㄝˊ ㄉㄧㄥˋ',
@@ -873,7 +873,7 @@ export const LOOK_ALIKE_SETS_PART2: LookAlikeHanziSet[] = [
         choices: ['決', '缺', '快', '訣'],
         choiceZhuyins: ['ㄐㄩㄝˊ', 'ㄑㄩㄝ', 'ㄎㄨㄞˋ', 'ㄐㄩㄝˊ'],
         correctIndex: 0,
-        explanation: '果斷做出選擇叫做「決」定，左邊是兩點水「冫」！',
+        explanation: '果斷做出選擇叫做「決」定，左邊是三點水「氵」！',
       },
       {
         id: 'zh-la-16-q2',
@@ -918,7 +918,7 @@ export const LOOK_ALIKE_SETS_PART2: LookAlikeHanziSet[] = [
         choices: ['快', '決', '缺', '塊'],
         choiceZhuyins: ['ㄎㄨㄞˋ', 'ㄐㄩㄝˊ', 'ㄑㄩㄝ', 'ㄎㄨㄞˋ'],
         correctIndex: 1,
-        explanation: '處理並化解難題叫做解「決」，選兩點水「冫」的決！',
+        explanation: '處理並化解難題叫做解「決」，選三點水「氵」的決！',
       },
       {
         id: 'zh-la-16-q5',

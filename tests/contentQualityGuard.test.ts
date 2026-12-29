@@ -1,0 +1,580 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { createInitialPlayerState } from '../src/core/economy';
+import {
+  autoMatchQuestVaultPair,
+  TAIWAN_EXTERNAL_COURSE_TEMPLATES,
+} from '../src/core/externalCourseTemplates';
+import { COLLECTIBLES } from '../src/core/packs';
+import { listAllSchedulableQuests } from '../src/core/scheduleGenerator';
+import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
+import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
+import { BUILTIN_MEASURE_IDIOM_SETS } from '../src/subjects/chinese/measureIdiomSets';
+import { BUILTIN_RADICAL_FAMILIES } from '../src/subjects/chinese/radicalFamilies';
+import { CHINESE_READING_QUESTS } from '../src/subjects/chinese/readingQuests';
+import { BUILTIN_SENTENCE_PATTERN_SETS } from '../src/subjects/chinese/sentencePatternSets';
+import { BUILTIN_CHINESE_SETS } from '../src/subjects/chinese/wordSets';
+import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
+import { BUILTIN_FIGURATIVE_SETS } from '../src/subjects/english/figurativeSets';
+import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
+import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
+import { ENGLISH_SPELLING_SETS } from '../src/subjects/english/spellingSets';
+import { getSpellingZhMeaning } from '../src/subjects/english/spellingZhMeanings';
+import { BUILTIN_WORD_SETS } from '../src/subjects/english/wordSets';
+import { evaluateWritingSubmission } from '../src/subjects/english/writingChecks';
+import { SCIENCE_EXPLORE_UNITS } from '../src/subjects/explore/scienceUnits';
+import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
+import { buildLogicReasoningSession } from '../src/subjects/logic/logicReasoningEngine';
+import {
+  LOGIC_REASONING_MODULES,
+  type LogicReasoningModuleId,
+  SPATIAL_MODULES,
+  type SpatialModuleId,
+} from '../src/subjects/logic/logicTypes';
+import { buildSpatialSession } from '../src/subjects/logic/spatialEngine';
+import { BAR_MODEL_UNITS, buildBarModelSession } from '../src/subjects/math/barModelEngine';
+import {
+  buildClockMeasureSession,
+  CLOCK_MEASURE_UNITS,
+  formatZhDuration,
+  makeSeededRng,
+} from '../src/subjects/math/clockMeasureEngine';
+import {
+  hydrateDynamicMathSet,
+  validateMathItemInvariants,
+} from '../src/subjects/math/mathGenerator';
+import { BUILTIN_MATH_SETS, getAllMathSkills } from '../src/subjects/math/questSets';
+import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
+import { MathVisual } from '../src/ui/artwork/MathVisual';
+
+const SRC_ROOT = path.resolve(process.cwd(), 'src');
+
+function collectSourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectSourceFiles(full));
+    } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+const CJK_CHAR_RE = /[\u4E00-\u9FFF]/g;
+const VALID_ZHUYIN_TOKEN_RE = /^(?:˙)?[ㄅ-ㄩ]+(?:[ˊˇˋ])?$/;
+
+function extractCjkChars(text: string): string[] {
+  return text.match(CJK_CHAR_RE) ?? [];
+}
+
+function checkZhuyinAlignment(
+  label: string,
+  zhText: string,
+  zhuyinText: string,
+  errors: string[],
+) {
+  const chars = extractCjkChars(zhText);
+  const tokens = zhuyinText.trim().split(/\s+/).filter(Boolean);
+  if (chars.length !== tokens.length) {
+    errors.push(
+      `[Zhuyin 1:1] ${label}: CJK=${chars.length} vs Zhuyin=${tokens.length} ("${zhText.slice(0, 40)}")`,
+    );
+    return;
+  }
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (!VALID_ZHUYIN_TOKEN_RE.test(tokens[i])) {
+      errors.push(`[Zhuyin format] ${label}[${i}] ("${chars[i]}"): invalid token "${tokens[i]}"`);
+    }
+  }
+  // Guard against common PRC / pre-1999 MOE misreadings
+  const pairs: readonly { word: string; badZhuyin: string }[] = [
+    { word: '下載', badZhuyin: 'ㄒㄧㄚˋ ㄗㄞˋ' },
+    { word: '塑膠', badZhuyin: 'ㄙㄨˋ ㄐㄧㄠ' },
+    { word: '分泌', badZhuyin: 'ㄈㄣ ㄅㄧˋ' },
+    { word: '悄悄', badZhuyin: 'ㄑㄧㄠ ㄑㄧㄠ' },
+    { word: '法國', badZhuyin: 'ㄈㄚˋ ㄍㄨㄛˊ' },
+    { word: '法文', badZhuyin: 'ㄈㄚˋ ㄨㄣˊ' },
+    { word: '法鬥', badZhuyin: 'ㄈㄚˋ ㄉㄡˋ' },
+    { word: '熱鬧', badZhuyin: 'ㄖㄜˋ ㄋㄠˋ' },
+    { word: '東亞', badZhuyin: 'ㄉㄨㄥ ㄧㄚˇ' },
+    { word: '東南亞', badZhuyin: 'ㄉㄨㄥ ㄋㄢˊ ㄧㄚˇ' },
+    { word: '亞利桑那', badZhuyin: 'ㄧㄚˇ ㄌㄧˋ ㄙㄤ ㄋㄚˋ' },
+    { word: '阿卡迪亞', badZhuyin: 'ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˇ' },
+  ];
+  for (const { word, badZhuyin } of pairs) {
+    if (zhText.includes(word) && zhuyinText.includes(badZhuyin)) {
+      errors.push(`[MOE Zhuyin] ${label}: "${word}" must not use "${badZhuyin}"`);
+    }
+  }
+  // Guard against sandhi ㄅㄨˊ instead of base tone ㄅㄨˋ for 不, plus 攜/暫 PRC readings
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === '不' && tokens[i] === 'ㄅㄨˊ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「不」should use base tone ㄅㄨˋ (found ㄅㄨˊ)`);
+    }
+    if (chars[i] === '攜' && tokens[i] === 'ㄒㄧㄝˊ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「攜」must be ㄒㄧ (found ㄒㄧㄝˊ)`);
+    }
+    if (chars[i] === '暫' && tokens[i] === 'ㄗㄢˋ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「暫」must be ㄓㄢˋ (found ㄗㄢˋ)`);
+    }
+  }
+}
+
+describe('Content Quality Guard (Permanent Audit Protection)', () => {
+  it('enforces zero Simplified Chinese & zero banned Mainland/inappropriate terms across src/', () => {
+    // Strictly Simplified-only characters (never standard Taiwan Traditional)
+    const SIMPLIFIED_ONLY_RE =
+      /[这们个国学说对时会来发动过进还从现实经开关点体机电车书听写读语词题错练习复视频网络优联欢爱猫龙鱼鸟树]/;
+
+    // Banned Mainland / internet / inappropriate / non-Taiwan terms in UI & content
+    const BANNED_TERMS: readonly { term: string; re: RegExp }[] = [
+      { term: '單詞', re: /單詞/ },
+      { term: '摸底', re: /摸底/ },
+      { term: '清倉', re: /清倉/ },
+      { term: '網絡', re: /網絡/ },
+      { term: '小夥伴', re: /小夥伴/ },
+      { term: '學霸', re: /學霸/ },
+      { term: '打卡', re: /打卡/ },
+      { term: '重刷', re: /重刷/ },
+      { term: '校驗', re: /校驗/ },
+      { term: '燒腦', re: /燒腦/ },
+      { term: '萌寵', re: /萌寵/ },
+      { term: '大灰狼', re: /大灰狼/ },
+      { term: '作業本', re: /作業本/ },
+      { term: '叫床', re: /叫床/ },
+      { term: '高鐵去花東', re: /高鐵去花東/ },
+      { term: '少女的酥胸', re: /少女的酥胸/ },
+      { term: '全制霸', re: /全制霸/ },
+      { term: '市級', re: /市級/ },
+      { term: '一次性', re: /一次性/ },
+      { term: '刷新最高', re: /刷新最高/ },
+      { term: '恢復排課', re: /恢復排課/ },
+      { term: '高頻錯', re: /高頻錯/ },
+      { term: '高頻易錯', re: /高頻易錯/ },
+      { term: '高頻混淆', re: /高頻混淆/ },
+      { term: '通關', re: /通關(?!密語)/ },
+      { term: '話劇', re: /話劇/ },
+      { term: '幼稚園', re: /幼稚園/ },
+      { term: '刮風下雨', re: /刮風下雨/ },
+      { term: '陽臺', re: /陽臺/ },
+      { term: '優化', re: /優化/ },
+      { term: '聯繫', re: /聯繫/ },
+      { term: '當前', re: /當前/ },
+    ];
+
+    const violations: string[] = [];
+    for (const file of collectSourceFiles(SRC_ROOT)) {
+      const rel = path.relative(process.cwd(), file);
+      const lines = fs.readFileSync(file, 'utf8').split('\n');
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.trim();
+        // Skip pure comments (code-level developer notes)
+        if (line.startsWith('//') || line.startsWith('*') || line.startsWith('/*')) return;
+        // Allowlist: audio.ts explicitly filters out Simplified/Cantonese TTS voice names
+        if (rel === 'src/core/audio.ts' && (line.includes('粤语') || line.includes('粵語'))) return;
+
+        if (SIMPLIFIED_ONLY_RE.test(line)) {
+          violations.push(`${rel}:${idx + 1} Simplified char: ${line.slice(0, 80)}`);
+        }
+        for (const { term, re } of BANNED_TERMS) {
+          if (re.test(line)) {
+            violations.push(`${rel}:${idx + 1} Banned term "${term}": ${line.slice(0, 80)}`);
+          }
+        }
+      });
+    }
+
+    expect(violations, violations.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('enforces 100% 1:1 CJK-to-Zhuyin alignment and Taiwan MOE pronunciation across all Chinese, Explore & Storybook catalogs', () => {
+    const errors: string[] = [];
+
+    for (const set of BUILTIN_CHINESE_SETS) {
+      for (const w of set.words) {
+        checkZhuyinAlignment(`zh-word:${set.id}:${w.word}`, w.word, w.zhuyin, errors);
+      }
+    }
+
+    for (const q of CHINESE_READING_QUESTS) {
+      for (const p of q.passages) {
+        if (p.titleZhuyin) {
+          checkZhuyinAlignment(`zh-read:${q.id}:${p.id}:title`, p.title, p.titleZhuyin, errors);
+        }
+        if (p.sentencesZhuyin) {
+          expect(p.sentences.length).toBe(p.sentencesZhuyin.length);
+          p.sentences.forEach((s, i) =>
+            checkZhuyinAlignment(`zh-read:${q.id}:${p.id}:s${i}`, s, p.sentencesZhuyin![i], errors),
+          );
+        }
+      }
+    }
+
+    for (const series of BUILTIN_CHAPTER_SERIES) {
+      for (const ep of series.episodes) {
+        checkZhuyinAlignment(`zh-ch:${ep.id}:title`, ep.title, ep.titleZhuyin, errors);
+        expect(ep.sentences.length).toBe(ep.sentencesZhuyin.length);
+        ep.sentences.forEach((s, i) =>
+          checkZhuyinAlignment(`zh-ch:${ep.id}:s${i}`, s, ep.sentencesZhuyin[i], errors),
+        );
+      }
+    }
+
+    for (const set of BUILTIN_LOOK_ALIKE_SETS) {
+      for (const item of set.questions) {
+        checkZhuyinAlignment(
+          `zh-la:${set.id}:${item.targetChar}`,
+          item.targetChar,
+          item.targetZhuyin,
+          errors,
+        );
+      }
+    }
+
+    for (const fam of BUILTIN_RADICAL_FAMILIES) {
+      for (const item of fam.items) {
+        checkZhuyinAlignment(`zh-rad:${fam.id}:${item.char}`, item.char, item.zhuyin, errors);
+      }
+    }
+
+    for (const set of BUILTIN_SENTENCE_PATTERN_SETS) {
+      for (const item of set.items) {
+        checkZhuyinAlignment(
+          `zh-sp:${set.id}:${item.id}:fill`,
+          item.fillPrompt,
+          item.fillPromptZhuyin,
+          errors,
+        );
+        checkZhuyinAlignment(
+          `zh-sp:${set.id}:${item.id}:reorder`,
+          item.reorderTarget,
+          item.reorderTargetZhuyin,
+          errors,
+        );
+      }
+    }
+
+    for (const unit of [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS]) {
+      checkZhuyinAlignment(`explore:${unit.id}:title`, unit.title, unit.titleZhuyin, errors);
+      unit.cards.forEach((c, i) => {
+        checkZhuyinAlignment(`explore:${unit.id}:card${i}:title`, c.title, c.titleZhuyin, errors);
+        checkZhuyinAlignment(`explore:${unit.id}:card${i}:kp`, c.keyPoint, c.keyPointZhuyin, errors);
+      });
+      unit.questions.forEach((q) => {
+        checkZhuyinAlignment(`explore:${unit.id}:${q.id}`, q.prompt, q.promptZhuyin, errors);
+      });
+    }
+
+    const storybookCards = COLLECTIBLES.filter((c) => c.artStyle === 'storybook');
+    expect(storybookCards).toHaveLength(80);
+    for (const card of storybookCards) {
+      expect(card.lore, `${card.id} missing lore`).toBeDefined();
+      if (card.lore) {
+        checkZhuyinAlignment(`sb:${card.id}:name`, card.lore.zhName, card.lore.zhNameZhuyin, errors);
+        checkZhuyinAlignment(`sb:${card.id}:zh`, card.lore.zh, card.lore.zhZhuyin, errors);
+      }
+    }
+
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('guarantees zero blank-masking spoilers, unique target words, and unique English set titles', () => {
+    const errors: string[] = [];
+
+    // Chinese 560 words
+    const zhSeen = new Set<string>();
+    for (const set of BUILTIN_CHINESE_SETS) {
+      for (const w of set.words) {
+        if (zhSeen.has(w.word)) errors.push(`Duplicate ZH word: ${w.word}`);
+        zhSeen.add(w.word);
+        if (!w.contextSentence.includes('___') || w.contextSentence.includes(w.word)) {
+          errors.push(`ZH context spoiler/missing blank: ${set.id}:${w.word}`);
+        }
+        if (w.sprintSentence && (!w.sprintSentence.includes('___') || w.sprintSentence.includes(w.word))) {
+          errors.push(`ZH sprint spoiler/missing blank: ${set.id}:${w.word}`);
+        }
+        if (w.upgradePlainSpan?.includes(w.word)) {
+          errors.push(`ZH upgradePlainSpan leaks ${w.word}`);
+        }
+        if (w.word.length >= 2 && w.plainBridge.includes(w.word)) {
+          errors.push(`ZH plainBridge leaks ${w.word}: "${w.plainBridge}"`);
+        }
+      }
+    }
+    expect(zhSeen.size).toBe(560);
+
+    // English 560 words & unique 112 set titles
+    const enSeen = new Set<string>();
+    const enTitles = new Set<string>();
+    for (const set of BUILTIN_WORD_SETS) {
+      const titleKey = set.title.trim().toLowerCase();
+      if (enTitles.has(titleKey)) errors.push(`Duplicate EN set title: "${set.title}"`);
+      enTitles.add(titleKey);
+      for (const w of set.words) {
+        const key = w.word.toLowerCase();
+        if (enSeen.has(key)) errors.push(`Duplicate EN word: ${w.word}`);
+        enSeen.add(key);
+        const wordBoundaryRe = new RegExp(`\\b${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        if (!w.contextSentence.includes('___') || wordBoundaryRe.test(w.contextSentence)) {
+          errors.push(`EN context spoiler/missing blank: ${set.id}:${w.word}`);
+        }
+        if (
+          w.sprintSentence &&
+          (!w.sprintSentence.includes('___') || wordBoundaryRe.test(w.sprintSentence))
+        ) {
+          errors.push(`EN sprint spoiler/missing blank: ${set.id}:${w.word}`);
+        }
+      }
+    }
+    expect(enSeen.size).toBe(560);
+    expect(enTitles.size).toBe(112);
+
+    // Spelling Bee 450 words + Taiwan ZH meanings
+    const spSeen = new Set<string>();
+    for (const set of ENGLISH_SPELLING_SETS) {
+      for (const item of set.items) {
+        const key = item.word.toLowerCase();
+        if (spSeen.has(key)) errors.push(`Duplicate Spelling word: ${item.word}`);
+        spSeen.add(key);
+        const wordBoundaryRe = new RegExp(`\\b${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        if (!item.contextSentence.includes('___') || wordBoundaryRe.test(item.contextSentence)) {
+          errors.push(`Spelling context spoiler/missing blank: ${set.id}:${item.word}`);
+        }
+        const zh = getSpellingZhMeaning(item.word);
+        if (!zh || zh.trim().length === 0) {
+          errors.push(`Missing Spelling ZH meaning: ${item.word}`);
+        }
+      }
+    }
+    expect(spSeen.size).toBe(450);
+
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('validates unique choices and valid correctIndex across all static MCQs', () => {
+    const errors: string[] = [];
+
+    const checkMcq = (
+      label: string,
+      choices: readonly string[],
+      correctIndex: number,
+      caseSensitive = false,
+    ) => {
+      if (choices.length < 2) errors.push(`${label}: fewer than 2 choices`);
+      if (correctIndex < 0 || correctIndex >= choices.length) {
+        errors.push(`${label}: invalid correctIndex ${correctIndex}`);
+      }
+      const norm = choices.map((c) => (caseSensitive ? c.trim() : c.trim().toLowerCase()));
+      if (new Set(norm).size !== norm.length) {
+        errors.push(`${label}: duplicate choices [${choices.join(' | ')}]`);
+      }
+    };
+
+    for (const r of CHINESE_READING_QUESTS) {
+      for (const p of r.passages) {
+        p.questions.forEach((q) => checkMcq(`zh-read:${r.id}:${p.id}:${q.id}`, q.choices, q.correctIndex));
+      }
+    }
+    for (const s of BUILTIN_CHAPTER_SERIES) {
+      for (const ep of s.episodes) {
+        ep.questions.forEach((q) => checkMcq(`zh-ch:${ep.id}:${q.id}`, q.choices, q.correctIndex));
+      }
+    }
+    for (const set of BUILTIN_MEASURE_IDIOM_SETS) {
+      set.questions.forEach((q) => checkMcq(`zh-mi:${set.id}:${q.id}`, q.choices, q.correctIndex));
+    }
+    for (const set of BUILTIN_SENTENCE_PATTERN_SETS) {
+      set.items.forEach((it) => {
+        const idx = it.fillChoices.indexOf(it.fillAnswer);
+        checkMcq(`zh-sp:${set.id}:${it.id}`, it.fillChoices, idx);
+        if (it.reorderChunks.join('') !== it.reorderTarget) {
+          errors.push(`zh-sp:${set.id}:${it.id}: reorderChunks join mismatch`);
+        }
+      });
+    }
+    for (const r of ENGLISH_READING_QUESTS) {
+      for (const p of r.passages) {
+        p.questions.forEach((q) => checkMcq(`en-read:${r.id}:${p.id}:${q.id}`, q.choices, q.correctIndex));
+      }
+    }
+    for (const s of BUILTIN_ENGLISH_CHAPTER_SERIES) {
+      for (const ep of s.episodes) {
+        ep.questions.forEach((q) => checkMcq(`en-ch:${ep.id}:${q.id}`, q.choices, q.correctIndex));
+      }
+    }
+    for (const set of ENGLISH_GRAMMAR_SETS) {
+      // Grammar punctuation/capitalization questions legitimately test case differences
+      set.questions.forEach((q) =>
+        checkMcq(`en-gram:${set.id}:${q.id}`, q.choices, q.correctIndex, true),
+      );
+    }
+    for (const set of BUILTIN_FIGURATIVE_SETS) {
+      set.questions.forEach((q) => checkMcq(`en-fig:${set.id}:${q.id}`, q.choices, q.correctIndex));
+    }
+    for (const unit of [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS]) {
+      unit.questions.forEach((q) => checkMcq(`explore:${unit.id}:${q.id}`, q.choices, q.correctIndex));
+    }
+
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('guarantees 200 unique Math skillLabels and passes multi-seed Fuzz across Math, ClockMeasure, BarModel & Logic', () => {
+    // 50 sets × 4 skills = 200 skills with zero Map key collisions
+    expect(getAllMathSkills().size).toBe(200);
+
+    const errors: string[] = [];
+    for (const set of BUILTIN_MATH_SETS) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const hydrated = hydrateDynamicMathSet(set, makeSeededRng(seed * 997 + set.id.length));
+        for (const item of hydrated.items) {
+          const errs = validateMathItemInvariants(item);
+          if (errs.length > 0) errors.push(`math:${set.id}:${item.id}:s${seed}: ${errs.join('; ')}`);
+        }
+      }
+    }
+
+    for (const unit of CLOCK_MEASURE_UNITS) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const qs = buildClockMeasureSession(unit.id, 6, seed * 131);
+        for (const q of qs) {
+          if (q.inputKind === 'mcq') {
+            if (!q.choices.includes(q.correctChoice)) {
+              errors.push(`clock:${unit.id}:${q.id}: correctChoice missing`);
+            }
+            if (new Set(q.choices).size !== q.choices.length) {
+              errors.push(`clock:${unit.id}:${q.id}: duplicate choices`);
+            }
+          } else {
+            if (
+              q.targetHour === undefined ||
+              q.targetHour < 1 ||
+              q.targetHour > 12 ||
+              q.targetMinute === undefined ||
+              q.targetMinute < 0 ||
+              q.targetMinute > 59
+            ) {
+              errors.push(`clock:${unit.id}:${q.id}: invalid set-clock target`);
+            }
+          }
+        }
+      }
+    }
+
+    for (const unit of BAR_MODEL_UNITS) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const qs = buildBarModelSession(unit.id, 4, makeSeededRng(seed * 257));
+        for (const q of qs) {
+          if (!q.choices.includes(q.correctChoice)) {
+            errors.push(`bar:${unit.id}:${q.id}: answer missing`);
+          }
+          if (new Set(q.choices).size !== q.choices.length) {
+            errors.push(`bar:${unit.id}:${q.id}: duplicate choices`);
+          }
+        }
+      }
+    }
+
+    for (const mod of SPATIAL_MODULES) {
+      const qs = buildSpatialSession(mod.id as SpatialModuleId, 2026, 5);
+      expect(qs).toHaveLength(5);
+      for (const q of qs) {
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.choices.length);
+      }
+    }
+
+    for (const mod of LOGIC_REASONING_MODULES) {
+      const qs = buildLogicReasoningSession(mod.id as LogicReasoningModuleId, 2026, 5);
+      expect(qs).toHaveLength(5);
+      for (const q of qs) {
+        expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(q.correctIndex).toBeLessThan(q.choices.length);
+      }
+    }
+
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('locks P0 regression fixes (MathVisual decimal number line & 12-col area-grid, ExploreScienceSvg moon orbit, writingChecks, OneStudy+ templates)', () => {
+    // 1a. MathVisual decimal number-line with span < 1: value=3.67 on [3.6, 3.7] must plot to the RIGHT of midpoint (x > 160)
+    const numLineSvg = renderToStaticMarkup(
+      React.createElement(MathVisual, {
+        spec: {
+          kind: 'number-line-round',
+          low: 3.6,
+          mid: 3.65,
+          high: 3.7,
+          value: 3.67,
+          showMid: true,
+        },
+      }),
+    );
+    const markerMatch = numLineSvg.match(/<circle[^>]*cx="([\d.]+)"[^>]*cy="46"/);
+    expect(markerMatch).toBeTruthy();
+    const markerX = Number(markerMatch![1]);
+    // frac = 0.7 -> 36 + 0.7 * 248 = 209.6 (buggy Math.max(1, 0.1) would give 53.36!)
+    expect(markerX).toBeGreaterThan(200);
+    expect(markerX).toBeLessThan(284);
+
+    // 1b. MathVisual area-grid must render exact 12 x 6 = 72 unit squares (no silent 9-col truncation)
+    const areaGridSvg = renderToStaticMarkup(
+      React.createElement(MathVisual, {
+        spec: {
+          kind: 'area-grid',
+          width: 12,
+          height: 6,
+          unit: 'ft',
+        },
+      }),
+    );
+    expect(areaGridSvg.match(/<rect\b/g)?.length).toBe(72);
+
+    // 2. ExploreScienceSvg moon orbit: both top & bottom moons have dark left arc (sweep-flag 0) facing away from Sun on right
+    const moonSvg = renderToStaticMarkup(
+      React.createElement(ExploreScienceSvg, {
+        spec: { kind: 'moon-phase', phase: 'orbit-overview', caption: '月球公轉位置' },
+        revealed: false,
+      }),
+    );
+    expect(moonSvg).toContain('M 154 24 A 10 10 0 0 0 154 44 Z');
+    expect(moonSvg).toContain('M 154 148 A 10 10 0 0 0 154 168 Z');
+    expect(moonSvg).not.toContain('M 154 148 A 10 10 0 0 1 154 168 Z');
+
+    // 3. writingChecks: accepts irregular verbs, doubled consonants, and valid 5-consonant words
+    const r1 = evaluateWritingSubmission(
+      'She unwrapped the sparkling gift carefully before dinner.',
+      ['unwrap'],
+    );
+    expect(r1.allPassed).toBe(true);
+    const r2 = evaluateWritingSubmission(
+      'The young author wrote a fascinating adventure about strengths.',
+      ['write'],
+    );
+    expect(r2.allPassed).toBe(true);
+    const r3 = evaluateWritingSubmission(
+      'We added a cheerful postscript at the bottom of the twelfths card.',
+      ['cheerful'],
+    );
+    expect(r3.allPassed).toBe(true);
+
+    // 4. formatZhDuration natural Taiwanese phrasing
+    expect(formatZhDuration(45)).toBe('45 分鐘');
+    expect(formatZhDuration(60)).toBe('1 小時');
+    expect(formatZhDuration(95)).toBe('1 小時 35 分鐘');
+
+    // 5. External course templates: zero duplicate lesson titles within any textbook volume & no 水溶液 -> sci-g4-water-move mismatch
+    for (const tpl of TAIWAN_EXTERNAL_COURSE_TEMPLATES) {
+      const titles = tpl.lessons.map((l) => l.title.trim());
+      expect(new Set(titles).size, `Duplicate lesson in ${tpl.id}`).toBe(titles.length);
+    }
+    const catalog = listAllSchedulableQuests(createInitialPlayerState('Test'));
+    const matched = autoMatchQuestVaultPair('第3單元 水溶液的性質', 'science', 'g5-1', catalog);
+    expect(matched?.questSetId).not.toBe('sci-g4-water-move');
+  });
+});

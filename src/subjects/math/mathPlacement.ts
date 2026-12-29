@@ -66,7 +66,7 @@ function buildNextQuestion(
     tier,
     item: target,
     promptText: target.sprintPrompt,
-    visual: target.sprintVisual,
+    visual: target.revealVisualOnFeedback ? undefined : target.sprintVisual,
     correctAnswer: target.correctAnswer,
     choices: shuffle([target.correctAnswer, ...target.distractors], rng),
     explanation: target.explanation,

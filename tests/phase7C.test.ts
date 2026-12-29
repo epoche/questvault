@@ -85,7 +85,7 @@ describe('Phase 7C — 38 Achievement Badges, Parent Corner Logic Stats & Certif
     expect(overview.modules).toHaveLength(8);
 
     const report = formatWeeklyReportText(player, '2026-11-24T12:00:00.000Z');
-    expect(report).toContain('邏輯與空間思維館：通關 2 / 8 模組');
+    expect(report).toContain('邏輯與空間思維館：過關 2 / 8 模組');
     expect(report).toContain('正確率 73%');
 
     const cert = buildCertificateSummary(player, new Date(2026, 10, 24));

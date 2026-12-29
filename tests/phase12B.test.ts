@@ -230,7 +230,7 @@ describe('Phase 12B — Taiwan 108 Curriculum Social Studies Lab & Full-App Clos
     expect(exploreBar?.total).toBe(42);
 
     const reportText = formatWeeklyReportText(player, '2026-12-07T12:00:00.000Z');
-    expect(reportText).toContain('自然＆台灣社會探索館：通關 2 / 42 單元（自然 1/21｜社會 1/21）');
+    expect(reportText).toContain('自然＆台灣社會探索館：過關 2 / 42 單元（自然 1/21｜社會 1/21）');
 
     // JSON backup round-trip preserves explore-tw weeklyFocusTracks and completedExploreUnitIds
     const exported = exportPlayerStateJson(player);

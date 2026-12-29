@@ -1883,7 +1883,9 @@ export function generateDynamicMathItem(
       return {
         ...base,
         sprintPrompt: `A garden is ${len} ft long and ${wid} ft wide. What is its ${askArea ? 'AREA' : 'PERIMETER'}?`,
-        sprintVisual: { kind: 'perimeter-rect', width: len, height: wid, unit: 'ft' },
+        sprintVisual: askArea
+          ? { kind: 'area-grid', width: len, height: wid, unit: 'ft' }
+          : { kind: 'perimeter-rect', width: len, height: wid, unit: 'ft' },
         revealVisualOnFeedback: true,
         correctAnswer: ans,
         distractors: uniqueDistractors(

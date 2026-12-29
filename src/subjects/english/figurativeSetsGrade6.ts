@@ -101,7 +101,7 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         explanationEn:
           'Comparing each teammate to an orchestra section shows how distinct skills work in harmony to create something greater together.',
         explanationZh:
-          '把小組合作比喻成「交響樂團（symphony）」，精準展現每位夥伴各展所長、彼此和諧配合的默契！',
+          '把小組合作比喻成一首「交響樂（symphony）」，精準展現每位夥伴各展所長、彼此和諧配合的默契！',
       },
       {
         id: 'en-fig-g6-01-q5',
@@ -144,7 +144,7 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         emoji: '🔍',
         passage:
           'Sentence A: "Elena is deeply inquisitive about how clockwork gears spin." Sentence B: "Elena is nosy about everyone’s notebook."',
-        question: 'Both highlighted words mean "curious," so how do their connotations differ?',
+        question: 'Both "inquisitive" and "nosy" mean "curious," so how do their connotations differ?',
         highlightPhrase: 'inquisitive',
         spokenText:
           'Sentence A: Elena is deeply inquisitive about how clockwork gears spin. Sentence B: Elena is nosy about everyone’s notebook.',
@@ -191,12 +191,12 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Even though the attic bedroom had low slanted beams, string lights and woven quilts made it feel wonderfully snug rather than cramped.',
         choices: [
-          '"Snug" suggests cozy comfort in a small space, while "cramped" suggests uncomfortable crowding',
           '"Cramped" means giant and airy, while "snug" means freezing cold',
           'Both words describe a huge palace ballroom',
+          '"Snug" suggests cozy comfort in a small space, while "cramped" suggests uncomfortable crowding',
           '"Snug" means noisy, while "cramped" means quiet',
         ],
-        correctIndex: 0,
+        correctIndex: 2,
         explanationEn:
           'Two words can describe the exact same physical size while creating totally opposite moods: cozy "snug" vs. uncomfortable "cramped".',
         explanationZh:
@@ -234,11 +234,11 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
           'With trembling hands, Noah unlatched the wooden aviary gate and watched the healed falcon glide upward into the golden morning.',
         choices: [
           'Sarcastic and annoyed',
-          'Moved, hopeful, and triumphant',
           'Frightened and chaotic',
           'Bored and indifferent',
+          'Moved, hopeful, and triumphant',
         ],
-        correctIndex: 1,
+        correctIndex: 3,
         explanationEn:
           'Details like "trembling hands," "healed falcon," and "golden morning" combine to create a deeply moved, hopeful, triumphant tone.',
         explanationZh:
@@ -269,12 +269,12 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Leo aced every single math equation on the quiz, yet spelling the word necessary remained his Achilles’ heel.',
         choices: [
-          'His one small weak spot despite being strong almost everywhere else',
           'A shiny new pair of running sneakers for track meet',
+          'His one small weak spot despite being strong almost everywhere else',
           'A secret superpower that helps him spell every word right',
           'A sore ankle caused by hiking up Mount Olympus',
         ],
-        correctIndex: 0,
+        correctIndex: 1,
         explanationEn:
           'In Greek mythology, the warrior Achilles was invincible everywhere except his heel—so "Achilles’ heel" alludes to a single vulnerable spot.',
         explanationZh:
@@ -290,12 +290,12 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Every bake-sale recipe Mia invented sold out in ten minutes—everyone joked she had the Midas touch in the kitchen!',
         choices: [
-          'Everything she tries turns into instant golden success',
           'She accidentally dropped gold coins into the cookie batter',
           'She refuses to share her recipes with classmates',
           'She bakes only using solid gold measuring spoons',
+          'Everything she tries turns into instant golden success',
         ],
-        correctIndex: 0,
+        correctIndex: 3,
         explanationEn:
           'This alludes to King Midas, whose touch turned objects to gold—meaning Mia seems to make every project she touches succeed effortlessly.',
         explanationZh:
@@ -311,12 +311,12 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Our school’s Fire Safety Poster Contest had to be paused for five minutes when a burnt bagel set off the faculty-lounge smoke alarm!',
         choices: [
-          'Because a smoke alarm went off right in the middle of a Fire Safety event—the exact opposite of what you expect',
           'Because everyone at school loves eating toasted bagels for breakfast',
           'Because the posters were painted with bright red and orange paint',
+          'Because a smoke alarm went off right in the middle of a Fire Safety event—the exact opposite of what you expect',
           'Because five minutes is a very short time to stand outside',
         ],
-        correctIndex: 0,
+        correctIndex: 2,
         explanationEn:
           'Situational irony happens when reality turns out to be the humorous or surprising opposite of what you would expect.',
         explanationZh:
@@ -353,12 +353,12 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'After hiking two miles through sideways rain and ankle-deep puddles, Dad wrung out his soggy cap and chuckled, Well, it was a tiny bit damp out there.',
         choices: [
-          'Understatement—playfully downplaying a huge storm for dry humor',
           'Hyperbole—wildly exaggerating how wet the rain felt',
           'Onomatopoeia—imitating the exact sound of falling raindrops',
+          'Understatement—playfully downplaying a huge storm for dry humor',
           'Alliteration—repeating the same starting consonant sound five times',
         ],
-        correctIndex: 0,
+        correctIndex: 2,
         explanationEn:
           'Understatement deliberately makes a dramatic event sound much smaller than it really is, often creating lighthearted humor.',
         explanationZh:

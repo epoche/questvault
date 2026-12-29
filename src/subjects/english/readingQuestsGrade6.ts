@@ -211,8 +211,8 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         sentences: [
           'Along cool Pacific coastlines, giant kelp can race upward half a meter in a single sunny day, forming towering underwater forests.',
           'Tiny gas-filled bladders at the base of each blade act like miniature balloons, lifting the leafy canopy toward the sunlight.',
-          'Sea otters anchor themselves in the swaying fronds while napping—and by munching hungry purple sea urchins, they keep the entire forest healthy.',
-          'Whenever otter populations drop, unchecked urchins chew through kelp roots and turn vibrant underwater cities into bare rocky deserts.',
+          'Sea otters anchor themselves in the swaying fronds while napping—and by munching hungry purple sea urchins, they act as a keystone helper that keeps the entire forest healthy.',
+          'Whenever otter populations drop, unchecked urchins chew through kelp holdfasts (the root-like anchors gripping the reef) and turn vibrant underwater cities into bare rocky deserts.',
         ],
         spotlightVocab: [
           { word: 'canopy', hint: 'high leafy roof of a forest' },
@@ -222,7 +222,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           {
             id: 'en-rq-g6-ocn-2-q1',
             skillTag: 'Inference',
-            prompt: 'Why do ecologists call sea otters a "keystone" helper in kelp forests?',
+            prompt: 'Why does the passage call sea otters a "keystone" helper in kelp forests?',
             choices: [
               'Otters plant new kelp seeds along sandy beaches every autumn',
               'By eating sea urchins, otters stop urchins from destroying the kelp forest',
@@ -231,7 +231,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
             ],
             correctIndex: 1,
             explanation:
-              'Without otters eating purple sea urchins, urchins overgraze kelp roots and collapse the whole ecosystem.',
+              'Without otters eating purple sea urchins, urchins overgraze kelp holdfasts and collapse the whole ecosystem.',
           },
           {
             id: 'en-rq-g6-ocn-2-q2',
@@ -413,7 +413,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         sentences: [
           'Every brass pendulum in Master Lin’s workshop ticked in crisp harmony—until Tuesday morning, when his prized star-clock blueprint vanished from the oak desk.',
           'Only three visitors had stopped by: the baker carrying a dusty flour sack, the courier in rain-soaked boots, and the violinist tuning a cedar case.',
-          'Apprentice Tessa crouched beside the desk lamp and noticed tiny golden rosin flakes sparkling along the drawer’s brass handle.',
+          'Apprentice Tessa crouched beside the desk lamp and noticed tiny golden rosin flakes sparkling along the edge of the oak desk.',
           '“No need to panic, Master,” Tessa smiled, recognizing the violin bow dust—and sure enough, the violinist soon hurried back, blushing that the rolled sketch had slipped inside his sheet music!',
         ],
         spotlightVocab: [

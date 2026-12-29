@@ -196,7 +196,7 @@ export async function decodeSyncCode(rawInput: string): Promise<SyncCodeDecodeRe
     return { ok: false, error: '不支援的同步短碼版本，請確認開頭為 QV1Z: 或 QV1R:。' };
   }
   if (!CHECKSUM_RE.test(expectedChecksum)) {
-    return { ok: false, error: '同步短碼校驗碼格式不正確，可能未完整複製。' };
+    return { ok: false, error: '同步短碼驗證碼格式不正確，可能未完整複製。' };
   }
 
   const payloadBytes = base64UrlToBytes(payloadB64);
@@ -236,7 +236,7 @@ export async function decodeSyncCode(rawInput: string): Promise<SyncCodeDecodeRe
   if (actualChecksum !== expectedChecksum) {
     return {
       ok: false,
-      error: '同步短碼校驗失敗（可能漏字或被修改），已取消還原以保護現有進度。',
+      error: '同步短碼驗證失敗（格式不正確、漏字或內容已損毀），已取消還原以保護現有進度。',
     };
   }
 

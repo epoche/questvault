@@ -663,7 +663,7 @@ const LOGIC_GRID_THEMES: readonly LogicGridTheme[] = [
     people: [
       { id: 'bunny', emoji: '🐰', labelEn: 'Bunny', labelZh: '小兔', colorHex: '#EC4899' },
       { id: 'fox', emoji: '🦊', labelEn: 'Fox', labelZh: '小狐狸', colorHex: '#EA580C' },
-      { id: 'panda', emoji: '🐼', labelEn: 'Panda', labelZh: '熊貓', colorHex: '#0F172A' },
+      { id: 'panda', emoji: '🐼', labelEn: 'Panda', labelZh: '貓熊', colorHex: '#0F172A' },
     ],
     attrA: [
       { id: 'red', emoji: '🔴', labelEn: 'Red Hat', labelZh: '紅帽', colorHex: '#DC2626' },
@@ -694,7 +694,7 @@ const LOGIC_GRID_THEMES: readonly LogicGridTheme[] = [
     people: [
       { id: 'cat', emoji: '🐱', labelEn: 'Mimi', labelZh: '咪咪貓', colorHex: '#D97706' },
       { id: 'dog', emoji: '🐶', labelEn: 'Bobo', labelZh: '波波狗', colorHex: '#2563EB' },
-      { id: 'owl', emoji: '🦉', labelEn: 'Ollie', labelZh: '歐力鴞', colorHex: '#7C3AED' },
+      { id: 'owl', emoji: '🦉', labelEn: 'Ollie', labelZh: '歐力貓頭鷹', colorHex: '#7C3AED' },
     ],
     attrA: [
       { id: 'art', emoji: '🎨', labelEn: 'Art Club', labelZh: '美術社', colorHex: '#DB2777' },
@@ -750,7 +750,7 @@ const LOGIC_GRID_THEMES: readonly LogicGridTheme[] = [
     verbBZh: '搭乘',
     verbBNegZh: '不搭',
     holderAEn: (a) => `The camper with the ${a.emoji} ${a.labelEn}`,
-    holderAZh: (a) => `擁有 ${a.emoji} ${a.labelZh} 的營友`,
+    holderAZh: (a) => `擁有 ${a.emoji} ${a.labelZh} 的小隊員`,
   },
 ];
 

@@ -539,12 +539,12 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                     {isCleared ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-xs font-extrabold text-[#166534]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>已通關（重玩 +{EXPLORE_REPLAY_TOKENS}）</span>
+                        <span>已過關（重玩 +{EXPLORE_REPLAY_TOKENS}）</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E]">
                         <Coins className="h-3.5 w-3.5" />
-                        <span>首通 +{EXPLORE_FIRST_CLEAR_TOKENS}</span>
+                        <span>首次 +{EXPLORE_FIRST_CLEAR_TOKENS}</span>
                       </span>
                     )}
                   </div>
@@ -844,7 +844,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
             </h2>
             <p className="text-sm font-bold text-[#57534E]">
               {rewardResult.isFirstClear
-                ? '首次通關成功！獲得滿滿探索代幣！'
+                ? '首次過關成功！獲得滿滿探索代幣！'
                 : rewardResult.tokensAwarded > 0
                   ? `複習成功！今日重玩額度剩餘 ${rewardResult.remainingDailyReplayCap} 代幣。`
                   : '今日探索重玩代幣已達上限，依然完成了一次很棒的複習！'}

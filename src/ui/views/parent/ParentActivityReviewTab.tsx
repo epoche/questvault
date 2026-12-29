@@ -433,7 +433,7 @@ export const ParentActivityReviewTab: React.FC<ParentActivityReviewTabProps> = (
 
           {weakSpots.length === 0 ? (
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-4 text-xs sm:text-sm font-bold text-[#047857]">
-              目前沒有高頻錯題！小朋友表現非常穩定，可以直接點選上方「每週錯題複習考」做定期鞏固。
+              目前沒有常錯題目！小朋友表現非常穩定，可以直接點選上方「每週錯題複習考」做定期鞏固。
             </div>
           ) : (
             <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">

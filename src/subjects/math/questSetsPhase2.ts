@@ -447,7 +447,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       },
       {
         id: 'm-t2-mix-add',
-        skillLabel: 'Add Mixed Numbers',
+        skillLabel: 'Add Mixed Numbers (Like)',
         tier: 2,
         strand: 'fractions',
         conceptTitle: 'Add Wholes, Add Fractions, Regroup!',

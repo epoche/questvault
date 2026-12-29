@@ -550,7 +550,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
           {remainingCapBefore === 0 && (
             <p className="text-xs font-bold text-[#B45309]">
               {isZh
-                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續開店刷新最高營業額喔！`
+                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續開店打破最高營業額喔！`
                 : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still play to beat your High Score!`}
             </p>
           )}
@@ -990,7 +990,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
             {awardResult?.isNewBest && (
               <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
                 <Sparkles className="h-3.5 w-3.5" />
-                {isZh ? '刷新最高營業額紀錄！' : 'NEW HIGH SCORE!'}
+                {isZh ? '打破最高營業額紀錄！' : 'NEW HIGH SCORE!'}
               </span>
             )}
           </div>

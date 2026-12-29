@@ -336,7 +336,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 shadow-[0_6px_0_#1C1917] text-center space-y-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF2F8] border border-[#F472B6] px-3.5 py-1 text-xs font-extrabold text-[#BE185D]">
             <Trophy className="h-4 w-4" />
-            句型魔方通關！
+            句型魔方過關！
           </span>
           <div className="flex flex-col items-center gap-2">
             <CollectibleArt id={equippedCollectibleId} size={86} shiny={isAvatarShiny} />

@@ -181,14 +181,14 @@ export const CLOCK_MEASURE_UNITS: readonly ClockMeasureUnitMeta[] = [
     category: 'measure',
     tier: 1,
     title: 'Read the Ruler (Inches & cm)',
-    zhTitle: '直尺量長度（吋＆公分）',
+    zhTitle: '直尺量長度（英吋＆公分）',
     shortTag: 'Ruler',
     emoji: '📏',
     accentHex: '#059669',
     bgHex: '#ECFDF5',
     emblemCollectibleId: 'critter-sprout-bunny',
     description: 'Measure objects to 1/2 in, 1/4 in & cm — including shifted non-zero starts!',
-    zhDescription: '練習看公分與 1/4 吋刻度，包含不從 0 開始量的考題陷阱！',
+    zhDescription: '練習看公分與 1/4 英吋刻度，包含不從 0 開始量的考題陷阱！',
   },
   {
     id: 'measure-unit-sense',
@@ -338,6 +338,14 @@ export function formatDuration(totalMinutes: number): string {
   if (hrs === 0) return `${mins} minutes`;
   if (mins === 0) return hrs === 1 ? '1 hour' : `${hrs} hours`;
   return `${hrs} hr ${mins} min`;
+}
+
+export function formatZhDuration(totalMinutes: number): string {
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hrs === 0) return `${mins} 分鐘`;
+  if (mins === 0) return `${hrs} 小時`;
+  return `${hrs} 小時 ${mins} 分鐘`;
 }
 
 export function formatMixedQuarterInches(quarters: number): string {
@@ -562,7 +570,7 @@ function genClockElapsed(idx: number, rng: () => number): ClockMeasureQuestion {
       choices: buildUniqueChoices(ans, distractors, rng),
       correctChoice: ans,
       explanation: `Start is ${startStr} and End is ${endStr}. Jump from ${startStr} → ${endStr} = ${ans}!`,
-      zhExplanation: `左邊開始是 ${startStr}，右邊結束是 ${endStr}，總共經過了 ${ans}！`,
+      zhExplanation: `左邊開始是 ${startStr}，右邊結束是 ${endStr}，總共經過了 ${formatZhDuration(delta)}！`,
       conversionTip: 'Bridge to the next :00 hour first, then add remaining minutes!',
     };
   }
@@ -580,12 +588,12 @@ function genClockElapsed(idx: number, rng: () => number): ClockMeasureQuestion {
       skillKey: `Elapsed: +${delta}m from ${startStr}`,
       inputKind: 'mcq',
       prompt: `What time will it be ${formatDuration(delta)} AFTER the time on this clock?`,
-      zhHint: `先讀出鐘面現在的時間，再往後加上 ${formatDuration(delta)}！`,
+      zhHint: `先讀出鐘面現在的時間，再往後加上 ${formatZhDuration(delta)}！`,
       visual: { kind: 'analog-clock', hour: startH, minute: startM, label: 'Start Time' },
       choices: buildUniqueChoices(endStr, distractors, rng),
       correctChoice: endStr,
       explanation: `The clock shows ${startStr}. Add ${formatDuration(delta)} → ${endStr}!`,
-      zhExplanation: `鐘面顯示 ${startStr}，往後加 ${formatDuration(delta)} 就是 ${endStr}！`,
+      zhExplanation: `鐘面顯示 ${startStr}，往後加 ${formatZhDuration(delta)} 就是 ${endStr}！`,
       conversionTip: '60 minutes = 1 full loop around the clock (+1 hour)!',
     };
   }
@@ -636,8 +644,8 @@ const SCHEDULE_SCENARIOS: readonly ScheduleScenario[] = [
     crossesNoon: true,
   },
   {
-    activity: 'Art class before lunch',
-    zhActivity: '午餐前的美術課',
+    activity: 'Art class and studio cleanup',
+    zhActivity: '美術課與收拾整理',
     startHours: [11],
     meridiem: 'AM',
     durations: [40, 50, 60, 75],
@@ -717,7 +725,7 @@ function genClockSchedule(idx: number, rng: () => number): ClockMeasureQuestion 
     skillKey: `AM/PM: ${startFull} + ${dur}m`,
     inputKind: 'mcq',
     prompt: `${sc.activity} starts at the time shown (${sc.meridiem}) and lasts ${formatDuration(dur)}. When does it end?`,
-    zhHint: `${sc.zhActivity}在鐘面時間（${sc.meridiem}）開始，持續 ${formatDuration(dur)}；跨過中午 12:00 會從 AM 變成 PM 喔！`,
+    zhHint: `${sc.zhActivity}在鐘面時間（${sc.meridiem}）開始，持續 ${formatZhDuration(dur)}；跨過中午 12:00 會從 AM 變成 PM 喔！`,
     visual: {
       kind: 'analog-clock',
       hour: startH,
@@ -730,7 +738,7 @@ function genClockSchedule(idx: number, rng: () => number): ClockMeasureQuestion 
     explanation: `Starts at ${startFull} + ${formatDuration(dur)} = ${endFull}.${
       sc.meridiem !== end.meridiem ? ' Notice it crossed 12:00 noon, so AM flipped to PM!' : ''
     }`,
-    zhExplanation: `從 ${startFull} 加上 ${formatDuration(dur)} 等於 ${endFull}。${
+    zhExplanation: `從 ${startFull} 加上 ${formatZhDuration(dur)} 等於 ${endFull}。${
       sc.meridiem !== end.meridiem ? '（因為跨過中午 12:00，所以 AM 變成 PM！）' : ''
     }`,
     conversionTip: '11:59 AM → 12:00 PM (Noon switches AM to PM!)',
@@ -782,7 +790,7 @@ function genMeasureRuler(idx: number, rng: () => number): ClockMeasureQuestion {
       prompt: `How long is this ${obj.name} to the nearest 1/4 inch?`,
       zhHint: shiftedStart
         ? `小心！這支${obj.zhName}沒有從 0 開始量，要用「終點刻度 − 起點刻度」喔！`
-        : `數清楚每 1 吋分成 4 小格（每小格是 1/4 吋、中間長線是 1/2 吋）！`,
+        : `數清楚每 1 英吋分成 4 小格（每小格是 1/4 英吋、中間長線是 1/2 英吋）！`,
       visual: {
         kind: 'ruler',
         unit: 'in',
@@ -870,16 +878,16 @@ interface UnitSenseEntry {
 
 export const UNIT_SENSE_BANK: readonly UnitSenseEntry[] = [
   // US Customary — Length
-  { id: 'us-len-1', domain: 'length', system: 'US Customary', itemEmoji: '✏️', itemName: 'New Pencil', measureHint: 'Length', prompt: 'Which measurement is most reasonable for the length of a new pencil?', zhHint: '想想一支新鉛筆握在手裡的大小，哪一個長度單位最合理？', correct: '7 inches', distractors: ['7 feet', '7 yards', '7 miles'], explanation: 'A pencil is about 7 inches long (7 feet would be taller than a doorway!).', zhExplanation: '一支鉛筆大約 7 吋（約 18 公分）；7 英尺比門還高！' },
+  { id: 'us-len-1', domain: 'length', system: 'US Customary', itemEmoji: '✏️', itemName: 'New Pencil', measureHint: 'Length', prompt: 'Which measurement is most reasonable for the length of a new pencil?', zhHint: '想想一支新鉛筆握在手裡的大小，哪一個長度單位最合理？', correct: '7 inches', distractors: ['7 feet', '7 yards', '7 miles'], explanation: 'A pencil is about 7 inches long (7 feet would be taller than a doorway!).', zhExplanation: '一支鉛筆大約 7 英吋（約 18 公分）；7 英尺比門還高！' },
   { id: 'us-len-2', domain: 'length', system: 'US Customary', itemEmoji: '🚪', itemName: 'Classroom Door', measureHint: 'Height', prompt: 'Which is the best estimate for the height of a classroom door?', zhHint: '教室門的高度大約比一個高個子大人再高一點點，選最適合的長度單位！', correct: '7 feet', distractors: ['7 inches', '7 yards', '7 miles'], explanation: 'A standard door is about 7 feet tall (around 2 meters).', zhExplanation: '標準教室門高約 7 英尺（約 2.1 公尺）。' },
   { id: 'us-len-3', domain: 'length', system: 'US Customary', itemEmoji: '🏈', itemName: 'Football Field', measureHint: 'Length', prompt: 'Which US unit is best for measuring the length of a football field?', zhHint: '想想看大型運動球場的長度，要用哪一個美制長度單位？', correct: 'yards (yd)', distractors: ['inches (in)', 'miles (mi)', 'ounces (oz)'], explanation: 'A football field is 100 yards long!', zhExplanation: '美式足球場長 100 碼（yards），1 碼大約跨一大步。' },
   { id: 'us-len-4', domain: 'length', system: 'US Customary', itemEmoji: '🚗', itemName: 'Drive to Another City', measureHint: 'Distance', prompt: 'Which unit measures the driving distance between two cities?', zhHint: '高速公路上兩個城市之間的長距離用哪一個單位？', correct: 'miles (mi)', distractors: ['inches (in)', 'feet (ft)', 'yards (yd)'], explanation: 'Long road distances in the US are measured in miles.', zhExplanation: '長途行車距離在美國都用英里（miles）。' },
-  { id: 'us-len-5', domain: 'length', system: 'US Customary', itemEmoji: '🐞', itemName: 'Ladybug', measureHint: 'Length', prompt: 'A tiny ladybug is best measured in which US unit?', zhHint: '小小的瓢蟲比指尖還小，要選最小的美制長度單位！', correct: 'inches (about 1/4 in)', distractors: ['feet (ft)', 'yards (yd)', 'miles (mi)'], explanation: 'Small bugs are measured in fractions of an inch.', zhExplanation: '小昆蟲非常小，用英吋（約 1/4 吋）最合理。' },
+  { id: 'us-len-5', domain: 'length', system: 'US Customary', itemEmoji: '🐞', itemName: 'Ladybug', measureHint: 'Length', prompt: 'A tiny ladybug is best measured in which US unit?', zhHint: '小小的瓢蟲比指尖還小，要選最小的美制長度單位！', correct: 'inches (about 1/4 in)', distractors: ['feet (ft)', 'yards (yd)', 'miles (mi)'], explanation: 'Small bugs are measured in fractions of an inch.', zhExplanation: '小昆蟲非常小，用英吋（約 1/4 英吋）最合理。' },
   { id: 'us-len-6', domain: 'length', system: 'US Customary', itemEmoji: '🛏️', itemName: 'Kids Bed', measureHint: 'Length', prompt: 'About how long is a twin bed?', zhHint: '一張單人床大約多長？比教室門稍微短一點點。', correct: '6 feet', distractors: ['6 inches', '6 yards', '6 miles'], explanation: 'A twin bed is about 6 feet (72 inches) long.', zhExplanation: '單人床長約 6 英尺（約 183 公分）。' },
   // US Customary — Weight
   { id: 'us-wt-1', domain: 'weight', system: 'US Customary', itemEmoji: '🍓', itemName: 'One Strawberry', measureHint: 'Weight', prompt: 'Which weight is most reasonable for one strawberry?', zhHint: '一顆草莓拿起來超級輕，應該選最小的美制重量單位！', correct: '1 ounce (oz)', distractors: ['1 pound (lb)', '10 pounds (lb)', '1 ton'], explanation: 'Light snacks like a strawberry weigh about 1 ounce (16 oz = 1 lb).', zhExplanation: '一顆草莓很輕，大約 1 盎司（1 磅 = 16 盎司）。' },
   { id: 'us-wt-2', domain: 'weight', system: 'US Customary', itemEmoji: '🐶', itemName: 'Golden Retriever', measureHint: 'Weight', prompt: 'About how much does a full-grown Golden Retriever weigh?', zhHint: '一隻成年大型黃金獵犬抱起來很重，比小小孩還重一點喔！', correct: '65 pounds (lb)', distractors: ['65 ounces (oz)', '65 tons', '6 pounds (lb)'], explanation: 'A large dog weighs around 60–70 pounds (65 oz is only ~4 lb!).', zhExplanation: '大型犬約 65 磅（約 30 公斤）；65 盎司只有約 4 磅太輕了！' },
-  { id: 'us-wt-3', domain: 'weight', system: 'US Customary', itemEmoji: '🐘', itemName: 'African Elephant', measureHint: 'Weight', prompt: 'Which US unit is best for weighing a giant elephant or a school bus?', zhHint: '大象或校車超級重，比好幾千磅還重，要用最大的重量單位！', correct: 'tons (T)', distractors: ['ounces (oz)', 'inches (in)', 'cups (c)'], explanation: 'Very heavy objects (2,000 lb = 1 ton) are measured in tons.', zhExplanation: '1 噸（ton）= 2,000 磅，專門衡量大象或卡車！' },
+  { id: 'us-wt-3', domain: 'weight', system: 'US Customary', itemEmoji: '🐘', itemName: 'African Elephant', measureHint: 'Weight', prompt: 'Which US unit is best for weighing a giant elephant or a school bus?', zhHint: '大象或校車超級重，比好幾千磅還重，要用最大的重量單位！', correct: 'tons (T)', distractors: ['ounces (oz)', 'inches (in)', 'cups (c)'], explanation: 'Very heavy objects (2,000 lb = 1 ton) are measured in tons.', zhExplanation: '美制 1 短噸（US ton）= 2,000 磅（約 907 公斤，不同於台灣公制 1 公噸 = 1,000 公斤），專門衡量大象或卡車！' },
   { id: 'us-wt-4', domain: 'weight', system: 'US Customary', itemEmoji: '🎒', itemName: 'School Backpack', measureHint: 'Weight', prompt: 'Which is a reasonable weight for a 4th grader’s backpack with books?', zhHint: '裝書的國小書包背在肩上有份量，但不會像大人一樣重！', correct: '8 pounds (lb)', distractors: ['8 ounces (oz)', '80 pounds (lb)', '8 tons'], explanation: 'A packed school backpack weighs around 6–10 pounds.', zhExplanation: '裝書的書包大約 8 磅（約 3.6 公斤）。' },
   { id: 'us-wt-5', domain: 'weight', system: 'US Customary', itemEmoji: '✉️', itemName: 'Birthday Card', measureHint: 'Weight', prompt: 'Which US weight unit is best for mailing a single birthday card?', zhHint: '一張薄薄的生日卡片非常輕，郵局寄信時用哪個單位計重？', correct: 'ounces (oz)', distractors: ['pounds (lb)', 'tons (T)', 'gallons (gal)'], explanation: 'A letter or card weighs around 1 ounce.', zhExplanation: '一封信大約 1 盎司（約 28 公克）。' },
   { id: 'us-wt-6', domain: 'weight', system: 'US Customary', itemEmoji: '🍉', itemName: 'Whole Watermelon', measureHint: 'Weight', prompt: 'About how much does a big whole watermelon weigh?', zhHint: '一顆大西瓜兩手抱起來沉甸甸的，大約比裝書的書包再重一點！', correct: '15 pounds (lb)', distractors: ['15 ounces (oz)', '15 tons', '1 pound (lb)'], explanation: 'A large watermelon typically weighs 12–20 pounds.', zhExplanation: '大西瓜大約 15 磅（約 7 公斤）。' },
@@ -894,18 +902,18 @@ export const UNIT_SENSE_BANK: readonly UnitSenseEntry[] = [
   { id: 'met-len-1', domain: 'length', system: 'Metric', itemEmoji: '🐜', itemName: 'Tiny Ant', measureHint: 'Length', prompt: 'Which metric unit is best for measuring the width of a tiny ant or fingernail thickness?', zhHint: '小螞蟻非常微小，要選比公分還小的公制長度單位！', correct: 'millimeters (mm)', distractors: ['meters (m)', 'kilometers (km)', 'liters (L)'], explanation: 'Millimeters (10 mm = 1 cm) measure tiny things like ants.', zhExplanation: '毫米（mm）是公制裡量微小物品的單位（10 mm = 1 cm）。' },
   { id: 'met-len-2', domain: 'length', system: 'Metric', itemEmoji: '📘', itemName: 'Chapter Book', measureHint: 'Length', prompt: 'About how tall is a regular chapter book?', zhHint: '一本普通故事書的高度比你的手掌稍微長一些！', correct: '20 centimeters (cm)', distractors: ['20 meters (m)', '20 kilometers (km)', '2 centimeters (cm)'], explanation: 'A paperback book is about 20 cm tall (20 m is a 6-story building!).', zhExplanation: '故事書大約 20 公分高（20 公尺大約六層樓高！）。' },
   { id: 'met-len-3', domain: 'length', system: 'Metric', itemEmoji: '🏊', itemName: 'Swimming Pool', measureHint: 'Length', prompt: 'Which metric unit measures the length of a swimming pool or classroom?', zhHint: '游泳池或教室長度比手掌大很多，但還沒到城市間那麼遠！', correct: 'meters (m)', distractors: ['millimeters (mm)', 'grams (g)', 'kilometers (km)'], explanation: 'A standard lap pool is 25 or 50 meters long.', zhExplanation: '標準泳池長 25 或 50 公尺（meters）。' },
-  { id: 'met-len-4', domain: 'length', system: 'Metric', itemEmoji: '🚴', itemName: 'Bike Trail Between Towns', measureHint: 'Distance', prompt: 'Which metric unit is best for a long bike trail between two towns?', zhHint: '跨城鎮的長距離自行車道，要用最大的公制長度單位！', correct: 'kilometers (km)', distractors: ['centimeters (cm)', 'millimeters (mm)', 'milliliters (mL)'], explanation: 'Long travel distances in metric use kilometers (1 km = 1,000 m).', zhExplanation: '長距離用公里（km），1 公里 = 1,000 公尺。' },
+  { id: 'met-len-4', domain: 'length', system: 'Metric', itemEmoji: '🚴', itemName: 'Bike Trail Between Towns', measureHint: 'Distance', prompt: 'Which metric unit is best for a long bike trail between two towns?', zhHint: '跨城鎮的長距離腳踏車道，要用最大的公制長度單位！', correct: 'kilometers (km)', distractors: ['centimeters (cm)', 'millimeters (mm)', 'milliliters (mL)'], explanation: 'Long travel distances in metric use kilometers (1 km = 1,000 m).', zhExplanation: '長距離用公里（km），1 公里 = 1,000 公尺。' },
   { id: 'met-len-5', domain: 'length', system: 'Metric', itemEmoji: '👆', itemName: 'Pinky Finger Width', measureHint: 'Width', prompt: 'The width of your pinky fingernail is a great benchmark for:', zhHint: '小朋友小指指甲的寬度剛好是哪一個常見基準長度？', correct: '1 centimeter (cm)', distractors: ['1 meter (m)', '1 kilometer (km)', '10 centimeters (cm)'], explanation: 'Your pinky finger width is right around 1 cm!', zhExplanation: '小指寬度大約就是 1 公分（cm），超好記的身體尺！' },
   { id: 'met-len-6', domain: 'length', system: 'Metric', itemEmoji: '🦒', itemName: 'Adult Giraffe', measureHint: 'Height', prompt: 'About how tall is an adult giraffe?', zhHint: '成年長頸鹿大約有兩層樓那麼高，選最適合的公制長度單位！', correct: '5 meters (m)', distractors: ['5 centimeters (cm)', '5 kilometers (km)', '5 millimeters (mm)'], explanation: 'An adult giraffe stands about 5 meters tall!', zhExplanation: '長頸鹿大約 5 公尺（約兩層樓高）！' },
   // Metric — Mass
   { id: 'met-wt-1', domain: 'weight', system: 'Metric', itemEmoji: '📎', itemName: 'Metal Paperclip', measureHint: 'Mass', prompt: 'A single small metal paperclip has a mass of about:', zhHint: '一根小小的迴紋針輕到幾乎沒感覺，是哪個經典基準重量？', correct: '1 gram (g)', distractors: ['1 kilogram (kg)', '100 grams (g)', '1 liter (L)'], explanation: 'One paperclip ≈ 1 gram is the classic metric benchmark!', zhExplanation: '一根迴紋針大約就是 1 公克（g），超經典基準物！' },
-  { id: 'met-wt-2', domain: 'weight', system: 'Metric', itemEmoji: '🍎', itemName: 'Medium Apple', measureHint: 'Mass', prompt: 'Which mass is most reasonable for one medium apple?', zhHint: '一顆中蘋果握在手心剛剛好，比一整公斤輕很多！', correct: '180 grams (g)', distractors: ['180 kilograms (kg)', '2 grams (g)', '18 kilograms (kg)'], explanation: 'A medium apple has a mass of about 150–200 grams.', zhExplanation: '一顆蘋果大約 150～200 公克（180 公斤比大人還重兩倍！）。' },
+  { id: 'met-wt-2', domain: 'weight', system: 'Metric', itemEmoji: '🍎', itemName: 'Medium Apple', measureHint: 'Mass', prompt: 'Which mass is most reasonable for one medium apple?', zhHint: '一顆中等大小的蘋果握在手心剛剛好，比 1 公斤輕很多！', correct: '180 grams (g)', distractors: ['180 kilograms (kg)', '2 grams (g)', '18 kilograms (kg)'], explanation: 'A medium apple has a mass of about 150–200 grams.', zhExplanation: '一顆蘋果大約 150～200 公克（180 公斤比大人還重兩倍！）。' },
   { id: 'met-wt-3', domain: 'weight', system: 'Metric', itemEmoji: '🐈', itemName: 'House Cat', measureHint: 'Mass', prompt: 'About how much mass does an adult house cat have?', zhHint: '抱起一隻成年家貓很有份量，跟幾本厚字典差不多重！', correct: '4 kilograms (kg)', distractors: ['4 grams (g)', '400 kilograms (kg)', '40 grams (g)'], explanation: 'An average house cat weighs about 4 kilograms (4,000 g).', zhExplanation: '一般家貓大約 4 公斤（kg）。' },
   { id: 'met-wt-4', domain: 'weight', system: 'Metric', itemEmoji: '🚲', itemName: 'Kids Bicycle', measureHint: 'Mass', prompt: 'Which metric unit is best for measuring the mass of a bicycle?', zhHint: '腳踏車比較重，該選較大的還是較小的公制質量單位？', correct: 'kilograms (kg)', distractors: ['grams (g)', 'milliliters (mL)', 'centimeters (cm)'], explanation: 'A kids bicycle has a mass of around 10–12 kilograms.', zhExplanation: '腳踏車重約 10～12 公斤，用公斤（kg）最合適。' },
   { id: 'met-wt-5', domain: 'weight', system: 'Metric', itemEmoji: '🍪', itemName: 'Chocolate Chip Cookie', measureHint: 'Mass', prompt: 'Which mass best fits one homemade chocolate chip cookie?', zhHint: '一片餅乾比一根迴紋針重一些，但遠比一顆蘋果輕！', correct: '30 grams (g)', distractors: ['30 kilograms (kg)', '1 gram (g)', '3 kilograms (kg)'], explanation: 'One cookie is around 25–35 grams.', zhExplanation: '一片餅乾大約 30 公克（g）。' },
-  { id: 'met-wt-6', domain: 'weight', system: 'Metric', itemEmoji: '📚', itemName: 'Thick Dictionary', measureHint: 'Mass', prompt: 'A thick hardcover dictionary has a mass of about:', zhHint: '一本厚厚的精裝字典拿在手裡頗有重量，是一大單位還是小單位？', correct: '1 kilogram (kg)', distractors: ['1 gram (g)', '100 kilograms (kg)', '10 grams (g)'], explanation: 'A thick hardcover book is a great benchmark for 1 kilogram (1,000 g)!', zhExplanation: '一本厚字典大約就是 1 公斤（1,000 公克）！' },
+  { id: 'met-wt-6', domain: 'weight', system: 'Metric', itemEmoji: '📚', itemName: 'Thick Dictionary', measureHint: 'Mass', prompt: 'A thick hardcover dictionary has a mass of about:', zhHint: '一本厚厚的精裝字典拿在手裡頗有份量，該選大單位還是小單位？', correct: '1 kilogram (kg)', distractors: ['1 gram (g)', '100 kilograms (kg)', '10 grams (g)'], explanation: 'A thick hardcover book is a great benchmark for 1 kilogram (1,000 g)!', zhExplanation: '一本厚字典大約就是 1 公斤（1,000 公克）！' },
   // Metric — Capacity
-  { id: 'met-cap-1', domain: 'capacity', system: 'Metric', itemEmoji: '🥄', itemName: 'Medicine Dropper / Spoon', measureHint: 'Liquid Volume', prompt: 'A small teaspoon of cough syrup holds about:', zhHint: '一小茶匙感冒糖漿只有幾口滴管那麼少，選最小的容量！', correct: '5 milliliters (mL)', distractors: ['5 liters (L)', '500 milliliters (mL)', '5 kilograms (kg)'], explanation: 'One teaspoon = 5 mL (very tiny compared to 1 liter!).', zhExplanation: '一茶匙大約 5 毫升（mL）。' },
+  { id: 'met-cap-1', domain: 'capacity', system: 'Metric', itemEmoji: '🥄', itemName: 'Medicine Dropper / Spoon', measureHint: 'Liquid Volume', prompt: 'A small teaspoon of cough syrup holds about:', zhHint: '一小茶匙感冒糖漿只有幾滴那麼少，要選最小的容量單位！', correct: '5 milliliters (mL)', distractors: ['5 liters (L)', '500 milliliters (mL)', '5 kilograms (kg)'], explanation: 'One teaspoon = 5 mL (very tiny compared to 1 liter!).', zhExplanation: '一茶匙大約 5 毫升（mL）。' },
   { id: 'met-cap-2', domain: 'capacity', system: 'Metric', itemEmoji: '🧋', itemName: 'Boba Milk Tea Cup', measureHint: 'Liquid Volume', prompt: 'About how much boba milk tea is in a regular medium cup?', zhHint: '一杯手搖珍珠奶茶大約是運動大水壺的一半容量！', correct: '500 milliliters (mL)', distractors: ['500 liters (L)', '5 milliliters (mL)', '50 liters (L)'], explanation: 'A medium boba tea or water bottle is about 500 mL (= half a liter)!', zhExplanation: '一杯中杯珍奶或一瓶礦泉水大約 500 毫升（0.5 公升）。' },
   { id: 'met-cap-3', domain: 'capacity', system: 'Metric', itemEmoji: '🥤', itemName: 'Large Reusable Water Bottle', measureHint: 'Liquid Volume', prompt: 'A large sports water bottle holds about:', zhHint: '大支運動水壺比一杯中杯珍奶大一倍，容量剛好是一個整數大單位！', correct: '1 liter (L)', distractors: ['1 milliliter (mL)', '100 liters (L)', '10 milliliters (mL)'], explanation: 'A large sports water bottle holds about 1 liter (1,000 mL).', zhExplanation: '大運動水壺約 1 公升（1,000 mL）。' },
   { id: 'met-cap-4', domain: 'capacity', system: 'Metric', itemEmoji: '🐠', itemName: 'Classroom Fish Tank', measureHint: 'Liquid Volume', prompt: 'Which metric unit is best for measuring water in a large fish tank?', zhHint: '水族箱裝了很多水，要用較大的公制液體容量單位！', correct: 'liters (L)', distractors: ['milliliters (mL)', 'grams (g)', 'meters (m)'], explanation: 'Large amounts of liquid like fish tanks are measured in liters.', zhExplanation: '水族箱水量很大，用公升（L）最合適！' },
@@ -1153,7 +1161,7 @@ interface ConversionRule {
 }
 
 const CONVERSION_RULES: readonly ConversionRule[] = [
-  { id: 'ft-in', system: 'US Customary', fromSingular: 'ft', fromPlural: 'ft', toUnit: 'in', factor: 12, minN: 2, maxN: 8, compoundExtraMax: 9, ruleFormula: '1 ft = 12 in', zhRule: '1 英尺 = 12 吋（大轉小用乘 ×12）' },
+  { id: 'ft-in', system: 'US Customary', fromSingular: 'ft', fromPlural: 'ft', toUnit: 'in', factor: 12, minN: 2, maxN: 8, compoundExtraMax: 9, ruleFormula: '1 ft = 12 in', zhRule: '1 英尺 = 12 英吋（大轉小用乘 ×12）' },
   { id: 'yd-ft', system: 'US Customary', fromSingular: 'yd', fromPlural: 'yd', toUnit: 'ft', factor: 3, minN: 3, maxN: 12, compoundExtraMax: 2, ruleFormula: '1 yd = 3 ft', zhRule: '1 碼 = 3 英尺（×3）' },
   { id: 'lb-oz', system: 'US Customary', fromSingular: 'lb', fromPlural: 'lb', toUnit: 'oz', factor: 16, minN: 2, maxN: 5, compoundExtraMax: 10, ruleFormula: '1 lb = 16 oz', zhRule: '1 磅 = 16 盎司（×16）' },
   { id: 'gal-qt', system: 'US Customary', fromSingular: 'gal', fromPlural: 'gal', toUnit: 'qt', factor: 4, minN: 2, maxN: 9, compoundExtraMax: 3, ruleFormula: '1 gal = 4 qt', zhRule: '1 加侖 = 4 夸脫（×4）' },
@@ -1297,7 +1305,7 @@ function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuesti
     skillKey: `24h Time: ${startFull} + ${totalDur}m`,
     inputKind: 'mcq',
     prompt: `A train departs at the time shown (${startMeridiem}) and rides for ${formatDuration(totalDur)}. When does it arrive?`,
-    zhHint: `列車在鐘面時間（${startMeridiem}）出發，行駛 ${formatDuration(totalDur)}；先加小時、再加分鐘，注意跨越 12:00 會切換 AM/PM！`,
+    zhHint: `列車在鐘面時間（${startMeridiem}）出發，行駛 ${formatZhDuration(totalDur)}；先加小時、再加分鐘，注意跨越 12:00 會切換 AM/PM！`,
     visual: {
       kind: 'analog-clock',
       hour: startH,
@@ -1308,7 +1316,7 @@ function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuesti
     choices: buildUniqueChoices(correct, candidates, rng),
     correctChoice: correct,
     explanation: `${startFull} + ${formatDuration(totalDur)} = ${correct}!`,
-    zhExplanation: `從 ${startFull} 加上 ${formatDuration(totalDur)}，抵達時間是 ${correct}！`,
+    zhExplanation: `從 ${startFull} 加上 ${formatZhDuration(totalDur)}，抵達時間是 ${correct}！`,
   };
 }
 

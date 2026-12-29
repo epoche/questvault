@@ -327,7 +327,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               ) : claimed ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#047857]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  全 5 集通關！
+                  全 5 集過關！
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#1C1917] tabular-nums">

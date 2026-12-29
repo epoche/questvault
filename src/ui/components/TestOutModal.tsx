@@ -213,7 +213,7 @@ export const TestOutModal: React.FC<TestOutModalProps> = ({
                 這關今天已經挑戰過 {TEST_OUT_MAX_ATTEMPTS_PER_DAY} 次快考囉！
               </h3>
               <p className="text-sm font-semibold text-[#57534E]">
-                直接進入完整關卡一步步練習，不但更好記，也能拿完整通關獎勵！
+                直接進入完整關卡一步步練習，不但更好記，也能拿完整過關獎勵！
               </p>
               <div className="flex flex-wrap justify-center gap-2.5 pt-1">
                 <button

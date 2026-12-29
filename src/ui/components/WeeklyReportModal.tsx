@@ -965,7 +965,7 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
 
               <div className="rounded-xl bg-rose-50/70 border border-rose-200 p-3 space-y-1.5">
                 <div className="text-xs font-black text-rose-900">
-                  🩺 弱點雷達高頻錯詞／題（共 {report.attention.weakSpotTotal} 項）
+                  🩺 弱點雷達常錯詞彙／題目（共 {report.attention.weakSpotTotal} 項）
                 </div>
                 {report.attention.weakSpots.length > 0 ? (
                   <ul className="space-y-1 text-xs text-rose-950 font-semibold">

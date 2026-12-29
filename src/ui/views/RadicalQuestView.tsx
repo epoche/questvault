@@ -371,7 +371,7 @@ export const RadicalQuestView: React.FC<RadicalQuestViewProps> = ({
         ? `步驟 2/3：拼字積木 (${buildDoneCount}/${family.items.length})`
         : stage === 'sprint'
           ? `步驟 3/3：同家族辨字 (${sprintDoneCount}/${family.items.length})`
-          : '通關寶箱！';
+          : '過關寶箱！';
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">

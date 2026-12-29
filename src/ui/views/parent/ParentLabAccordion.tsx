@@ -127,7 +127,7 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
       id: 'spelling',
       emoji: '🐝',
       title: `Spelling Bee 分級測驗與弱字源（${VALID_EN_SPELLING_IDS.size} 組）`,
-      summary: `已通關 ${counts.spelling}/${VALID_EN_SPELLING_IDS.size} 組 · Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
+      summary: `已過關 ${counts.spelling}/${VALID_EN_SPELLING_IDS.size} 組 · Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
       accentCls: 'border-[#FDE68A] bg-[#FFFDF7]',
       renderBody: () => <ParentSpellingRadar player={player} embedded />,
     },
@@ -135,7 +135,7 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
       id: 'explore',
       emoji: '🔬',
       title: `自然科學＆台灣社會探索館（108 課綱 ${exploreOverview.totalUnits} 單元）`,
-      summary: `已通關 ${exploreOverview.totalCleared}/${exploreOverview.totalUnits} 單元（自然 ${exploreOverview.scienceCleared}/${exploreOverview.scienceTotal} · 社會 ${exploreOverview.socialCleared}/${exploreOverview.socialTotal}）`,
+      summary: `已過關 ${exploreOverview.totalCleared}/${exploreOverview.totalUnits} 單元（自然 ${exploreOverview.scienceCleared}/${exploreOverview.scienceTotal} · 社會 ${exploreOverview.socialCleared}/${exploreOverview.socialTotal}）`,
       accentCls: 'border-[#99F6E4] bg-[#F0FDFA]/50',
       renderBody: () => (
         <div className="space-y-3">
@@ -179,7 +179,7 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
       id: 'logic',
       emoji: '🧠',
       title: `邏輯與空間思維館（${logicOverview.totalModules} 模組）`,
-      summary: `已通關 ${logicOverview.totalCleared}/${logicOverview.totalModules} 模組 · 累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? ` · 正確率 ${logicOverview.avgAccuracyPct}%` : ''}`,
+      summary: `已過關 ${logicOverview.totalCleared}/${logicOverview.totalModules} 模組 · 累計 ${logicOverview.totalRuns} 回合${logicOverview.avgAccuracyPct !== null ? ` · 正確率 ${logicOverview.avgAccuracyPct}%` : ''}`,
       accentCls: 'border-[#DDD6FE] bg-[#FCFAFF]',
       renderBody: () => (
         <div className="space-y-3">
@@ -225,7 +225,7 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
                       item.cleared ? 'bg-[#059669] text-white' : 'bg-[#F5F5F4] text-[#78716C]'
                     }`}
                   >
-                    {item.cleared ? '通關' : '未通關'}
+                    {item.cleared ? '過關' : '未過關'}
                   </span>
                 </div>
                 <div className="text-[11px] font-bold text-[#57534E] tabular-nums">

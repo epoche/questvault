@@ -350,14 +350,14 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
             </div>
             <div>
               <div className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
-                全系列 5 集通關寶箱（+{CHAPTER_SERIES_CHEST_BONUS} Tokens）
+                全系列 5 集過關寶箱（+{CHAPTER_SERIES_CHEST_BONUS} Tokens）
               </div>
               <div className="text-xs font-semibold text-[#92400E]">
                 {chestClaimed
-                  ? '🎉 太棒了！你已領取本系列的通關大寶箱！'
+                  ? '🎉 太棒了！你已領取本系列的過關大寶箱！'
                   : allFiveDone
                     ? '5 集全部讀完囉！立刻點選右側開啟大寶箱！'
-                    : `再完成 ${5 - completedCount} 集即可開啟專屬通關寶箱！`}
+                    : `再完成 ${5 - completedCount} 集即可開啟專屬過關寶箱！`}
               </div>
             </div>
           </div>

@@ -770,7 +770,7 @@ export function formatWeeklyReportPlainText(report: WeeklySummaryReport): string
   }
   if (report.attention.weakSpots.length > 0) {
     lines.push(
-      `• 高頻易錯詞／題（共 ${report.attention.weakSpotTotal} 項，前 ${report.attention.weakSpots.length} 項）：${report.attention.weakSpots
+      `• 常錯詞彙／題目（共 ${report.attention.weakSpotTotal} 項，前 ${report.attention.weakSpots.length} 項）：${report.attention.weakSpots
         .map((w) => `${w.word}（${w.subjectLabelZh}，錯 ${w.missed} 次）`)
         .join('、')}`,
     );
@@ -890,7 +890,7 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
       <h2 style="margin:18px 0 10px;font-size:16px;color:#1E1B4B;border-bottom:2px solid #E0E7FF;padding-bottom:6px;">四、弱點雷達與待獨立複驗</h2>
       <div style="font-size:13px;font-weight:700;color:#78350F;">待獨立複驗（共 ${report.attention.pendingSoloCheckTotal} 項）</div>
       ${soloListHtml}
-      <div style="font-size:13px;font-weight:700;color:#9F1239;margin-top:10px;">高頻易錯詞／題（共 ${report.attention.weakSpotTotal} 項）</div>
+      <div style="font-size:13px;font-weight:700;color:#9F1239;margin-top:10px;">常錯詞彙／題目（共 ${report.attention.weakSpotTotal} 項）</div>
       ${weakListHtml}
       <p style="margin:10px 0 0;font-size:12px;color:#64748B;">本週英文造句／寫作紀錄：${report.attention.writingCountThisWeek} 則</p>
     </div>

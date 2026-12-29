@@ -94,14 +94,6 @@ function primeFactorsOf(n: number): number[] {
   return factors;
 }
 
-function factorPairsOf(n: number): [number, number][] {
-  const pairs: [number, number][] = [];
-  for (let d = 1; d * d <= n; d += 1) {
-    if (n % d === 0) pairs.push([d, n / d]);
-  }
-  return pairs.slice(0, 5);
-}
-
 const KID_NAMES = ['Maya', 'Leo', 'Nora', 'Kai', 'Ava', 'Sam', 'Zoe', 'Eli'] as const;
 
 const PRIME_BANK: readonly number[] = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
@@ -145,7 +137,6 @@ export function generateGrade6MathItem(
       );
       return {
         ...base,
-        visual: { kind: 'factor-pairs', value: prime, pairs: [[1, prime]] },
         sprintPrompt: 'Which number is a PRIME number?',
         correctAnswer: String(prime),
         distractors: uniqueDistractors(
@@ -179,7 +170,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'factor-pairs', value: n, pairs: factorPairsOf(n) },
         sprintPrompt: `What is the prime factorization of ${n}?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -216,15 +206,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${baseNum}${sup} = ${powVal} → × ${mult}`,
-          parts: Array.from({ length: exp }, (_, idx) => ({
-            label: `×${baseNum}`,
-            color: idx % 2 === 0 ? '#E11D48' : '#FB7185',
-            weight: 1,
-          })),
-        },
         sprintPrompt: `What is the value of ${baseNum}${sup} × ${mult}?`,
         correctAnswer: String(ans),
         distractors: uniqueDistractors(
@@ -286,15 +267,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'dual-factor-pairs',
-          leftValue: a,
-          leftTag: String(a),
-          leftPairs: factorPairsOf(a),
-          rightValue: b,
-          rightTag: String(b),
-          rightPairs: factorPairsOf(b),
-        },
         sprintPrompt: 'Which pair of numbers is COPRIME (only common factor is 1)?',
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -334,15 +306,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'dual-factor-pairs',
-          leftValue: a,
-          leftTag: String(a),
-          leftPairs: factorPairsOf(a),
-          rightValue: b,
-          rightTag: String(b),
-          rightPairs: factorPairsOf(b),
-        },
         sprintPrompt: `What is the Greatest Common Factor (GCF) of ${a} and ${b}?`,
         correctAnswer: String(g),
         distractors: uniqueDistractors(
@@ -387,14 +350,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `LCM(${a}, ${b}) = ${ans}`,
-          parts: [
-            { label: `${a} × ${ans / a}`, color: '#DB2777', weight: 1 },
-            { label: `${b} × ${ans / b}`, color: '#7C3AED', weight: 1 },
-          ],
-        },
         sprintPrompt: `What is the Least Common Multiple (LCM) of ${a} and ${b}?`,
         correctAnswer: String(ans),
         distractors: uniqueDistractors(
@@ -435,14 +390,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${a} cookies & ${b} candies → GCF = ${g}`,
-          parts: [
-            { label: `${m1} per bag`, color: '#DB2777', weight: m1 },
-            { label: `${m2} per bag`, color: '#7C3AED', weight: m2 },
-          ],
-        },
         sprintPrompt: `You pack ${a} cookies and ${b} candies into the MOST identical gift bags with none left over. How many bags?`,
         correctAnswer: `${g} bags`,
         distractors: uniqueDistractors(
@@ -479,12 +426,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'time-jump',
-          startLabel: '8:00',
-          jumps: [`+${a}m`, `+${b}m`],
-          endLabel: `LCM = ${ans} min`,
-        },
         sprintPrompt: `Bus A leaves every ${a} minutes and Bus B every ${b} minutes. Both leave now. In how many minutes do both leave together again?`,
         correctAnswer: `${ans} minutes`,
         distractors: uniqueDistractors(
@@ -519,18 +460,11 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'fraction-bar',
-          numerator: a,
-          denominator: den,
-          color: '#7C3AED',
-          label: `${a}/${den} ÷ ${b}/${den} = ${q}`,
-        },
         sprintPrompt: `What is ${a}/${den} ÷ ${b}/${den}?`,
         correctAnswer: String(q),
         distractors: uniqueDistractors(
           String(q),
-          [`${a - b}/${den}`, fmtFrac(b, a), String(q + 1)],
+          [fmtFrac(a - b, den), fmtFrac(b, a), String(q + 1)],
           (k) => String(q + k + 1),
         ),
         explanation: `Same denominator ${den}: divide the numerators ${a} ÷ ${b} = ${q}!`,
@@ -626,13 +560,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'fraction-bar',
-          numerator: num,
-          denominator: den,
-          color: '#8B5CF6',
-          label: `${whole} ÷ ${num}/${den} = ${ans}`,
-        },
         sprintPrompt: `What is ${whole} ÷ ${num}/${den}?`,
         correctAnswer: String(ans),
         distractors: uniqueDistractors(
@@ -714,15 +641,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${dividendStr} ÷ ${divisor} = ${ansStr}`,
-          parts: Array.from({ length: Math.min(divisor, 5) }, (_, idx) => ({
-            label: ansStr,
-            color: idx % 2 === 0 ? '#0284C7' : '#0EA5E9',
-            weight: 1,
-          })),
-        },
         sprintPrompt: `What is ${dividendStr} ÷ ${divisor}?`,
         correctAnswer: ansStr,
         distractors: uniqueDistractors(
@@ -788,21 +706,20 @@ export function generateGrade6MathItem(
         [14, 3],
         [17, 6],
         [19, 6],
-        [20, 7],
         [22, 7],
         [25, 7],
         [26, 9],
         [31, 9],
       ];
+      const truncDec = (n: number, places: number): string => {
+        const factor = 10 ** places;
+        return (Math.floor(n * factor + 1e-9) / factor).toFixed(places);
+      };
       const [a, b] = pick(rng, pairs);
       const exact = a / b;
       const roundedTenths = Math.round(exact * 10);
       const ans = `${Math.floor(roundedTenths / 10)}.${roundedTenths % 10}`;
       const lowTenths = Math.floor(exact * 10);
-      const lowVal = lowTenths / 10;
-      const highVal = (lowTenths + 1) / 10;
-      const midVal = lowVal + 0.05;
-      const clampedVal = Number(exact.toFixed(2));
       const altTenth = roundedTenths === lowTenths ? roundedTenths + 1 : roundedTenths - 1;
       const altStr = `${Math.floor(altTenth / 10)}.${altTenth % 10}`;
 
@@ -814,14 +731,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'number-line-round',
-          low: Number(lowVal.toFixed(2)),
-          mid: Number(midVal.toFixed(2)),
-          high: Number(highVal.toFixed(2)),
-          value: Math.max(lowVal, Math.min(highVal, clampedVal)),
-          showMid: true,
-        },
         sprintPrompt: `Round the quotient of ${a} ÷ ${b} to the nearest TENTH (1 decimal place).`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -829,7 +738,7 @@ export function generateGrade6MathItem(
           [altStr, `${Math.floor(roundedTenths / 10)}.0`, exact.toFixed(2)],
           (k) => `${Math.floor((roundedTenths + k + 1) / 10)}.${(roundedTenths + k + 1) % 10}`,
         ),
-        explanation: `${a} ÷ ${b} ≈ ${exact.toFixed(3)}… → looking at the hundredths digit gives ${ans}!`,
+        explanation: `${a} ÷ ${b} = ${truncDec(exact, 3)}… → looking at the hundredths digit gives ${ans}!`,
         wordProblemPrompt: `${kid} splits ${wa} kg of rice equally into ${wb} bags. About how many kg per bag, rounded to the nearest tenth?`,
         wordProblemAnswer: wAns,
         wordProblemDistractors: uniqueDistractors(
@@ -841,7 +750,7 @@ export function generateGrade6MathItem(
           ],
           (k) => `${Math.floor((wRT + k + 1) / 10)}.${(wRT + k + 1) % 10} kg`,
         ),
-        wordProblemStepHint: `${wa} ÷ ${wb} ≈ ${wExact.toFixed(2)}… → round to nearest tenth: ${wAns}.`,
+        wordProblemStepHint: `${wa} ÷ ${wb} = ${truncDec(wExact, 2)}… → round to nearest tenth: ${wAns}.`,
       };
     }
 
@@ -864,14 +773,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${totalStr} L (${count} × ${unitStr} + ${remStr} left)`,
-          parts: [
-            { label: `${fmtTenthsClean(unitTenths * count)} L packed`, color: '#0284C7', weight: unitTenths * count },
-            { label: `${remStr} L left`, color: '#F59E0B', weight: remTenths },
-          ],
-        },
         sprintPrompt: `You pour ${totalStr} L of tea into ${unitStr} L jugs. After filling as many FULL jugs as possible, how much tea is LEFT OVER?`,
         correctAnswer: `${remStr} L`,
         distractors: uniqueDistractors(
@@ -916,14 +817,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${p * k} : ${q * k} → ${p} : ${q}`,
-          parts: [
-            { label: `${p} parts`, color: '#0D9488', weight: p },
-            { label: `${q} parts`, color: '#14B8A6', weight: q },
-          ],
-        },
         sprintPrompt: `Write the ratio ${p * k} : ${q * k} in simplest whole-number form.`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -963,13 +856,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'fraction-bar',
-          numerator: p,
-          denominator: q,
-          color: '#0D9488',
-          label: `${p * k} : ${q * k} → ${ans}`,
-        },
         sprintPrompt: `What is the ratio value (比值) of ${p * k} : ${q * k} in simplest form?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -1291,15 +1177,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${dist} km in ${hrs} hr`,
-          parts: Array.from({ length: hrs }, (_, idx) => ({
-            label: `${speed} km`,
-            color: idx % 2 === 0 ? '#2563EB' : '#3B82F6',
-            weight: 1,
-          })),
-        },
         sprintPrompt: `A train travels ${dist} km in ${hrs} hours. What is its average speed?`,
         correctAnswer: `${speed} km/hr`,
         distractors: uniqueDistractors(
@@ -1330,15 +1207,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${dist} km at ${speed} km/hr`,
-          parts: Array.from({ length: hrs }, () => ({
-            label: `${speed}`,
-            color: '#2563EB',
-            weight: 1,
-          })),
-        },
         sprintPrompt: `A high-speed train moves at ${speed} km/hr. How long does it take to travel ${dist} km?`,
         correctAnswer: `${hrs} hours`,
         distractors: uniqueDistractors(
@@ -1368,14 +1236,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${kmh} km/hr = ${kmh * 1000} m ÷ 3,600 s`,
-          parts: [
-            { label: `${kmh} km/hr`, color: '#2563EB', weight: 1 },
-            { label: `= ${ms} m/s`, color: '#059669', weight: 1 },
-          ],
-        },
         sprintPrompt: `Convert ${kmh} km/hr into meters per second (m/s).`,
         correctAnswer: `${ms} m/s`,
         distractors: uniqueDistractors(
@@ -1561,14 +1421,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Scale 1 : ${scaleStr} → ${mapCm} cm = ${realM} m`,
-          parts: [
-            { label: `Map: ${mapCm} cm`, color: '#4F46E5', weight: 1 },
-            { label: `Real: ${realM} m`, color: '#059669', weight: 3 },
-          ],
-        },
         sprintPrompt: `On a 1 : ${scaleStr} scale map, a park trail measures ${mapCm} cm. How many METERS long is the real trail?`,
         correctAnswer: `${realM} m`,
         distractors: uniqueDistractors(

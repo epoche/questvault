@@ -163,7 +163,7 @@ export const OFFICIAL_ONESTUDY_LESSON_COUNTS: Record<
   Record<Exclude<ExternalGradeLevel, 'custom'>, Partial<Record<ExternalSubjectId, number>>>
 > = {
   nani: {
-    'g2-1': { chinese: 12, math: 11, life: 6 },
+    'g2-1': { chinese: 12, math: 10, life: 6 },
     'g2-2': { chinese: 12, math: 10, life: 6 },
     'g3-1': { chinese: 12, math: 9, science: 4, social: 5 },
     'g3-2': { chinese: 12, math: 10, science: 4, social: 4 },

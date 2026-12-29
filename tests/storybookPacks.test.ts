@@ -110,13 +110,13 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(getCollectibleById('twnm-jiufen-dragon')?.lore?.zhZhuyin).toContain('ㄉㄥ ˙ㄌㄨㄥ');
     expect(getCollectibleById('twwl-blue-magpie')?.lore?.zhZhuyin).toContain('ㄨㄟˇ ˙ㄅㄚ');
     expect(getCollectibleById('twwl-black-bear')?.lore?.zhNameZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
-    expect(getCollectibleById('wswt-macaron-frenchie')?.lore?.zhNameZhuyin).toContain('ㄈㄚˋ ㄍㄨㄛˊ');
+    expect(getCollectibleById('wswt-macaron-frenchie')?.lore?.zhNameZhuyin).toContain('ㄈㄚˇ ㄍㄨㄛˊ');
     expect(getCollectibleById('wswt-matcha-shiba')?.lore?.zhNameZhuyin).toContain('ㄇㄛˇ ㄔㄚˊ ㄊㄨㄢˊ ˙ㄗ');
     expect(getCollectibleById('jpsn-okinawa-turtle')?.lore?.zhNameZhuyin).toContain('ㄅㄛ ˙ㄌㄧ');
     expect(getCollectibleById('stmy-moon-mouse')?.lore?.zhNameZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
     expect(getCollectibleById('wswt-churro-alpaca')?.lore?.zhZhuyin).toContain('ㄉㄧㄢˇ ˙ㄒㄧㄣ');
     expect(getCollectibleById('twlm-sunmoon-bunny')?.lore?.zhZhuyin).toContain('ㄏㄨˊ ㄅㄛˊ');
-    expect(getCollectibleById('stmy-pearl-seal')?.lore?.zhZhuyin).toContain('ㄈㄣ ㄅㄧˋ');
+    expect(getCollectibleById('stmy-pearl-seal')?.lore?.zhZhuyin).toContain('ㄈㄣ ㄇㄧˋ');
     expect(getCollectibleById('jpsn-bamboo-redpanda')?.lore?.zh).toContain('摩挲');
     expect(getCollectibleById('uspk-yellowstone-otter')?.lore?.zhZhuyin).toContain('ㄐㄧㄢˋ ㄒㄧㄝ ㄑㄩㄢˊ');
     expect(getCollectibleById('twfs-pinball-squirrel')?.lore?.zhNameZhuyin).toContain('ㄉㄢˋ ㄓㄨ');

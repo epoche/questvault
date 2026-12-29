@@ -348,10 +348,10 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#F59E0B] px-4 py-2 text-xs font-bold text-[#92400E]">
               {remainingArcadeCap === 0
                 ? isChinese
-                  ? `今日街機共用代幣上限（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續挑戰刷新最高分！`
+                  ? `今日街機共用代幣上限（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續挑戰打破最高分！`
                   : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still play to beat your High Score!`
                 : isChinese
-                  ? `今日 Blitz 代幣上限（${BLITZ_DAILY_TOKEN_CAP}）已領滿！可改玩其他街機，或繼續挑戰刷新最高分！`
+                  ? `今日 Blitz 代幣上限（${BLITZ_DAILY_TOKEN_CAP}）已領滿！可改玩其他街機，或繼續挑戰打破最高分！`
                   : `Daily Blitz Token cap (${BLITZ_DAILY_TOKEN_CAP}) reached today — try another Arcade or keep playing for a High Score!`}
             </div>
           )}

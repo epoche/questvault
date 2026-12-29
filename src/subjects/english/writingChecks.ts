@@ -37,7 +37,13 @@ const IRREGULAR_FAMILIES: string[][] = [
   ['build', 'builds', 'built', 'building'],
   ['nap', 'naps', 'napped', 'napping'],
   ['skip', 'skips', 'skipped', 'skipping'],
+  ['unwrap', 'unwraps', 'unwrapped', 'unwrapping'],
+  ['write', 'writes', 'wrote', 'written', 'writing'],
+  ['break', 'breaks', 'broke', 'broken', 'breaking'],
+  ['leap', 'leaps', 'leaped', 'leapt', 'leaping'],
   ['phenomenon', 'phenomena', 'phenomenons'],
+  ['oasis', 'oases'],
+  ['hypothesis', 'hypotheses'],
 ];
 
 /**
@@ -263,7 +269,13 @@ function tokenizeWords(sentence: string): string[] {
   return matches ?? [];
 }
 
+const VALID_FIVE_CONSONANT_WORDS = new Set([
+  'strengths', 'lengths', 'twelfths', 'postscript', 'postscripts',
+  'catchphrase', 'watchstrap', 'angstrom', 'knightsbridge', 'matchstick',
+]);
+
 function looksLikeKeyboardMash(token: string): boolean {
+  if (VALID_FIVE_CONSONANT_WORDS.has(token)) return false;
   // Reject repeated single letters (aaaa), keyboard rows (qwerty / asdf / zxcv), or 5+ consonants in a row
   if (/(.)\1{3,}/.test(token)) return true;
   if (/qwerty|asdf|zxcv|hjkl|uiop/.test(token)) return true;
@@ -552,7 +564,7 @@ export function evaluateWritingSubmission(
   // so clicking starter + target word + "." can NEVER bypass the chest check!
   const canUnlockChest = allPassed;
 
-  let encouragement = 'Awesome Grade 4 sentence! Tap 🔊 to hear it, then claim your +25 Bonus!';
+  let encouragement = 'Awesome vivid sentence! Tap 🔊 to hear it, then claim your +25 Bonus!';
   if (!allPassed) {
     if (hasGibberish || hasAdjRepeat || copiedPrompt || stackedStarters) {
       encouragement = detailHint;

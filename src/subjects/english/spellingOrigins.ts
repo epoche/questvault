@@ -168,7 +168,7 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
   french: {
     id: 'french',
     label: 'French',
-    zhLabel: '法語語源',
+    zhLabel: '法文語源',
     emoji: '🥐',
     accentHex: '#DB2777',
     bgHex: '#FDF2F8',
@@ -184,7 +184,7 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
   german: {
     id: 'german',
     label: 'German',
-    zhLabel: '德語語源',
+    zhLabel: '德文語源',
     emoji: '🥨',
     accentHex: '#B45309',
     bgHex: '#FFFBEB',
@@ -232,17 +232,17 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
   japanese: {
     id: 'japanese',
     label: 'Japanese',
-    zhLabel: '日語語源',
+    zhLabel: '日文語源',
     emoji: '⛩️',
     accentHex: '#0D9488',
     bgHex: '#F0FDFA',
     signatureClues: [
-      'Clean consonant + vowel rhythm (o-ri-ga-mi, tsu-na-mi, ka-ra-o-ke)',
+      'Clean vowel beats (o-ri-ga-mi, tsu-na-mi, kar-a-o-ke)',
       'Hard K instead of C, and pure vowels: a (/ah/), i (/ee/), u (/oo/), e (/eh/), o (/oh/)',
       'Arts, nature, martial arts, and culinary words with ts- or -ki endings',
     ],
     decodingTip:
-      'Japanese loanwords snap into crisp open syllables—sound out each pure vowel and reach for K, not C!',
+      'Japanese loanwords snap into crisp beats—sound out each pure vowel and reach for K, not C!',
     exampleWords: ['origami', 'tsunami', 'haiku', 'teriyaki'],
   },
   arabic: {
@@ -269,9 +269,9 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     accentHex: '#9333EA',
     bgHex: '#FAF5FF',
     signatureClues: [
-      'Often features -oo, -a, or soft -j/-ch sounds (shampoo, jungle, pajama)',
-      'Nature, cloth, spice, and mindfulness words borrowed via Indian trade',
-      'Watch for silent or soft H combos like kh-, bh-, or -dha',
+      'Often features -oo, -ah, -ow, or soft -j/-ch sounds (shampoo, cheetah, bungalow, jungle)',
+      'Nature, shelter, spice, and mindfulness words borrowed via South Asian trade',
+      'Watch for smooth ending vowels like -a, -ah, -oo, or -ow',
     ],
     decodingTip:
       'Listen for smooth ending vowels (-a, -oo, -i) and rich nature or fabric words from South Asia!',

@@ -738,7 +738,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 !isSearching && wing === 'classic' ? 'text-white/80' : 'text-[#78716C]'
               }`}
             >
-              {CLASSIC_CATEGORIES.length} 大經典分類・{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣超值收藏
+              {CLASSIC_CATEGORIES.length} 大經典分類・{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣輕鬆收藏
             </div>
           </div>
         </button>
@@ -1031,7 +1031,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 ✨ 想逛更多主題嗎？經典盲盒館還有 {CLASSIC_WING_PACKS.length} 包！
               </div>
               <p className="text-xs font-semibold text-[#78716C]">
-                包含節慶限定、萌寵咖啡廳、甜點軟糖、恐龍宇宙與奇幻精靈（{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣）
+                包含節慶限定、可愛動物咖啡廳、甜點軟糖、恐龍宇宙與奇幻精靈（{CLASSIC_MIN_COST}～{CLASSIC_MAX_COST} 代幣）
               </p>
             </div>
             <button

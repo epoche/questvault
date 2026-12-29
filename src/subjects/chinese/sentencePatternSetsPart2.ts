@@ -242,18 +242,18 @@ export const SENTENCE_PATTERN_SETS_PART2: SentencePatternSet[] = [
         category: 'conjunction',
         patternLabel: '即使⋯⋯也⋯⋯',
         englishBridge: 'Even if it storms outside, I will still go to practice',
-        fillPrompt: '（　　）外面刮風下雨，我（　　）會準時到舞蹈教室練習。',
+        fillPrompt: '（　　）外面颳風下雨，我（　　）會準時到舞蹈教室練習。',
         fillPromptZhuyin:
           'ㄨㄞˋ ㄇㄧㄢˋ ㄍㄨㄚ ㄈㄥ ㄒㄧㄚˋ ㄩˇ ㄨㄛˇ ㄏㄨㄟˋ ㄓㄨㄣˇ ㄕˊ ㄉㄠˋ ㄨˇ ㄉㄠˋ ㄐㄧㄠˋ ㄕˋ ㄌㄧㄢˋ ㄒㄧˊ',
         fillAnswer: '即使⋯⋯也',
         fillAnswerZhuyin: 'ㄐㄧˊ ㄕˇ ㄧㄝˇ',
         fillChoices: ['即使⋯⋯也', '因為⋯⋯所以', '不但⋯⋯而且', '一邊⋯⋯一邊'],
-        reorderTarget: '即使外面刮風下雨，我也會準時到舞蹈教室練習。',
+        reorderTarget: '即使外面颳風下雨，我也會準時到舞蹈教室練習。',
         reorderTargetZhuyin:
           'ㄐㄧˊ ㄕˇ ㄨㄞˋ ㄇㄧㄢˋ ㄍㄨㄚ ㄈㄥ ㄒㄧㄚˋ ㄩˇ ㄨㄛˇ ㄧㄝˇ ㄏㄨㄟˋ ㄓㄨㄣˇ ㄕˊ ㄉㄠˋ ㄨˇ ㄉㄠˋ ㄐㄧㄠˋ ㄕˋ ㄌㄧㄢˋ ㄒㄧˊ',
         reorderChunks: [
           '即使外面',
-          '刮風下雨，',
+          '颳風下雨，',
           '我也會準時',
           '到舞蹈教室練習。',
         ],
@@ -531,25 +531,25 @@ export const SENTENCE_PATTERN_SETS_PART2: SentencePatternSet[] = [
         category: 'structure',
         patternLabel: '連⋯⋯都⋯⋯',
         englishBridge: 'Even my kindergarten brother learned how to fold it',
-        fillPrompt: '這個摺紙教學非常簡單，（　　）幼稚園的弟弟都學會摺紙鶴了。',
+        fillPrompt: '這個摺紙教學非常簡單，（　　）幼兒園的弟弟都學會摺紙鶴了。',
         fillPromptZhuyin:
-          'ㄓㄜˋ ˙ㄍㄜ ㄓㄜˊ ㄓˇ ㄐㄧㄠˋ ㄒㄩㄝˊ ㄈㄟ ㄔㄤˊ ㄐㄧㄢˇ ㄉㄢ ㄧㄡˋ ㄓˋ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ ㄉㄡ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄓㄜˊ ㄓˇ ㄏㄜˋ ˙ㄌㄜ',
+          'ㄓㄜˋ ˙ㄍㄜ ㄓㄜˊ ㄓˇ ㄐㄧㄠˋ ㄒㄩㄝˊ ㄈㄟ ㄔㄤˊ ㄐㄧㄢˇ ㄉㄢ ㄧㄡˋ ㄦˊ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ ㄉㄡ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄓㄜˊ ㄓˇ ㄏㄜˋ ˙ㄌㄜ',
         fillAnswer: '連',
         fillAnswerZhuyin: 'ㄌㄧㄢˊ',
         fillChoices: ['連', '把', '被', '從'],
-        reorderTarget: '這個摺紙教學非常簡單，連幼稚園的弟弟都學會摺紙鶴了。',
+        reorderTarget: '這個摺紙教學非常簡單，連幼兒園的弟弟都學會摺紙鶴了。',
         reorderTargetZhuyin:
-          'ㄓㄜˋ ˙ㄍㄜ ㄓㄜˊ ㄓˇ ㄐㄧㄠˋ ㄒㄩㄝˊ ㄈㄟ ㄔㄤˊ ㄐㄧㄢˇ ㄉㄢ ㄌㄧㄢˊ ㄧㄡˋ ㄓˋ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ ㄉㄡ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄓㄜˊ ㄓˇ ㄏㄜˋ ˙ㄌㄜ',
+          'ㄓㄜˋ ˙ㄍㄜ ㄓㄜˊ ㄓˇ ㄐㄧㄠˋ ㄒㄩㄝˊ ㄈㄟ ㄔㄤˊ ㄐㄧㄢˇ ㄉㄢ ㄌㄧㄢˊ ㄧㄡˋ ㄦˊ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ ㄉㄡ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄓㄜˊ ㄓˇ ㄏㄜˋ ˙ㄌㄜ',
         reorderChunks: [
           '這個摺紙教學',
           '非常簡單，',
-          '連幼稚園的弟弟',
+          '連幼兒園的弟弟',
           '都學會摺紙鶴了。',
         ],
         reorderChunksZhuyin: [
           'ㄓㄜˋ ˙ㄍㄜ ㄓㄜˊ ㄓˇ ㄐㄧㄠˋ ㄒㄩㄝˊ',
           'ㄈㄟ ㄔㄤˊ ㄐㄧㄢˇ ㄉㄢ',
-          'ㄌㄧㄢˊ ㄧㄡˋ ㄓˋ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ',
+          'ㄌㄧㄢˊ ㄧㄡˋ ㄦˊ ㄩㄢˊ ˙ㄉㄜ ㄉㄧˋ ˙ㄉㄧ',
           'ㄉㄡ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄓㄜˊ ㄓˇ ㄏㄜˋ ˙ㄌㄜ',
         ],
         explanation:
@@ -582,7 +582,7 @@ export const SENTENCE_PATTERN_SETS_PART2: SentencePatternSet[] = [
           'ㄨ ㄎㄜˋ ㄌㄧˋ ㄌㄧˋ',
         ],
         explanation:
-          '「除了⋯⋯還⋯⋯」表示「不只前面這一樣，另外還有後面這一樣」，用來補充更多優點或項目。',
+          '「除了⋯⋯還⋯⋯」表示「不只前面這一樣，另外還有後面這一樣」，用來補充更多優點或才藝。',
       },
       {
         id: 'zh-sp-t3-emphasis-4',

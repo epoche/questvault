@@ -559,7 +559,7 @@ export function generatePhase11MathItem(
         wordProblemAnswer: wParts.word,
         wordProblemDistractors: uniqueDistractors(
           wParts.word,
-          ['1/2 (one half)', '1/3 (one third)', '1/4 (one fourth)', '2/4 (two fourths)'],
+          ['1/2 (one half)', '1/3 (one third)', '1/4 (one fourth)', '3/4 (three fourths)'],
           (k) => `1/${wParts.den + k + 2}`,
         ),
         wordProblemStepHint: `1 out of ${wParts.den} equal pieces is ${wParts.word}.`,
@@ -676,7 +676,7 @@ export function generatePhase11MathItem(
       const wDiff = wBig - wSmall;
       return {
         ...base,
-        sprintPrompt: `How many MORE votes did ${theme.a} get than ${theme.b}?`,
+        sprintPrompt: `How many MORE marks does ${theme.a} have than ${theme.b}?`,
         sprintVisual: {
           kind: 'line-plot',
           title: theme.title,
@@ -731,13 +731,13 @@ export function generatePhase11MathItem(
             { label: theme.c, count: c },
           ],
         },
-        correctAnswer: `${total} votes`,
+        correctAnswer: `${total} marks`,
         distractors: uniqueDistractors(
-          `${total} votes`,
-          [`${a + b} votes`, `${total + 2} votes`, `${total - 1} votes`],
-          (k) => `${total + k * 3} votes`,
+          `${total} marks`,
+          [`${a + b} marks`, `${total + 2} marks`, `${total - 1} marks`],
+          (k) => `${total + k * 3} marks`,
         ),
-        explanation: `Add all three columns: ${a} + ${b} + ${c} = ${total} votes!`,
+        explanation: `Add all three columns: ${a} + ${b} + ${c} = ${total} marks!`,
         wordProblemPrompt: `A chart shows ${wa} red cars, ${wb} blue cars, and ${wc} green cars. How many cars in total?`,
         wordProblemAnswer: `${wTotal} cars`,
         wordProblemDistractors: uniqueDistractors(

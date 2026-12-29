@@ -94,7 +94,7 @@ const CHEER_LINES = [
   'You are a superstar! 你今天超棒的！',
   'Let’s collect more Shiny buddies! 收集更多閃卡吧！',
   'High-five! 擊掌加油，答題一定全對！',
-  'Cozy room! 我最喜歡這個秘密基地了！',
+  'Cozy room! 我最喜歡這個祕密基地了！',
 ];
 
 const PARTY_EMOJIS = ['🎵', '🎶', '✨', '🎉', '💖', '⭐'];

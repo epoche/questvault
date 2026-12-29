@@ -227,9 +227,9 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       elementLabel: '海洋文化',
       originTag: '台東蘭嶼・飛魚季',
       en: 'On Orchid Island (Lanyu), Tao artisans craft wooden tatala plank canoes without a single metal nail, painting sacred red-and-white sun-eye patterns to guide sailors across the Pacific!',
-      zh: '台東蘭嶼達悟族不用一根鐵釘就打造出拼板舟，船身彩繪太陽眼紋祈求平安，春夏還會迎來閃亮飛魚季！',
+      zh: '台東蘭嶼達悟族不用一根鐵釘就拼造出拼板舟，船身彩繪太陽眼紋祈求平安，春夏還會迎來閃亮飛魚季！',
       zhZhuyin:
-        'ㄊㄞˊ ㄉㄨㄥ ㄌㄢˊ ㄩˇ ㄉㄚˊ ㄨˋ ㄗㄨˊ ㄅㄨˋ ㄩㄥˋ ㄧ ㄍㄣ ㄊㄧㄝˇ ㄉㄧㄥ ㄐㄧㄡˋ ㄉㄚˇ ㄗㄠˋ ㄔㄨ ㄆㄧㄣ ㄅㄢˇ ㄓㄡ ㄔㄨㄢˊ ㄕㄣ ㄘㄞˇ ㄏㄨㄟˋ ㄊㄞˋ ㄧㄤˊ ㄧㄢˇ ㄨㄣˊ ㄑㄧˊ ㄑㄧㄡˊ ㄆㄧㄥˊ ㄢ ㄔㄨㄣ ㄒㄧㄚˋ ㄏㄞˊ ㄏㄨㄟˋ ㄧㄥˊ ㄌㄞˊ ㄕㄢˇ ㄌㄧㄤˋ ㄈㄟ ㄩˊ ㄐㄧˋ',
+        'ㄊㄞˊ ㄉㄨㄥ ㄌㄢˊ ㄩˇ ㄉㄚˊ ㄨˋ ㄗㄨˊ ㄅㄨˋ ㄩㄥˋ ㄧ ㄍㄣ ㄊㄧㄝˇ ㄉㄧㄥ ㄐㄧㄡˋ ㄆㄧㄣ ㄗㄠˋ ㄔㄨ ㄆㄧㄣ ㄅㄢˇ ㄓㄡ ㄔㄨㄢˊ ㄕㄣ ㄘㄞˇ ㄏㄨㄟˋ ㄊㄞˋ ㄧㄤˊ ㄧㄢˇ ㄨㄣˊ ㄑㄧˊ ㄑㄧㄡˊ ㄆㄧㄥˊ ㄢ ㄔㄨㄣ ㄒㄧㄚˋ ㄏㄞˊ ㄏㄨㄟˋ ㄧㄥˊ ㄌㄞˊ ㄕㄢˇ ㄌㄧㄤˋ ㄈㄟ ㄩˊ ㄐㄧˋ',
     },
   },
   {
@@ -277,7 +277,7 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       en: 'Standing at Taiwan’s southernmost cape since 1883, pure-white Eluanbi Lighthouse is nicknamed the “Light of East Asia,” shining its beam over 27 nautical miles across starry waves!',
       zh: '矗立在屏東墾丁最南端的鵝鑾鼻燈塔，建於西元1883年，潔白塔身被譽為「東亞之光」，守護無數航船！',
       zhZhuyin:
-        'ㄔㄨˋ ㄌㄧˋ ㄗㄞˋ ㄆㄧㄥˊ ㄉㄨㄥ ㄎㄣˇ ㄉㄧㄥ ㄗㄨㄟˋ ㄋㄢˊ ㄉㄨㄢ ˙ㄉㄜ ㄜˊ ㄌㄨㄢˊ ㄅㄧˊ ㄉㄥ ㄊㄚˇ ㄐㄧㄢˋ ㄩˊ ㄒㄧ ㄩㄢˊ ㄋㄧㄢˊ ㄐㄧㄝˊ ㄅㄞˊ ㄊㄚˇ ㄕㄣ ㄅㄟˋ ㄩˋ ㄨㄟˊ ㄉㄨㄥ ㄧㄚˇ ㄓ ㄍㄨㄤ ㄕㄡˇ ㄏㄨˋ ㄨˊ ㄕㄨˋ ㄏㄤˊ ㄔㄨㄢˊ',
+        'ㄔㄨˋ ㄌㄧˋ ㄗㄞˋ ㄆㄧㄥˊ ㄉㄨㄥ ㄎㄣˇ ㄉㄧㄥ ㄗㄨㄟˋ ㄋㄢˊ ㄉㄨㄢ ˙ㄉㄜ ㄜˊ ㄌㄨㄢˊ ㄅㄧˊ ㄉㄥ ㄊㄚˇ ㄐㄧㄢˋ ㄩˊ ㄒㄧ ㄩㄢˊ ㄋㄧㄢˊ ㄐㄧㄝˊ ㄅㄞˊ ㄊㄚˇ ㄕㄣ ㄅㄟˋ ㄩˋ ㄨㄟˊ ㄉㄨㄥ ㄧㄚˋ ㄓ ㄍㄨㄤ ㄕㄡˇ ㄏㄨˋ ㄨˊ ㄕㄨˋ ㄏㄤˊ ㄔㄨㄢˊ',
     },
   },
 
@@ -287,7 +287,7 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
     name: 'Parisian Macaron Frenchie',
     packId: 'world-sweets',
     rarity: 'common',
-    tagline: '法國馬卡龍法鬥・戴著貝雷帽在巴黎街角品嚐少女的酥胸！',
+    tagline: '法國馬卡龍法鬥・戴著貝雷帽在巴黎街角品嚐繽紛法式杏仁甜心！',
     accentHex: '#DB2777',
     bgHex: '#FCE7F3',
     artStyle: 'storybook',
@@ -296,14 +296,14 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
     lore: {
       cardNumber: 'WS-01',
       zhName: '法國馬卡龍法鬥',
-      zhNameZhuyin: 'ㄈㄚˋ ㄍㄨㄛˊ ㄇㄚˇ ㄎㄚˇ ㄌㄨㄥˊ ㄈㄚˋ ㄉㄡˋ',
+      zhNameZhuyin: 'ㄈㄚˇ ㄍㄨㄛˊ ㄇㄚˇ ㄎㄚˇ ㄌㄨㄥˊ ㄈㄚˇ ㄉㄡˋ',
       elementEmoji: '🍬',
       elementLabel: '法式甜點',
       originTag: '法國巴黎・百年甜點屋',
       en: 'Delicate French macarons pair two crisp almond-meringue shells with creamy ganache or fruit jam in between — baked so gently that a ruffled lace “foot” forms along each rim!',
       zh: '繽紛可愛的法國馬卡龍用杏仁粉和蛋白烤出酥脆外殼，邊緣會長出蕾絲般的小裙邊，夾入果醬超夢幻！',
       zhZhuyin:
-        'ㄅㄧㄣ ㄈㄣ ㄎㄜˇ ㄞˋ ˙ㄉㄜ ㄈㄚˋ ㄍㄨㄛˊ ㄇㄚˇ ㄎㄚˇ ㄌㄨㄥˊ ㄩㄥˋ ㄒㄧㄥˋ ㄖㄣˊ ㄈㄣˇ ㄏㄢˋ ㄉㄢˋ ㄅㄞˊ ㄎㄠˇ ㄔㄨ ㄙㄨ ㄘㄨㄟˋ ㄨㄞˋ ㄎㄜˊ ㄅㄧㄢ ㄩㄢˊ ㄏㄨㄟˋ ㄓㄤˇ ㄔㄨ ㄌㄟˇ ㄙ ㄅㄢ ˙ㄉㄜ ㄒㄧㄠˇ ㄑㄩㄣˊ ㄅㄧㄢ ㄐㄧㄚˊ ㄖㄨˋ ㄍㄨㄛˇ ㄐㄧㄤˋ ㄔㄠ ㄇㄥˋ ㄏㄨㄢˋ',
+        'ㄅㄧㄣ ㄈㄣ ㄎㄜˇ ㄞˋ ˙ㄉㄜ ㄈㄚˇ ㄍㄨㄛˊ ㄇㄚˇ ㄎㄚˇ ㄌㄨㄥˊ ㄩㄥˋ ㄒㄧㄥˋ ㄖㄣˊ ㄈㄣˇ ㄏㄢˋ ㄉㄢˋ ㄅㄞˊ ㄎㄠˇ ㄔㄨ ㄙㄨ ㄘㄨㄟˋ ㄨㄞˋ ㄎㄜˊ ㄅㄧㄢ ㄩㄢˊ ㄏㄨㄟˋ ㄓㄤˇ ㄔㄨ ㄌㄟˇ ㄙ ㄅㄢ ˙ㄉㄜ ㄒㄧㄠˇ ㄑㄩㄣˊ ㄅㄧㄢ ㄐㄧㄚˊ ㄖㄨˋ ㄍㄨㄛˇ ㄐㄧㄤˋ ㄔㄠ ㄇㄥˋ ㄏㄨㄢˋ',
     },
   },
   {
@@ -471,7 +471,7 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       en: 'Why is this glossy French pastry called an “éclair” (lightning)? Legend says it tastes so irresistible that people eat it in a flash — just like a bolt of lightning!',
       zh: '法文裡閃電泡芙的名字意思是「閃電」，傳說因為它淋滿光澤巧克力又太好吃，大家像閃電一樣一下就吃完！',
       zhZhuyin:
-        'ㄈㄚˋ ㄨㄣˊ ㄌㄧˇ ㄕㄢˇ ㄉㄧㄢˋ ㄆㄠˋ ㄈㄨˊ ˙ㄉㄜ ㄇㄧㄥˊ ˙ㄗ ㄧˋ ˙ㄙ ㄕˋ ㄕㄢˇ ㄉㄧㄢˋ ㄔㄨㄢˊ ㄕㄨㄛ ㄧㄣ ㄨㄟˋ ㄊㄚ ㄌㄧㄣˊ ㄇㄢˇ ㄍㄨㄤ ㄗㄜˊ ㄑㄧㄠˇ ㄎㄜˋ ㄌㄧˋ ㄧㄡˋ ㄊㄞˋ ㄏㄠˇ ㄔ ㄉㄚˋ ㄐㄧㄚ ㄒㄧㄤˋ ㄕㄢˇ ㄉㄧㄢˋ ㄧ ㄧㄤˋ ㄧ ㄒㄧㄚˋ ㄐㄧㄡˋ ㄔ ㄨㄢˊ',
+        'ㄈㄚˇ ㄨㄣˊ ㄌㄧˇ ㄕㄢˇ ㄉㄧㄢˋ ㄆㄠˋ ㄈㄨˊ ˙ㄉㄜ ㄇㄧㄥˊ ˙ㄗ ㄧˋ ˙ㄙ ㄕˋ ㄕㄢˇ ㄉㄧㄢˋ ㄔㄨㄢˊ ㄕㄨㄛ ㄧㄣ ㄨㄟˋ ㄊㄚ ㄌㄧㄣˊ ㄇㄢˇ ㄍㄨㄤ ㄗㄜˊ ㄑㄧㄠˇ ㄎㄜˋ ㄌㄧˋ ㄧㄡˋ ㄊㄞˋ ㄏㄠˇ ㄔ ㄉㄚˋ ㄐㄧㄚ ㄒㄧㄤˋ ㄕㄢˇ ㄉㄧㄢˋ ㄧ ㄧㄤˋ ㄧ ㄒㄧㄚˋ ㄐㄧㄡˋ ㄔ ㄨㄢˊ',
     },
   },
 
@@ -689,9 +689,9 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       elementLabel: '月球奧祕',
       originTag: '夜空彎月・天文童話',
       en: 'Ancient tales joked the Moon’s craters looked like holes in Swiss cheese — in reality, those round craters were carved billions of years ago by space rocks, and the Moon takes 29.5 days per cycle!',
-      zh: '古老童話笑說月亮上的坑洞像起司孔，其實那是隕石撞出的環形山，而且月亮每約29天就會完成一次圓缺！',
+      zh: '古老童話笑說月亮上的坑洞像起司孔，其實那是隕石撞出的環形山，而且月亮大約每29.5天就會完成一次圓缺！',
       zhZhuyin:
-        'ㄍㄨˇ ㄌㄠˇ ㄊㄨㄥˊ ㄏㄨㄚˋ ㄒㄧㄠˋ ㄕㄨㄛ ㄩㄝˋ ˙ㄌㄧㄤ ㄕㄤˋ ˙ㄉㄜ ㄎㄥ ㄉㄨㄥˋ ㄒㄧㄤˋ ㄑㄧˇ ㄙ ㄎㄨㄥˇ ㄑㄧˊ ㄕˊ ㄋㄚˋ ㄕˋ ㄩㄣˇ ㄕˊ ㄓㄨㄤˋ ㄔㄨ ˙ㄉㄜ ㄏㄨㄢˊ ㄒㄧㄥˊ ㄕㄢ ㄦˊ ㄑㄧㄝˇ ㄩㄝˋ ˙ㄌㄧㄤ ㄇㄟˇ ㄩㄝ ㄊㄧㄢ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄨㄢˊ ㄔㄥˊ ㄧ ㄘˋ ㄩㄢˊ ㄑㄩㄝ',
+        'ㄍㄨˇ ㄌㄠˇ ㄊㄨㄥˊ ㄏㄨㄚˋ ㄒㄧㄠˋ ㄕㄨㄛ ㄩㄝˋ ˙ㄌㄧㄤ ㄕㄤˋ ˙ㄉㄜ ㄎㄥ ㄉㄨㄥˋ ㄒㄧㄤˋ ㄑㄧˇ ㄙ ㄎㄨㄥˇ ㄑㄧˊ ㄕˊ ㄋㄚˋ ㄕˋ ㄩㄣˇ ㄕˊ ㄓㄨㄤˋ ㄔㄨ ˙ㄉㄜ ㄏㄨㄢˊ ㄒㄧㄥˊ ㄕㄢ ㄦˊ ㄑㄧㄝˇ ㄩㄝˋ ˙ㄌㄧㄤ ㄉㄚˋ ㄩㄝ ㄇㄟˇ ㄊㄧㄢ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄨㄢˊ ㄔㄥˊ ㄧ ㄘˋ ㄩㄢˊ ㄑㄩㄝ',
     },
   },
   {
@@ -763,7 +763,7 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       en: 'How does a pearl form inside a shell? When a tiny grain drifts inside an oyster, the shell wraps it in hundreds of silky rainbow layers of nacre until it glows like a miniature moon!',
       zh: '當一粒細沙跑進珍珠貝裡，貝殼會溫柔分泌數百層亮晶晶的珍珠質把它包起來，慢慢變成圓潤發光的珍珠！',
       zhZhuyin:
-        'ㄉㄤ ㄧ ㄌㄧˋ ㄒㄧˋ ㄕㄚ ㄆㄠˇ ㄐㄧㄣˋ ㄓㄣ ㄓㄨ ㄅㄟˋ ㄌㄧˇ ㄅㄟˋ ㄎㄜˊ ㄏㄨㄟˋ ㄨㄣ ㄖㄡˊ ㄈㄣ ㄅㄧˋ ㄕㄨˋ ㄅㄞˇ ㄘㄥˊ ㄌㄧㄤˋ ㄐㄧㄥ ㄐㄧㄥ ˙ㄉㄜ ㄓㄣ ㄓㄨ ㄓˊ ㄅㄚˇ ㄊㄚ ㄅㄠ ㄑㄧˇ ˙ㄌㄞ ㄇㄢˋ ㄇㄢˋ ㄅㄧㄢˋ ㄔㄥˊ ㄩㄢˊ ㄖㄨㄣˋ ㄈㄚ ㄍㄨㄤ ˙ㄉㄜ ㄓㄣ ㄓㄨ',
+        'ㄉㄤ ㄧ ㄌㄧˋ ㄒㄧˋ ㄕㄚ ㄆㄠˇ ㄐㄧㄣˋ ㄓㄣ ㄓㄨ ㄅㄟˋ ㄌㄧˇ ㄅㄟˋ ㄎㄜˊ ㄏㄨㄟˋ ㄨㄣ ㄖㄡˊ ㄈㄣ ㄇㄧˋ ㄕㄨˋ ㄅㄞˇ ㄘㄥˊ ㄌㄧㄤˋ ㄐㄧㄥ ㄐㄧㄥ ˙ㄉㄜ ㄓㄣ ㄓㄨ ㄓˊ ㄅㄚˇ ㄊㄚ ㄅㄠ ㄑㄧˇ ˙ㄌㄞ ㄇㄢˋ ㄇㄢˋ ㄅㄧㄢˋ ㄔㄥˊ ㄩㄢˊ ㄖㄨㄣˋ ㄈㄚ ㄍㄨㄤ ˙ㄉㄜ ㄓㄣ ㄓㄨ',
     },
   },
   {

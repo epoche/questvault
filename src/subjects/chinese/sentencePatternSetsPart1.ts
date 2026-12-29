@@ -73,21 +73,21 @@ export const SENTENCE_PATTERN_SETS_PART1: SentencePatternSet[] = [
         category: 'conjunction',
         patternLabel: '因為⋯⋯所以⋯⋯',
         englishBridge: 'Because ... so ... (Introducing the cause)',
-        fillPrompt: '（　　）小狗在泥巴裡打滾，所以全身沾滿了灰土。',
+        fillPrompt: '（　　）小狗在泥巴裡打滾，所以全身沾滿了泥土。',
         fillPromptZhuyin:
-          'ㄒㄧㄠˇ ㄍㄡˇ ㄗㄞˋ ㄋㄧˊ ㄅㄚ ㄌㄧˇ ㄉㄚˇ ㄍㄨㄣˇ ㄙㄨㄛˇ ㄧˇ ㄑㄩㄢˊ ㄕㄣ ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄏㄨㄟ ㄊㄨˇ',
+          'ㄒㄧㄠˇ ㄍㄡˇ ㄗㄞˋ ㄋㄧˊ ㄅㄚ ㄌㄧˇ ㄉㄚˇ ㄍㄨㄣˇ ㄙㄨㄛˇ ㄧˇ ㄑㄩㄢˊ ㄕㄣ ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄋㄧˊ ㄊㄨˇ',
         fillAnswer: '因為',
         fillAnswerZhuyin: 'ㄧㄣ ㄨㄟˋ',
         fillChoices: ['因為', '雖然', '不但', '還是'],
-        reorderTarget: '因為小狗在泥巴裡打滾，所以全身沾滿了灰土。',
+        reorderTarget: '因為小狗在泥巴裡打滾，所以全身沾滿了泥土。',
         reorderTargetZhuyin:
-          'ㄧㄣ ㄨㄟˋ ㄒㄧㄠˇ ㄍㄡˇ ㄗㄞˋ ㄋㄧˊ ㄅㄚ ㄌㄧˇ ㄉㄚˇ ㄍㄨㄣˇ ㄙㄨㄛˇ ㄧˇ ㄑㄩㄢˊ ㄕㄣ ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄏㄨㄟ ㄊㄨˇ',
-        reorderChunks: ['因為小狗', '在泥巴裡打滾，', '所以全身', '沾滿了灰土。'],
+          'ㄧㄣ ㄨㄟˋ ㄒㄧㄠˇ ㄍㄡˇ ㄗㄞˋ ㄋㄧˊ ㄅㄚ ㄌㄧˇ ㄉㄚˇ ㄍㄨㄣˇ ㄙㄨㄛˇ ㄧˇ ㄑㄩㄢˊ ㄕㄣ ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄋㄧˊ ㄊㄨˇ',
+        reorderChunks: ['因為小狗', '在泥巴裡打滾，', '所以全身', '沾滿了泥土。'],
         reorderChunksZhuyin: [
           'ㄧㄣ ㄨㄟˋ ㄒㄧㄠˇ ㄍㄡˇ',
           'ㄗㄞˋ ㄋㄧˊ ㄅㄚ ㄌㄧˇ ㄉㄚˇ ㄍㄨㄣˇ',
           'ㄙㄨㄛˇ ㄧˇ ㄑㄩㄢˊ ㄕㄣ',
-          'ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄏㄨㄟ ㄊㄨˇ',
+          'ㄓㄢ ㄇㄢˇ ˙ㄌㄜ ㄋㄧˊ ㄊㄨˇ',
         ],
         explanation:
           '後半句出現了「所以」，前半句就要填入「因為」，點出全身變髒的原因。',

@@ -101,7 +101,7 @@ export const GRADE6_ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
         basePart: '-icle',
         order: 'morpheme-first',
         meaning: 'a detailed written record of events told in the order they happened',
-        formula: 'chron (time) + -icle (record) = time-ordered account',
+        formula: 'chron (time) + -icle (from Greek khronika, time-ordered annals) = time-ordered account',
         exampleSentence:
           'Our class blog became a lively chronicle of every robotics build from September to June.',
         sprintSentence:
@@ -124,7 +124,7 @@ export const GRADE6_ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
         morpheme: 'chron',
         basePart: '-ograph',
         order: 'morpheme-first',
-        meaning: 'a special stopwatch watch that records exact slices of time down to fractions of a second',
+        meaning: 'a special wristwatch with a built-in stopwatch that records exact slices of time down to fractions of a second',
         formula: 'chron (time) + -ograph (write / record) = time recorder',
         exampleSentence:
           'The track coach clicked her vintage chronograph to time every 400-meter relay handoff.',
@@ -229,7 +229,7 @@ export const GRADE6_ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
         exampleSentence:
           'Right below her signature, Zoe added a funny postscript reminding us to water her cactus.',
         sprintSentence:
-          'Do not skip the ___ at the bottom of the postcard—that is where Uncle Sam drew the treasure map!',
+          'Do not skip the ___ at the bottom of the greeting card—that is where Uncle Sam drew the treasure map!',
       },
     ],
   },

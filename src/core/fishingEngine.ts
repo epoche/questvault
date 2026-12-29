@@ -334,7 +334,7 @@ export function resolveFishingCast(
       collectibleId: col.id,
       isShinyCameo: Boolean(shinyVault[col.id]),
       nameEn: `${col.name} (Buddy Cameo!)`,
-      nameZh: `${col.name}（盲盒夥伴客串！）`,
+      nameZh: `${col.lore?.zhName ?? col.name}（盲盒夥伴客串！）`,
       rarity: col.rarity,
       lbs,
       frenzyMultiplier: mult,

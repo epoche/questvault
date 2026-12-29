@@ -813,7 +813,7 @@ export const CHAPTER_SERIES_SEASON2_PART1: ChapterSeries[] = [
               '去爬山時千萬不要和陌生遊客說話',
               '只有巡山員才能幫忙保護國家公園',
               '細心觀察並以友善溝通帶動大家愛護山林，做到垃圾不落地、足跡留步道',
-              '到山上只需要拍照打卡，不需要留意生態',
+              '到山上只需要拍照留念，不需要留意生態',
             ],
             correctIndex: 2,
             explanation:

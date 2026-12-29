@@ -613,7 +613,7 @@ export function buildParentActionAlerts(
       id: 'weak-spots',
       tone: 'rose',
       emoji: '🩺',
-      title: `弱點雷達累積 ${weakCount} 個高頻易錯詞／題`,
+      title: `弱點雷達累積 ${weakCount} 個常錯詞彙／題目`,
       detail: '可直接點選「學習紀錄與複驗」一鍵啟動 1.5× 每週錯題複習考。',
       actionTab: 'activity',
       actionLabel: '去開錯題複習考',

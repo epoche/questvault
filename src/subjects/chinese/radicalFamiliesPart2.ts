@@ -55,12 +55,12 @@ export const RADICAL_FAMILIES_PART2: RadicalFamily[] = [
         radicalMeaning: '和四腳動物有關',
         component: '良',
         layout: 'left-right',
-        sampleWord: '灰狼',
-        sampleWordZhuyin: 'ㄏㄨㄟ ㄌㄤˊ',
+        sampleWord: '野狼',
+        sampleWordZhuyin: 'ㄧㄝˇ ㄌㄤˊ',
         englishMeaning: 'wolf',
-        memoryTip: '反犬旁（犭）加上「良」，是在森林裡奔跑嚎叫的野獸——灰狼！',
-        blankSentence: '童話裡的大灰___躲在樹林後面，想偷看小紅帽。',
-        blankHintEn: 'The big gray wolf in the fairy tale hid behind the trees to peek at Little Red Riding Hood.',
+        memoryTip: '反犬旁（犭）加上「良」，是在森林裡奔跑嚎叫的野獸——野狼！',
+        blankSentence: '童話裡的大野___躲在樹林後面，想偷看小紅帽。',
+        blankHintEn: 'The big bad wolf in the fairy tale hid behind the trees to peek at Little Red Riding Hood.',
       },
       {
         char: '朗',
@@ -317,7 +317,7 @@ export const RADICAL_FAMILIES_PART2: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄇㄧˋ ㄇㄚˇ',
         englishMeaning: 'code; number; pier',
         memoryTip: '石字旁（石）加上「馬」，古時候用石子計數，現在用在號碼和神祕密碼！',
-        blankSentence: '忘記了這道寶箱的密___，大家只好一起動腦解開線索。',
+        blankSentence: '忘記了這個寶箱的密___，大家只好一起動腦解開線索。',
         blankHintEn: 'We forgot the secret code to the treasure chest, so we solved the clues together.',
       },
       {
@@ -579,7 +579,7 @@ export const RADICAL_FAMILIES_PART2: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄅㄨˋ ㄇㄨˋ',
         englishMeaning: 'curtain; screen; act (of a play)',
         memoryTip: '上面「莫」加上下面「巾」，像大片布料垂掛在舞臺前，就是拉開表演的布幕！',
-        blankSentence: '燈光暗了下來，舞臺前的紅色布___緩緩拉開，話劇開始了！',
+        blankSentence: '燈光暗了下來，舞臺前的紅色布___緩緩拉開，舞台劇開始了！',
         blankHintEn: 'The lights dimmed, the red curtain on stage slowly opened, and the play began!',
       },
       {
@@ -792,7 +792,7 @@ export const RADICAL_FAMILIES_PART2: RadicalFamily[] = [
     kind: 'phonetic',
     anchor: '采',
     title: '「采」字聲旁家族',
-    subtitle: '五個字都唸「ㄘㄞ」，看部首就不會把彩虹寫成踩！',
+    subtitle: '五個字都唸 ㄘㄞˇ 或 ㄘㄞˋ，看部首就不會把彩虹寫成踩！',
     emblemCollectibleId: 'space-nova-phoenix',
     items: [
       {
@@ -893,8 +893,8 @@ export const RADICAL_FAMILIES_PART2: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄊㄨㄥˊ ㄆㄞˊ',
         englishMeaning: 'copper; bronze',
         memoryTip: '金字旁（釒）加上「同」，是一種紅褐色的金屬，運動會第三名會獲得銅牌！',
-        blankSentence: '這場游泳接力賽，我們隊努力衝刺，成功拿下了一面___牌！',
-        blankHintEn: 'In the swim relay, our team sprinted hard and won a bronze medal!',
+        blankSentence: '這場游泳接力賽，我們隊努力衝刺獲得第三名，成功拿下了一面___牌！',
+        blankHintEn: 'In the swim relay, our team sprinted hard to win third place and earned a bronze medal!',
       },
       {
         char: '銀',

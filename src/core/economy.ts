@@ -1977,7 +1977,7 @@ export function getQuestRewardPolicy(
         isAlreadyCompleted: true,
         dueWordCount: 0,
         badgeLabel: 'Math Replay Cap · Practice (+0)',
-        zhBadgeLabel: '今日數學重刷已滿 · 純練習 (+0)',
+        zhBadgeLabel: '今日數學重練已滿 · 純練習 (+0)',
       };
     }
     return {
@@ -1989,7 +1989,7 @@ export function getQuestRewardPolicy(
       maxTokensCap: remainingMathReplay,
       capBucket: 'math-replay',
       badgeLabel: 'Mastered Replay · 20%',
-      zhBadgeLabel: '🔁 已通關重刷 · 20%',
+      zhBadgeLabel: '🔁 已過關重練 · 20%',
     };
   }
 
@@ -2025,7 +2025,7 @@ export function getQuestRewardPolicy(
       isAlreadyCompleted: false,
       dueWordCount: 0,
       badgeLabel: '100% New Quest',
-      zhBadgeLabel: '100% 新關卡首通',
+      zhBadgeLabel: '100% 新關卡首次過關',
     };
   }
 

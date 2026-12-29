@@ -378,7 +378,7 @@ export const RADICAL_FAMILIES_PART1: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄙㄨㄥ ㄕㄨˇ',
         englishMeaning: 'pine tree',
         memoryTip: '森林裡四季常青的「松」樹，是可愛小「松」鼠的家！',
-        blankSentence: '公園的大___樹上，有一隻毛茸茸的小動物正抱著果實啃呢！',
+        blankSentence: '公園裡那棵葉子細細像針的大___樹上，有一隻毛茸茸的小動物正抱著果實啃呢！',
         blankHintEn: "Up in the park's big pine tree, a fluffy little animal is hugging a nut and nibbling!",
       },
       {
@@ -465,8 +465,8 @@ export const RADICAL_FAMILIES_PART1: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄏㄜˊ ㄌㄧㄡˊ',
         englishMeaning: 'river',
         memoryTip: '三點水（氵）加上「可」，代表一路流向大海的長長「河」流！',
-        blankSentence: '傍晚時，我們沿著___邊的自行車道吹風散步。',
-        blankHintEn: 'In the evening, we strolled along the bike path by the river to enjoy the breeze.',
+        blankSentence: '傍晚時，我們走過小橋，沿著___岸的腳踏車道吹風散步，欣賞對岸燈火。',
+        blankHintEn: 'In the evening, we crossed a small bridge and strolled along the bike path by the river bank.',
       },
       {
         char: '海',
@@ -657,7 +657,7 @@ export const RADICAL_FAMILIES_PART1: RadicalFamily[] = [
         sampleWordZhuyin: 'ㄅㄧㄣ ㄈㄣ',
         englishMeaning: 'numerous / colorful / in a flurry',
         memoryTip: '糸字旁（糹）像好多條五顏六色的絲線飄散，形容色彩繽「紛」！',
-        blankSentence: '秋風輕輕吹過，金黃色的銀杏葉從樹梢___飛飄落。',
+        blankSentence: '秋風輕輕吹過，金黃色的銀杏葉在空中___飛，鋪滿了整個公園步道。',
         blankHintEn: 'As the autumn breeze blew gently, golden ginkgo leaves fluttered down in a flurry from the treetops.',
       },
       {

@@ -973,7 +973,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
               {awardResult.isNewBest && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-0.5 text-xs font-extrabold text-[#B45309]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {isZh ? '刷新最高總重量紀錄！' : 'NEW BEST HAUL!'}
+                  {isZh ? '打破最高總重量紀錄！' : 'NEW BEST HAUL!'}
                 </span>
               )}
               {awardResult.newlyDiscoveredCount > 0 && (

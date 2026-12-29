@@ -119,7 +119,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
         code.length > 9500
           ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議點「精簡短碼」或改用 JSON 備份檔透過 AirDrop／檔案傳送。）'
           : compactMode
-            ? '（精簡短碼模式：100% 保留全部盲盒、通關紀錄與詞彙進度，僅精簡較早期的歷史明細。）'
+            ? '（精簡短碼模式：100% 保留全部盲盒、過關紀錄與詞彙進度，僅精簡較早期的歷史明細。）'
             : '';
       setSyncNotice({
         tone: 'ok',
@@ -194,7 +194,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
           <div className="flex items-center gap-2">
             <Volume2 className="h-5 w-5 text-[#2563EB]" />
             <h3 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-              🔊 語音朗讀與語速（iPad / Safari 優化）
+              🔊 語音朗讀與語速（iPad / Safari 最佳化）
             </h3>
           </div>
           <span className="rounded-full bg-[#EFF6FF] border border-[#93C5FD] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]">
@@ -266,7 +266,7 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
             </h3>
           </div>
           <span className="rounded-full bg-[#EEF2FF] border border-[#A5B4FC] px-2.5 py-0.5 text-[11px] font-extrabold text-[#4338CA]">
-            零帳號 · 自動防錯校驗
+            零帳號 · 自動防錯驗證
           </span>
         </div>
 

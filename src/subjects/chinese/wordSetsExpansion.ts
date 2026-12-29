@@ -770,10 +770,10 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
         partOfSpeech: 'word',
         englishBridge: 'record (noun / score / log)',
         plainBridge: '寫下來的資料或比賽的最佳成績（名詞）',
-        contextSentence: '小安在一百公尺短跑跑出十三秒，刷新了學校歷年的___！',
+        contextSentence: '小安在一百公尺短跑跑出十三秒，打破了學校歷年的___！',
         sprintSentence: '這本觀察筆記裡保存了我們種植綠豆三十天的成長___。',
         upgradeBefore: '氣象站完整保存了一百年來的降雨量',
-        upgradePlainSpan: '文字數據檔案',
+        upgradePlainSpan: '文字與統計資料',
         upgradeAfter: '。',
       },
       {
@@ -853,7 +853,7 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
         sprintSentence: '小傑決定報名數學競賽，___更高難度的應用題。',
         upgradeBefore: '學會騎兩輪車後，她準備',
         upgradePlainSpan: '勇敢征服',
-        upgradeAfter: '五公里的河濱自行車道。',
+        upgradeAfter: '五公里的河濱腳踏車道。',
       },
       {
         word: '克服',
@@ -918,7 +918,7 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
         contextSentence: '___的小女孩把傘借給淋雨的陌生老奶奶，自己一路小跑回家。',
         sprintSentence: '童話裡的主角總是因為一顆___的心，贏得了動物朋友的信任。',
         upgradeBefore: '那位',
-        upgradePlainSpan: '心地溫柔好心',
+        upgradePlainSpan: '心地溫柔、愛幫助人',
         upgradeAfter: '的麵包師傅每天把多餘的麵包分享給社區長輩。',
       },
       {
@@ -1407,7 +1407,7 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
         contextSentence: '這座紙橋已經能承受五本書了，但我們___，又改良了三角形支撐。',
         sprintSentence: '甜點師傅對每一顆馬卡龍的甜度都___，難怪客人絡繹不絕。',
         upgradeBefore: '雖然已經拿到高分，小提琴手依然',
-        upgradePlainSpan: '已經很好卻還想再改進',
+        upgradePlainSpan: '不斷追求更好',
         upgradeAfter: '，反覆雕琢每一段旋律。',
       },
       {

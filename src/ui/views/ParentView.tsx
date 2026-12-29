@@ -687,7 +687,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
                   <p className="pt-1 text-[11px] font-semibold text-[#57534E]">
                     {gradeDist.mostlyBelowTarget
                       ? `💡 近 7 天有 ${gradeDist.belowTargetPct}%（${gradeDist.belowTargetRuns}/${gradeDist.totalTaggedRuns} 關）集中在低年級題目，可在排課頁設定「本週重點」引導回主年級。`
-                      : `✅ 近 7 天共 ${gradeDist.totalTaggedRuns} 關有年級標籤，選題難度配置均衡。`}
+                      : `✅ 近 7 天共 ${gradeDist.totalTaggedRuns} 關有年級標籤，選題難度分配均衡。`}
                   </p>
                 </div>
               )}
@@ -747,7 +747,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
                       />
                     </div>
                     <div className="text-[11px] font-bold text-[#57534E] tabular-nums">
-                      已通關 {lab.completed} / {lab.total} 單元 →
+                      已過關 {lab.completed} / {lab.total} 單元 →
                     </div>
                   </button>
                 ))}

@@ -41,7 +41,7 @@ export const SPELLING_SETS_PHASE13B_G2_G3: SpellingSet[] = [
         definition: 'To glide smoothly across ice or pavement wearing boots with blades or wheels.',
         contextSentence:
           'Every Saturday morning, Maya and her sister go to the frozen rink to ___ in circles.',
-        memoryTip: 'Remember SK + ATE: silent E turns the short A into a smooth long A glide!',
+        memoryTip: 'Borrowed from Dutch "schaats" into English VCe spelling—remember SK + ATE with a silent E!',
       },
       {
         id: 'sp-83',
@@ -697,7 +697,7 @@ export const SPELLING_SETS_PHASE13B_G2_G3: SpellingSet[] = [
     tier: 1,
     beeLevel: 'one-bee',
     title: 'Kitchen & Snacks',
-    subtitle: 'Cook up tasty snack words with German and Greek spelling clues',
+    subtitle: 'Cook up tasty snack words with German and twin-letter spelling clues',
     badge: 'Snack Lab',
     emblemCollectibleId: 'sweet-honey-toast',
     items: [
@@ -1361,7 +1361,7 @@ export const SPELLING_SETS_PHASE13B_G2_G3: SpellingSet[] = [
         definition: 'A silvery U.S. coin worth five cents, or the hard shiny metal used to mint it.',
         contextSentence:
           'I found a shiny silver ___ worth five cents tucked inside my coat pocket.',
-        memoryTip: 'Unlike pickle, the five-cent coin nick-EL ends with -EL—picture an E for five cents!',
+        memoryTip: 'Unlike pickle, nick-EL ends with -EL—remember "cEnt" and "fivE" both have an E!',
       },
       {
         id: 'sp-170',

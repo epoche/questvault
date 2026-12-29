@@ -48,7 +48,7 @@ export const ParentPinSettingsPanel: React.FC<ParentPinSettingsPanelProps> = ({
     } catch {
       setBackupSavedNotice({
         tone: 'warn',
-        text: '⚠️ 當前沙盒環境限制自動下載，可於「Progress」分頁手動匯出。',
+        text: '⚠️ 目前沙盒環境限制自動下載，可於「Progress」分頁手動匯出。',
       });
     }
   };

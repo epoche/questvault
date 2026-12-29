@@ -350,7 +350,7 @@ export const BUILTIN_WORD_SETS: WordSet[] = [
         contextSentence: 'Sea turtles need clean beaches to ___ their buried eggs.',
         sprintSentence: 'Park rangers put up wooden fences to ___ rare wildflowers from boots.',
         upgradeBefore: 'Always wear shin guards to ',
-        upgradePlainSpan: 'keep safe',
+        upgradePlainSpan: 'guard',
         upgradeAfter: ' your legs during soccer.',
       },
       {
@@ -635,8 +635,8 @@ export const BUILTIN_WORD_SETS: WordSet[] = [
         definition: 'not wanting to do something and feeling hesitant',
         contextSentence: 'Even in a raincoat, our dog was ___ to step into the pouring rain.',
         sprintSentence: 'After seeing how icy the lake water was, Ben felt ___ to jump off the dock.',
-        upgradeBefore: 'Noah felt ',
-        upgradePlainSpan: 'not wanting',
+        upgradeBefore: 'Noah was ',
+        upgradePlainSpan: 'not eager',
         upgradeAfter: ' to try the spicy green salsa at first.',
       },
       {
@@ -746,7 +746,7 @@ export const BUILTIN_WORD_SETS: WordSet[] = [
         contextSentence: 'Nora wrote three strong reasons to ___ her parents to adopt a cat.',
         sprintSentence: 'In your speech, share clear facts to ___ classmates to join the book club.',
         upgradeBefore: 'Our poster tries to ',
-        upgradePlainSpan: 'get people to agree',
+        upgradePlainSpan: 'get',
         upgradeAfter: ' the school to recycle juice cartons.',
       },
       {

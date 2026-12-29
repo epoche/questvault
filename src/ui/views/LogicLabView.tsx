@@ -240,7 +240,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
                 ? `今日邏輯與空間館剩餘可領額度：${sessionSummary.remainingDailyCap} / ${LOGIC_DAILY_TOKEN_CAP} Tokens`
                 : `Today’s Logic & Spatial cap remaining: ${sessionSummary.remainingDailyCap} / ${LOGIC_DAILY_TOKEN_CAP} Tokens`
               : isZh
-                ? '答對 3 題以上（60%）即可領取盲盒代幣與通關徽章喔！'
+                ? '答對 3 題以上（60%）即可領取盲盒代幣與過關徽章喔！'
                 : 'Score at least 3/5 (60%) to earn tokens & clear the module!'}
           </p>
 
@@ -533,7 +533,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
           {cleared && (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#10B981] px-2.5 py-0.5 text-[11px] font-extrabold text-[#047857] shrink-0">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{isZh ? '已通關' : 'Cleared'}</span>
+              <span>{isZh ? '已過關' : 'Cleared'}</span>
             </span>
           )}
         </div>

@@ -25,7 +25,7 @@ export const CRITTER_ROOM_THEMES: CritterRoomThemeMeta[] = [
   {
     id: 'starlight-attic',
     name: 'Starlight Attic',
-    zhName: '星光閣樓秘密基地',
+    zhName: '星光閣樓祕密基地',
     emoji: '🌙',
     accentHex: '#4F46E5',
     borderHex: '#A5B4FC',

@@ -19,7 +19,7 @@ const EXTRA_CHINESE_GLOSSARY: Record<
   { zhuyin: string; englishBridge: string; definition: string; example?: string }
 > = {
   悄悄: {
-    zhuyin: 'ㄑㄧㄠ ㄑㄧㄠ',
+    zhuyin: 'ㄑㄧㄠˇ ㄑㄧㄠˇ',
     englishBridge: 'quietly / secretly',
     definition: '安靜不發出聲音地',
     example: '我悄悄走進房間，不想吵醒正在午睡的小狗。',
@@ -111,7 +111,7 @@ const EXTRA_CHINESE_GLOSSARY: Record<
   責任: {
     zhuyin: 'ㄗㄜˊ ㄖㄣˋ',
     englishBridge: 'responsibility',
-    definition: '應該做好份內的事',
+    definition: '應該做好分內的事',
     example: '按時餵養寵物是主人最重要的責任。',
   },
   團結: {

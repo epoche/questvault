@@ -136,7 +136,7 @@ export const RewardPolicyBanner: React.FC<RewardPolicyBannerProps> = ({
         <RefreshCw className="h-4 w-4 shrink-0 text-[#D97706]" />
         <span>
           {isZh
-            ? '🔁 已通關單元重練：享 20% 練習代幣（挑戰還沒破的新單元可拿 100%！）'
+            ? '🔁 已過關單元重練：享 20% 練習代幣（挑戰還沒破的新單元可拿 100%！）'
             : '🔁 Mastered Unit Replay: 20% Practice Tokens (try a new unit for 100%!)'}
         </span>
       </div>

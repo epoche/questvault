@@ -301,7 +301,7 @@ export const MeasureIdiomQuestView: React.FC<MeasureIdiomQuestViewProps> = ({
 
         <div className="flex items-center gap-2 tabular-nums">
           <span className="rounded-full bg-[#F3EFE7] px-2.5 py-1 text-xs font-extrabold text-[#57534E]">
-            {completed ? '通關完成' : `第 ${Math.min(doneCount + 1, totalUnique)}/${totalUnique} 題`}
+            {completed ? '過關完成' : `第 ${Math.min(doneCount + 1, totalUnique)}/${totalUnique} 題`}
           </span>
 
           {combo >= 2 && !completed && (

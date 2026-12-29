@@ -172,7 +172,7 @@ export const ParentWeeklyPlanner: React.FC<ParentWeeklyPlannerProps> = ({
         </div>
 
         <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-          設定本週（週一至週日）三科有效通關目標與真實世界獎勵！達標後首頁會解鎖專屬兌換券按鈕，由家長於此處核銷。
+          設定本週（週一至週日）三科有效過關目標與真實世界獎勵！達標後首頁會解鎖專屬兌換券按鈕，由家長於此處核銷。
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

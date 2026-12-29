@@ -124,7 +124,7 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     expect(enHall.total).toBe(293);
 
     const report = formatWeeklyReportText(player, '2026-12-13T12:00:00.000Z');
-    expect(report).toContain('美式 Spelling Bee：通關 3 / 90 組（15/450 詞）');
+    expect(report).toContain('美式 Spelling Bee：過關 3 / 90 組（15/450 詞）');
     expect(report).toContain('90 秒 Spell-Off 最佳 19 詞');
   });
 

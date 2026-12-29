@@ -2331,7 +2331,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     fireEvent.click(screen.getByTestId('hub-filter-weak-sets'));
     fireEvent.click(screen.getByRole('button', { name: /Hide Completed/ }));
     expect(hubContainer.textContent).toContain('被「Hide Completed」隱藏');
-    fireEvent.click(screen.getByRole('button', { name: '顯示已通關的不熟關卡' }));
+    fireEvent.click(screen.getByRole('button', { name: '顯示已過關的不熟關卡' }));
     expect(hubContainer.textContent).toContain('Silent Letters I');
     expect(hubContainer.textContent).toContain('剩 1 個不熟字');
     unmountHub();

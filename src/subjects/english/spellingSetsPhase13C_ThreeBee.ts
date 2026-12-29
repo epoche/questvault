@@ -619,7 +619,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         contextSentence:
           'Grandpa carefully polished an ___ brass pocket watch that had ticked in our family for generations.',
         memoryTip:
-          'Link AN- ("ancient") with French -IQUE (/eek/)—borrowed via French from Latin for "old": AN-TIQUE!',
+          'Link ANT- (from Latin "ante," meaning "before," cousin of "ancient") with French -IQUE (/eek/): AN-TIQUE!',
       },
     ],
   },
@@ -675,7 +675,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         definition:
           'To deliberately damage, disrupt, or undermine a plan, project, or machine on purpose.',
         contextSentence:
-          'A sudden gust of wind threatened to ___ our giant domino chain right before the final tile.',
+          'The sneaky storybook villain tried to ___ the town’s solar clock right before the festival.',
         memoryTip:
           'From French "sabot" (wooden shoe)! Spell SAB-O-TAGE with French -AGE saying soft /ahzh/!',
       },
@@ -1381,7 +1381,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         contextSentence:
           'Tonight we served steaming jasmine rice with roasted broccoli and sizzling chicken ___ for family dinner.',
         memoryTip:
-          'Japanese TERI ("glossy shine") + YAKI ("grilled")—snap four open beats: TER-I-YA-KI with K, not C!',
+          'Japanese TERI ("glossy shine") + YAKI ("grilled")—snap four crisp beats: TER-I-YA-KI with K, not C!',
       },
       {
         id: 'sp-429',
@@ -1615,7 +1615,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         contextSentence:
           'Inside the museum\'s Egyptian gallery, we admired a golden mask made for a young ___ thousands of years ago.',
         memoryTip:
-          'Famous Scripps stumper! Start with PH for /f/, put A BEFORE O, and finish with silent H: PHAR-AOH!',
+          'Originally ancient Egyptian, spelled via Greek with PH for /f/—put A BEFORE O, and finish with silent H: PHAR-AOH!',
       },
       {
         id: 'sp-442',

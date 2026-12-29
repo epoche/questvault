@@ -57,7 +57,7 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         targetZhuyin: 'ㄅㄧㄢˋ',
         promptSentence: '收到奇怪的網路訊息時，我們要先仔細分___真假再決定要不要轉傳。',
         promptZhuyin:
-          'ㄕㄡ ㄉㄠˋ ㄑㄧˊ ㄍㄨㄞˋ ˙ㄉㄜ ㄨㄤˇ ㄌㄨˋ ㄒㄩㄣˋ ㄒㄧˊ ㄕˊ ㄨㄛˇ ˙ㄇㄣ ㄧㄠˋ ㄒㄧㄢ ㄗˇ ㄒㄧˋ ㄈㄣ ㄓㄣ ㄐㄧㄚˇ ㄗㄞˋ ㄐㄩㄝˊ ㄉㄧㄥˋ ㄧㄠˋ ㄅㄨˊ ㄧㄠˋ ㄓㄨㄢˇ ㄔㄨㄢˊ',
+          'ㄕㄡ ㄉㄠˋ ㄑㄧˊ ㄍㄨㄞˋ ˙ㄉㄜ ㄨㄤˇ ㄌㄨˋ ㄒㄩㄣˋ ㄒㄧˊ ㄕˊ ㄨㄛˇ ˙ㄇㄣ ㄧㄠˋ ㄒㄧㄢ ㄗˇ ㄒㄧˋ ㄈㄣ ㄓㄣ ㄐㄧㄚˇ ㄗㄞˋ ㄐㄩㄝˊ ㄉㄧㄥˋ ㄧㄠˋ ㄅㄨˋ ㄧㄠˋ ㄓㄨㄢˇ ㄔㄨㄢˊ',
         spokenFullSentence: '收到奇怪的網路訊息時，我們要先仔細分辨真假再決定要不要轉傳。',
         englishBridge: 'distinguish true from false',
         choices: ['辨', '辯', '瓣', '辦'],
@@ -78,7 +78,7 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         choices: ['辨', '瓣', '辯', '辦'],
         choiceZhuyins: ['ㄅㄧㄢˋ', 'ㄅㄢˋ', 'ㄅㄧㄢˋ', 'ㄅㄢˋ'],
         correctIndex: 2,
-        explanation: '「辯」論是用言語講道理，所以中間要選「言」字旁的辯！',
+        explanation: '「辯」論是用言語講道理，所以中間要選有「言」字的辯！',
       },
       {
         id: 'zh-la-17-q3',
@@ -186,10 +186,10 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         emoji: '🌵',
         targetChar: '燥',
         targetZhuyin: 'ㄗㄠˋ',
-        promptSentence: '冬天開暖氣讓室內空氣變得十分乾___，記得多喝溫開水保溼。',
+        promptSentence: '冬天開暖氣讓室內空氣變得十分乾___，記得多喝溫開水補充水分。',
         promptZhuyin:
-          'ㄉㄨㄥ ㄊㄧㄢ ㄎㄞ ㄋㄨㄢˇ ㄑㄧˋ ㄖㄤˋ ㄕˋ ㄋㄟˋ ㄎㄨㄥ ㄑㄧˋ ㄅㄧㄢˋ ˙ㄉㄜ ㄕˊ ㄈㄣ ㄍㄢ ㄐㄧˋ ˙ㄉㄜ ㄉㄨㄛ ㄏㄜ ㄨㄣ ㄎㄞ ㄕㄨㄟˇ ㄅㄠˇ ㄕ',
-        spokenFullSentence: '冬天開暖氣讓室內空氣變得十分乾燥，記得多喝溫開水保溼。',
+          'ㄉㄨㄥ ㄊㄧㄢ ㄎㄞ ㄋㄨㄢˇ ㄑㄧˋ ㄖㄤˋ ㄕˋ ㄋㄟˋ ㄎㄨㄥ ㄑㄧˋ ㄅㄧㄢˋ ˙ㄉㄜ ㄕˊ ㄈㄣ ㄍㄢ ㄐㄧˋ ˙ㄉㄜ ㄉㄨㄛ ㄏㄜ ㄨㄣ ㄎㄞ ㄕㄨㄟˇ ㄅㄨˇ ㄔㄨㄥ ㄕㄨㄟˇ ㄈㄣˋ',
+        spokenFullSentence: '冬天開暖氣讓室內空氣變得十分乾燥，記得多喝溫開水補充水分。',
         englishBridge: 'very dry air',
         choices: ['躁', '澡', '燥', '噪'],
         choiceZhuyins: ['ㄗㄠˋ', 'ㄗㄠˇ', 'ㄗㄠˋ', 'ㄗㄠˋ'],
@@ -203,7 +203,7 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         targetZhuyin: 'ㄗㄠˇ',
         promptSentence: '爬完山全身汗流浹背，回到溫泉旅館泡個熱水___最舒服了。',
         promptZhuyin:
-          'ㄆㄚˊ ㄨㄢˊ ㄕㄢ ㄑㄩㄢˊ ㄕㄣ ㄏㄢˋ ㄌㄧㄡˊ ㄐㄧㄚˊ ㄅㄟˋ ㄏㄨㄟˊ ㄉㄠˋ ㄨㄣ ㄑㄩㄢˊ ㄌㄩˇ ㄍㄨㄢˇ ㄆㄠˋ ˙ㄍㄜ ㄖㄜˋ ㄕㄨㄟˇ ㄗㄨㄟˋ ㄕㄨ ㄈㄨˊ ˙ㄌㄜ',
+          'ㄆㄚˊ ㄨㄢˊ ㄕㄢ ㄑㄩㄢˊ ㄕㄣ ㄏㄢˋ ㄌㄧㄡˊ ㄐㄧㄚˊ ㄅㄟˋ ㄏㄨㄟˊ ㄉㄠˋ ㄨㄣ ㄑㄩㄢˊ ㄌㄩˇ ㄍㄨㄢˇ ㄆㄠˋ ˙ㄍㄜ ㄖㄜˋ ㄕㄨㄟˇ ㄗㄨㄟˋ ㄕㄨ ˙ㄈㄨ ˙ㄌㄜ',
         spokenFullSentence: '爬完山全身汗流浹背，回到溫泉旅館泡個熱水澡最舒服了。',
         englishBridge: 'warm bath',
         choices: ['澡', '燥', '躁', '噪'],
@@ -218,7 +218,7 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         targetZhuyin: 'ㄗㄠˋ',
         promptSentence: '老師把原本枯___無味的歷史年代，改編成生動的闖關故事。',
         promptZhuyin:
-          'ㄌㄠˇ ㄕ ㄅㄚˇ ㄩㄢˊ ㄅㄣˇ ㄎㄨ ㄨˊ ㄨㄟˋ ˙ㄉㄜ ㄌㄧˋ ㄕˇ ㄋㄧㄢˊ ㄉㄞˋ ㄍㄞˇ ㄅㄧㄢ ㄔㄥˊ ㄕㄥ ㄉㄨㄥˋ ˙ㄉㄜ ㄔㄨㄤˇ ㄍㄨㄢ ㄍㄨˋ ㄕˋ',
+          'ㄌㄠˇ ㄕ ㄅㄚˇ ㄩㄢˊ ㄅㄣˇ ㄎㄨ ㄨˊ ㄨㄟˋ ˙ㄉㄜ ㄌㄧˋ ㄕˇ ㄋㄧㄢˊ ㄉㄞˋ ㄍㄞˇ ㄅㄧㄢ ㄔㄥˊ ㄕㄥ ㄉㄨㄥˋ ˙ㄉㄜ ㄔㄨㄤˇ ㄍㄨㄢ ㄍㄨˋ ˙ㄕ',
         spokenFullSentence: '老師把原本枯燥無味的歷史年代，改編成生動的闖關故事。',
         englishBridge: 'dry and boring',
         choices: ['躁', '澡', '噪', '燥'],
@@ -231,10 +231,10 @@ export const LOOK_ALIKE_SETS_GRADE6: LookAlikeHanziSet[] = [
         emoji: '🧘',
         targetChar: '躁',
         targetZhuyin: 'ㄗㄠˋ',
-        promptSentence: '面對緊迫的時間，隊長提醒大家要保持冷靜、戒急戒___。',
+        promptSentence: '面對緊迫的時間，隊長提醒大家要保持冷靜、不急不___。',
         promptZhuyin:
-          'ㄇㄧㄢˋ ㄉㄨㄟˋ ㄐㄧㄣˇ ㄆㄛˋ ˙ㄉㄜ ㄕˊ ㄐㄧㄢ ㄉㄨㄟˋ ㄓㄤˇ ㄊㄧˊ ㄒㄧㄥˇ ㄉㄚˋ ㄐㄧㄚ ㄧㄠˋ ㄅㄠˇ ㄔˊ ㄌㄥˇ ㄐㄧㄥˋ ㄐㄧㄝˋ ㄐㄧˊ ㄐㄧㄝˋ',
-        spokenFullSentence: '面對緊迫的時間，隊長提醒大家要保持冷靜、戒急戒躁。',
+          'ㄇㄧㄢˋ ㄉㄨㄟˋ ㄐㄧㄣˇ ㄆㄛˋ ˙ㄉㄜ ㄕˊ ㄐㄧㄢ ㄉㄨㄟˋ ㄓㄤˇ ㄊㄧˊ ㄒㄧㄥˇ ㄉㄚˋ ㄐㄧㄚ ㄧㄠˋ ㄅㄠˇ ㄔˊ ㄌㄥˇ ㄐㄧㄥˋ ㄅㄨˋ ㄐㄧˊ ㄅㄨˋ',
+        spokenFullSentence: '面對緊迫的時間，隊長提醒大家要保持冷靜、不急不躁。',
         englishBridge: 'avoid haste and impatience',
         choices: ['燥', '躁', '澡', '操'],
         choiceZhuyins: ['ㄗㄠˋ', 'ㄗㄠˋ', 'ㄗㄠˇ', 'ㄘㄠ'],

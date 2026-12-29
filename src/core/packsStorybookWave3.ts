@@ -106,7 +106,7 @@ export const STORYBOOK_WAVE3_COLLECTIBLES: Collectible[] = [
       elementEmoji: '🌲',
       elementLabel: '花崗岩谷',
       originTag: '美國加州・優勝美地國家公園',
-      en: 'Carved by ancient glaciers in California’s Sierra Nevada, Yosemite is famous for sheer granite Half Dome, giant sequoias, and Yosemite Falls — one of North America’s tallest waterfalls!',
+      en: 'Carved by ancient glaciers in California’s Sierra Nevada, Yosemite is famous for sheer granite Half Dome, giant sequoias, and Yosemite Falls — and U.S. 4th graders even get a free annual park pass!',
       zh: '加州優勝美地由遠古冰河雕琢而成，擁有壯麗花崗岩絕壁、千年巨杉與高聳瀑布，美國小四生還能免費領公園通行證喔！',
       zhZhuyin:
         'ㄐㄧㄚ ㄓㄡ ㄧㄡ ㄕㄥˋ ㄇㄟˇ ㄉㄧˋ ㄧㄡˊ ㄩㄢˇ ㄍㄨˇ ㄅㄧㄥ ㄏㄜˊ ㄉㄧㄠ ㄓㄨㄛˊ ㄦˊ ㄔㄥˊ ㄩㄥˇ ㄧㄡˇ ㄓㄨㄤˋ ㄌㄧˋ ㄏㄨㄚ ㄍㄤ ㄧㄢˊ ㄐㄩㄝˊ ㄅㄧˋ ㄑㄧㄢ ㄋㄧㄢˊ ㄐㄩˋ ㄕㄢ ㄩˇ ㄍㄠ ㄙㄨㄥˇ ㄆㄨˋ ㄅㄨˋ ㄇㄟˇ ㄍㄨㄛˊ ㄒㄧㄠˇ ㄙˋ ㄕㄥ ㄏㄞˊ ㄋㄥˊ ㄇㄧㄢˇ ㄈㄟˋ ㄌㄧㄥˇ ㄍㄨㄥ ㄩㄢˊ ㄊㄨㄥ ㄒㄧㄥˊ ㄓㄥˋ ˙ㄛ',
@@ -133,7 +133,7 @@ export const STORYBOOK_WAVE3_COLLECTIBLES: Collectible[] = [
       en: 'Over 1.6 kilometers deep and 446 kilometers long, Arizona’s Grand Canyon was carved by the Colorado River — revealing colorful striped rock layers nearly two billion years old!',
       zh: '亞利桑那大峽谷深達1.6公里，由科羅拉多河耗時數百萬年切割而成，紅橙黃層層岩石就像打開一本地球歷史書！',
       zhZhuyin:
-        'ㄧㄚˇ ㄌㄧˋ ㄙㄤ ㄋㄚˋ ㄉㄚˋ ㄒㄧㄚˊ ㄍㄨˇ ㄕㄣ ㄉㄚˊ ㄍㄨㄥ ㄌㄧˇ ㄧㄡˊ ㄎㄜ ㄌㄨㄛˊ ㄌㄚ ㄉㄨㄛ ㄏㄜˊ ㄏㄠˋ ㄕˊ ㄕㄨˋ ㄅㄞˇ ㄨㄢˋ ㄋㄧㄢˊ ㄑㄧㄝ ㄍㄜ ㄦˊ ㄔㄥˊ ㄏㄨㄥˊ ㄔㄥˊ ㄏㄨㄤˊ ㄘㄥˊ ㄘㄥˊ ㄧㄢˊ ㄕˊ ㄐㄧㄡˋ ㄒㄧㄤˋ ㄉㄚˇ ㄎㄞ ㄧ ㄅㄣˇ ㄉㄧˋ ㄑㄧㄡˊ ㄌㄧˋ ㄕˇ ㄕㄨ',
+        'ㄧㄚˋ ㄌㄧˋ ㄙㄤ ㄋㄚˋ ㄉㄚˋ ㄒㄧㄚˊ ㄍㄨˇ ㄕㄣ ㄉㄚˊ ㄍㄨㄥ ㄌㄧˇ ㄧㄡˊ ㄎㄜ ㄌㄨㄛˊ ㄌㄚ ㄉㄨㄛ ㄏㄜˊ ㄏㄠˋ ㄕˊ ㄕㄨˋ ㄅㄞˇ ㄨㄢˋ ㄋㄧㄢˊ ㄑㄧㄝ ㄍㄜ ㄦˊ ㄔㄥˊ ㄏㄨㄥˊ ㄔㄥˊ ㄏㄨㄤˊ ㄘㄥˊ ㄘㄥˊ ㄧㄢˊ ㄕˊ ㄐㄧㄡˋ ㄒㄧㄤˋ ㄉㄚˇ ㄎㄞ ㄧ ㄅㄣˇ ㄉㄧˋ ㄑㄧㄡˊ ㄌㄧˋ ㄕˇ ㄕㄨ',
     },
   },
   {
@@ -174,14 +174,14 @@ export const STORYBOOK_WAVE3_COLLECTIBLES: Collectible[] = [
     lore: {
       cardNumber: 'US-04',
       zhName: '阿卡迪亞燈塔海鸚',
-      zhNameZhuyin: 'ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˇ ㄉㄥ ㄊㄚˇ ㄏㄞˇ ㄧㄥ',
+      zhNameZhuyin: 'ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˋ ㄉㄥ ㄊㄚˇ ㄏㄞˇ ㄧㄥ',
       elementEmoji: '🌊',
       elementLabel: '海崖晨光',
       originTag: '美國緬因州・阿卡迪亞國家公園',
       en: 'Along Maine’s rocky Atlantic coast, Acadia’s Cadillac Mountain is one of the first places in the United States to see sunrise — and colorful Atlantic puffins nest on nearby sea islands!',
       zh: '緬因州阿卡迪亞國家公園坐落在大西洋海崖旁，秋冬常是全美最早看見日出的地方，橘色大嘴的海鸚會在附近海島築巢！',
       zhZhuyin:
-        'ㄇㄧㄢˇ ㄧㄣ ㄓㄡ ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˇ ㄍㄨㄛˊ ㄐㄧㄚ ㄍㄨㄥ ㄩㄢˊ ㄗㄨㄛˋ ㄌㄨㄛˋ ㄗㄞˋ ㄉㄚˋ ㄒㄧ ㄧㄤˊ ㄏㄞˇ ㄧㄞˊ ㄆㄤˊ ㄑㄧㄡ ㄉㄨㄥ ㄔㄤˊ ㄕˋ ㄑㄩㄢˊ ㄇㄟˇ ㄗㄨㄟˋ ㄗㄠˇ ㄎㄢˋ ㄐㄧㄢˋ ㄖˋ ㄔㄨ ˙ㄉㄜ ㄉㄧˋ ㄈㄤ ㄐㄩˊ ㄙㄜˋ ㄉㄚˋ ㄗㄨㄟˇ ˙ㄉㄜ ㄏㄞˇ ㄧㄥ ㄏㄨㄟˋ ㄗㄞˋ ㄈㄨˋ ㄐㄧㄣˋ ㄏㄞˇ ㄉㄠˇ ㄓㄨˊ ㄔㄠˊ',
+        'ㄇㄧㄢˇ ㄧㄣ ㄓㄡ ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˋ ㄍㄨㄛˊ ㄐㄧㄚ ㄍㄨㄥ ㄩㄢˊ ㄗㄨㄛˋ ㄌㄨㄛˋ ㄗㄞˋ ㄉㄚˋ ㄒㄧ ㄧㄤˊ ㄏㄞˇ ㄧㄞˊ ㄆㄤˊ ㄑㄧㄡ ㄉㄨㄥ ㄔㄤˊ ㄕˋ ㄑㄩㄢˊ ㄇㄟˇ ㄗㄨㄟˋ ㄗㄠˇ ㄎㄢˋ ㄐㄧㄢˋ ㄖˋ ㄔㄨ ˙ㄉㄜ ㄉㄧˋ ㄈㄤ ㄐㄩˊ ㄙㄜˋ ㄉㄚˋ ㄗㄨㄟˇ ˙ㄉㄜ ㄏㄞˇ ㄧㄥ ㄏㄨㄟˋ ㄗㄞˋ ㄈㄨˋ ㄐㄧㄣˋ ㄏㄞˇ ㄉㄠˇ ㄓㄨˊ ㄔㄠˊ',
     },
   },
   {
@@ -545,7 +545,7 @@ export const STORYBOOK_WAVE3_COLLECTIBLES: Collectible[] = [
       en: 'Marking the first full moon of the Lunar New Year, Taiwan’s Lantern Festival lights up cities with glowing animal lanterns, clever word riddles hanging on slips, and sweet yuanxiao treats!',
       zh: '農曆正月十五元宵節是新年第一個月圓夜，台灣各地會舉辦盛大燈會，小朋友提著小提燈逛街猜燈謎，熱鬧又好玩！',
       zhZhuyin:
-        'ㄋㄨㄥˊ ㄌㄧˋ ㄓㄥ ㄩㄝˋ ㄕˊ ㄨˇ ㄩㄢˊ ㄒㄧㄠ ㄐㄧㄝˊ ㄕˋ ㄒㄧㄣ ㄋㄧㄢˊ ㄉㄧˋ ㄧ ㄍㄜˋ ㄩㄝˋ ㄩㄢˊ ㄧㄝˋ ㄊㄞˊ ㄨㄢ ㄍㄜˋ ㄉㄧˋ ㄏㄨㄟˋ ㄐㄩˇ ㄅㄢˋ ㄕㄥˋ ㄉㄚˋ ㄉㄥ ㄏㄨㄟˋ ㄒㄧㄠˇ ㄆㄥˊ ㄧㄡˇ ㄊㄧˊ ˙ㄓㄜ ㄒㄧㄠˇ ㄊㄧˊ ㄉㄥ ㄍㄨㄤˋ ㄐㄧㄝ ㄘㄞ ㄉㄥ ㄇㄧˊ ㄖㄜˋ ㄋㄠˋ ㄧㄡˋ ㄏㄠˇ ㄨㄢˊ',
+        'ㄋㄨㄥˊ ㄌㄧˋ ㄓㄥ ㄩㄝˋ ㄕˊ ㄨˇ ㄩㄢˊ ㄒㄧㄠ ㄐㄧㄝˊ ㄕˋ ㄒㄧㄣ ㄋㄧㄢˊ ㄉㄧˋ ㄧ ㄍㄜˋ ㄩㄝˋ ㄩㄢˊ ㄧㄝˋ ㄊㄞˊ ㄨㄢ ㄍㄜˋ ㄉㄧˋ ㄏㄨㄟˋ ㄐㄩˇ ㄅㄢˋ ㄕㄥˋ ㄉㄚˋ ㄉㄥ ㄏㄨㄟˋ ㄒㄧㄠˇ ㄆㄥˊ ˙ㄧㄡ ㄊㄧˊ ˙ㄓㄜ ㄒㄧㄠˇ ㄊㄧˊ ㄉㄥ ㄍㄨㄤˋ ㄐㄧㄝ ㄘㄞ ㄉㄥ ㄇㄧˊ ㄖㄜˋ ˙ㄋㄠ ㄧㄡˋ ㄏㄠˇ ㄨㄢˊ',
     },
   },
   {
@@ -593,7 +593,7 @@ export const STORYBOOK_WAVE3_COLLECTIBLES: Collectible[] = [
       en: 'Every fifth lunar month in Taiwan, cheering crowds watch rhythmic dragon-boat races, share savory bamboo-leaf zongzi dumplings, wear fragrant herb sachets, and try balancing eggs at high noon!',
       zh: '農曆五月五日端午節在台灣熱鬧無比，大家會看划龍舟比賽、品嚐竹葉飄香的粽子、配戴艾草香包，正午還會玩立蛋喔！',
       zhZhuyin:
-        'ㄋㄨㄥˊ ㄌㄧˋ ㄨˇ ㄩㄝˋ ㄨˇ ㄖˋ ㄉㄨㄢ ㄨˇ ㄐㄧㄝˊ ㄗㄞˋ ㄊㄞˊ ㄨㄢ ㄖㄜˋ ㄋㄠˋ ㄨˊ ㄅㄧˇ ㄉㄚˋ ㄐㄧㄚ ㄏㄨㄟˋ ㄎㄢˋ ㄏㄨㄚˊ ㄌㄨㄥˊ ㄓㄡ ㄅㄧˇ ㄙㄞˋ ㄆㄧㄣˇ ㄔㄤˊ ㄓㄨˊ ㄧㄝˋ ㄆㄧㄠ ㄒㄧㄤ ˙ㄉㄜ ㄗㄨㄥˋ ˙ㄗ ㄆㄟˋ ㄉㄞˋ ㄞˋ ㄘㄠˇ ㄒㄧㄤ ㄅㄠ ㄓㄥˋ ㄨˇ ㄏㄞˊ ㄏㄨㄟˋ ㄨㄢˊ ㄌㄧˋ ㄉㄢˋ ˙ㄛ',
+        'ㄋㄨㄥˊ ㄌㄧˋ ㄨˇ ㄩㄝˋ ㄨˇ ㄖˋ ㄉㄨㄢ ㄨˇ ㄐㄧㄝˊ ㄗㄞˋ ㄊㄞˊ ㄨㄢ ㄖㄜˋ ˙ㄋㄠ ㄨˊ ㄅㄧˇ ㄉㄚˋ ㄐㄧㄚ ㄏㄨㄟˋ ㄎㄢˋ ㄏㄨㄚˊ ㄌㄨㄥˊ ㄓㄡ ㄅㄧˇ ㄙㄞˋ ㄆㄧㄣˇ ㄔㄤˊ ㄓㄨˊ ㄧㄝˋ ㄆㄧㄠ ㄒㄧㄤ ˙ㄉㄜ ㄗㄨㄥˋ ˙ㄗ ㄆㄟˋ ㄉㄞˋ ㄞˋ ㄘㄠˇ ㄒㄧㄤ ㄅㄠ ㄓㄥˋ ㄨˇ ㄏㄞˊ ㄏㄨㄟˋ ㄨㄢˊ ㄌㄧˋ ㄉㄢˋ ˙ㄛ',
     },
   },
   {

@@ -277,8 +277,8 @@ export const MathVisual: React.FC<MathVisualProps> = ({
         );
       }
 
-      const cols = Math.min(spec.width, 9);
-      const rows = Math.min(spec.height, 9);
+      const cols = Math.min(spec.width, 12);
+      const rows = Math.min(spec.height, 12);
       const cell = Math.min(24, Math.floor(176 / Math.max(cols, rows)));
       const gridW = cols * cell;
       const gridH = rows * cell;
@@ -376,40 +376,58 @@ export const MathVisual: React.FC<MathVisualProps> = ({
     }
 
     case 'dual-factor-pairs': {
+      const leftRows = Math.max(1, Math.ceil(spec.leftPairs.length / 2));
+      const rightRows = Math.max(1, Math.ceil(spec.rightPairs.length / 2));
+      const maxRows = Math.max(leftRows, rightRows);
+      const vbHeight = Math.max(100, 48 + maxRows * 30);
       return (
         <svg
-          viewBox="0 0 340 100"
+          viewBox={`0 0 340 ${vbHeight}`}
           className={`mx-auto max-w-sm w-full ${className}`}
           role="img"
           aria-label={`${spec.leftValue} ${spec.leftTag} vs ${spec.rightValue} ${spec.rightTag}`}
         >
-          <rect x="44" y="6" width="76" height="26" rx="13" fill="#059669" stroke="#1C1917" strokeWidth="1.8" />
+          <rect x="26" y="6" width="112" height="26" rx="13" fill="#059669" stroke="#1C1917" strokeWidth="1.8" />
           <text x="82" y="24" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#FFFFFF">
             {spec.leftValue} · {spec.leftTag}
           </text>
-          {spec.leftPairs.map(([a, b], i) => (
-            <g key={`lp-${i}`}>
-              <rect x={50 + i * 64} y="50" width="64" height="28" rx="10" fill="#ECFDF5" stroke="#059669" strokeWidth="1.6" />
-              <text x={82 + i * 64} y="69" textAnchor="middle" fontSize="13" fontWeight="800" fill="#065F46">
-                {a} × {b}
-              </text>
-            </g>
-          ))}
+          {spec.leftPairs.map(([a, b], i) => {
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const singleInRow = spec.leftPairs.length === 1;
+            const x = singleInRow ? 47 : 12 + col * 74;
+            const y = 44 + row * 30;
+            return (
+              <g key={`lp-${i}`}>
+                <rect x={x} y={y} width="68" height="24" rx="8" fill="#ECFDF5" stroke="#059669" strokeWidth="1.6" />
+                <text x={x + 34} y={y + 16.5} textAnchor="middle" fontSize="12" fontWeight="800" fill="#065F46">
+                  {a} × {b}
+                </text>
+              </g>
+            );
+          })}
 
-          <line x1="168" y1="10" x2="168" y2="88" stroke="#E5DFD3" strokeWidth="2" strokeDasharray="4 4" />
+          <line x1="170" y1="10" x2="170" y2={vbHeight - 10} stroke="#E5DFD3" strokeWidth="2" strokeDasharray="4 4" />
 
           <rect x="200" y="6" width="112" height="26" rx="13" fill="#7C3AED" stroke="#1C1917" strokeWidth="1.8" />
           <text x="256" y="24" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#FFFFFF">
             {spec.rightValue} · {spec.rightTag}
           </text>
-          {spec.rightPairs.map(([a, b], i) => (
-            <g key={`rp-${i}`}>
-              <rect x={186 + i * 74} y="50" width="66" height="28" rx="10" fill="#F5F3FF" stroke="#7C3AED" strokeWidth="1.6" />
-              <text x={219 + i * 74} y="69" textAnchor="middle" fontSize="13" fontWeight="800" fill="#4C1D95">
-                {a} × {b}
-              </text>
-            </g>
-          ))}
+          {spec.rightPairs.map(([a, b], i) => {
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const singleInRow = spec.rightPairs.length === 1;
+            const x = singleInRow ? 222 : 184 + col * 74;
+            const y = 44 + row * 30;
+            return (
+              <g key={`rp-${i}`}>
+                <rect x={x} y={y} width="68" height="24" rx="8" fill="#F5F3FF" stroke="#7C3AED" strokeWidth="1.6" />
+                <text x={x + 34} y={y + 16.5} textAnchor="middle" fontSize="12" fontWeight="800" fill="#4C1D95">
+                  {a} × {b}
+                </text>
+              </g>
+            );
+          })}
         </svg>
       );
     }
@@ -828,7 +846,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
     }
 
     case 'number-line-round': {
-      const span = Math.max(1, spec.high - spec.low);
+      const span = Math.max(1e-9, spec.high - spec.low);
       const frac = Math.max(0, Math.min(1, (spec.value - spec.low) / span));
       const x1 = 36;
       const x2 = 284;

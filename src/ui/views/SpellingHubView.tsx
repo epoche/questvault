@@ -375,7 +375,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
             </span>
           </div>
           <span className="tabular-nums">
-            全館關卡通關：{stats.doneSets}/{stats.totalSets} 組 ({stats.pct}%)
+            全館關卡過關：{stats.doneSets}/{stats.totalSets} 組 ({stats.pct}%)
           </span>
         </div>
       </section>
@@ -553,10 +553,10 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
               <div className="rounded-3xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-8 text-center space-y-3">
                 <p className="font-display text-lg font-extrabold text-[#065F46]">
                   {weakHiddenByCompleted
-                    ? `🟠 本分級有 ${weakSetsInScopeCount} 個含不熟字的關卡，但目前已通關並被「Hide Completed」隱藏`
+                    ? `🟠 本分級有 ${weakSetsInScopeCount} 個含不熟字的關卡，但目前已過關並被「Hide Completed」隱藏`
                     : onlyWeakSets
                       ? '🎉 這個分級目前沒有標記不熟的關卡喔！'
-                      : '🎉 這個分級的題組你已經全部通關囉！'}
+                      : '🎉 這個分級的題組你已經全部過關囉！'}
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#047857]">
                   {weakHiddenByCompleted
@@ -578,7 +578,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
                   className="qv-btn inline-flex min-h-[40px] items-center rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-1.5 text-xs font-extrabold text-[#1C1917]"
                 >
                   {weakHiddenByCompleted
-                    ? '顯示已通關的不熟關卡'
+                    ? '顯示已過關的不熟關卡'
                     : onlyWeakSets
                       ? '顯示全部關卡'
                       : 'Show Completed Sets'}

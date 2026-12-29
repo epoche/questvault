@@ -564,7 +564,7 @@ export const GRADE6_MATH_SETS: MathQuestSet[] = [
         correctAnswer: '31.4 cm',
         distractors: ['15.7 cm', '62.8 cm', '78.5 cm'],
         explanation: 'C = d × 3.14 = 10 × 3.14 = 31.4 cm!',
-        wordProblemPrompt: 'A bicycle wheel has radius 5 cm. Using π ≈ 3.14, how far does it roll in 1 full turn?',
+        wordProblemPrompt: 'A toy wheel has radius 5 cm. Using π ≈ 3.14, how far does it roll in 1 full turn?',
         wordProblemAnswer: '31.4 cm',
         wordProblemDistractors: ['15.7 cm', '78.5 cm', '62.8 cm'],
         wordProblemStepHint: 'Diameter = 2 × 5 = 10 cm → C = 10 × 3.14 = 31.4 cm.',

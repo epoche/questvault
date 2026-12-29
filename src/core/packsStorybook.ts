@@ -81,7 +81,7 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
     name: 'Sweet Potato Ball Hamster',
     packId: 'tw-nightmarket',
     rarity: 'common',
-    tagline: '地瓜球小倉鼠・外酥內彈的台灣夜市暖心點心！',
+    tagline: '地瓜球小倉鼠・外酥內彈的台灣夜市人氣點心！',
     accentHex: '#D97706',
     bgHex: '#FEF3C7',
     artStyle: 'storybook',
@@ -97,7 +97,7 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
       en: 'At Taiwanese night markets, vendors press golden and purple sweet potato balls in the wok until they puff up crispy outside and delightfully chewy inside!',
       zh: '逛台灣夜市必吃的地瓜球，下油鍋時反覆按壓就會神奇膨成金黃酥脆、咬起來香甜彈牙的小球！',
       zhZhuyin:
-        'ㄍㄨㄤˋ ㄊㄞˊ ㄨㄢ ㄧㄝˋ ㄕˋ ㄅㄧˋ ㄔ ˙ㄉㄜ ㄉㄧˋ ㄍㄨㄚ ㄑㄧㄡˊ ㄒㄧㄚˋ ㄧㄡˊ ㄍㄨㄛ ㄕˊ ㄈㄢˇ ㄈㄨˋ ㄢˋ ㄧㄚ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄕㄣˊ ㄑㄧˊ ㄆㄥˊ ㄔㄥˊ ㄐㄧㄣ ㄏㄨㄤˊ ㄙㄨ ㄘㄨㄟˋ ㄧㄠˇ ㄑㄧˇ ㄌㄞˊ ㄒㄧㄤ ㄊㄧㄢˊ ㄊㄢˊ ㄧㄚˊ ˙ㄉㄜ ㄒㄧㄠˇ ㄑㄧㄡˊ',
+        'ㄍㄨㄤˋ ㄊㄞˊ ㄨㄢ ㄧㄝˋ ㄕˋ ㄅㄧˋ ㄔ ˙ㄉㄜ ㄉㄧˋ ㄍㄨㄚ ㄑㄧㄡˊ ㄒㄧㄚˋ ㄧㄡˊ ㄍㄨㄛ ㄕˊ ㄈㄢˇ ㄈㄨˋ ㄢˋ ㄧㄚ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄕㄣˊ ㄑㄧˊ ㄆㄥˊ ㄔㄥˊ ㄐㄧㄣ ㄏㄨㄤˊ ㄙㄨ ㄘㄨㄟˋ ㄧㄠˇ ㄑㄧˇ ˙ㄌㄞ ㄒㄧㄤ ㄊㄧㄢˊ ㄊㄢˊ ㄧㄚˊ ˙ㄉㄜ ㄒㄧㄠˇ ㄑㄧㄡˊ',
     },
   },
   {
@@ -411,7 +411,7 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
       en: 'A living treasure from the Ice Age, the Formosan landlocked salmon swims only in Shei-Pa’s icy alpine streams — and shines proudly on Taiwan’s 2,000-dollar banknote!',
       zh: '來自冰河時期的國寶魚櫻花鉤吻鮭，只住在雪霸高山清涼乾淨的溪水裡，也是新台幣2000元鈔票的主角喔！',
       zhZhuyin:
-        'ㄌㄞˊ ㄗˋ ㄅㄧㄥ ㄏㄜˊ ㄕˊ ㄑㄧˊ ˙ㄉㄜ ㄍㄨㄛˊ ㄅㄠˇ ㄩˊ ㄧㄥ ㄏㄨㄚ ㄍㄡ ㄨㄣˇ ㄍㄨㄟ ㄓˇ ㄓㄨˋ ㄗㄞˋ ㄒㄩㄝˇ ㄅㄚˋ ㄍㄠ ㄕㄢ ㄑㄧㄥ ㄌㄧㄤˊ ㄍㄢ ㄐㄧㄥˋ ˙ㄉㄜ ㄒㄧ ㄕㄨㄟˇ ㄌㄧˇ ㄧㄝˇ ㄕˋ ㄒㄧㄣ ㄊㄞˊ ㄅㄧˋ ㄩㄢˊ ㄔㄠ ㄆㄧㄠˋ ˙ㄉㄜ ㄓㄨˇ ㄐㄩㄝˊ ㄛ',
+        'ㄌㄞˊ ㄗˋ ㄅㄧㄥ ㄏㄜˊ ㄕˊ ㄑㄧˊ ˙ㄉㄜ ㄍㄨㄛˊ ㄅㄠˇ ㄩˊ ㄧㄥ ㄏㄨㄚ ㄍㄡ ㄨㄣˇ ㄍㄨㄟ ㄓˇ ㄓㄨˋ ㄗㄞˋ ㄒㄩㄝˇ ㄅㄚˋ ㄍㄠ ㄕㄢ ㄑㄧㄥ ㄌㄧㄤˊ ㄍㄢ ㄐㄧㄥˋ ˙ㄉㄜ ㄒㄧ ㄕㄨㄟˇ ㄌㄧˇ ㄧㄝˇ ㄕˋ ㄒㄧㄣ ㄊㄞˊ ㄅㄧˋ ㄩㄢˊ ㄔㄠ ㄆㄧㄠˋ ˙ㄉㄜ ㄓㄨˇ ㄐㄩㄝˊ ˙ㄛ',
     },
   },
   {
