@@ -40,6 +40,7 @@ import {
   RARITY_ORDER,
 } from '../../core/packs';
 import { CRITTER_ROOM_THEMES } from '../../core/roomCatalog';
+import { getClassicPackZhAlias } from '../../core/packSearchAliases';
 import type {
   Collectible,
   CritterRoomThemeId,
@@ -210,6 +211,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   const searchedItems = trimmedQuery
     ? baseItems.filter((item) => {
         const packName = packNameById.get(item.packId) ?? '';
+        const packZhAlias = getClassicPackZhAlias(item.packId).toLowerCase();
         const rarityLabel = RARITY_CONFIGS[item.rarity].label.toLowerCase();
         const zhName = item.lore?.zhName.toLowerCase() ?? '';
         const originTag = item.lore?.originTag.toLowerCase() ?? '';
@@ -218,6 +220,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
           zhName.includes(trimmedQuery) ||
           originTag.includes(trimmedQuery) ||
           packName.includes(trimmedQuery) ||
+          packZhAlias.includes(trimmedQuery) ||
           rarityLabel.includes(trimmedQuery) ||
           item.tagline.toLowerCase().includes(trimmedQuery)
         );
@@ -395,7 +398,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search Vault collectibles"
-                placeholder="Search critters, themes, or rarity (e.g. Fox, Origami, Chroma)..."
+                placeholder="Search critters, themes, or rarity (e.g. Fox, 恐龍, 甜點, Chroma)..."
                 className="w-full min-h-[44px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-11 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
               />
               {searchQuery && (

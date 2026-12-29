@@ -1435,6 +1435,11 @@ export const ParentExternalCoursesPanel: React.FC<ParentExternalCoursesPanelProp
                                     ? `⚡ 自訂抽考卡 (${lesson.customFlashcards?.length ?? 0} 題)`
                                     : '🧠 30 秒盲考語音保底'}
                               </span>
+                              {mode === 'paired-quest' && (lesson.customFlashcards?.length ?? 0) > 0 && (
+                                <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 text-[10px] font-extrabold text-[#B45309]">
+                                  ⚡ 附 {lesson.customFlashcards!.length} 題速記卡
+                                </span>
+                              )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1">

@@ -456,6 +456,7 @@ export function buildStudyListEntries(
 export function filterStudyListEntries(
   entries: readonly StudyListEntry[],
   filters: StudyListFilterOptions,
+  zhMeaningLookup?: (word: string) => string | undefined,
 ): StudyListEntry[] {
   const q = filters.query.trim().toLowerCase();
   return entries.filter((entry) => {
@@ -479,12 +480,224 @@ export function filterStudyListEntries(
       const originSearch = entry.item.isUnenrichedCustom
         ? ''
         : `${entry.item.languageOfOrigin.replace(/-/g, ' ')} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].label} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].zhLabel}`;
-      const haystack = `${entry.item.word} ${entry.item.syllables} ${entry.item.definition} ${entry.item.ruleTag} ${entry.set.title} ${originSearch}`.toLowerCase();
+      const zhMeaning = zhMeaningLookup ? (zhMeaningLookup(entry.item.word) ?? '') : '';
+      const haystack = `${entry.item.word} ${entry.item.syllables} ${entry.item.definition} ${entry.item.contextSentence} ${zhMeaning} ${entry.item.ruleTag} ${entry.set.title} ${originSearch}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
 
     return true;
   });
+}
+
+const EXPLICIT_STRESS_INDEX: Readonly<Record<string, number>> = {
+  aquarium: 1,
+  chihuahua: 1,
+  ikebana: 2,
+  juggernaut: 0,
+  veranda: 1,
+  maharaja: 2,
+  stationary: 0,
+  stationery: 0,
+  principle: 0,
+  principal: 0,
+  capitol: 0,
+  capital: 0,
+  complement: 0,
+  compliment: 0,
+  counsel: 0,
+  council: 0,
+  discreet: 1,
+  pneumonia: 1,
+  entrepreneur: 3,
+  connoisseur: 2,
+  rendezvous: 0,
+  camouflage: 0,
+  sabotage: 0,
+  cappuccino: 2,
+  archipelago: 2,
+  crescendo: 1,
+  staccato: 1,
+  concerto: 1,
+  arpeggio: 1,
+  impresario: 2,
+  risotto: 1,
+  zucchini: 1,
+  paparazzi: 2,
+  quesadilla: 2,
+  armadillo: 2,
+  sombrero: 1,
+  chinchilla: 1,
+  tsunami: 1,
+  teriyaki: 2,
+  karaoke: 2,
+  bonsai: 0,
+  nirvana: 1,
+  bungalow: 0,
+  bougainvillea: 2,
+  sarsaparilla: 3,
+  chiaroscuro: 3,
+  verisimilitude: 3,
+  sesquipedalian: 3,
+  surreptitious: 2,
+  ubiquitous: 1,
+  magnanimous: 1,
+  perspicacious: 2,
+  soliloquy: 1,
+  sacrilegious: 2,
+  supersede: 2,
+  corroborate: 1,
+  ameliorate: 1,
+  indefatigable: 2,
+  conscientious: 2,
+  procrastinate: 1,
+  exhilarate: 1,
+  acquiesce: 2,
+  democracy: 1,
+  environment: 1,
+  museum: 1,
+  volcano: 1,
+  tomorrow: 1,
+  umbrella: 1,
+  remember: 1,
+  important: 1,
+  beginning: 1,
+  although: 1,
+  enough: 1,
+  because: 1,
+  believe: 1,
+  receive: 1,
+  achieve: 1,
+  surprise: 1,
+  giraffe: 1,
+  balloon: 1,
+  kangaroo: 2,
+  silhouette: 2,
+  bouquet: 1,
+  ballet: 1,
+  croissant: 1,
+  meringue: 1,
+  kaleidoscope: 1,
+  catastrophe: 1,
+  apostrophe: 1,
+  hyperbole: 1,
+  extraordinary: 1,
+  algorithm: 0,
+  azimuth: 0,
+  alchemy: 0,
+  zenith: 0,
+  // Wave 4 Layer 2 audit: exact primary stress overrides for all non-initial / heuristic-exception catalog words
+  committee: 1,
+  etiquette: 0,
+  guardian: 0,
+  courteous: 0,
+  accommodate: 1,
+  iguana: 1,
+  unfair: 1,
+  unlock: 1,
+  rebuild: 1,
+  replay: 1,
+  remind: 1,
+  guitar: 1,
+  enormous: 1,
+  equator: 1,
+  peninsula: 1,
+  plateau: 1,
+  savanna: 1,
+  frontier: 1,
+  perimeter: 1,
+  spaghetti: 1,
+  confetti: 1,
+  mosquito: 1,
+  tortilla: 1,
+  shampoo: 1,
+  occurrence: 1,
+  embarrass: 1,
+  exaggerate: 1,
+  millennium: 1,
+  possess: 1,
+  receipt: 1,
+  campaign: 1,
+  condemn: 1,
+  appearance: 1,
+  performance: 1,
+  attendance: 1,
+  convenience: 1,
+  intelligence: 1,
+  acceptable: 1,
+  remarkable: 1,
+  accessible: 1,
+  compatible: 1,
+  hypothesis: 1,
+  observatory: 1,
+  amendment: 1,
+  vocabulary: 1,
+  rehearsal: 1,
+  applause: 1,
+  equivalent: 1,
+  denominator: 1,
+  coordinate: 1,
+  diameter: 1,
+  enthusiasm: 1,
+  bureaucracy: 1,
+  chrysanthemum: 1,
+  chameleon: 1,
+  ephemeral: 1,
+  cacophony: 1,
+  chateau: 1,
+  chapeau: 1,
+  violin: 2,
+  origami: 2,
+  recommend: 2,
+  independent: 2,
+  perseverance: 2,
+  interrupt: 2,
+  irresistible: 2,
+  photosynthesis: 2,
+  auditorium: 2,
+  questionnaire: 2,
+  fluorescent: 2,
+  pterodactyl: 2,
+  metamorphosis: 2,
+  eucalyptus: 2,
+  onomatopoeia: 4,
+};
+
+/**
+ * Splits a hyphenated syllable string and identifies the primary stressed syllable index
+ * so Study List & Quick Triage cards can highlight spoken stress (e.g. i · ke · ˈba · na).
+ */
+export function splitSyllablesWithStress(
+  word: string,
+  syllables: string,
+): { parts: string[]; stressIndex: number } {
+  const parts = syllables
+    .split('-')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) {
+    return { parts: parts.length === 1 ? parts : [word], stressIndex: 0 };
+  }
+
+  const lowerWord = word.trim().toLowerCase();
+  const explicit = EXPLICIT_STRESS_INDEX[lowerWord];
+  if (explicit !== undefined) {
+    return {
+      parts,
+      stressIndex: Math.max(0, Math.min(parts.length - 1, explicit)),
+    };
+  }
+
+  // English stress phonology heuristics for multi-syllable words
+  if (/(?:ee|eer|ese|ette|ique|oon|aire)$/.test(lowerWord)) {
+    return { parts, stressIndex: parts.length - 1 };
+  }
+  if (/(?:tion|sion|cian|cious|tious|ious|eous|ial|ian|ic)$/.test(lowerWord)) {
+    return { parts, stressIndex: Math.max(0, parts.length - 2) };
+  }
+  if (parts.length >= 3 && /(?:ity|ical|graphy|logy|metry|omy|ophy)$/.test(lowerWord)) {
+    return { parts, stressIndex: Math.max(0, parts.length - 3) };
+  }
+  return { parts, stressIndex: 0 };
 }
 
 /**

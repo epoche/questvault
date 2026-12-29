@@ -46,6 +46,7 @@ import {
   buildStudyListEntries,
   customSpellingRecordToSet,
   maskSpoilerWords,
+  splitSyllablesWithStress,
   splitWordTrickyHighlight,
   type SpellingSet,
   type StudyListEntry,
@@ -225,13 +226,43 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
           ? ''
           : `${entry.item.languageOfOrigin.replace(/-/g, ' ')} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].label} ${SPELLING_ORIGIN_GUIDES[entry.item.languageOfOrigin].zhLabel}`;
         const haystack =
-          `${entry.item.word} ${entry.item.syllables} ${entry.item.definition} ${entry.zhMeaning ?? ''} ${entry.item.ruleTag} ${entry.set.title} ${originSearch}`.toLowerCase();
+          `${entry.item.word} ${entry.item.syllables} ${entry.item.definition} ${entry.item.contextSentence} ${entry.zhMeaning ?? ''} ${entry.item.ruleTag} ${entry.set.title} ${originSearch}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
 
       return true;
     });
   }, [allEntries, levelFilter, originFilter, masteryFilter, searchQuery]);
+
+  const renderStressedSyllables = (word: string, syllables: string) => {
+    const { parts, stressIndex } = splitSyllablesWithStress(word, syllables);
+    return (
+      <span
+        data-testid="syllable-stress-guide"
+        title="粗體底線＋ˈ 表示主重音音節"
+        className="inline-flex flex-wrap items-center justify-center gap-0.5"
+      >
+        {parts.map((part, pIdx) => {
+          const isStressed = parts.length > 1 && pIdx === stressIndex;
+          return (
+            <React.Fragment key={`${part}-${pIdx}`}>
+              {pIdx > 0 && <span className="text-[#A8A29E]">·</span>}
+              {isStressed ? (
+                <span
+                  data-stressed-syllable="true"
+                  className="rounded bg-[#EDE9FE] px-1 font-black text-[#5B21B6] underline decoration-[#8B5CF6] decoration-2 underline-offset-2"
+                >
+                  ˈ{part}
+                </span>
+              ) : (
+                <span>{part}</span>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </span>
+    );
+  };
 
   const triageCandidates = useMemo(() => {
     const byWord = new Map<string, EnrichedStudyEntry>();
@@ -533,7 +564,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                     aria-label="Search spelling words, definitions, or sets"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search words, definitions, origins, or 中文 meaning (e.g. pneumonia, Greek)..."
+                    placeholder="搜尋英文單字、中文意思（如「海嘯」「花道」）、字源或例句…"
                     className="w-full min-h-[42px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] pl-10 pr-10 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:bg-white focus:outline-none"
                   />
                   {searchQuery && (
@@ -933,7 +964,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
                         </div>
                         {!item.isUnenrichedCustom && (
                           <div className="text-sm font-extrabold text-[#78716C]">
-                            {item.syllables.replace(/-/g, ' · ')}
+                            {renderStressedSyllables(item.word, item.syllables)}
                           </div>
                         )}
                       </div>
@@ -1092,7 +1123,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
 
                           {!isMasked && !item.isUnenrichedCustom && (
                             <div className="text-xs font-extrabold text-[#78716C]">
-                              {item.syllables.replace(/-/g, ' · ')}
+                              {renderStressedSyllables(item.word, item.syllables)}
                             </div>
                           )}
                           {isMasked && (

@@ -368,7 +368,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
         }
       }
     }
-    expect(spSeen.size).toBe(450);
+    expect(spSeen.size).toBe(460);
 
     expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
   });

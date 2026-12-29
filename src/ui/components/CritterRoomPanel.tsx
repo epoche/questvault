@@ -582,7 +582,11 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const startPopQuiz = () => {
     if (!selectedBuddy) return;
     quizSeedRef.current += 1;
-    const q = buildCritterPopQuiz(player, Date.now() + quizSeedRef.current * 37);
+    const q = buildCritterPopQuiz(
+      player,
+      Date.now() + quizSeedRef.current * 37,
+      selectedBuddy.collectibleId,
+    );
     quizLockRef.current = false;
     setActiveQuiz(q);
     setQuizSelected(null);
@@ -827,8 +831,16 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
             <div className="rounded-2xl border-2 border-[#93C5FD] bg-[#EFF6FF] p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
-                    {activeQuiz.subject === 'english' ? '📘 English Pop-Quiz' : '🏮 中文驚喜小考'}
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
+                      activeQuiz.isStorybookTrivia ? 'bg-[#C2410C]' : 'bg-[#2563EB]'
+                    }`}
+                  >
+                    {activeQuiz.isStorybookTrivia
+                      ? '🎨 繪本夥伴小百科'
+                      : activeQuiz.subject === 'english'
+                        ? '📘 English Pop-Quiz'
+                        : '🏮 中文驚喜小考'}
                   </span>
                   <span className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
                     {activeQuiz.subject === 'chinese' && activeQuiz.zhuyin ? (
@@ -872,26 +884,40 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   const answered = quizSelected !== null;
                   const isRight = idx === activeQuiz.correctIndex;
                   const isPicked = idx === quizSelected;
+                  const hasZhChoiceAudio =
+                    activeQuiz.isStorybookTrivia && activeQuiz.subject === 'english';
                   return (
-                    <button
-                      key={`${activeQuiz.id}-${idx}`}
-                      type="button"
-                      disabled={answered}
-                      onClick={() => handleAnswerPopQuiz(idx)}
-                      className={`qv-btn min-h-[44px] rounded-xl border-2 px-3 py-2 text-left text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-between gap-2 ${
-                        !answered
-                          ? 'border-[#1C1917] bg-white text-[#1C1917] hover:bg-[#FEF3C7]'
-                          : isRight
-                            ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                            : isPicked
-                              ? 'border-[#E11D48] bg-[#FFF1F2] text-[#BE123C]'
-                              : 'border-[#E5DFD3] bg-white/60 text-[#78716C]'
-                      }`}
-                    >
-                      <span>{choice}</span>
-                      {answered && isRight && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                      {answered && isPicked && !isRight && <XCircle className="h-4 w-4 shrink-0" />}
-                    </button>
+                    <div key={`${activeQuiz.id}-${idx}`} className="flex items-stretch gap-1.5">
+                      <button
+                        type="button"
+                        disabled={answered}
+                        onClick={() => handleAnswerPopQuiz(idx)}
+                        className={`qv-btn flex-1 min-h-[44px] rounded-xl border-2 px-3 py-2 text-left text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-between gap-2 ${
+                          !answered
+                            ? 'border-[#1C1917] bg-white text-[#1C1917] hover:bg-[#FEF3C7]'
+                            : isRight
+                              ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                              : isPicked
+                                ? 'border-[#E11D48] bg-[#FFF1F2] text-[#BE123C]'
+                                : 'border-[#E5DFD3] bg-white/60 text-[#78716C]'
+                        }`}
+                      >
+                        <span>{choice}</span>
+                        {answered && isRight && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                        {answered && isPicked && !isRight && <XCircle className="h-4 w-4 shrink-0" />}
+                      </button>
+                      {hasZhChoiceAudio && (
+                        <button
+                          type="button"
+                          onClick={() => audioService.speak(choice, 'zh-TW')}
+                          aria-label={`朗讀選項 ${idx + 1}`}
+                          title="朗讀這個中文介紹"
+                          className="qv-btn inline-flex min-h-[44px] w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#BFDBFE] bg-white text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

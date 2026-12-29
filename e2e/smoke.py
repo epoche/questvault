@@ -252,7 +252,7 @@ def main() -> int:
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingHubView expected 1 h1, got {page.locator('h1').count()}")
 
-                    page.get_by_role("button", name="Study List (450)").click()
+                    page.get_by_role("button", name="Study List (460)").click()
                     page.locator("h1", has_text="Spelling Bee Study List").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] SpellingStudyList expected 1 h1, got {page.locator('h1').count()}")

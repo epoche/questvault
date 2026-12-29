@@ -1549,7 +1549,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(listContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.body.classList.contains('qv-printing-study-list')).toBe(true);
-    expect(listContainer.textContent).toContain('Showing 450 words');
+    expect(listContainer.textContent).toContain('Showing 460 words');
 
     // Origin filter reveals Origin Spelling Cheat Sheet (inside collapsible Filters & Origins drawer)
     fireEvent.click(screen.getByTestId('study-toggle-filters'));
@@ -1656,11 +1656,11 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     expect(hubContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(hubContainer.textContent).toContain('2/90 Sets · 10/450 Words');
+    expect(hubContainer.textContent).toContain('2/92 Sets · 10/460 Words');
     expect(hubContainer.textContent).toContain('Best 15');
 
     // Core action buttons
-    fireEvent.click(screen.getByRole('button', { name: /Study List \(450\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Study List \(460\)/i }));
     expect(onOpenStudyList).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /90s Spell-Off/i }));
     expect(onStartSpellOff).toHaveBeenCalledTimes(1);
@@ -2146,8 +2146,8 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
         onExit={vi.fn()}
       />,
     );
-    // 450 built-in + 2 unique custom (knight deduplicated!) = 452 triage candidates (not 453)
-    expect(screen.getByTestId('study-quick-triage-btn').textContent).toContain('(452)');
+    // 460 built-in + 2 unique custom (knight deduplicated!) = 462 triage candidates (not 463)
+    expect(screen.getByTestId('study-quick-triage-btn').textContent).toContain('(462)');
     // Filtering to Weekly Lists shows Weekly badge inside Quick Triage card
     fireEvent.click(screen.getByRole('button', { name: /Weekly Lists \(3\)/ }));
     fireEvent.click(screen.getByTestId('study-quick-triage-btn'));

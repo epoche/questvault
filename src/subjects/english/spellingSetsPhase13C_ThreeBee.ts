@@ -1194,18 +1194,18 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
       },
       {
         id: 'sp-418',
-        word: 'siesta',
+        word: 'chihuahua',
         partOfSpeech: 'noun',
         languageOfOrigin: 'spanish',
-        syllables: 'si-es-ta',
-        ruleTag: 'Pure Spanish vowels i-e-a',
-        trickyPart: 'ie',
+        syllables: 'chi-hua-hua',
+        ruleTag: 'Spanish silent h + double hua',
+        trickyPart: 'hua',
         definition:
-          'A short, restful afternoon nap taken during the hottest part of the day.',
+          'The tiniest recognized dog breed, originally named after a northern Mexican state, known for large alert ears.',
         contextSentence:
-          'After hiking all morning under the warm sun, our whole family enjoyed a peaceful thirty-minute ___.',
+          'Wearing a cozy knit sweater, the lively little ___ trotted proudly beside its owner in the park.',
         memoryTip:
-          'Hear all three crisp Spanish vowels in SI-ES-TA: I says /ee/, E says /eh/, and A says /ah/!',
+          'Named after Chihuahua, Mexico! Start with CHI, then repeat H-U-A twice with silent H\'s: CHI-HUA-HUA!',
       },
       {
         id: 'sp-419',
@@ -1355,18 +1355,18 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
       },
       {
         id: 'sp-427',
-        word: 'haiku',
+        word: 'ikebana',
         partOfSpeech: 'noun',
         languageOfOrigin: 'japanese',
-        syllables: 'hai-ku',
-        ruleTag: 'Japanese ai = long /i/ + k',
-        trickyPart: 'ai',
+        syllables: 'i-ke-ba-na',
+        ruleTag: 'Japanese pure vowels + k',
+        trickyPart: 'eba',
         definition:
-          'A traditional three-line Japanese poem capturing a moment in nature using a 5-7-5 syllable pattern.',
+          'The traditional Japanese art of arranging fresh stems, blossoms, and branches with graceful balance and simplicity.',
         contextSentence:
-          'In poetry club, Chloe wrote a peaceful ___ about cherry petals drifting onto a quiet pond.',
+          'At the cultural center, Grandma admired a serene ___ display made of pine twigs and white lilies.',
         memoryTip:
-          'Just five letters in two crisp beats: HAI (with A-I saying long /i/) + KU (reach for K, never C)!',
+          'Japanese IKE ("living") + BANA ("flowers")—four pure, crisp vowel beats with K, never C: I-KE-BA-NA!',
       },
       {
         id: 'sp-428',
@@ -1516,48 +1516,48 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
     items: [
       {
         id: 'sp-436',
-        word: 'cheetah',
+        word: 'juggernaut',
         partOfSpeech: 'noun',
         languageOfOrigin: 'sanskrit',
-        syllables: 'chee-tah',
-        ruleTag: 'Double e + silent final h',
-        trickyPart: 'ah',
+        syllables: 'jug-ger-naut',
+        ruleTag: 'Sanskrit origin + double g + -naut',
+        trickyPart: 'gg',
         definition:
-          'The fastest land animal on Earth, a slender spotted wild cat that sprints across grassy plains.',
+          'A huge, unstoppable force or powerhouse team that surges forward overcoming every obstacle in its path.',
         contextSentence:
-          'In the wildlife documentary, a sleek ___ zoomed across the savanna faster than a highway car.',
+          'After winning twelve straight robotics matches, our defending school team looked like an unstoppable ___.',
         memoryTip:
-          'From Sanskrit meaning "spotted"! Use TWO E\'s in CHEE- and keep the silent final H in -TAH!',
+          'From Sanskrit "Jagannatha"! Keep TWO G\'s in JUG-GER and finish with -NAUT (just like astronaut): JUG-GER-NAUT!',
       },
       {
         id: 'sp-437',
-        word: 'jungle',
+        word: 'veranda',
         partOfSpeech: 'noun',
         languageOfOrigin: 'sanskrit',
-        syllables: 'jun-gle',
-        ruleTag: 'Sanskrit root + -gle',
-        trickyPart: 'gle',
+        syllables: 've-ran-da',
+        ruleTag: 'South Asian loanword + single r',
+        trickyPart: 'ran',
         definition:
-          'A thick, tangled tropical forest filled with towering vines, lush ferns, and lively wildlife.',
+          'A breezy, roofed open porch stretching along the outside of a house, often framed by railings or pillars.',
         contextSentence:
-          'Bright macaws soared above the emerald trees of the misty ___ after the morning rain.',
+          'Every summer evening, Grandpa sipped iced oolong tea on the shady wooden ___ overlooking the garden.',
         memoryTip:
-          'Borrowed from Hindi and Sanskrit "jangala"! Spell JUN-GLE ending with -GLE (just like tangle)!',
+          'From Hindi/Sanskrit via Portuguese! Just ONE R and crisp vowels: VE-RAN-DA!',
       },
       {
         id: 'sp-438',
-        word: 'avatar',
+        word: 'maharaja',
         partOfSpeech: 'noun',
         languageOfOrigin: 'sanskrit',
-        syllables: 'av-a-tar',
-        ruleTag: 'Three clear A vowels',
-        trickyPart: 'ava',
+        syllables: 'ma-ha-ra-ja',
+        ruleTag: 'Sanskrit maha- (great) + raja (king)',
+        trickyPart: 'hara',
         definition:
-          'A visual icon, character, or digital figure chosen to represent a player or person in a game or online world.',
+          'A historic title meaning "great king," once held by royal rulers of grand palaces in ancient India.',
         contextSentence:
-          'Before joining the coding quest, Noah customized his ___ with neon glasses and a starry cape.',
+          'In the museum gallery, we saw a jeweled ceremonial elephant saddle that once belonged to a ___.',
         memoryTip:
-          'From Sanskrit "avatara"—every single vowel is an A! Three clean beats: A-V-A-T-A-R!',
+          'Sanskrit MAHA ("great") + RAJA ("ruler")—every single vowel is an A across four rhythmic beats: MA-HA-RA-JA!',
       },
       {
         id: 'sp-439',

@@ -42,13 +42,13 @@ const STRICT_SIMPLIFIED_GLYPHS_RE =
 const MAINLAND_TERMS_RE =
   /單詞|軟件|信息|視頻|土豆|菠蘿|西紅柿|網絡|質量|激光|程序員|內存|鼠標|打印機|硬盤|博客|優化|項目|默認/;
 
-describe('Phase 14A — 450-word Taiwan Traditional Chinese Meanings Dictionary', () => {
-  it('covers 100% of all 450 built-in Spelling Bee words with zero missing, zero extra, and zero duplicates', () => {
+describe('Phase 14A — 460-word Taiwan Traditional Chinese Meanings Dictionary', () => {
+  it('covers 100% of all 460 built-in Spelling Bee words with zero missing, zero extra, and zero duplicates', () => {
     const allItems = getAllSpellingItems();
-    expect(allItems.length).toBe(450);
+    expect(allItems.length).toBe(460);
 
     const dictKeys = Object.keys(SPELLING_ZH_MEANINGS);
-    expect(dictKeys.length).toBe(450);
+    expect(dictKeys.length).toBe(460);
 
     const expectedKeys = new Set(allItems.map((it) => it.word.toLowerCase()));
     for (const key of dictKeys) {
@@ -266,49 +266,49 @@ describe('Phase 14A — 4-State Mastery Engine, Graduation, Sweeps & Anti-Farmin
       BEE_MASTERY_TROPHY_BONUS['three-bee'] + BEE_MASTERY_CROWN_UPGRADE_BONUS,
     );
 
-    // Two Bee (190 words) exact count boundary guard: 161/190 (84.74%) MUST NOT unlock Trophy (162);
-    // 180/190 (94.74%) MUST NOT unlock Crown (181).
+    // Two Bee (200 words) exact count boundary guard: 169/200 (84.5%) MUST NOT unlock Trophy (170);
+    // 189/200 (94.5%) MUST NOT unlock Crown (190).
     const twoItems = getSpellingItemsByBeeLevel('two-bee');
-    expect(twoItems.length).toBe(190);
-    const two161 = recordSpellingDiagnosticSession(createInitialPlayerState('Chloe'), {
+    expect(twoItems.length).toBe(200);
+    const two169 = recordSpellingDiagnosticSession(createInitialPlayerState('Chloe'), {
       level: 'two-bee',
       mode: 'sweep',
-      outcomes: twoItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < 161 })),
+      outcomes: twoItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < 169 })),
       todayKey: '2026-12-27',
     });
-    expect(two161.masteryAfter.trophyTargetCount).toBe(162);
-    expect(two161.masteryAfter.verifiedPct).toBe(84);
-    expect(two161.masteryAfter.earnedTier).toBeNull();
-    expect(two161.certificationBonusAwarded).toBe(0);
+    expect(two169.masteryAfter.trophyTargetCount).toBe(170);
+    expect(two169.masteryAfter.verifiedPct).toBe(84);
+    expect(two169.masteryAfter.earnedTier).toBeNull();
+    expect(two169.certificationBonusAwarded).toBe(0);
 
-    const two162 = recordSpellingDiagnosticSession(two161.state, {
+    const two170 = recordSpellingDiagnosticSession(two169.state, {
       level: 'two-bee',
       mode: 'sweep',
-      outcomes: [{ word: twoItems[161].word, firstTryCorrect: true }],
+      outcomes: [{ word: twoItems[169].word, firstTryCorrect: true }],
       todayKey: '2026-12-28',
     });
-    expect(two162.masteryAfter.earnedTier).toBe('trophy');
-    expect(two162.certificationBonusAwarded).toBe(BEE_MASTERY_TROPHY_BONUS['two-bee']);
+    expect(two170.masteryAfter.earnedTier).toBe('trophy');
+    expect(two170.certificationBonusAwarded).toBe(BEE_MASTERY_TROPHY_BONUS['two-bee']);
 
-    const two180 = recordSpellingDiagnosticSession(two162.state, {
+    const two189 = recordSpellingDiagnosticSession(two170.state, {
       level: 'two-bee',
       mode: 'sweep',
-      outcomes: twoItems.slice(162, 180).map((it) => ({ word: it.word, firstTryCorrect: true })),
+      outcomes: twoItems.slice(170, 189).map((it) => ({ word: it.word, firstTryCorrect: true })),
       todayKey: '2026-12-29',
     });
-    expect(two180.masteryAfter.crownTargetCount).toBe(181);
-    expect(two180.masteryAfter.verifiedPct).toBe(94);
-    expect(two180.masteryAfter.earnedTier).toBe('trophy');
-    expect(two180.certificationBonusAwarded).toBe(0);
+    expect(two189.masteryAfter.crownTargetCount).toBe(190);
+    expect(two189.masteryAfter.verifiedPct).toBe(94);
+    expect(two189.masteryAfter.earnedTier).toBe('trophy');
+    expect(two189.certificationBonusAwarded).toBe(0);
 
-    const two181 = recordSpellingDiagnosticSession(two180.state, {
+    const two190 = recordSpellingDiagnosticSession(two189.state, {
       level: 'two-bee',
       mode: 'sweep',
-      outcomes: [{ word: twoItems[180].word, firstTryCorrect: true }],
+      outcomes: [{ word: twoItems[189].word, firstTryCorrect: true }],
       todayKey: '2026-12-30',
     });
-    expect(two181.masteryAfter.earnedTier).toBe('crown');
-    expect(two181.certificationBonusAwarded).toBe(BEE_MASTERY_CROWN_UPGRADE_BONUS);
+    expect(two190.masteryAfter.earnedTier).toBe('crown');
+    expect(two190.certificationBonusAwarded).toBe(BEE_MASTERY_CROWN_UPGRADE_BONUS);
 
     expect(getSpellingZhMeaning('rendezvous')).toBe('約定會面或會合點');
   });
@@ -390,10 +390,10 @@ describe('Phase 14A — 4-State Mastery Engine, Graduation, Sweeps & Anti-Farmin
     expect(spot!.items.map((i) => i.word)).toEqual(['castle']);
 
     const globalCounts = getGlobalSpellingFlagCounts(player);
-    expect(globalCounts.totalWords).toBe(450);
+    expect(globalCounts.totalWords).toBe(460);
     expect(globalCounts.needReview).toBe(2);
     expect(globalCounts.selfKnown).toBe(1);
-    expect(globalCounts.unseen).toBe(447);
+    expect(globalCounts.unseen).toBe(457);
 
     const setCounts = getSpellingSetMasteryCounts(ENGLISH_SPELLING_SETS[0], player);
     expect(setCounts.needReview).toBe(1); // knight

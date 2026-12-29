@@ -128,7 +128,10 @@ export default defineConfig({
                 if (id.includes('/src/subjects/english/spellingSetsPhase13B')) {
                   return 'subject-english-spelling-p13b';
                 }
-                if (id.includes('/src/subjects/english/spellingSetsPhase13C')) {
+                if (
+                  id.includes('/src/subjects/english/spellingSetsPhase13C') ||
+                  id.includes('/src/subjects/english/spellingSetsHomophones')
+                ) {
                   return 'subject-english-spelling-p13c';
                 }
                 if (

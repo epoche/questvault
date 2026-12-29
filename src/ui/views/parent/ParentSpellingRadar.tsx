@@ -45,7 +45,7 @@ export const ParentSpellingRadar: React.FC<ParentSpellingRadarProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
-            🐝 Spelling Bee 分級測驗與弱字分析（450 詞）
+            🐝 Spelling Bee 分級測驗與弱字分析（{spellingFlagCounts.totalWords} 詞）
           </h2>
           <p className="text-xs font-semibold text-[#57534E]">
             分開記錄「✅ 考過已會」與「👀 自己勾會」，一眼看懂三級進度與常錯字源

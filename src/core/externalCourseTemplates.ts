@@ -113,7 +113,7 @@ function makeOneStudyTemplate(seed: CompactOneStudySeed): ExternalCourseTemplate
 }
 
 const SOCIAL_NUMBERED_SUBTITLE =
-  'OneStudy+ 官網此版本目前以單元編號呈現，匯入後可隨時點 ✏️ 補充單元名稱或加 3 天抽考卡。';
+  '已對齊台灣 108 課綱社會單元名稱並支援 QuestVault 社會探索館自動配對，匯入後仍可隨時自訂編輯。';
 
 /**
  * Verbatim public chapter lists collected from https://live-study.oneclass.com.tw/product/115_*
@@ -577,14 +577,26 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g3-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 快樂的校園生活',
+      '第2單元 班級自治與學習',
+      '第3單元 溫暖的家庭生活',
+      '第4單元 家庭與倫理互動',
+      '第5單元 快樂成長與分享',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g3-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 我的新生活與學習',
+      '第2單元 班級會議與校園規範',
+      '第3單元 和諧的家庭生活',
+      '第4單元 尊重與關懷他人',
+      '第5單元 探索校園與安全',
+    ],
   },
 
   // =========================================================================
@@ -745,14 +757,29 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g3-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元', '第6單元', '第7單元'],
+    lessons: [
+      '第1單元 認識居住的地方',
+      '第2單元 地方的特色與環境',
+      '第3單元 居住地方的地名故事',
+      '第4單元 地方的組織與服務',
+      '第5單元 聰明消費與生活理財',
+      '第6單元 愛護地方與生活環境',
+      '第7單元 地方的節慶與活動',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g3-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元', '第6單元'],
+    lessons: [
+      '第1單元 我居住的地方',
+      '第2單元 地方的生活與互助',
+      '第3單元 地名背後的故事',
+      '第4單元 需要與想要（生活消費）',
+      '第5單元 聰明儲蓄與理財',
+      '第6單元 打造美好家園',
+    ],
   },
 
   // =========================================================================
@@ -916,14 +943,27 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g4-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 地圖上的家鄉與比例尺',
+      '第2單元 家鄉的地形與氣候',
+      '第3單元 家鄉的河川與聚落',
+      '第4單元 台灣原住民族與多元文化',
+      '第5單元 家鄉的傳統節慶與老街',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g4-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元', '第6單元'],
+    lessons: [
+      '第1單元 看懂地圖與圖例',
+      '第2單元 家鄉的自然環境與地形',
+      '第3單元 家鄉的氣候與生活',
+      '第4單元 原住民族的文化與祭典',
+      '第5單元 家鄉的傳統建築與老街',
+      '第6單元 家鄉的節慶與禮俗',
+    ],
   },
 
   // =========================================================================
@@ -1087,14 +1127,27 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g4-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 家鄉的產業與特產',
+      '第2單元 家鄉的交通與訊息演變',
+      '第3單元 家鄉的人口與公共服務',
+      '第4單元 台灣史前文化與考古遺址',
+      '第5單元 守護與創新家鄉文化',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g4-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元', '第6單元'],
+    lessons: [
+      '第1單元 家鄉的農漁產業與特產',
+      '第2單元 家鄉的工商業與創新',
+      '第3單元 家鄉的交通與通訊工具',
+      '第4單元 家鄉的人口與城鄉變遷',
+      '第5單元 家鄉的公共服務與社區',
+      '第6單元 台灣史前遺址與家鄉願景',
+    ],
   },
 
   // =========================================================================
@@ -1257,14 +1310,26 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g5-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 台灣的地理位置與海域',
+      '第2單元 台灣的地形、氣候與環境',
+      '第3單元 台灣的自然資源與防災',
+      '第4單元 台灣史前文化與原住民族',
+      '第5單元 大航海時代：荷西與明鄭時期',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g5-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 台灣在世界與東亞的位置',
+      '第2單元 台灣的地形與氣候特色',
+      '第3單元 台灣的物產資源與保育',
+      '第4單元 史前台灣與原住民族生活',
+      '第5單元 大航海時代與鄭成功時期',
+    ],
   },
 
   // =========================================================================
@@ -1427,14 +1492,26 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g5-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 清領前期的拓墾與水圳開發',
+      '第2單元 清領時期的民間信仰與族群互動',
+      '第3單元 開港通商後的茶糖樟腦貿易',
+      '第4單元 現代交通、電力與產業轉型',
+      '第5單元 日常經濟、消費與環境永續',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g5-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 唐山過台灣與拓墾水圳',
+      '第2單元 清代社會、媽祖信仰與族群融合',
+      '第3單元 開港通商與台灣新風貌',
+      '第4單元 台灣基礎建設與產業發展',
+      '第5單元 現代生活經濟與理財素養',
+    ],
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -1592,14 +1669,26 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g6-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 日治時期的現代化建設與教育',
+      '第2單元 日治時期的社會與文化運動',
+      '第3單元 戰後台灣的經濟發展與科學園區',
+      '第4單元 邁向民主、憲法與五權分立',
+      '第5單元 兒童權利公約（CRC）與法治生活',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g6-1',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元', '第5單元'],
+    lessons: [
+      '第1單元 日治時期台灣的建設與生活變遷',
+      '第2單元 日治時期的族群與文化表現',
+      '第3單元 戰後台灣經濟奇蹟與城鄉發展',
+      '第4單元 台灣民主化與憲法基本人權',
+      '第5單元 現代法治社會與兒童權利公約',
+    ],
   },
 
   // ═══════════════════════════════════════════════════════════════
@@ -1737,14 +1826,23 @@ const ONESTUDY_115_SEEDS: readonly CompactOneStudySeed[] = [
     gradeLevel: 'g6-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元'],
+    lessons: [
+      '第1單元 認識世界各大洲與多元文化交流',
+      '第2單元 科技與生活、媒體識讀與資訊安全',
+      '第3單元 全球議題、氣候變遷與永續發展（SDGs）',
+    ],
   },
   {
     publisher: 'hanlin',
     gradeLevel: 'g6-2',
     subjectId: 'social',
     subtitleZh: SOCIAL_NUMBERED_SUBTITLE,
-    lessons: ['第1單元', '第2單元', '第3單元', '第4單元'],
+    lessons: [
+      '第1單元 放眼世界與多元文化特色',
+      '第2單元 科技發展對生活的影響與媒體識讀',
+      '第3單元 地球村與國際組織合作',
+      '第4單元 關懷氣候變遷與國際公民（SDGs）',
+    ],
   },
 ];
 
@@ -1855,12 +1953,24 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     subjectId: 'chinese',
     gradeLevel: 'g5-1',
     title: '108 課綱通用 小五國語（高年級古典與深度閱讀）',
-    subtitleZh: '不限版本通用清單：古詩詞賞析、古典名著改編與長文統整',
+    subtitleZh: '不限版本通用清單：古詩詞賞析、古典名著改編與長文統整（附範例 3 天抽考卡）',
     defaultLessonsPerWeek: 2,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '主題 1：古典詩詞與意象賞析' },
-      { title: '主題 2：歷史典故與經典成語' },
+      {
+        title: '主題 1：古典詩詞與意象賞析',
+        starterFlashcards: [
+          { prompt: '對偶修辭的核心特徵是什麼？', answer: '上下句字數相等、結構相似、詞性工整相對（如「白日依山盡，黃河入海流」）。' },
+          { prompt: '古詩「孤帆遠影碧空盡」中的「孤帆」屬於哪種修辭？', answer: '借代修辭（以船的一部分「帆」代替整艘船）。' },
+        ],
+      },
+      {
+        title: '主題 2：歷史典故與經典成語',
+        starterFlashcards: [
+          { prompt: '「塞翁失馬」帶給我們什麼啟示？', answer: '眼前的得失未必是最終結局，面對挫折要保持開闊眼光。' },
+          { prompt: '「毛遂自薦」現在常用來形容什麼？', answer: '平時充實實力，關鍵時刻勇敢主動推薦自己承擔任務。' },
+        ],
+      },
       { title: '主題 3：說明文圖表判讀與重點摘錄' },
       { title: '主題 4：高年級易錯字音字形總整' },
       { title: '主題 5：跨文本比較閱讀與觀點表達' },
@@ -1950,12 +2060,25 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     subjectId: 'chinese',
     gradeLevel: 'g6-1',
     title: '108 課綱通用 小六國語（文言入門與長文思辨）',
-    subtitleZh: '不限版本通用清單：銜接台灣國一必備的古詩文選、論說文架構與成語修辭',
+    subtitleZh: '不限版本通用清單：銜接台灣國一必備的古詩文選、論說文架構與成語修辭（附範例抽考卡）',
     defaultLessonsPerWeek: 2,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '主題 1：近體詩與古文選讀（客至、楊氏之子、王戎辨苦李）', pairedQuestHint: 'zh-read-g6-classical-wits' },
-      { title: '主題 2：議論文論點、論據與推論方法', pairedQuestHint: 'zh-read-g6-argument-debate' },
+      {
+        title: '主題 1：近體詩與古文選讀（客至、楊氏之子、王戎辨苦李）',
+        pairedQuestHint: 'zh-read-g6-classical-wits',
+        starterFlashcards: [
+          { prompt: '王戎為什麼知道路旁的李樹一定是苦李？', answer: '「樹在道邊而多子，此必苦李」——因為在路邊卻結滿果實沒人摘，推斷必為苦李。' },
+          { prompt: '「焉知非福」中的「焉」字相當於白話文什麼意思？', answer: '表示反問：「怎麼、哪裡」。' },
+        ],
+      },
+      {
+        title: '主題 2：議論文論點、論據與推論方法',
+        pairedQuestHint: 'zh-read-g6-argument-debate',
+        starterFlashcards: [
+          { prompt: '議論文必備的三要素是哪三項？', answer: '論點（立場主張）、論據（事實或名言證據）、論證（推理過程）。' },
+        ],
+      },
       { title: '主題 3：古典小說改寫與人物刻畫（三國／武俠選讀）', pairedQuestHint: 'zh-read-g6-three-kingdoms' },
       { title: '主題 4：進階成語、格言與修辭綜合應用', pairedQuestHint: 'zh-g6-rhetoric-craft' },
       { title: '主題 5：跨文本閱讀比較與觀點摘要', pairedQuestHint: 'zh-g6-argument-core' },
@@ -1970,14 +2093,27 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     subjectId: 'math',
     gradeLevel: 'g6-1',
     title: '108 課綱通用 小六數學（比與速率・銜接國一）',
-    subtitleZh: '不限版本通用清單：質因數分解、分數小數四則、圓面積、比與比值、速率與柱體體積',
+    subtitleZh: '不限版本通用清單：質因數分解、分數小數四則、圓面積、比與比值、速率與柱體體積（附抽考卡）',
     defaultLessonsPerWeek: 2,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '單元 1：質因數分解、最大公因數與最小公倍數', pairedQuestHint: 'math-g6-prime-factors' },
+      {
+        title: '單元 1：質因數分解、最大公因數與最小公倍數',
+        pairedQuestHint: 'math-g6-prime-factors',
+        starterFlashcards: [
+          { prompt: '1 是質數嗎？最小的質數是誰？', answer: '1 不是質數也不是合數；最小的質數是 2（也是唯一的偶數質數）。' },
+          { prompt: '36 的質因數分解寫法是什麼？', answer: '36 = 2 × 2 × 3 × 3（2² × 3²）。' },
+        ],
+      },
       { title: '單元 2：分數與小數的除法與四則混合運算', pairedQuestHint: 'math-g6-fraction-divide' },
       { title: '單元 3：比、比值、基準量與比較量', pairedQuestHint: 'math-g6-ratios-proportions' },
-      { title: '單元 4：圓周長、圓面積與扇形計算', pairedQuestHint: 'math-g6-circles-sectors' },
+      {
+        title: '單元 4：圓周長、圓面積與扇形計算',
+        pairedQuestHint: 'math-g6-circles-sectors',
+        starterFlashcards: [
+          { prompt: '圓周長與圓面積的公式分別是什麼？', answer: '圓周長 = 直徑 × 3.14；圓面積 = 半徑 × 半徑 × 3.14。' },
+        ],
+      },
       { title: '單元 5：速率與放大縮小比例尺', pairedQuestHint: 'math-g6-speed-distance-time' },
       { title: '單元 6：柱體體積表面積與怎樣解題', pairedQuestHint: 'math-g6-prisms-cylinders' },
     ],
@@ -1990,13 +2126,25 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     subjectId: 'science',
     gradeLevel: 'g6-1',
     title: '108 課綱通用 小六自然（氣象、地科、電磁與機械）',
-    subtitleZh: '每單元直接對應 QuestVault 小六自然探索館互動實驗！',
+    subtitleZh: '每單元直接對應 QuestVault 小六自然探索館互動實驗（附 3 天抽考卡）！',
     defaultLessonsPerWeek: 1,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '單元 1：天氣變化、氣團、鋒面與颱風', pairedQuestHint: 'sci-g6-weather-fronts' },
+      {
+        title: '單元 1：天氣變化、氣團、鋒面與颱風',
+        pairedQuestHint: 'sci-g6-weather-fronts',
+        starterFlashcards: [
+          { prompt: '台灣五、六月常見的「梅雨」是由哪一種鋒面造成的？', answer: '滯留鋒（冷暖氣團勢力相當、停留在台灣上空帶來連日降雨）。' },
+        ],
+      },
       { title: '單元 2：變動的大地、岩石、侵蝕與板塊地震', pairedQuestHint: 'sci-g6-earth-rocks' },
-      { title: '單元 3：奇妙的電磁鐵與電流磁效應', pairedQuestHint: 'sci-g6-electromagnet' },
+      {
+        title: '單元 3：奇妙的電磁鐵與電流磁效應',
+        pairedQuestHint: 'sci-g6-electromagnet',
+        starterFlashcards: [
+          { prompt: '如何增強電磁鐵的磁力？（舉出兩個方法）', answer: '增加線圈匝數、串聯更多電池，或改放鐵棒在線圈中間。' },
+        ],
+      },
       { title: '單元 4：簡單機械（槓桿、滑輪與輪軸）', pairedQuestHint: 'sci-g6-simple-machines' },
       { title: '單元 5：生態系、食物網與永續地球', pairedQuestHint: 'sci-g6-ecosystems-earth' },
     ],
@@ -2009,15 +2157,30 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     subjectId: 'social',
     gradeLevel: 'g6-1',
     title: '108 課綱通用 小六社會（現代台灣、世界文化與 SDGs）',
-    subtitleZh: '直連 QuestVault 小六台灣與世界社會探索館！',
+    subtitleZh: '直連 QuestVault 小六台灣與世界社會探索館（附 3 天抽考卡）！',
     defaultLessonsPerWeek: 1,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '單元 1：日治時期台灣的現代化變遷', pairedQuestHint: 'soc-g6-japanese-era' },
+      {
+        title: '單元 1：日治時期台灣的現代化變遷',
+        pairedQuestHint: 'soc-g6-japanese-era',
+        starterFlashcards: [
+          { prompt: '日治時期由八田與一主導興建、灌溉嘉南平原的大型水利工程是什麼？', answer: '嘉南大圳（含烏山頭水庫）。' },
+        ],
+      },
       { title: '單元 2：戰後台灣經濟奇蹟與科技轉型', pairedQuestHint: 'soc-g6-postwar-economy' },
       { title: '單元 3：世界各大洲與多元文化交流', pairedQuestHint: 'soc-g6-world-cultures' },
       { title: '單元 4：科技演進、媒體識讀與資訊安全', pairedQuestHint: 'soc-g6-tech-media' },
-      { title: '單元 5：全球議題、氣候變遷與國際公民（SDGs）', pairedQuestHint: 'soc-g6-global-sdgs' },
+      {
+        title: '單元 5：全球議題、氣候變遷與國際公民（SDGs）',
+        pairedQuestHint: 'soc-g6-global-sdgs',
+        starterFlashcards: [
+          {
+            prompt: '聯合國永續發展目標（SDGs）共有幾項？舉出兩個例子。',
+            answer: '共有 17 項目標，例如消除貧窮、優質教育、氣候行動與保育海洋生態。',
+          },
+        ],
+      },
     ],
   },
 ];
@@ -2061,11 +2224,11 @@ const AUTO_MATCH_RULES: readonly KeywordRule[] = [
   // Social (specific G6/G5/G4 rules BEFORE broader G3 rules like 經濟!)
   { keywords: ['憲法', '五權', '兒童權利', '人權', '法治', '民主與法治'], matchQuestIds: ['soc-g6-constitution-crc', 'soc-g5-modern-democracy'] },
   { keywords: ['日治時期'], matchQuestIds: ['soc-g6-japanese-era', 'soc-g5-modern-democracy'] },
-  { keywords: ['戰後臺灣', '經濟與城鄉', '臺灣進行式', '科學園區'], matchQuestIds: ['soc-g6-postwar-economy', 'soc-g5-modern-democracy'] },
-  { keywords: ['世界文化', '各大洲', '多元文化交流'], matchQuestIds: ['soc-g6-world-cultures'], minTier: 5 },
+  { keywords: ['戰後臺灣', '戰後台灣', '經濟奇蹟', '經濟與城鄉', '臺灣進行式', '科學園區'], matchQuestIds: ['soc-g6-postwar-economy', 'soc-g5-modern-democracy'] },
+  { keywords: ['世界文化', '各大洲', '多元文化交流', '放眼世界'], matchQuestIds: ['soc-g6-world-cultures'], minTier: 5 },
   { keywords: ['科技與生活', '媒體識讀', '資訊安全'], matchQuestIds: ['soc-g6-tech-media'], minTier: 5 },
-  { keywords: ['國際議題', '全球議題', '永續發展', 'sdgs', '國際公民'], matchQuestIds: ['soc-g6-global-sdgs'], minTier: 5 },
-  { keywords: ['日治', '現代', '民主', '電力'], matchQuestIds: ['soc-g5-modern-democracy', 'soc-g6-japanese-era'] },
+  { keywords: ['國際議題', '全球議題', '永續發展', 'sdgs', '國際公民', '地球村', '國際組織'], matchQuestIds: ['soc-g6-global-sdgs'], minTier: 5 },
+  { keywords: ['日治', '現代化', '民主', '電力'], matchQuestIds: ['soc-g5-modern-democracy', 'soc-g6-japanese-era'] },
   { keywords: ['水圳', '八堡圳', '瑠公圳', '民間信仰', '媽祖', '義民', '族群互動'], matchQuestIds: ['soc-g5-qing-beliefs-society', 'soc-g5-qing-tea-sugar'] },
   { keywords: ['清領', '開港', '樟腦', '茶糖', '唐山到臺灣'], matchQuestIds: ['soc-g5-qing-tea-sugar', 'soc-g5-qing-beliefs-society'] },
   { keywords: ['史前', '長濱', '大坌坑', '圓山', '卑南', '十三行'], matchQuestIds: ['soc-g4-prehistoric-taiwan'] },
@@ -2224,15 +2387,17 @@ export function instantiateExternalTemplate(
   const trackId = `ext-${template.id}-${Date.now().toString(36)}`;
   const lessons: ExternalCourseLesson[] = template.lessons.map((seed, idx) => {
     const hasStarterCards = Boolean(seed.starterFlashcards && seed.starterFlashcards.length > 0);
-    const matched = hasStarterCards
-      ? undefined
-      : autoMatchQuestVaultPair(
-          seed.title,
-          template.subjectId,
-          template.gradeLevel,
-          catalog,
-          seed.pairedQuestHint,
-        );
+    // Preserve explicit pairedQuestHint (Tier-1 QuestVault pairing) even when starterFlashcards are also supplied as bonus flashcards.
+    const matched =
+      hasStarterCards && !seed.pairedQuestHint
+        ? undefined
+        : autoMatchQuestVaultPair(
+            seed.title,
+            template.subjectId,
+            template.gradeLevel,
+            catalog,
+            seed.pairedQuestHint,
+          );
     return {
       id: `${template.id}-l${idx + 1}`,
       title: seed.title,

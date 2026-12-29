@@ -30,17 +30,17 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
   it('validates all 90 sets / 450 unique words, exact Bee tier splits, all 10 language origins, and zero spoilers', () => {
     expect(SPELLING_SETS_PHASE13C_G5).toHaveLength(16);
     expect(SPELLING_SETS_PHASE13C_THREE_BEE).toHaveLength(20);
-    expect(ENGLISH_SPELLING_SETS).toHaveLength(90);
+    expect(ENGLISH_SPELLING_SETS).toHaveLength(92);
 
     // Exact grade-tier counts
     expect(getSpellingSetsByTier(1)).toHaveLength(15); // G2: 75 words (One Bee)
     expect(getSpellingSetsByTier(2)).toHaveLength(17); // G3: 85 words (One Bee)
     expect(getSpellingSetsByTier(3)).toHaveLength(18); // G4: 90 words (Two Bee)
-    expect(getSpellingSetsByTier(4)).toHaveLength(40); // G5: 20 Two Bee + 20 Three Bee = 200 words
+    expect(getSpellingSetsByTier(4)).toHaveLength(42); // G5: 22 Two Bee (incl. 2 Homophone Twins) + 20 Three Bee = 210 words
 
     // Exact Scripps Bee difficulty counts
     expect(getSpellingSetsByBeeLevel('one-bee')).toHaveLength(32); // 160 words
-    expect(getSpellingSetsByBeeLevel('two-bee')).toHaveLength(38); // 190 words
+    expect(getSpellingSetsByBeeLevel('two-bee')).toHaveLength(40); // 200 words
     expect(getSpellingSetsByBeeLevel('three-bee')).toHaveLength(20); // 100 words
 
     const validOrigins = new Set<string>(ALL_SPELLING_ORIGIN_IDS);
@@ -52,7 +52,7 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     const representedOrigins = new Set<string>();
 
     const allPool = getAllSpellingItems();
-    expect(allPool).toHaveLength(450);
+    expect(allPool).toHaveLength(460);
 
     for (const set of ENGLISH_SPELLING_SETS) {
       expect(seenSetIds.has(set.id)).toBe(false);
@@ -101,13 +101,13 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
       }
     }
 
-    expect(seenWords.size).toBe(450);
-    // Every single one of the 10 Scripps language origins must be represented in the 450-word catalog!
+    expect(seenWords.size).toBe(460);
+    // Every single one of the 10 Scripps language origins must be represented in the 460-word catalog!
     expect(representedOrigins.size).toBe(10);
-    expect(getSpellingItemLookup().size).toBe(450);
+    expect(getSpellingItemLookup().size).toBe(460);
   });
 
-  it('integrates 90-set / 450-word Spelling Bee progress and 90s Spell-Off best score into analytics & weekly report', () => {
+  it('integrates 92-set / 460-word Spelling Bee progress and 90s Spell-Off best score into analytics & weekly report', () => {
     const player = createInitialPlayerState('Chloe');
     player.completedSpellingIds = [
       'en-spell-t1-01',
@@ -120,15 +120,14 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     const trend = compute14DayTrend(player, '2026-12-13');
     const enHall = trend.labCoverage.find((h) => h.id === 'english')!;
     expect(enHall.completed).toBe(3); // only 3 built-in spelling sets counted
-    // 112 word sets + 16 reading + 20 roots + 20 grammar + 90 spelling + 15 figurative + 20 chapters = 293
-    expect(enHall.total).toBeGreaterThanOrEqual(297);
+    expect(enHall.total).toBeGreaterThanOrEqual(299);
 
     const report = formatWeeklyReportText(player, '2026-12-13T12:00:00.000Z');
-    expect(report).toContain('美式 Spelling Bee：過關 3 / 90 組（15/450 詞）');
+    expect(report).toContain('美式 Spelling Bee：過關 3 / 92 組（15/460 詞）');
     expect(report).toContain('90 秒 Spell-Off 最佳 19 詞');
   });
 
-  it('highlights trickyPart cleanly on 100% of all 450 built-in words and filters Study List by level, origin, mastery, custom lists, and search', () => {
+  it('highlights trickyPart cleanly on 100% of all 460 built-in words and filters Study List by level, origin, mastery, custom lists, and search', () => {
     const allItems = getAllSpellingItems();
     for (const item of allItems) {
       const parts = splitWordTrickyHighlight(item.word, item.trickyPart);
@@ -173,14 +172,14 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
       ['en-spell-t1-01'],
       mastery,
     );
-    expect(entries).toHaveLength(453);
+    expect(entries).toHaveLength(463);
 
     expect(
       filterStudyListEntries(entries, { level: 'one-bee', origin: 'all', status: 'all', query: '' }),
     ).toHaveLength(160);
     expect(
       filterStudyListEntries(entries, { level: 'two-bee', origin: 'all', status: 'all', query: '' }),
-    ).toHaveLength(190);
+    ).toHaveLength(200);
     expect(
       filterStudyListEntries(entries, {
         level: 'three-bee',

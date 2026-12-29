@@ -32,6 +32,7 @@ import {
   RARITY_ORDER,
 } from '../../core/packs';
 import type { MysteryPack, PackCategory, PackId, PlayerState } from '../../core/types';
+import { getClassicPackZhAlias } from '../../core/packSearchAliases';
 import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { CollectibleArtWindow, getVaultCollectorCardStyle } from '../components/CollectibleCardFrame';
 import { useDialogA11y } from '../hooks/useDialogA11y';
@@ -66,6 +67,7 @@ const PACK_SEARCH_HAYSTACK = new Map<PackId, string>(
       pack.editionTag ?? '',
       pack.category,
       CATEGORY_LABEL_BY_ID.get(pack.category) ?? '',
+      getClassicPackZhAlias(pack.id),
     ];
     for (const item of items) {
       parts.push(

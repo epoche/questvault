@@ -227,7 +227,7 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     ],
     decodingTip:
       'Spanish words spell almost every vowel cleanly—watch for double L saying /y/ and qu saying /k/!',
-    exampleWords: ['canyon', 'mosquito', 'armadillo', 'siesta'],
+    exampleWords: ['canyon', 'mosquito', 'armadillo', 'chihuahua'],
   },
   japanese: {
     id: 'japanese',
@@ -243,7 +243,7 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     ],
     decodingTip:
       'Japanese loanwords snap into crisp beats—sound out each pure vowel and reach for K, not C!',
-    exampleWords: ['origami', 'tsunami', 'haiku', 'teriyaki'],
+    exampleWords: ['origami', 'tsunami', 'ikebana', 'teriyaki'],
   },
   arabic: {
     id: 'arabic',
@@ -269,12 +269,12 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     accentHex: '#9333EA',
     bgHex: '#FAF5FF',
     signatureClues: [
-      'Often features -oo, -ah, -ow, or soft -j/-ch sounds (shampoo, cheetah, bungalow, jungle)',
+      'Often features -oo, -a, -ow, or soft -j sounds (shampoo, veranda, bungalow, maharaja)',
       'Nature, shelter, spice, and mindfulness words borrowed via South Asian trade',
       'Watch for smooth ending vowels like -a, -ah, -oo, or -ow',
     ],
     decodingTip:
-      'Listen for smooth ending vowels (-a, -oo, -i) and rich nature or fabric words from South Asia!',
-    exampleWords: ['jungle', 'shampoo', 'cheetah', 'nirvana'],
+      'Listen for smooth ending vowels (-a, -oo, -i) and rich nature or heritage words from South Asia!',
+    exampleWords: ['veranda', 'shampoo', 'juggernaut', 'nirvana'],
   },
 };

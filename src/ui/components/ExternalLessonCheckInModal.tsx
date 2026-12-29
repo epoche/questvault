@@ -533,6 +533,36 @@ export const ExternalLessonCheckInModal: React.FC<ExternalLessonCheckInModalProp
                 </div>
               </div>
 
+              {/* Optional attached starter / custom flashcards quick preview (also accessible on paired-quest G6 lessons) */}
+              {(lesson.customFlashcards?.length ?? 0) > 0 && (
+                <details
+                  data-testid="lesson-starter-flashcards"
+                  className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5"
+                >
+                  <summary className="cursor-pointer select-none text-xs font-extrabold text-[#92400E]">
+                    ⚡ 本課重點速記卡（{lesson.customFlashcards!.length} 題，點開自我抽考）
+                  </summary>
+                  <div className="mt-2 space-y-2">
+                    {lesson.customFlashcards!.map((card, idx) => (
+                      <div
+                        key={`starter-card-${idx}`}
+                        className="rounded-xl border border-[#FDE68A] bg-white px-3 py-2 text-xs space-y-1"
+                      >
+                        <p className="font-extrabold text-[#1C1917]">
+                          Q{idx + 1}：{card.prompt}
+                        </p>
+                        <details className="text-[#047857]">
+                          <summary className="cursor-pointer font-bold text-[#B45309]">
+                            點我看解答
+                          </summary>
+                          <p className="mt-1 font-bold text-[#047857]">{card.answer}</p>
+                        </details>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
+
               {/* 3-day delayed check preview */}
               <div className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-3.5 py-2.5 text-xs font-bold text-[#5B21B6]">
                 🔬 完成後會自動排入 3 天後延遲驗收：
