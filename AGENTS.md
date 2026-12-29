@@ -26,27 +26,27 @@
 - **全站 5 年級分級架構（直通台灣國一）**：底層擴充為 `DifficultyTier = 1 | 2 | 3 | 4 | 5`（零存檔遷移風險），全站呈現為 **Grade 2（小二）／Grade 3（小三）／Grade 4（小四）／Grade 5（小五）／Grade 6（小六）**，支援三年後返台直銜國一。
 - **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**44 項成就**（`src/core/achievements.ts`）。
 - **精品市集、硬殼圖鑑 Vault 與我的盲盒小屋 4.0**：
-  - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
-  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／雙語隨堂小考升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
+  - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與 **48 經典包台灣繁中搜尋別稱** `src/core/packSearchAliases.ts`、「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
+  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／**雙語隨堂小考＋繪本夥伴小百科跨語出題**（`critterPopQuiz.ts`，80 隻繪本夥伴自動出題跨語防破題小百科並提供中文選項 `zh-TW` 朗讀，英文單字依權威 `partOfSpeech` 配對同詞性誘答）升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
 - **記憶循環、街機、安全防護與 5 分頁家長檢視室**：
   - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日任務板（`TodayMissionBoard` ＋ 週一～週五智慧排課 `scheduleGenerator.ts` ＋ 週六日緩衝區與順延出處徽章 ＋ 年級縮放防刷代幣 ＋ Test-Out 跳級測驗）、7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
   - 5 款街機（Endless Blitz、Boba Café、Fishing、Boss Battle、Tower Defense）皆具深度玩法、每日代幣上限與防刷機制，並與邏輯／自然社會一同完整接入錯題、每日任務與冒險蓋章閉環。
   - 測驗進行中切換導覽具離開確認保護（`App.tsx` `isProtectedQuizSession`）；JSON／QV1 還原具差異預覽與二次確認；`localStorage` 寫入失敗顯示可關閉警示；Service Worker 具完整 JS/CSS 與 `/art/` WebP 離線資源預快取。
   - **家長檢視室 5 分頁架構（`src/ui/views/parent/`：總覽／OneStudy+／每週排課／學習紀錄／設定）**：
-    - PIN 鎖（預設國中數學題門禁＋可自訂 4 位數 PIN 鎖與 3 錯冷卻）、家長陪練防盲點（`assisted` 標記＋待獨立複驗佇列 `soloCheck.ts`）、**2 年長週期彈性趨勢儀表板**（`dailyLedger.ts`，支援 14 天／1 月／2 月／1 季／半年／1 年／自訂起訖與 QuestVault／OneStudy+ 雙軌圖表）、動態五大學習館完成進度、Spelling Bee 450 詞分級測驗進度與前五大常錯字源分析。
-    - **返台 3 年銜接中樞 & OneStudy+ 專頁（`ParentExternalCoursesPanel.tsx`、`externalCourses.ts`、`externalCourseTemplates.ts`）**：內建 115 學年度南一／康軒／翰林 3 出版社共 **114 冊小二～小六官方課綱**（小二含生活、小三～小六含國語／數學／自然／社會）與通用範本；支援 60 秒小老師語音講解（IndexedDB `voiceMemoStore.ts`）、3 層保底 +3 天延遲驗收（內建配對／自訂抽考卡／30 秒盲考語音）、返台目標日與現實緩衝藍圖（扣假期與返台前緩衝，動態估算每週建議堂數與超前／落後警示）、以及「**先前已上過（`priorCompleted`）**」單堂／含前全完成／整冊批次標記（計入完課進度並自動跳過未來排課，但零代幣、零抽考、零趨勢與週報汙染）。
+    - PIN 鎖（預設國中數學題門禁＋可自訂 4 位數 PIN 鎖與 3 錯冷卻）、家長陪練防盲點（`assisted` 標記＋待獨立複驗佇列 `soloCheck.ts`）、**2 年長週期彈性趨勢儀表板**（`dailyLedger.ts`，支援 14 天／1 月／2 月／1 季／半年／1 年／自訂起訖與 QuestVault／OneStudy+ 雙軌圖表）、動態五大學習館完成進度、動態 Spelling Bee **460 詞**分級測驗進度與前五大常錯字源分析。
+    - **返台 3 年銜接中樞 & OneStudy+ 專頁（`ParentExternalCoursesPanel.tsx`、`externalCourses.ts`、`externalCourseTemplates.ts`）**：內建 115 學年度南一／康軒／翰林 3 出版社共 **114 冊小二～小六官方實名課綱**（小二含生活、小三～小六含國語／數學／自然／社會，康軒與翰林 16 冊社會皆具真實 108 課綱單元名，配對引擎正規化 `臺→台`）與通用範本（含小五小六速記卡，於打卡彈窗與家長端直覺可見）；支援 60 秒小老師語音講解（IndexedDB `voiceMemoStore.ts`）、3 層保底 +3 天延遲驗收（內建配對／自訂抽考卡／30 秒盲考語音）、返台目標日與現實緩衝藍圖（扣假期與返台前緩衝，動態估算每週建議堂數與超前／落後警示）、以及「**先前已上過（`priorCompleted`）**」單堂／含前全完成／整冊批次標記（計入完課進度並自動跳過未來排課，但零代幣、零抽考、零趨勢與週報汙染）。
     - **每週學習總覽報告（`WeeklyReportModal.tsx`、`weeklyReport.ts`）**：彙整本週完成度與延後／週末緩衝明細、下週課表、OneStudy+ 返台進度與弱點雷達，支援 A4 列印 PDF、郵件 App（`mailto:`）、LINE 純文字複製與 **三層安全強化 Google Apps Script 背景直寄**（程式碼鎖死 `ALLOWED_TO` 收件白名單＋24 碼 `webhookSecret` 驗證＋每日上限 5 封／強制 `[QuestVault 週報] ` 主旨前綴＋Google 未驗證提醒 FAQ），另含每週生字／中文學校生字／Spelling List 匯入、語音速率調整與 QV1 跨裝置同步短碼。
 
 ### 學科與專館內容規模
-- **English ELA（G2–G6）**：**112 組 / 560 詞**（Stage 0–2 完成即過關，Stage 3 造句為可略過加分項＋iPad 鍵盤避讓 `useKeyboardSafeArea`）、**16 篇閱讀**、**20 組文法修補**、**4 套章節小說**、**20 組字根**與**15 組修辭實驗室**。
+- **English ELA（G2–G6）**：**112 組 / 560 詞**（Stage 0–2 完成即過關，Stage 3 造句為可略過加分項＋iPad 鍵盤避讓 `useKeyboardSafeArea`）、**20 篇閱讀**、**23 組文法修補**、**5 套章節小說**（含小六《The Lighthouse Cipher》）、**20 組字根**與**18 組修辭實驗室**（獨立 `subject-english-g6-exp` 分包）。
 - **Spelling Bee 獨立專區（`SpellingHubView.tsx`、`SpellingStudyListView.tsx`、`SpellingDiagnosticView.tsx`）**：
-  - **90 組 / 450 詞**（One Bee 160／Two Bee 190／Three Bee 100 ＋ 10 大字源拼法祕笈），全 450 詞配備獨立葉子分包之台灣繁體中文意思（`spellingZhMeanings.ts`）與 `zh-TW` 國語點讀。
+  - **92 組 / 460 詞**（One Bee 160／Two Bee **200**［含 2 組易混同音字 Homophone Twins］／Three Bee 100 ＋ 10 大字源拼法祕笈），全 460 詞配備獨立葉子分包之台灣繁體中文意思（`spellingZhMeanings.ts`，退役舊字獨立置於 `LEGACY_SPELLING_ZH_MEANINGS` 回退表）、`zh-TW` 國語點讀、**精準重音音節標示（`splitSyllablesWithStress`＋169 詞多音節覆寫）** 與**中文反查搜尋**。
   - **4 態熟悉度閉環（`spellingDiagnosticEngine.ts`）**：`✅ 考過已會`／`🟠 不熟待複習`（複習不熟單字連對 2 次自動畢業）／`👀 自己勾會`（不計入過關金盃，防偷懶）／`⬜ 還沒碰過`；單字表支援一鍵標記、可折疊 5 態篩選抽屜、**⚡ 快速分類閃卡**、**複習不熟單字**與**抽考「我會了」的字**。
   - **分級測驗／考全部（`SpellingDiagnosticView.tsx`＋`SpellingDiagnosticSvg.tsx`）**：支援「🏁 考完全部（不重複）」⇄「🩺 快速小測」、5 段每回題數上限（10–30 題記憶偏好）、**3 種中英發音模式**（雙語輔助／純英文賽場／中文考拼）、字母方塊⇄鍵盤切換、每日 120 Token 上限防刷（`SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP`），以及整級考完達 85% 拿過關金盃（+60/+90/+120 Tokens）、達 95% 升金色皇冠（再加 +30 Tokens）。
   - 另含 5 詞考前預習（Cover & Peek）、Practice ⇄ Stage Bee 發音官 5 問賽場＋詞彙選擇輪、90 秒 Spell-Off 閃電賽與家長每週考單匯入。
-- **Math 動態視覺引擎（G2–G6）**：**50 個動態視覺單元**（含小六分數除分數、比與比值、圓面積、速率、基準量等 10 單元與全站教科書直式疊分數 `MathText` / `SvgFraction`）＋ **10 個時鐘與度量衡單元** ＋ 乘除流暢度熱力圖 ＋ 線段圖應用題。
-- **繁體中文（小二～小六）**：**112 組 / 560 詞**（台灣教育部標準正字與 1:1 精確注音，預設關閉、一鍵開關 `注音：開/關`、`zh-TW` 語音朗讀＋英文／白話雙橋接）、**16 篇逐句點讀暖黃高亮閱讀**（含小六文言／成語故事）、**8 套章節故事**、部首拆字、**20 組形近字**（高混淆同偏旁／同音誘答）、**19 組量詞成語**、聽音辨字。
-- **台灣 108 課綱自然與社會探索館（`ExploreLabView.tsx`）**：**自然科學 21 單元（126 題）＋台灣社會與史地 21 單元（126 題）**（含小六電磁鐵、簡單機械、台灣戰後與國際視野等 10 單元），配全 `useId()` 隔離之原創互動科學與台灣地圖／歷史時間軸 SVG，並接入錯題急救診所與家長重點閉環。
+- **Math 動態視覺引擎（G2–G6）**：**56 個動態視覺單元 / 224 唯一技能**（含 G3–G4 幾何／分數／圓形圖／大數與小六 10 單元、全站教科書直式疊分數 `MathText` / `SvgFraction`、獨立 `artwork-math` 分包，以及全 56 單元**台灣 108 課本雙語術語對照** `mathZhTerms.ts`）＋ **13 個時鐘與度量衡單元**（含小六指針夾角、公噸／公頃／公畝與排水法體積）＋ 乘除流暢度熱力圖 ＋ 線段圖應用題。
+- **繁體中文（小二～小六）**：**112 組 / 560 詞**（台灣教育部標準正字與 1:1 精確注音，預設關閉、一鍵開關 `注音：開/關`、`zh-TW` 語音朗讀＋英文／白話雙橋接）、**20 篇逐句點讀暖黃高亮閱讀**（含小六文言／成語故事）、**10 套章節故事**、**28 組部首拆字（140 唯一字）**、**20 組句型重組**、**20 組形近字**（高混淆同偏旁／同音誘答）、**35 組量詞成語（量詞 14＋成語 21）**、聽音辨字（小六擴充獨立拆包 `subject-chinese-g6-exp`）。
+- **台灣 108 課綱自然與社會探索館（`ExploreLabView.tsx`）**：**自然科學 25 單元（150 題）＋台灣社會與史地 24 單元（144 題）**（涵蓋水溶液酸鹼、動物繁殖、聲音樂器、防鏽防黴、台灣史前、清代水圳信仰、憲法與兒童權利公約及小六 10 單元），配全 `useId()` 隔離之原創互動科學與台灣地圖／歷史時間軸 SVG，並接入錯題急救診所與家長重點閉環。
 - **邏輯與空間實驗室（`LogicLabView.tsx`）**：**8 個動態邏輯與 3D 空間視覺模組**。
 
 ---
@@ -55,7 +55,10 @@
 
 1. **單一來源與反 Slop 復用（Single Source of Truth）**
    - 所有改動一律在 React + TypeScript 專案內實作，並補齊對應 Vitest 測試；新增或更動目錄數量時，同步更新 [`tests/catalogInvariants.test.ts`](tests/catalogInvariants.test.ts)。
-   - **禁止硬編碼題庫分母與未過濾 `.length`**：統計與進度分母一律從 live catalog 動態計算，分子一律經內建 ID 白名單去重計算，保證匯入舊檔或自訂題組時恆滿足 `0 <= completed <= total`。
+   - **禁止硬編碼題庫分母與未過濾 `.length`**：統計與進度分母一律從 live catalog 動態計算，分子一律經內建 ID 白名單去重計算，保證匯入舊檔或自訂題組時恆滿足 `0 <= completed <= total`；UI 標題與提示亦不得寫死舊題庫總數（如 `450 詞`）。
+   - **優先讀取權威結構欄位，避免脆弱 Regex 猜測**：若資料模型已有權威欄位（如 `WordItem.partOfSpeech`），必直接讀取而非以定義文字 Regex 推猜；英文多音節重音、中文破音字等例外情境一律維護明確覆寫白名單（如 `EXPLICIT_STRESS_INDEX`）。
+   - **新增資料欄位必驗 UI 消費出口（反 Dead Feature）**：凡為資料結構新增內容欄位（如 `starterFlashcards` 與 `pairedQuestHint` 共存），須確認不會被上層判斷式短路隱藏，並於實際 UI 元件呈現且以 `happy-dom` 測試鎖定可見性。
+   - **退役題目／舊字移入 `LEGACY_*` 回退表**：替換或升級既有單字／題目時，將舊鍵抽離至獨立 `LEGACY_*` 回退字典，維持活躍字典與現行題庫嚴格 1:1（零多餘鍵）同時保有 100% 舊存檔向下相容。
    - **優先復用共用基礎設施**：計時器與卸載清理用 `useSafeTimers`、錯題重排佇列用 `useMasteryQueue`、彈窗無障礙用 `useDialogA11y`、分級測驗外殼用 `PlacementShell`、跨科結算用 `playerActions`、新增盲盒美術一律掛入 `CollectibleArt.tsx` 的 `PACK_RENDERER_BY_PACK_ID` `Map` 註冊表（不再堆疊 `??` 鏈）。
    - 維持 `vite.config.ts` 的 `base: './'`（GitHub Pages 子路徑相容）並透過 `public/art/` 獨立 WebP 美術資產＋`public/sw.js` PWA 離線快取交付（不再強制單檔 HTML 限制，詳見 ADR-0008）。
 2. **嚴格沙盒、離線、本機密鑰隔離與 iPad Safari 互動相容**
@@ -79,10 +82,10 @@
    - 所有作答按鈕、過關領獎、盲盒開盒與街機結算均須維持同步重入鎖（`answeringRef` / `completedRef` / `careLockRef`），防止單 tick 連點刷代幣。
    - **免考／先前已上過（`priorCompleted`／`skipped`）零數據汙染與寶箱防刷**：不寫偽造 `completedAt`（絕不汙染 `dailyLedger.ts`、近 8 週步調、週報本週堂數與歸檔紀錄）；當日任務寶箱（`canClaimChest`）必驗 **`realDoneTodayCount > 0`**，避免純由家長標記免考意外解鎖當日免費寶箱；批次標記絕不覆寫孩子真實完成（`completedAt`）與家長手動略過（`skipped`）的課。
    - 所有 `PlayerState` 新增欄位一律採選填（optional），並於 `src/core/repository.ts` 的 `sanitizePlayerState` 完成白名單清洗與 v1/v2 JSON 100% 向下相容。
-6. **語文與教學正確性**
-   - 繁體中文嚴格遵守**台灣教育部標準正字與 1:1 精確注音**（零簡體字、零誤標破音字、零大陸用語）。
-   - 英文題目、Spelling Bee 定義與例句須 100% 原創兒童友善、零題幹洩漏（例句嚴格以 `___` 遮罩目標字）。
-   - 視覺題型（數學／自然／社會）須嚴格執行防破題（`revealed === false` 時不洩漏答案標籤）。
+6. **語文、數學精度與教學正確性（含 `tests/contentQualityGuard.test.ts` 永久守門）**
+   - 繁體中文嚴格遵守**台灣教育部標準正字與 1:1 精確注音**（零簡體字、零誤標破音字、零大陸用語）；凡進行台灣課綱關鍵字配對或搜尋比對時，必正規化 **`臺 → 台`** 以防漏配。
+   - 英文題目、Spelling Bee 定義與例句須 100% 原創兒童友善、零題幹洩漏（例句嚴格以 `___` 遮罩目標字、動態英文題幹必正確區分 `a` / `an` 冠詞、修辭題 `highlightPhrase` 必為 `passage` 子字串且不在作答前洩漏正解、語源祕笈 `exampleWords` 須與現行詞庫同步）；搜尋框提示之範例關鍵字必實際命中至少一筆資料。
+   - 視覺與動態數學題型（數學／時鐘度量衡／自然／社會）須嚴格執行防破題（`revealed === false` 時不洩漏答案標籤），並避免 IEEE-754 浮點雜訊（如改用精確整數係數運算而非 `(h + m / 60) * 30`）。
 
 ---
 
@@ -138,6 +141,8 @@ python3 e2e/smoke.py --dist dist                              # 三裝置實機�
 ```
 
 - `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相（58 包 470 隻、G2–G6 全科目錄）
+- `tests/contentQualityGuard.test.ts` — 永久內容與品質守門員（零簡體／大陸用語、1:1 教育部注音、防破題、a/an 與浮點精度 Fuzz、搜尋範例自檢、語源範例同步、臺/台配對等價與零舊總數回流）
+- `tests/wave3Grade6Expansion.test.ts` & `tests/wave4Upgrades.test.ts` — 小六五大銜接模組、數學 56 單元雙語術語對照、Spelling Bee 92 組/460 詞重音與中文反查、繪本小百科隨堂考與 48 經典包中文別稱回歸測試
 - `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 202 張實體 WebP 檔名驗證
 - `tests/priorCompletedAndEmailSecurity.test.ts` & `tests/ui/priorCompletedAndEmailSecurityUi.test.tsx` — OneStudy+ 先前已上過零汙染／當日寶箱防刷、三層強化 Apps Script 沙盒實跑與緊急備份密鑰遮罩回歸測試
 - `tests/grade6Wave1.test.ts` / `tests/grade6Wave2.test.ts` / `tests/grade6Wave3.test.ts` — 小六數學 8,000 題 Fuzz、小六自然社會、小六國語文言與小六英文全量驗證

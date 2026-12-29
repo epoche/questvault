@@ -7,9 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { createInitialPlayerState } from '../src/core/economy';
 import {
   autoMatchQuestVaultPair,
+  instantiateExternalTemplate,
   TAIWAN_EXTERNAL_COURSE_TEMPLATES,
 } from '../src/core/externalCourseTemplates';
-import { COLLECTIBLES } from '../src/core/packs';
+import { getClassicPackZhAlias } from '../src/core/packSearchAliases';
+import { COLLECTIBLES, MYSTERY_PACKS } from '../src/core/packs';
 import { listAllSchedulableQuests } from '../src/core/scheduleGenerator';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
@@ -22,8 +24,16 @@ import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishC
 import { BUILTIN_FIGURATIVE_SETS } from '../src/subjects/english/figurativeSets';
 import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
-import { ENGLISH_SPELLING_SETS } from '../src/subjects/english/spellingSets';
-import { getSpellingZhMeaning } from '../src/subjects/english/spellingZhMeanings';
+import { SPELLING_ORIGIN_GUIDES } from '../src/subjects/english/spellingOrigins';
+import {
+  ENGLISH_SPELLING_SETS,
+  getAllSpellingItems,
+  getSpellingItemLookup,
+} from '../src/subjects/english/spellingSets';
+import {
+  getSpellingZhMeaning,
+  SPELLING_ZH_MEANINGS,
+} from '../src/subjects/english/spellingZhMeanings';
 import { BUILTIN_WORD_SETS } from '../src/subjects/english/wordSets';
 import { evaluateWritingSubmission } from '../src/subjects/english/writingChecks';
 import { SCIENCE_EXPLORE_UNITS } from '../src/subjects/explore/scienceUnits';
@@ -738,5 +748,170 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     expect(autoMatchQuestVaultPair('第9單元 統計表', 'math', 'g3-2', catalog)?.questSetId).toBe(
       'math-g2-picture-bar-data',
     );
+  });
+
+  it('enforces Wave 1–4 learned quality guards (a/an & float fuzz, search placeholder hits, spelling origin sync, 臺/台 pairing parity, figurative highlightPhrase anti-spoiler, and zero stale UI counts)', () => {
+    const errors: string[] = [];
+
+    // ── Guard 1: English a/an article & IEEE-754 float-tail fuzz across dynamic Math, Clock/Measure, BarModel & Logic ──
+    // Flags "An <consonant>" while allowing silent-h (hour/honest/honor/heir/herb), vowel-sound acronyms (x-ray, L-shape, etc.), and numbers (8/11/18/80/800)
+    const BAD_AN_RE =
+      /\b[Aa]n\s+(?!(?:hour|honest|honor|heir|herb|x-?ray|mri|fbi|nfl|8|11|18|80|800|[a-z](?:-|\b)))[bcdfghjklmnpqrstvwxyz][a-z]+/;
+    const FLOAT_TAIL_RE = /\d+\.\d{5,}/;
+
+    const checkGeneratedText = (ctx: string, text: string | undefined) => {
+      if (!text) return;
+      if (FLOAT_TAIL_RE.test(text)) errors.push(`IEEE-754 float noise in ${ctx}: "${text}"`);
+      if (BAD_AN_RE.test(text)) errors.push(`Suspicious "an + consonant" in ${ctx}: "${text}"`);
+    };
+
+    for (let seed = 1; seed <= 15; seed++) {
+      for (const set of BUILTIN_MATH_SETS) {
+        const hydrated = hydrateDynamicMathSet(set, makeSeededRng(seed * 997 + set.id.length));
+        for (const item of hydrated.items) {
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.conceptFormula);
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.sprintPrompt);
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.correctAnswer);
+          for (const ch of item.distractors) checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, ch);
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.explanation);
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.wordProblemPrompt);
+          checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, item.wordProblemAnswer);
+          for (const ch of item.wordProblemDistractors) {
+            checkGeneratedText(`math:${set.id}:${item.id}:s${seed}`, ch);
+          }
+        }
+      }
+      for (const u of CLOCK_MEASURE_UNITS) {
+        const qs = buildClockMeasureSession(u.id, 6, seed * 131 + u.id.length);
+        for (const q of qs) {
+          checkGeneratedText(`clock:${u.id}:s${seed}`, q.prompt);
+          checkGeneratedText(`clock:${u.id}:s${seed}`, q.explanation);
+          for (const ch of q.choices) checkGeneratedText(`clock:${u.id}:s${seed}`, ch);
+        }
+      }
+      for (const u of BAR_MODEL_UNITS) {
+        const qs = buildBarModelSession(u.id, 4, makeSeededRng(seed * 257 + u.id.length));
+        for (const q of qs) {
+          checkGeneratedText(`bar:${u.id}:s${seed}`, q.storyPrompt);
+          checkGeneratedText(`bar:${u.id}:s${seed}`, q.step1Question);
+          checkGeneratedText(`bar:${u.id}:s${seed}`, q.explanation);
+          for (const ch of q.choices) checkGeneratedText(`bar:${u.id}:s${seed}`, ch);
+        }
+      }
+      for (const m of LOGIC_REASONING_MODULES) {
+        const qs = buildLogicReasoningSession(m.id as LogicReasoningModuleId, seed * 37, 5);
+        for (const q of qs) {
+          checkGeneratedText(`logic:${m.id}:s${seed}`, q.promptEn);
+          checkGeneratedText(`logic:${m.id}:s${seed}`, q.explanationEn);
+          for (const ch of q.choices) checkGeneratedText(`logic:${m.id}:s${seed}`, ch.labelEn);
+        }
+      }
+      for (const m of SPATIAL_MODULES) {
+        const qs = buildSpatialSession(m.id as SpatialModuleId, seed * 41, 5);
+        for (const q of qs) {
+          checkGeneratedText(`spatial:${m.id}:s${seed}`, q.promptEn);
+          checkGeneratedText(`spatial:${m.id}:s${seed}`, q.explanationEn);
+          for (const ch of q.choices) checkGeneratedText(`spatial:${m.id}:s${seed}`, ch.labelEn);
+        }
+      }
+    }
+
+    // ── Guard 2: Every search placeholder example advertised to kids must match >= 1 live catalog entry ──
+    const allSpellingItems = getAllSpellingItems();
+    for (const kw of ['海嘯', '花道']) {
+      const hits = allSpellingItems.filter((it) => (getSpellingZhMeaning(it.word) ?? '').includes(kw));
+      if (hits.length === 0) errors.push(`Spelling placeholder example "${kw}" matched 0 built-in words`);
+    }
+    for (const kw of ['恐龍', '珍奶', '貓咪', '甜點']) {
+      const packHits = MYSTERY_PACKS.filter((p) => {
+        const hay = `${p.name} ${p.subtitle} ${getClassicPackZhAlias(p.id)}`.toLowerCase();
+        return hay.includes(kw.toLowerCase());
+      });
+      if (packHits.length === 0) errors.push(`Market/Vault search example "${kw}" matched 0 packs`);
+    }
+    for (const kw of ['Fox', 'Chroma']) {
+      const colHits = COLLECTIBLES.filter((c) =>
+        `${c.name} ${c.rarity} ${c.tagline}`.toLowerCase().includes(kw.toLowerCase()),
+      );
+      if (colHits.length === 0) errors.push(`Vault search example "${kw}" matched 0 collectibles`);
+    }
+
+    // ── Guard 3: Spelling Origin exampleWords must stay synced with live catalog + strict 1:1 active ZH dictionary ──
+    const spellingLookup = getSpellingItemLookup();
+    expect(Object.keys(SPELLING_ZH_MEANINGS).length).toBe(allSpellingItems.length);
+    for (const it of allSpellingItems) {
+      if (!SPELLING_ZH_MEANINGS[it.word.toLowerCase()]) {
+        errors.push(`Active Spelling word missing from active SPELLING_ZH_MEANINGS: "${it.word}"`);
+      }
+    }
+    for (const [originId, guide] of Object.entries(SPELLING_ORIGIN_GUIDES)) {
+      for (const ex of guide.exampleWords) {
+        if (!spellingLookup.has(ex.toLowerCase())) {
+          errors.push(`Spelling origin "${originId}" cites retired/missing exampleWord "${ex}"`);
+        }
+      }
+    }
+
+    // ── Guard 4: OneStudy+ 臺/台 equivalence & G6 Social Studies no drop-back to G3 shopping/class democracy ──
+    const player = createInitialPlayerState('GuardKid');
+    const catalog = listAllSchedulableQuests(player);
+    const taiVariants: [string, string, 'social' | 'science', 'g5-1' | 'g6-1'][] = [
+      ['第3單元 戰後臺灣經濟奇蹟與城鄉發展', '第3單元 戰後台灣經濟奇蹟與城鄉發展', 'social', 'g6-1'],
+      ['第1單元 臺灣！我來了', '第1單元 台灣！我來了', 'social', 'g5-1'],
+      ['第2單元 唐山到臺灣的開墾', '第2單元 唐山到台灣的開墾', 'social', 'g5-1'],
+    ];
+    for (const [v1, v2, subj, grade] of taiVariants) {
+      const m1 = autoMatchQuestVaultPair(v1, subj, grade, catalog);
+      const m2 = autoMatchQuestVaultPair(v2, subj, grade, catalog);
+      expect(m1, `Expected match for ${v1}`).toBeDefined();
+      expect(m1?.questSetId).toBe(m2?.questSetId);
+    }
+
+    for (const tpl of TAIWAN_EXTERNAL_COURSE_TEMPLATES) {
+      if (tpl.subjectId !== 'social' || !tpl.gradeLevel.startsWith('g6')) continue;
+      const track = instantiateExternalTemplate(tpl, player);
+      for (const l of track.lessons) {
+        if (l.pairedQuestSetId === 'soc-g3-smart-shopping' || l.pairedQuestSetId === 'soc-g3-class-democracy') {
+          errors.push(`G6 Social mis-paired to G3 quest: ${tpl.id} "${l.title}" -> ${l.pairedQuestSetId}`);
+        }
+      }
+    }
+
+    // ── Guard 5: Figurative highlightPhrase must be exact substring of passage & never spoil "Which phrase..." Qs ──
+    for (const set of BUILTIN_FIGURATIVE_SETS) {
+      for (const q of set.questions) {
+        if (!q.highlightPhrase) continue;
+        if (!q.passage.includes(q.highlightPhrase)) {
+          errors.push(`Figurative highlightPhrase not found verbatim in passage: ${set.id}:${q.id}`);
+        }
+        const correctChoice = q.choices[q.correctIndex]?.trim().toLowerCase() ?? '';
+        const hl = q.highlightPhrase.trim().toLowerCase();
+        const hlNotGivenInQuestion = !q.question.toLowerCase().includes(hl);
+        if (
+          hlNotGivenInQuestion &&
+          correctChoice &&
+          (correctChoice === hl ||
+            correctChoice.includes(`"${hl}"`) ||
+            correctChoice.includes(`“${hl}”`))
+        ) {
+          errors.push(`Figurative pre-answer highlightPhrase spoils answer choice: ${set.id}:${q.id}`);
+        }
+      }
+    }
+
+    // ── Guard 6: Zero stale hardcoded legacy Spelling Bee totals in rendered UI code under src/ui/ ──
+    const uiFiles = collectSourceFiles(path.join(SRC_ROOT, 'ui'));
+    const STALE_UI_COUNT_RE = /（450\s*詞）|450-word|\/\s*90\s*組|10\/450/;
+    for (const file of uiFiles) {
+      const raw = fs.readFileSync(file, 'utf8');
+      // Strip single-line & block comments so historical comments don't trigger false positives
+      const codeOnly = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      const m = codeOnly.match(STALE_UI_COUNT_RE);
+      if (m) {
+        errors.push(`Stale hardcoded Spelling count "${m[0]}" in ${path.relative(process.cwd(), file)}`);
+      }
+    }
+
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
   });
 });

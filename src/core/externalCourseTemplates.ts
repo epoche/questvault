@@ -2322,7 +2322,8 @@ export function autoMatchQuestVaultPair(
     if (exact) return { questSetId: exact.questSetId, title: exact.title };
   }
 
-  const normalized = lessonTitle.toLowerCase();
+  const normalizeTw = (s: string) => s.toLowerCase().replace(/臺/g, '台');
+  const normalized = normalizeTw(lessonTitle);
   const targetCoreSubject = mapExternalSubjectToCoreSubject(subjectId);
   const targetTier = gradeLevelToDifficultyTier(gradeLevel);
 
@@ -2340,7 +2341,7 @@ export function autoMatchQuestVaultPair(
 
   for (const rule of AUTO_MATCH_RULES) {
     if (rule.minTier && targetTier < rule.minTier) continue;
-    const hit = rule.keywords.some((kw) => normalized.includes(kw.toLowerCase()));
+    const hit = rule.keywords.some((kw) => normalized.includes(normalizeTw(kw)));
     if (!hit) continue;
 
     if (rule.matchQuestIds) {
@@ -2362,8 +2363,8 @@ export function autoMatchQuestVaultPair(
 
     if (rule.matchTitleKeywords) {
       const candidates = domainCatalog.filter((q) => {
-        const hay = `${q.questSetId} ${q.title} ${q.categoryZh}`.toLowerCase();
-        return rule.matchTitleKeywords!.some((kw) => hay.includes(kw.toLowerCase()));
+        const hay = normalizeTw(`${q.questSetId} ${q.title} ${q.categoryZh}`);
+        return rule.matchTitleKeywords!.some((kw) => hay.includes(normalizeTw(kw)));
       });
       if (candidates.length > 0) {
         // Prefer closest grade tier
