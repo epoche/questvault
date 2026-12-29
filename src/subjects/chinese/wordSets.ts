@@ -13,6 +13,7 @@ export const CHINESE_TIER_META: Record<
   2: { id: 2, label: '小三 G3 · 故事核心', shortLabel: '小三 (G3)', colorHex: '#2563EB', bgHex: '#EFF6FF' },
   3: { id: 3, label: '小四 G4 · 閱讀表達', shortLabel: '小四 (G4)', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
   4: { id: 4, label: '小五 G5 · 進階思辨', shortLabel: '小五 (G5)', colorHex: '#D97706', bgHex: '#FFFBEB' },
+  5: { id: 5, label: '小六 G6 · 衝刺國一', shortLabel: '小六 (G6)', colorHex: '#E11D48', bgHex: '#FFF1F2' },
 };
 
 export const BUILTIN_CHINESE_SETS: ChineseWordSet[] = [
@@ -982,7 +983,7 @@ export function getChineseSetsByTier(tier: DifficultyTier): ChineseWordSet[] {
 }
 
 export function getChineseTierWordCounts(): Record<DifficultyTier, number> {
-  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const set of BUILTIN_CHINESE_SETS) {
     counts[set.tier] += set.words.length;
   }

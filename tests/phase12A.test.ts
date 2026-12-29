@@ -27,16 +27,18 @@ function countCjk(text: string): number {
 }
 
 describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
-  it('contains 16 unique units (4 per grade G2–G5) matching SCIENCE_EXPLORE_UNIT_IDS', () => {
-    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(16);
-    expect(new Set(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).size).toBe(16);
+  it('contains 21 unique units (4 per grade G2–G5 + 5 in G6) matching SCIENCE_EXPLORE_UNIT_IDS', () => {
+    expect(SCIENCE_EXPLORE_UNITS).toHaveLength(21);
+    expect(new Set(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).size).toBe(21);
     expect(SCIENCE_EXPLORE_UNITS.map((u) => u.id)).toEqual([...SCIENCE_EXPLORE_UNIT_IDS]);
 
     for (const tier of [1, 2, 3, 4] as const) {
       expect(getScienceUnitsByTier(tier)).toHaveLength(4);
     }
+    expect(getScienceUnitsByTier(5)).toHaveLength(5);
 
     expect(getScienceUnitById('sci-g4-circuits')?.title).toContain('電路');
+    expect(getScienceUnitById('sci-g6-electromagnet')?.title).toContain('電磁鐵');
   });
 
   it('enforces exact 1:1 Taiwan MOE Zhuyin alignment, zero Simplified chars, MOE orthography, and valid choices across all 16 units / 96 questions', () => {
@@ -121,8 +123,8 @@ describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
       }
     }
 
-    expect(totalCards).toBe(48);
-    expect(totalQuestions).toBe(96);
+    expect(totalCards).toBe(63);
+    expect(totalQuestions).toBe(126);
   });
 
   it('enforces Explore Lab economy: +35 first clear, +15 replay capped at 60/day, and daily reset', () => {

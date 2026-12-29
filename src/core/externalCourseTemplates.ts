@@ -61,6 +61,8 @@ export function gradeLevelToDifficultyTier(gradeLevel: ExternalGradeLevel): Diff
   if (gradeLevel === 'g2-1' || gradeLevel === 'g2-2') return 1;
   if (gradeLevel === 'g3-1' || gradeLevel === 'g3-2') return 2;
   if (gradeLevel === 'g4-1' || gradeLevel === 'g4-2') return 3;
+  if (gradeLevel === 'g5-1' || gradeLevel === 'g5-2') return 4;
+  if (gradeLevel === 'g6-1' || gradeLevel === 'g6-2') return 5;
   return 4;
 }
 
@@ -1973,12 +1975,50 @@ const GENERIC_108_TEMPLATES: readonly ExternalCourseTemplate[] = [
     defaultLessonsPerWeek: 2,
     baseUrl: ONESTUDY_DEFAULT_URL,
     lessons: [
-      { title: '單元 1：質因數分解、最大公因數與最小公倍數' },
-      { title: '單元 2：分數與小數的除法與四則混合運算' },
-      { title: '單元 3：比、比值、基準量與比較量' },
-      { title: '單元 4：圓周長、圓面積與扇形計算' },
-      { title: '單元 5：速率與放大縮小比例尺' },
-      { title: '單元 6：柱體體積表面積與圓形圖' },
+      { title: '單元 1：質因數分解、最大公因數與最小公倍數', pairedQuestHint: 'math-g6-prime-factors' },
+      { title: '單元 2：分數與小數的除法與四則混合運算', pairedQuestHint: 'math-g6-fraction-divide' },
+      { title: '單元 3：比、比值、基準量與比較量', pairedQuestHint: 'math-g6-ratios-proportions' },
+      { title: '單元 4：圓周長、圓面積與扇形計算', pairedQuestHint: 'math-g6-circles-sectors' },
+      { title: '單元 5：速率與放大縮小比例尺', pairedQuestHint: 'math-g6-speed-distance-time' },
+      { title: '單元 6：柱體體積表面積與怎樣解題', pairedQuestHint: 'math-g6-prisms-cylinders' },
+    ],
+  },
+  {
+    id: 'tw-sci-g6-1',
+    platformName: '108 課綱通用',
+    publisher: 'generic',
+    sourceNoteZh: '不限出版社通用主題範本（銜接國一先修）',
+    subjectId: 'science',
+    gradeLevel: 'g6-1',
+    title: '108 課綱通用 小六自然（氣象、地科、電磁與機械）',
+    subtitleZh: '每單元直接對應 QuestVault 小六自然探索館互動實驗！',
+    defaultLessonsPerWeek: 1,
+    baseUrl: ONESTUDY_DEFAULT_URL,
+    lessons: [
+      { title: '單元 1：天氣變化、氣團、鋒面與颱風', pairedQuestHint: 'sci-g6-weather-fronts' },
+      { title: '單元 2：變動的大地、岩石、侵蝕與板塊地震', pairedQuestHint: 'sci-g6-earth-rocks' },
+      { title: '單元 3：奇妙的電磁鐵與電流磁效應', pairedQuestHint: 'sci-g6-electromagnet' },
+      { title: '單元 4：簡單機械（槓桿、滑輪與輪軸）', pairedQuestHint: 'sci-g6-simple-machines' },
+      { title: '單元 5：生態系、食物網與永續地球', pairedQuestHint: 'sci-g6-ecosystems-earth' },
+    ],
+  },
+  {
+    id: 'tw-soc-g6-1',
+    platformName: '108 課綱通用',
+    publisher: 'generic',
+    sourceNoteZh: '不限出版社通用主題範本（銜接國一先修）',
+    subjectId: 'social',
+    gradeLevel: 'g6-1',
+    title: '108 課綱通用 小六社會（現代台灣、世界文化與 SDGs）',
+    subtitleZh: '直連 QuestVault 小六台灣與世界社會探索館！',
+    defaultLessonsPerWeek: 1,
+    baseUrl: ONESTUDY_DEFAULT_URL,
+    lessons: [
+      { title: '單元 1：日治時期台灣的現代化變遷', pairedQuestHint: 'soc-g6-japanese-era' },
+      { title: '單元 2：戰後台灣經濟奇蹟與科技轉型', pairedQuestHint: 'soc-g6-postwar-economy' },
+      { title: '單元 3：世界各大洲與多元文化交流', pairedQuestHint: 'soc-g6-world-cultures' },
+      { title: '單元 4：科技演進、媒體識讀與資訊安全', pairedQuestHint: 'soc-g6-tech-media' },
+      { title: '單元 5：全球議題、氣候變遷與國際公民（SDGs）', pairedQuestHint: 'soc-g6-global-sdgs' },
     ],
   },
 ];
@@ -1992,24 +2032,36 @@ interface KeywordRule {
   keywords: string[];
   matchQuestIds?: string[];
   matchTitleKeywords?: string[];
+  /** Optional minimum grade tier so G6-only units never hijack G4/G5 lessons. */
+  minTier?: DifficultyTier;
 }
 
 const AUTO_MATCH_RULES: readonly KeywordRule[] = [
   // Science (put more specific G6/G5/G4 rules before broader G3 rules!)
+  { keywords: ['電磁', '電流磁效應'], matchQuestIds: ['sci-g6-electromagnet', 'sci-g3-magnet-lab'] },
+  { keywords: ['簡單機械', '施力工具', '槓桿', '滑輪', '輪軸'], matchQuestIds: ['sci-g6-simple-machines', 'sci-g5-force-plants'] },
+  { keywords: ['變動的大地', '大地的奧祕', '岩石', '地層', '侵蝕', '板塊'], matchQuestIds: ['sci-g6-earth-rocks'], minTier: 5 },
+  { keywords: ['生態', '食物網', '只有一個地球', '永續護地球', '環境與生態', '外來種'], matchQuestIds: ['sci-g6-ecosystems-earth'], minTier: 5 },
+  { keywords: ['天氣變化', '天氣的變化', '多變的天氣', '氣團', '鋒面', '颱風'], matchQuestIds: ['sci-g6-weather-fronts', 'sci-g2-seasons-weather'] },
   { keywords: ['燃燒', '生鏽', '氧氣', '二氧化碳'], matchQuestIds: ['sci-g5-air-fire'] },
-  { keywords: ['電路', '串聯', '並聯', '燈泡', '電池', '電磁'], matchQuestIds: ['sci-g4-circuits', 'sci-g3-magnet-lab'] },
+  { keywords: ['電路', '串聯', '並聯', '燈泡', '電池'], matchQuestIds: ['sci-g4-circuits'] },
   { keywords: ['毛細', '虹吸', '水的移動', '水的奇妙現象', '水溶液'], matchQuestIds: ['sci-g4-water-move'] },
   { keywords: ['月亮', '月相', '盈虧', '日月星辰', '閃亮的天空', '白天與黑夜的天空'], matchQuestIds: ['sci-g4-moon-sky'] },
   { keywords: ['太陽', '星座', '星空', '星星', '神秘的天空'], matchQuestIds: ['sci-g5-solar-stars'] },
   { keywords: ['傳導', '對流', '輻射', '熱的傳播', '熱的作用', '熱對物質', '熱的影響'], matchQuestIds: ['sci-g5-heat-transfer'] },
   { keywords: ['昆蟲', '蝴蝶', '變態'], matchQuestIds: ['sci-g4-insects'] },
-  { keywords: ['摩擦力', '力與運動', '生活中的力', '有趣的力', '繁殖', '施力工具', '簡單機械'], matchQuestIds: ['sci-g5-force-plants'] },
+  { keywords: ['摩擦力', '力與運動', '生活中的力', '有趣的力', '繁殖'], matchQuestIds: ['sci-g5-force-plants'] },
   { keywords: ['植物', '根莖葉', '種菜', '田園', '小農夫'], matchQuestIds: ['sci-g3-plant-body'] },
-  { keywords: ['空氣', '三態', '水蒸氣', '千變萬化的水', '溫度與物質', '溫度變化', '天氣'], matchQuestIds: ['sci-g3-air-water'] },
+  { keywords: ['空氣', '三態', '水蒸氣', '千變萬化的水', '溫度與物質', '溫度變化', '天氣'], matchQuestIds: ['sci-g3-air-water', 'sci-g6-weather-fronts'] },
   { keywords: ['動物', '運動方式'], matchQuestIds: ['sci-g3-animal-moves'] },
   { keywords: ['磁鐵', '磁極', '磁力'], matchQuestIds: ['sci-g3-magnet-lab'] },
   // Social (specific G6/G5/G4 rules BEFORE broader G3 rules like 經濟!)
-  { keywords: ['日治', '現代', '民主', '電力', '戰後臺灣', '臺灣進行式'], matchQuestIds: ['soc-g5-modern-democracy'] },
+  { keywords: ['日治時期'], matchQuestIds: ['soc-g6-japanese-era', 'soc-g5-modern-democracy'] },
+  { keywords: ['戰後臺灣', '經濟與城鄉', '臺灣進行式', '科學園區'], matchQuestIds: ['soc-g6-postwar-economy', 'soc-g5-modern-democracy'] },
+  { keywords: ['世界文化', '各大洲', '多元文化交流'], matchQuestIds: ['soc-g6-world-cultures'], minTier: 5 },
+  { keywords: ['科技與生活', '媒體識讀', '資訊安全'], matchQuestIds: ['soc-g6-tech-media'], minTier: 5 },
+  { keywords: ['國際議題', '全球議題', '永續發展', 'sdgs', '國際公民'], matchQuestIds: ['soc-g6-global-sdgs'], minTier: 5 },
+  { keywords: ['日治', '現代', '民主', '電力'], matchQuestIds: ['soc-g5-modern-democracy', 'soc-g6-japanese-era'] },
   { keywords: ['清領', '開港', '樟腦', '茶糖', '唐山到臺灣'], matchQuestIds: ['soc-g5-qing-tea-sugar'] },
   { keywords: ['大航海', '荷西', '明鄭', '鄭成功'], matchQuestIds: ['soc-g5-age-of-sail'] },
   { keywords: ['地理位置', '東亞', '海域', '福爾摩沙', '臺灣！我來了'], matchQuestIds: ['soc-g5-taiwan-position'] },
@@ -2021,24 +2073,36 @@ const AUTO_MATCH_RULES: readonly KeywordRule[] = [
   { keywords: ['消費', '儲蓄', '需要與想要', '理財', '經濟'], matchQuestIds: ['soc-g3-smart-shopping'] },
   { keywords: ['地名'], matchQuestIds: ['soc-g3-place-names'] },
   { keywords: ['特產', '家鄉產業', '產業', '物產資源'], matchQuestIds: ['soc-g3-hometown-goods'] },
-  // Math (exact verified quest IDs sorted by grade tier proximity; specific rules before broader ones)
-  { keywords: ['體積', '表面積', '長方體', '正方體', '立方公分', '容積', '柱體', '角柱', '圓柱'], matchQuestIds: ['math-g5-volume-prisms'] },
+  // Math (exact verified quest IDs sorted by grade tier proximity; specific G6 rules before broader ones)
+  { keywords: ['質因數', '短除法'], matchQuestIds: ['math-g6-prime-factors', 'math-t3-factors-primes'] },
+  { keywords: ['最大公因數', '最小公倍數'], matchQuestIds: ['math-g6-gcd-lcm', 'math-t3-factors-primes'] },
+  { keywords: ['分數的除法', '分數除法', '分數與小數的計算', '小數與分數的四則'], matchQuestIds: ['math-g6-fraction-divide', 'math-g5-unlike-fractions'] },
+  { keywords: ['小數的除法', '小數除法'], matchQuestIds: ['math-g6-decimal-divide', 'math-g5-decimal-ops'] },
+  { keywords: ['圓周長', '圓面積'], matchQuestIds: ['math-g6-circles-sectors'], minTier: 5 },
+  { keywords: ['扇形'], matchQuestIds: ['math-g6-circles-sectors', 'math-t4-angle-measure'] },
+  { keywords: ['速率'], matchQuestIds: ['math-g6-speed-distance-time'], minTier: 5 },
+  { keywords: ['基準量', '比較量'], matchQuestIds: ['math-g6-base-compare'], minTier: 5 },
+  { keywords: ['放大圖', '縮圖', '放大、縮小', '比例尺'], matchQuestIds: ['math-g6-prisms-cylinders'], minTier: 5 },
+  { keywords: ['比和比值', '比與比值', '比、比值', '兩量關係與比'], matchQuestIds: ['math-g6-ratios-proportions', 'math-g5-multi-step-ratios'] },
+  { keywords: ['柱體', '角柱', '圓柱'], matchQuestIds: ['math-g6-prisms-cylinders', 'math-g5-volume-prisms'] },
+  { keywords: ['怎樣解題'], matchQuestIds: ['math-g6-algebra-patterns', 'math-t3-word-problems'] },
+  { keywords: ['體積', '表面積', '長方體', '正方體', '立方公分', '容積'], matchQuestIds: ['math-g5-volume-prisms', 'math-g6-prisms-cylinders'] },
   { keywords: ['異分母', '擴分', '約分', '通分', '擴、約分'], matchQuestIds: ['math-t2-equiv-fractions', 'math-g5-unlike-fractions'] },
-  { keywords: ['單位分數', '真分數', '假分數', '帶分數', '等值分數', '分數'], matchQuestIds: ['math-t1-fractions-intro', 'math-t2-equiv-fractions', 'math-t3-fraction-ops', 'math-g5-unlike-fractions'] },
-  { keywords: ['因數', '倍數', '公因數', '公倍數', '質數', '質因數', '短除法'], matchQuestIds: ['math-t3-factors-primes'] },
-  { keywords: ['比率', '百分率', '比和比值', '比與比值', '比、比值', '基準量', '兩量關係', '速率'], matchQuestIds: ['math-g5-multi-step-ratios'] },
-  { keywords: ['整數四則', '四則運算', '四則混合', '簡化計算', '怎樣解題'], matchQuestIds: ['math-g5-order-of-ops', 'math-t3-word-problems'] },
-  { keywords: ['面積', '周長', '面的大小', '圓周長', '圓面積', '扇形'], matchQuestIds: ['math-t1-shapes', 'math-t2-area-perim-mix', 'bm-rect-perimeter-side'] },
+  { keywords: ['單位分數', '真分數', '假分數', '帶分數', '等值分數', '分數'], matchQuestIds: ['math-t1-fractions-intro', 'math-t2-equiv-fractions', 'math-t3-fraction-ops', 'math-g5-unlike-fractions', 'math-g6-fraction-divide'] },
+  { keywords: ['因數', '倍數', '公因數', '公倍數', '質數'], matchQuestIds: ['math-t3-factors-primes', 'math-g6-prime-factors', 'math-g6-gcd-lcm'] },
+  { keywords: ['比率', '百分率'], matchQuestIds: ['math-g5-multi-step-ratios', 'math-g6-base-compare'] },
+  { keywords: ['整數四則', '四則運算', '四則混合', '簡化計算'], matchQuestIds: ['math-g5-order-of-ops', 'math-g6-algebra-patterns', 'math-t3-word-problems'] },
+  { keywords: ['面積', '周長', '面的大小'], matchQuestIds: ['math-t1-shapes', 'math-t2-area-perim-mix', 'bm-rect-perimeter-side'] },
   { keywords: ['時鐘', '幾點幾分', '幾時幾分', '24 小時', '經過時間', '時間'], matchQuestIds: ['clock-basic', 'clock-exact', 'clock-elapsed', 'clock-schedule', 'clock-24h-duration'] },
   { keywords: ['公升', '毫升', '容量'], matchQuestIds: ['measure-beaker-scale', 'measure-conversions', 'math-t3-units'] },
   { keywords: ['公克', '公斤', '重量'], matchQuestIds: ['measure-beaker-scale', 'measure-conversions', 'math-t3-units'] },
   { keywords: ['公分', '公尺', '毫米', '公里', '長度'], matchQuestIds: ['measure-ruler', 'measure-conversions', 'math-t3-units'] },
   { keywords: ['角度', '銳角', '鈍角', '角'], matchQuestIds: ['math-t2-angles-lines', 'math-t4-angle-measure'] },
-  { keywords: ['小數'], matchQuestIds: ['math-t4-decimals', 'math-t4-decimal-ops', 'math-g5-decimal-ops'] },
+  { keywords: ['小數'], matchQuestIds: ['math-t4-decimals', 'math-t4-decimal-ops', 'math-g5-decimal-ops', 'math-g6-decimal-divide'] },
   { keywords: ['線段圖', '兩步驟'], matchQuestIds: ['bm-mult-add', 'bm-add-div', 'math-t3-word-problems'] },
   { keywords: ['對稱'], matchQuestIds: ['math-t1-symmetry'] },
-  { keywords: ['規律', '數量關係'], matchQuestIds: ['math-t1-patterns', 'math-g5-coord-patterns'] },
-  { keywords: ['折線圖', '統計圖', '報讀表格', '統計表', '圓形圖'], matchQuestIds: ['math-g2-picture-bar-data', 'math-t4-line-plots'] },
+  { keywords: ['規律', '數量關係'], matchQuestIds: ['math-t1-patterns', 'math-g5-coord-patterns', 'math-g6-algebra-patterns'] },
+  { keywords: ['折線圖', '統計圖', '報讀表格', '統計表', '圓形圖'], matchQuestIds: ['math-g2-picture-bar-data', 'math-t4-line-plots', 'math-g6-ratios-proportions'] },
   { keywords: ['九九乘法', '陣列', '乘法'], matchQuestIds: ['math-g2-skip-count-arrays', 'math-t1-arrays', 'math-t3-two-digit-mult', 'math-t4-area-model'] },
   { keywords: ['除法', '餘數', '分東西', '分分看', '分裝與平分'], matchQuestIds: ['math-t2-division', 'math-t2-remainders'] },
   { keywords: ['概數', '一億', '十進位', '數到', '以內的數', '大數'], matchQuestIds: ['math-g2-place-value-100', 'math-t1-place-value', 'math-t3-rounding-big'] },
@@ -2084,6 +2148,7 @@ export function autoMatchQuestVaultPair(
   });
 
   for (const rule of AUTO_MATCH_RULES) {
+    if (rule.minTier && targetTier < rule.minTier) continue;
     const hit = rule.keywords.some((kw) => normalized.includes(kw.toLowerCase()));
     if (!hit) continue;
 

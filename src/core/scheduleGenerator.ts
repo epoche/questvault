@@ -73,6 +73,7 @@ const GRADE_LABEL: Record<DifficultyTier, string> = {
   2: 'G3',
   3: 'G4',
   4: 'G5',
+  5: 'G6',
 };
 
 /**
@@ -387,7 +388,7 @@ function buildSubjectSpiralQueue(
   const baseline = getBaselineTierForSubject(player, subjectId);
   const tierOrder: DifficultyTier[] = [
     baseline,
-    ...(baseline < 4 ? [((baseline + 1) as DifficultyTier)] : []),
+    ...(baseline < 5 ? [((baseline + 1) as DifficultyTier)] : []),
     ...(baseline > 1 ? [((baseline - 1) as DifficultyTier)] : []),
   ];
   const allOptions = listAllSchedulableQuests(player);

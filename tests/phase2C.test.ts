@@ -30,13 +30,13 @@ describe('Phase 2C Layer 1: Math G4→G5 8 New Dynamic Visual Units (32 template
     expect(BUILTIN_MATH_SETS.length).toBeGreaterThanOrEqual(28);
     expect(getAllMathSkills().size).toBeGreaterThanOrEqual(112);
 
-    const tierCounts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const tierCounts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const set of PHASE2_MATH_SETS) {
       tierCounts[set.tier] += 1;
       expect(set.items).toHaveLength(4);
       expect(getCollectibleById(set.emblemCollectibleId)).toBeDefined();
     }
-    expect(tierCounts).toEqual({ 1: 2, 2: 2, 3: 2, 4: 2 });
+    expect(tierCounts).toEqual({ 1: 2, 2: 2, 3: 2, 4: 2, 5: 0 });
   });
 
   it('fuzzes all 8 Phase 2C Math units across 200 seeds (6,400 generated items) with zero errors and anti-spoiler visuals', () => {

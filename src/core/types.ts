@@ -1,6 +1,6 @@
 export type SubjectId = 'english' | 'math' | 'chinese';
 
-export type DifficultyTier = 1 | 2 | 3 | 4;
+export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 
 export type Rarity =
   | 'common'

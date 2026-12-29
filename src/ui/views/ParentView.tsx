@@ -621,14 +621,14 @@ export const ParentView: React.FC<ParentViewProps> = ({
               )}
             </section>
 
-            {/* Weekly Grade Distribution (G2-G5) */}
+            {/* Weekly Grade Distribution (G2-G6) */}
             <section
               data-testid="parent-grade-distribution"
               className="qv-surface rounded-3xl p-5 space-y-3 border-2 border-[#E5DFD3]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-                  🎓 本週練習年級分布（G2–G5）
+                  🎓 本週練習年級分布（G2–G6）
                 </h2>
                 <span className="rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums">
                   設定主力：G{gradeDist.targetGrade}
@@ -637,7 +637,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
 
               {gradeDist.totalTaggedRuns === 0 ? (
                 <div className="rounded-2xl border border-[#E5DFD3] bg-[#FAF7F2] p-4 text-xs font-semibold text-[#57534E]">
-                  近 7 天尚無分年級關卡紀錄。孩子完成練習後，這裡會自動顯示 G2–G5 的選題難度分布，幫助判斷是否避重就輕。
+                  近 7 天尚無分年級關卡紀錄。孩子完成練習後，這裡會自動顯示 G2–G6 的選題難度分布，幫助判斷是否避重就輕。
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -650,7 +650,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
                           ? '#2563EB'
                           : row.tier === 3
                             ? '#7C3AED'
-                            : '#D97706';
+                            : row.tier === 4
+                              ? '#D97706'
+                              : '#E11D48';
                     return (
                       <div key={row.tier} className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-extrabold tabular-nums">

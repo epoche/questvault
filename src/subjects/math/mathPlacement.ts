@@ -77,7 +77,7 @@ export function createMathPlacementSession(
   questSets: MathQuestSet[],
   rng: () => number = Math.random,
 ): MathPlacementSession {
-  const poolByTier: Record<DifficultyTier, MathSkillItem[]> = { 1: [], 2: [], 3: [], 4: [] };
+  const poolByTier: Record<DifficultyTier, MathSkillItem[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
   for (const set of questSets) {
     for (const item of set.items) {
       poolByTier[set.tier].push(item);
@@ -107,11 +107,18 @@ function computeRecommendation(
   history: MathPlacementRecord[],
   finalTier: DifficultyTier,
 ): { tier: DifficultyTier; reason: string } {
+  const tier5Correct = history.filter((h) => h.tier === 5 && h.correct).length;
   const tier4Correct = history.filter((h) => h.tier === 4 && h.correct).length;
   const tier3Correct = history.filter((h) => h.tier === 3 && h.correct).length;
   const totalCorrect = history.filter((h) => h.correct).length;
 
-  if (finalTier === 4 && tier4Correct >= 2 && totalCorrect >= 7) {
+  if (finalTier === 5 && tier5Correct >= 1 && totalCorrect >= 7) {
+    return {
+      tier: 5,
+      reason: `Incredible ${totalCorrect}/${history.length} math warm-up — ready for Grade 6 Pre-Algebra!`,
+    };
+  }
+  if (finalTier >= 4 && tier4Correct >= 2 && totalCorrect >= 7) {
     return {
       tier: 4,
       reason: `Awesome ${totalCorrect}/${history.length} math warm-up — ready for Grade 5 Mastery!`,
@@ -148,11 +155,12 @@ export function submitMathPlacementAnswer(
     { skillLabel: q.item.skillLabel, tier: q.tier, correct: isCorrect },
   ];
 
+  const maxTier: DifficultyTier = session.poolByTier[5].length > 0 ? 5 : 4;
   let nextTier: DifficultyTier = session.currentTier;
   let consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
   let consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
 
-  if (consecutiveCorrect >= 2 && nextTier < 4) {
+  if (consecutiveCorrect >= 2 && nextTier < maxTier) {
     nextTier = (nextTier + 1) as DifficultyTier;
     consecutiveCorrect = 0;
   } else if (consecutiveMissed >= 2 && nextTier > 1) {

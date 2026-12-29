@@ -14,10 +14,10 @@ export const SUBJECTS: SubjectDescriptor[] = [
     id: 'math',
     label: 'Math',
     shortLabel: 'Math',
-    gradeTag: 'G2–G5',
+    gradeTag: 'G2–G6',
     speechLang: 'en-US',
     status: 'active',
-    description: 'Visual fractions, multiplication arrays, area & perimeter, and word problems.',
+    description: 'Visual fractions, multiplication arrays, ratios, circles, speed, and pre-algebra word problems.',
   },
   {
     id: 'chinese',
@@ -37,6 +37,7 @@ export function formatSubjectGradeTag(subjectId: SubjectId, tier: DifficultyTier
       2: '小三',
       3: '小四',
       4: '小五',
+      5: '小六',
     };
     return zhLabels[tier] ?? '小四';
   }

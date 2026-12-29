@@ -101,7 +101,7 @@ describe('Math Subject (28 Quest Sets, Visuals, Placement, Boss Rematch)', () =>
     while (!up.completed && up.currentQuestion) {
       up = submitMathPlacementAnswer(up, up.currentQuestion.correctAnswer);
     }
-    expect(up.recommendedTier).toBe(4);
+    expect(up.recommendedTier).toBe(5);
 
     let down = createMathPlacementSession(BUILTIN_MATH_SETS, () => 0.25);
     while (!down.completed && down.currentQuestion) {
@@ -125,7 +125,7 @@ describe('Traditional Chinese Subject (80 Sets, Zhuyin, Anti-Cheese Writing, Imp
   it('ships 100 Chinese Word Sets (500 words) with exact per-char Zhuyin and distinct transfer sprintSentences', () => {
     expect(BUILTIN_CHINESE_SETS).toHaveLength(100);
     const tierCounts = getChineseTierWordCounts();
-    expect(tierCounts).toEqual({ 1: 145, 2: 105, 3: 105, 4: 145 });
+    expect(tierCounts).toEqual({ 1: 145, 2: 105, 3: 105, 4: 145, 5: 0 });
 
     for (const set of BUILTIN_CHINESE_SETS) {
       expect(set.starterChips.length).toBeGreaterThanOrEqual(3);

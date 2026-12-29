@@ -23,6 +23,11 @@ export const SCIENCE_EXPLORE_UNIT_IDS = [
   'sci-g5-solar-stars',
   'sci-g5-heat-transfer',
   'sci-g5-force-plants',
+  'sci-g6-weather-fronts',
+  'sci-g6-earth-rocks',
+  'sci-g6-electromagnet',
+  'sci-g6-simple-machines',
+  'sci-g6-ecosystems-earth',
 ] as const;
 
 export const SOCIAL_EXPLORE_UNIT_IDS = [
@@ -42,6 +47,11 @@ export const SOCIAL_EXPLORE_UNIT_IDS = [
   'soc-g5-age-of-sail',
   'soc-g5-qing-tea-sugar',
   'soc-g5-modern-democracy',
+  'soc-g6-japanese-era',
+  'soc-g6-postwar-economy',
+  'soc-g6-world-cultures',
+  'soc-g6-tech-media',
+  'soc-g6-global-sdgs',
 ] as const;
 
 export const ALL_EXPLORE_UNIT_IDS = [
@@ -245,6 +255,14 @@ export const EXPLORE_GRADE_META: Record<DifficultyTier, ExploreGradeMeta> = {
     accentHex: '#D97706',
     bgHex: '#FFFBEB',
   },
+  5: {
+    tier: 5,
+    label: '小六（G6）衝刺國一',
+    shortLabel: '小六 G6',
+    gradeTag: 'Grade 6',
+    accentHex: '#E11D48',
+    bgHex: '#FFF1F2',
+  },
 };
 
 export interface ExploreUnitMetaLite {
@@ -255,7 +273,7 @@ export interface ExploreUnitMetaLite {
   englishTag: string;
 }
 
-/** Lightweight 32-unit catalog metadata (zero heavy question payloads) for focusPlanner & analytics. */
+/** Lightweight 42-unit catalog metadata (zero heavy question payloads) for focusPlanner & analytics. */
 export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'sci-g2-senses-nature', domain: 'science', tier: 1, title: '五官大冒險：觀察動植物', englishTag: 'Five Senses & Nature' },
   { id: 'sci-g2-light-shadow', domain: 'science', tier: 1, title: '光與影子的捉迷藏', englishTag: 'Light & Shadow' },
@@ -273,6 +291,11 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'sci-g5-solar-stars', domain: 'science', tier: 4, title: '太陽軌跡、太陽系與星空', englishTag: 'Solar System & Orbits' },
   { id: 'sci-g5-heat-transfer', domain: 'science', tier: 4, title: '熱的傳導、對流與輻射', englishTag: 'Conduction, Convection & Radiation' },
   { id: 'sci-g5-force-plants', domain: 'science', tier: 4, title: '力與平衡 × 光合作用', englishTag: 'Forces & Photosynthesis' },
+  { id: 'sci-g6-weather-fronts', domain: 'science', tier: 5, title: '天氣變化、氣團與颱風', englishTag: 'Weather Fronts & Typhoons' },
+  { id: 'sci-g6-earth-rocks', domain: 'science', tier: 5, title: '變動的大地：岩石與地層', englishTag: 'Earth Landforms, Rocks & Erosion' },
+  { id: 'sci-g6-electromagnet', domain: 'science', tier: 5, title: '奇妙的電磁鐵與磁場', englishTag: 'Electromagnets & Magnetic Fields' },
+  { id: 'sci-g6-simple-machines', domain: 'science', tier: 5, title: '簡單機械：槓桿、滑輪與輪軸', englishTag: 'Simple Machines: Levers & Pulleys' },
+  { id: 'sci-g6-ecosystems-earth', domain: 'science', tier: 5, title: '生態系、食物網與永續地球', englishTag: 'Ecosystems, Food Webs & Sustainability' },
   { id: 'soc-g2-family-home', domain: 'social', tier: 1, title: '家庭角色與溫暖互動', englishTag: 'Family & Roles' },
   { id: 'soc-g2-school-rules', domain: 'social', tier: 1, title: '校園規則與合作禮儀', englishTag: 'School Community' },
   { id: 'soc-g2-neighborhood', domain: 'social', tier: 1, title: '社區好鄰居與安全', englishTag: 'Neighborhood Helpers' },
@@ -289,4 +312,9 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'soc-g5-age-of-sail', domain: 'social', tier: 4, title: '大航海時代：荷蘭、西班牙與鄭氏', englishTag: 'Age of Exploration in Taiwan' },
   { id: 'soc-g5-qing-tea-sugar', domain: 'social', tier: 4, title: '清帝國開發：北茶、南糖與開港', englishTag: 'Qing Era Tea, Sugar & Ports' },
   { id: 'soc-g5-modern-democracy', domain: 'social', tier: 4, title: '日治建設、現代民主與防災永續', englishTag: 'Modern Taiwan & Disaster Prep' },
+  { id: 'soc-g6-japanese-era', domain: 'social', tier: 5, title: '日治時期台灣的現代化變遷', englishTag: 'Japanese Era Taiwan' },
+  { id: 'soc-g6-postwar-economy', domain: 'social', tier: 5, title: '戰後台灣經濟奇蹟與科技轉型', englishTag: 'Postwar Economy & Tech' },
+  { id: 'soc-g6-world-cultures', domain: 'social', tier: 5, title: '世界各大洲與多元文化交流', englishTag: 'World Cultures & Geography' },
+  { id: 'soc-g6-tech-media', domain: 'social', tier: 5, title: '科技演進、媒體識讀與資訊安全', englishTag: 'Tech, Media Literacy & AI Safety' },
+  { id: 'soc-g6-global-sdgs', domain: 'social', tier: 5, title: '全球議題、氣候變遷與國際公民', englishTag: 'Global Citizenship & SDGs' },
 ];

@@ -175,11 +175,23 @@ export default defineConfig({
                 ) {
                   return 'subject-math-phase11';
                 }
+                if (
+                  id.includes('/src/subjects/math/questSetsGrade6') ||
+                  id.includes('/src/subjects/math/mathGeneratorGrade6')
+                ) {
+                  return 'subject-math-grade6';
+                }
                 if (id.includes('/src/subjects/math/')) return 'subject-math';
                 if (id.includes('/src/subjects/logic/logicTypes')) {
                   return 'shared-core';
                 }
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
+                if (id.includes('/src/subjects/explore/scienceUnitsGrade6')) {
+                  return 'subject-explore-science-g6';
+                }
+                if (id.includes('/src/subjects/explore/socialUnitsGrade6')) {
+                  return 'subject-explore-social-g6';
+                }
                 if (id.includes('/src/subjects/explore/scienceUnits')) {
                   return 'subject-explore-science';
                 }

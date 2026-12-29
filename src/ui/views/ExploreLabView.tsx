@@ -85,7 +85,7 @@ const CHOICE_PALETTE = [
   { bg: 'bg-[#DB2777] hover:bg-[#BE185D]', border: 'border-[#9D174D]', badge: 'D' },
 ] as const;
 
-const TIERS: DifficultyTier[] = [1, 2, 3, 4];
+const TIERS: DifficultyTier[] = [1, 2, 3, 4, 5];
 
 /** Deterministic Fisher-Yates shuffle keyed by string seed so choices aren't always option A. */
 function shuffleChoiceIndices(seedStr: string): number[] {

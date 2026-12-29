@@ -484,11 +484,11 @@ describe('Return-to-Taiwan External Courses, 60s Voice Teach-Back & 3-Tier Delay
     const afterApply = computeReturnTaiwanProgress(applied, today);
     expect(afterApply.paceStatus).not.toBe('behind');
 
-    // Audit #2: G6 Social '第3單元 戰後臺灣的經濟與城鄉發展' must pair to soc-g5-modern-democracy (NOT G3 smart-shopping!)
+    // Audit #2: G6 Social '第3單元 戰後臺灣的經濟與城鄉發展' pairs directly to dedicated Grade 6 soc-g6-postwar-economy (NOT G3 smart-shopping!)
     const g6SocTpl = TAIWAN_EXTERNAL_COURSE_TEMPLATES.find((t) => t.id === 'os115-nani-social-g6-1')!;
     const g6SocTrack = instantiateExternalTemplate(g6SocTpl, player, '2026-12-28T08:00:00Z');
     const unit3 = g6SocTrack.lessons.find((l) => l.title.includes('戰後臺灣的經濟與城鄉發展'));
-    expect(unit3?.pairedQuestSetId).toBe('soc-g5-modern-democracy');
+    expect(unit3?.pairedQuestSetId).toBe('soc-g6-postwar-economy');
 
     // Audit #3: Dynamic endGrade label in Parent Overview alert (not hardcoded 小六下)
     const g5EndPlayer = setReturnTaiwanTargetDate(

@@ -67,6 +67,7 @@ const TIER_PILLS: { tier: DifficultyTier; label: string }[] = [
   { tier: 2, label: 'G3 小三' },
   { tier: 3, label: 'G4 小四' },
   { tier: 4, label: 'G5 小五' },
+  { tier: 5, label: 'G6 小六' },
 ];
 
 export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProps> = ({
@@ -1046,7 +1047,7 @@ export const ParentWeeklyScheduleEditor: React.FC<ParentWeeklyScheduleEditorProp
                   </button>
                 ))}
                 <span className="mx-1 text-[#D6D3D1]">|</span>
-                {([0, 1, 2, 3, 4] as const).map((t) => (
+                {([0, 1, 2, 3, 4, 5] as const).map((t) => (
                   <button
                     key={t}
                     type="button"

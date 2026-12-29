@@ -69,7 +69,7 @@ export const FOCUS_TRACK_CATALOG: readonly FocusTrackMeta[] = [
     emoji: '🔬',
     titleEn: 'Science & Taiwan Social',
     titleZh: '自然與台灣社會',
-    subtitleZh: '台灣 108 課綱 G2–G5 自然科學實驗＋台灣史地公民',
+    subtitleZh: '台灣 108 課綱 G2–G6 自然科學實驗＋台灣史地公民',
     accentHex: '#0D9488',
     bgHex: '#F0FDFA',
     primarySubject: 'explore',

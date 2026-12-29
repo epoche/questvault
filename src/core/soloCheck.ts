@@ -20,7 +20,7 @@ export function sanitizeDurationSec(raw: unknown): number | undefined {
 }
 
 export function sanitizeTier(raw: unknown): DifficultyTier | undefined {
-  if (raw === 1 || raw === 2 || raw === 3 || raw === 4) return raw;
+  if (raw === 1 || raw === 2 || raw === 3 || raw === 4 || raw === 5) return raw;
   return undefined;
 }
 

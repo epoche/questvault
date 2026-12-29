@@ -438,7 +438,7 @@ export function computeWeeklyGradeDistribution(
   const nowMs = Date.parse(nowIso);
   const cutoffMs = Number.isFinite(nowMs) ? nowMs - windowDays * 24 * 60 * 60 * 1000 : 0;
 
-  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   let totalTaggedRuns = 0;
   let belowTargetRuns = 0;
 
@@ -465,9 +465,10 @@ export function computeWeeklyGradeDistribution(
     2: { gradeLabel: 'G3', zhLabel: '小三' },
     3: { gradeLabel: 'G4', zhLabel: '小四' },
     4: { gradeLabel: 'G5', zhLabel: '小五' },
+    5: { gradeLabel: 'G6', zhLabel: '小六' },
   };
 
-  const rows: GradeDistributionRow[] = ([1, 2, 3, 4] as const).map((tier) => ({
+  const rows: GradeDistributionRow[] = ([1, 2, 3, 4, 5] as const).map((tier) => ({
     tier,
     gradeLabel: metaLabels[tier].gradeLabel,
     zhLabel: metaLabels[tier].zhLabel,

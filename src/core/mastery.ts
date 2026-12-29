@@ -218,11 +218,14 @@ export interface TierAccuracyRow {
 
 export function getTierAccuracySummary(
   mastery: Record<string, WordMasteryRecord>,
-  totalWordsByTier: Record<DifficultyTier, number> = { 1: 15, 2: 15, 3: 20, 4: 10 },
+  totalWordsByTier: Record<DifficultyTier, number> = { 1: 15, 2: 15, 3: 20, 4: 10, 5: 0 },
   subjectId?: SubjectId,
 ): TierAccuracyRow[] {
   const scoped = subjectId ? filterMasteryBySubject(mastery, subjectId) : mastery;
-  const tiers: DifficultyTier[] = [1, 2, 3, 4];
+  const allTiers: DifficultyTier[] = [1, 2, 3, 4, 5];
+  const tiers = allTiers.filter(
+    (t) => t <= 4 || (totalWordsByTier[t] ?? 0) > 0 || Object.values(scoped).some((r) => r.tier === t),
+  );
   return tiers.map((tier) => {
     const records = Object.values(scoped).filter((r) => r.tier === tier);
     const cleanHits = records.reduce((s, r) => s + r.correctFirstTry, 0);

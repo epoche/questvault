@@ -357,9 +357,9 @@ def main() -> int:
                         errors.append(f"[ipad] ExploreLab science runner expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="朗讀圖卡").click()
                     page.get_by_role("button", name="探索館大廳").click()
-                    page.get_by_role("button", name="台灣社會探索館 (16)").click()
-                    page.get_by_role("button", name="小五 G5").click()
-                    page.locator("main button", has_text="Age of Exploration in Taiwan").first.click()
+                    page.get_by_role("button", name="台灣社會探索館 (21)").click()
+                    page.get_by_role("button", name="小六 G6").click()
+                    page.locator("main button", has_text="Global Citizenship & SDGs").first.click()
                     page.wait_for_selector("svg[role='img']", timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab social runner expected 1 h1, got {page.locator('h1').count()}")

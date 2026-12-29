@@ -853,7 +853,15 @@ export function resolveReturnTaiwanBlueprint(
   if (!Number.isFinite(minIdx)) {
     const zhTier = state.subjectBaselineTiers?.chinese ?? state.activeTier ?? 3;
     inferredStart =
-      zhTier <= 1 ? 'g2-1' : zhTier === 2 ? 'g3-1' : zhTier === 3 ? 'g4-1' : 'g5-1';
+      zhTier <= 1
+        ? 'g2-1'
+        : zhTier === 2
+          ? 'g3-1'
+          : zhTier === 3
+            ? 'g4-1'
+            : zhTier === 4
+              ? 'g5-1'
+              : 'g6-1';
   }
 
   const startGrade = saved?.startGrade ?? inferredStart;
@@ -2031,6 +2039,7 @@ export function getRecommendedStartGradeForSubject(
     2: 'g3-1',
     3: 'g4-1',
     4: 'g5-1',
+    5: 'g6-1',
   };
   const recommendedGradeLevel = mapTierToGrade[baselineTier];
   return {

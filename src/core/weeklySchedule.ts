@@ -104,17 +104,17 @@ export function getBaselineTierForSubject(
   state: Pick<PlayerState, 'subjectBaselineTiers' | 'subjectTiers' | 'activeTier'>,
   subjectId: SubjectId,
 ): DifficultyTier {
+  const isValidTier = (v: unknown): v is DifficultyTier =>
+    v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
   const explicit = state.subjectBaselineTiers?.[subjectId];
-  if (explicit === 1 || explicit === 2 || explicit === 3 || explicit === 4) {
+  if (isValidTier(explicit)) {
     return explicit;
   }
   const current = state.subjectTiers?.[subjectId];
-  if (current === 1 || current === 2 || current === 3 || current === 4) {
+  if (isValidTier(current)) {
     return current;
   }
-  return state.activeTier === 1 || state.activeTier === 2 || state.activeTier === 3 || state.activeTier === 4
-    ? state.activeTier
-    : 2;
+  return isValidTier(state.activeTier) ? state.activeTier : 2;
 }
 
 export function setSubjectBaselineTier(
@@ -941,7 +941,7 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
       ? obj.tag.trim().slice(0, 48)
       : undefined;
   const tier =
-    obj.tier === 1 || obj.tier === 2 || obj.tier === 3 || obj.tier === 4
+    obj.tier === 1 || obj.tier === 2 || obj.tier === 3 || obj.tier === 4 || obj.tier === 5
       ? (obj.tier as DifficultyTier)
       : undefined;
   const source: ScheduleItemSource =

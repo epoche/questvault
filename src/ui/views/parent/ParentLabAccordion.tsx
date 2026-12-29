@@ -141,13 +141,13 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-2xl border border-[#99F6E4] bg-white px-4 py-3 flex items-center justify-between">
-              <div className="text-xs font-extrabold text-[#0F766E]">🔬 自然科學（G2–G5）</div>
+              <div className="text-xs font-extrabold text-[#0F766E]">🔬 自然科學（G2–G6）</div>
               <div className="font-display text-lg font-extrabold text-[#115E59] tabular-nums">
                 {exploreOverview.scienceCleared} / {exploreOverview.scienceTotal}
               </div>
             </div>
             <div className="rounded-2xl border border-[#FDE68A] bg-white px-4 py-3 flex items-center justify-between">
-              <div className="text-xs font-extrabold text-[#B45309]">🗺️ 台灣社會與史地（G2–G5）</div>
+              <div className="text-xs font-extrabold text-[#B45309]">🗺️ 台灣社會與史地（G2–G6）</div>
               <div className="font-display text-lg font-extrabold text-[#92400E] tabular-nums">
                 {exploreOverview.socialCleared} / {exploreOverview.socialTotal}
               </div>

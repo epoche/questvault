@@ -13,6 +13,7 @@ export const TIER_META: Record<
   2: { id: 2, label: 'Grade 3 · Core', shortLabel: 'Grade 3', colorHex: '#2563EB', bgHex: '#EFF6FF' },
   3: { id: 3, label: 'Grade 4 · Core', shortLabel: 'Grade 4', colorHex: '#7C3AED', bgHex: '#F5F3FF' },
   4: { id: 4, label: 'Grade 5 · Challenge', shortLabel: 'Grade 5', colorHex: '#D97706', bgHex: '#FFFBEB' },
+  5: { id: 5, label: 'Grade 6 · Middle School Bridge', shortLabel: 'Grade 6', colorHex: '#E11D48', bgHex: '#FFF1F2' },
 };
 
 export const BUILTIN_WORD_SETS: WordSet[] = [
@@ -922,7 +923,7 @@ export function getWordSetsByTier(tier: DifficultyTier): WordSet[] {
 }
 
 export function getTierWordCounts(): Record<DifficultyTier, number> {
-  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const counts: Record<DifficultyTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const set of BUILTIN_WORD_SETS) {
     counts[set.tier] += set.words.length;
   }

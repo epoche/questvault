@@ -161,6 +161,7 @@ const MATH_TIER_LABELS: Record<DifficultyTier, { label: string; colorHex: string
   2: { label: 'Grade 3 · Core', colorHex: '#2563EB' },
   3: { label: 'Grade 4 · Core', colorHex: '#7C3AED' },
   4: { label: 'Grade 5 · Mastery', colorHex: '#B45309' },
+  5: { label: 'Grade 6 · Pre-Algebra', colorHex: '#E11D48' },
 };
 
 const CHINESE_TIER_LABELS: Record<DifficultyTier, { label: string; colorHex: string }> = {
@@ -168,6 +169,7 @@ const CHINESE_TIER_LABELS: Record<DifficultyTier, { label: string; colorHex: str
   2: { label: '小三 G3 · 故事核心', colorHex: '#2563EB' },
   3: { label: '小四 G4 · 閱讀表達', colorHex: '#7C3AED' },
   4: { label: '小五 G5 · 進階思辨', colorHex: '#B45309' },
+  5: { label: '小六 G6 · 衝刺國一', colorHex: '#E11D48' },
 };
 
 const ShelfLoadingFallback: React.FC = () => (
@@ -460,7 +462,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const streakBonus = Math.min(15, Math.max(0, (Math.max(1, streakDays) - 1) * 3));
   const dailyRewardAmount = DAILY_TRI_SUBJECT_BONUS + streakBonus;
 
-  const nextEn = enSets.find((s) => !player.completedQuestSetIds.includes(s.id)) ?? enSets[0];
+  const fallbackEnSets = useMemo(() => (enSets.length > 0 ? enSets : getWordSetsByTier(4)), [enSets]);
+  const nextEn =
+    fallbackEnSets.find((s) => !player.completedQuestSetIds.includes(s.id)) ?? fallbackEnSets[0];
   const activeNextMath = nextMath?.tier === activeTier ? nextMath : null;
   const activeNextZh = nextZh?.tier === activeTier ? nextZh : null;
   const focusRec = focusState?.subjectId === activeSubjectId ? focusState.rec : null;
@@ -493,7 +497,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ? focusRec.ctaTitleZh
         : focusRec.ctaTitleEn
       : activeSubjectId === 'english'
-        ? `Play ${nextEn.title}`
+        ? `Play ${nextEn?.title ?? 'Next English Quest'}`
         : activeSubjectId === 'math'
           ? `Play ${activeNextMath?.title ?? 'Next Math Quest'}`
           : `開始 ${activeNextZh?.title ?? '中文詞彙關卡'}`;
@@ -565,7 +569,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
     }
     if (activeSubjectId === 'english') {
-      onStartEnglishRun(nextEn);
+      if (nextEn) onStartEnglishRun(nextEn);
       return;
     }
     if (activeSubjectId === 'math') {
@@ -591,7 +595,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       void import('../../subjects/chinese/wordSets')
         .then(({ getChineseSetsByTier }) => {
           if (heroLaunchSeqRef.current !== launchSeq) return;
-          const sets = getChineseSetsByTier(activeTier);
+          const rawSets = getChineseSetsByTier(activeTier);
+          const sets = rawSets.length > 0 ? rawSets : getChineseSetsByTier(4);
           const pick = sets.find((s) => !player.completedQuestSetIds.includes(s.id)) ?? sets[0];
           if (pick) onStartChineseRun(pick);
         })
@@ -1005,8 +1010,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <p className="text-[11px] font-semibold text-[#78716C]">
                 {isZh
-                  ? '完成今日任務後想多練習？展開可自由瀏覽 G2～G5 全部單元、故事與專館'
-                  : 'Want extra practice after today’s missions? Expand to browse G2–G5 units, stories & labs'}
+                  ? '完成今日任務後想多練習？展開可自由瀏覽 G2～G6 全部單元、故事與專館'
+                  : 'Want extra practice after today’s missions? Expand to browse G2–G6 units, stories & labs'}
               </p>
             </div>
           </div>
@@ -1033,7 +1038,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="p-4 sm:p-5 space-y-3.5 border-t-2 border-[#F3EFE7]">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {([1, 2, 3, 4] as DifficultyTier[]).map((t) => {
+                {((activeSubjectId === 'math' || activeTier === 5
+                  ? [1, 2, 3, 4, 5]
+                  : [1, 2, 3, 4]) as DifficultyTier[]).map((t) => {
                   const meta = tierMeta[t];
                   const active = activeTier === t;
                   const isBaseline = baselineTier === t;
@@ -1065,6 +1072,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </button>
               )}
             </div>
+
+            {activeTier === 5 && activeSubjectId !== 'math' && (
+              <div className="rounded-2xl border-2 border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-xs font-extrabold text-[#9F1239]">
+                {isZh
+                  ? '🚀 國語小六（G6）專屬詞彙、閱讀、修辭與趣味文言寓言即將在 Wave 2 登場！目前可先挑戰「小五 G5」或點擊上方「自然與社會探索館」體驗小六自然社會單元。'
+                  : '🚀 Grade 6 English ELA sets are arriving in Wave 3! Meanwhile, Grade 6 Math Pre-Algebra and Grade 6 Science & Social Explore Lab are live right now!'}
+              </div>
+            )}
 
             {activeTier < baselineTier && (
               <div className="rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#475569]">

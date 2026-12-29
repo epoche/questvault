@@ -105,7 +105,7 @@ export function createChinesePlacementSession(
   wordSets: ChineseWordSet[],
   rng: () => number = Math.random,
 ): ChinesePlacementSession {
-  const poolByTier: Record<DifficultyTier, ChineseTargetWord[]> = { 1: [], 2: [], 3: [], 4: [] };
+  const poolByTier: Record<DifficultyTier, ChineseTargetWord[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
   for (const set of wordSets) {
     for (const w of set.words) {
       poolByTier[set.tier].push(w);
@@ -135,11 +135,18 @@ function computeRecommendation(
   history: ChinesePlacementRecord[],
   finalTier: DifficultyTier,
 ): { tier: DifficultyTier; reason: string } {
+  const tier5Correct = history.filter((h) => h.tier === 5 && h.correct).length;
   const tier4Correct = history.filter((h) => h.tier === 4 && h.correct).length;
   const tier3Correct = history.filter((h) => h.tier === 3 && h.correct).length;
   const totalCorrect = history.filter((h) => h.correct).length;
 
-  if (finalTier === 4 && tier4Correct >= 2 && totalCorrect >= 7) {
+  if (finalTier === 5 && tier5Correct >= 1 && totalCorrect >= 7) {
+    return {
+      tier: 5,
+      reason: `答對 ${totalCorrect}/${history.length} 題（含高年級銜接詞彙）——直接挑戰小六（G6）衝刺國一！`,
+    };
+  }
+  if (finalTier >= 4 && tier4Correct >= 2 && totalCorrect >= 7) {
     return {
       tier: 4,
       reason: `答對 ${totalCorrect}/${history.length} 題（含進階詞彙）——直接挑戰小五（G5）進階思辨！`,
@@ -176,11 +183,12 @@ export function submitChinesePlacementAnswer(
     { word: q.correctWord, tier: q.tier, correct: isCorrect },
   ];
 
+  const maxTier: DifficultyTier = session.poolByTier[5].length > 0 ? 5 : 4;
   let nextTier: DifficultyTier = session.currentTier;
   let consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
   let consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
 
-  if (consecutiveCorrect >= 2 && nextTier < 4) {
+  if (consecutiveCorrect >= 2 && nextTier < maxTier) {
     nextTier = (nextTier + 1) as DifficultyTier;
     consecutiveCorrect = 0;
   } else if (consecutiveMissed >= 2 && nextTier > 1) {

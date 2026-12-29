@@ -90,9 +90,10 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     Number.isFinite(obj.tokens) && obj.tokens >= 0 ? Math.floor(obj.tokens) : base.tokens;
 
   const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object');
+  const isValidTier = (v: unknown): v is DifficultyTier =>
+    v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
   const rawTier = obj.activeTier;
-  const activeTier =
-    rawTier === 1 || rawTier === 2 || rawTier === 3 || rawTier === 4 ? rawTier : base.activeTier;
+  const activeTier: DifficultyTier = isValidTier(rawTier) ? rawTier : base.activeTier;
 
   // Pre-sanitize runHistory, externalCourses, and delayedReviews up to safe upper bounds so
   // any overflow past MAX_* is folded into archivedDailyLog (preserving 2-year history).
@@ -121,10 +122,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             typeof r.completedAt === 'string' && Number.isFinite(Date.parse(r.completedAt))
               ? r.completedAt
               : new Date(0).toISOString();
-          const tier =
-            r.tier === 1 || r.tier === 2 || r.tier === 3 || r.tier === 4
-              ? (r.tier as DifficultyTier)
-              : undefined;
+          const tier = isValidTier(r.tier) ? r.tier : undefined;
           const durationSec =
             typeof r.durationSec === 'number' && Number.isFinite(r.durationSec) && r.durationSec > 0
               ? Math.min(7200, Math.round(r.durationSec))
@@ -201,7 +199,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         typeof v.correctFirstTry === 'number' &&
         typeof v.missed === 'number'
       ) {
-        const recTier = v.tier === 1 || v.tier === 2 || v.tier === 3 || v.tier === 4 ? v.tier : 2;
+        const recTier: DifficultyTier = isValidTier(v.tier) ? v.tier : 2;
         const recSubject =
           v.subjectId === 'english' || v.subjectId === 'math' || v.subjectId === 'chinese'
             ? v.subjectId
@@ -350,8 +348,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       ? obj.activeSubjectId
       : 'english';
 
-  const sanitizeTier = (val: unknown, fallback: 1 | 2 | 3 | 4): 1 | 2 | 3 | 4 =>
-    val === 1 || val === 2 || val === 3 || val === 4 ? val : fallback;
+  const sanitizeTier = (val: unknown, fallback: DifficultyTier): DifficultyTier =>
+    isValidTier(val) ? val : fallback;
 
   const rawSubjTiers = isRecord(obj.subjectTiers) ? obj.subjectTiers : {};
   const subjectTiers = {
@@ -1334,10 +1332,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         }
         const addedAt = rawVal.addedAt;
         const reason = rawVal.reason === 'parent-flagged' ? 'parent-flagged' : 'guided';
-        const tier =
-          rawVal.tier === 1 || rawVal.tier === 2 || rawVal.tier === 3 || rawVal.tier === 4
-            ? (rawVal.tier as DifficultyTier)
-            : undefined;
+        const tier = isValidTier(rawVal.tier) ? rawVal.tier : undefined;
         const words = Array.isArray(rawVal.words)
           ? Array.from(
               new Set(
@@ -1365,7 +1360,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       const cleaned: Partial<Record<SubjectId, DifficultyTier>> = {};
       for (const subj of ['english', 'math', 'chinese'] as const) {
         const val = obj.subjectBaselineTiers[subj];
-        if (val === 1 || val === 2 || val === 3 || val === 4) {
+        if (isValidTier(val)) {
           cleaned[subj] = val;
         }
       }

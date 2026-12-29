@@ -1,5 +1,6 @@
 import { generatePhase2MathItem } from './mathGeneratorPhase2';
 import { generatePhase11MathItem } from './mathGeneratorPhase11';
+import { generateGrade6MathItem } from './mathGeneratorGrade6';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 function randInt(rng: () => number, min: number, max: number): number {
@@ -1953,7 +1954,12 @@ export function generateDynamicMathItem(
     }
 
     default:
-      return generatePhase2MathItem(base, rng) ?? generatePhase11MathItem(base, rng) ?? base;
+      return (
+        generatePhase2MathItem(base, rng) ??
+        generatePhase11MathItem(base, rng) ??
+        generateGrade6MathItem(base, rng) ??
+        base
+      );
   }
 }
 
@@ -1998,7 +2004,7 @@ export function validateMathItemInvariants(item: MathSkillItem): string[] {
     if (v.kind === 'fraction-bar' && (v.denominator <= 0 || v.numerator < 0 || v.numerator > v.denominator)) {
       errors.push(`${item.id} (${label}): invalid fraction-bar ${v.numerator}/${v.denominator}`);
     }
-    if (v.kind === 'angle-view' && (v.degrees <= 0 || v.degrees >= 180)) {
+    if (v.kind === 'angle-view' && (v.degrees <= 0 || v.degrees > 180)) {
       errors.push(`${item.id} (${label}): invalid angle ${v.degrees}`);
     }
     if (v.kind === 'number-line-round' && !(v.low <= v.value && v.value <= v.high)) {

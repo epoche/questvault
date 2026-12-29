@@ -673,7 +673,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
     }
 
     case 'angle-view': {
-      const deg = Math.max(10, Math.min(175, spec.degrees));
+      const deg = Math.max(10, Math.min(180, spec.degrees));
       const rad = (deg * Math.PI) / 180;
       const vx = 140;
       const vy = 104;

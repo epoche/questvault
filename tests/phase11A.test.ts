@@ -44,7 +44,7 @@ describe('Phase 11A — Grade 2–5 Architecture & Math G2/G5 Dynamic Engine (9,
     expect(PHASE11_MATH_SETS).toHaveLength(12);
     expect(PHASE11_MATH_SETS.filter((s) => s.tier === 1)).toHaveLength(6);
     expect(PHASE11_MATH_SETS.filter((s) => s.tier === 4)).toHaveLength(6);
-    expect(BUILTIN_MATH_SETS).toHaveLength(40);
+    expect(BUILTIN_MATH_SETS).toHaveLength(50);
 
     const allIds = new Set<string>();
     for (const set of BUILTIN_MATH_SETS) {
@@ -54,7 +54,7 @@ describe('Phase 11A — Grade 2–5 Architecture & Math G2/G5 Dynamic Engine (9,
         allIds.add(item.id);
       }
     }
-    expect(allIds.size).toBe(160);
+    expect(allIds.size).toBe(200);
   });
 
   it('fuzz-verifies all 12 Phase 11A Math units across 200 seeds (9,600 generated items) with independent reverse arithmetic & anti-spoiler checks', () => {

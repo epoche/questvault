@@ -136,7 +136,7 @@ describe('Phase 10A — 14-Day Learning Trend & PWA v3 Cache Guard', () => {
     expect(byId.english.completed).toBe(2);
     expect(byId.english.total).toBeGreaterThanOrEqual(164);
     expect(byId.math.completed).toBe(3); // 1 core + 2 unique clock/measure
-    expect(byId.math.total).toBe(58); // 40 core + 8 bar model + 10 clock/measure
+    expect(byId.math.total).toBe(68); // 50 core + 8 bar model + 10 clock/measure
     expect(byId.chinese.completed).toBe(1);
     expect(byId.chinese.total).toBeGreaterThanOrEqual(208);
     expect(byId.logic.completed).toBe(2);
