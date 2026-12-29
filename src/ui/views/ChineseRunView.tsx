@@ -3,18 +3,16 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Coins,
   Flame,
+  PenTool,
   RotateCcw,
   ShoppingBag,
-  Sparkles,
   Volume2,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import {
   applyQuestRewardMultiplier,
-  calculateForgeChestTokens,
   calculateQuestionTokens,
   type QuestRewardPolicy,
 } from '../../core/economy';
@@ -29,9 +27,14 @@ import type {
   ChineseWordSet,
 } from '../../subjects/chinese/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
+import { ChineseHandwritingPractice } from '../components/ChineseHandwritingPractice';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
+import {
+  ScaffoldedSentenceStudio,
+  type StudioSubmitPayload,
+} from '../components/ScaffoldedSentenceStudio';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { useKeyboardSafeArea } from '../hooks/useKeyboardSafeArea';
 
@@ -138,9 +141,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
   } | null>(null);
 
   const [sentence, setSentence] = useState('');
-  const [inspectedWord, setInspectedWord] = useState<string | null>(
-    plan.forgePrompt.targetWords[0] ?? null,
-  );
+  const [handwritingOpen, setHandwritingOpen] = useState(false);
   const [chestTokens, setChestTokens] = useState(0);
   const [finalSentence, setFinalSentence] = useState('');
   const forgeTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -400,14 +401,12 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const handleForgeSubmit = () => {
-    if (!writingEval.canUnlockChest || completedRef.current) return;
+  const handleStudioSubmit = (payload: StudioSubmitPayload) => {
+    if (completedRef.current) return;
     completedRef.current = true;
     partialSavedRef.current = true;
 
-    const bonus = Math.round(
-      calculateForgeChestTokens(writingEval.passedCount, writingEval.totalCount) * multiplier,
-    );
+    const bonus = Math.max(0, Math.round(payload.bonusTokens));
     const rawTotalRunTokens = tokensEarned + bonus;
     const awardedRunTokens = applyQuestRewardMultiplier(rawTotalRunTokens, policyMult, lockedPolicy?.maxTokensCap);
     const awardedChestTokens = applyQuestRewardMultiplier(bonus, policyMult, lockedPolicy?.maxTokensCap);
@@ -415,7 +414,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
       attemptCount > 0 ? Math.round((cleanCount / attemptCount) * 100) : 100;
     const nowIso = new Date().toISOString();
 
-    const writingOutcomes: WordOutcomeInput[] = writingEval.matchedWords.map((w) => ({
+    const writingOutcomes: WordOutcomeInput[] = payload.matchedWords.map((w) => ({
       word: w,
       subjectId: 'chinese',
       tier: wordSet.tier,
@@ -425,7 +424,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
 
     setChestTokens(awardedChestTokens);
     setTokensEarned(rawTotalRunTokens);
-    setFinalSentence(sentence.trim());
+    setFinalSentence(payload.sentence);
     audioService.playChest();
 
     onCompleteRun({
@@ -448,8 +447,10 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
         subjectId: 'chinese',
         questSetId: wordSet.id,
         questSetTitle: wordSet.title,
-        targetWords: writingEval.matchedWords,
-        sentence: sentence.trim(),
+        targetWords: payload.matchedWords,
+        sentence: payload.sentence,
+        ...(payload.voiceMemoId ? { voiceMemoId: payload.voiceMemoId } : {}),
+        ...(payload.voiceDurationSec ? { voiceDurationSec: payload.voiceDurationSec } : {}),
         createdAt: nowIso,
       },
       wordOutcomes: assistedRef.current
@@ -500,14 +501,9 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
     setStage('complete');
   };
 
-  const insertWordIntoSentence = (word: string) => {
-    setSentence((prev) => `${prev}${word}`);
-  };
-
   const displayedTokens = applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap);
   const stageStep =
     stage === 'spotlight' ? 0 : stage === 'sprint' ? 1 : stage === 'upgrade' ? 2 : stage === 'forge' ? 3 : 4;
-  const inspectedEntry = plan.forgePrompt.wordGlossary.find((w) => w.word === inspectedWord);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -647,7 +643,22 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
 
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1 max-w-lg">
                 <p className="text-base sm:text-lg font-semibold text-[#44403C] leading-relaxed">
-                  「{currentSpot.contextSentence.replace('___', currentSpot.word)}」
+                  「
+                  {currentSpot.contextSentence.split('___').map((seg, i, arr) => (
+                    <React.Fragment key={i}>
+                      {seg}
+                      {i < arr.length - 1 && (
+                        <span className="mx-0.5 font-extrabold text-[#1D4ED8]">
+                          <RubyWord
+                            word={currentSpot.word}
+                            zhuyin={currentSpot.zhuyin}
+                            showZhuyin={showZhuyin}
+                          />
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                  」
                 </p>
                 <button
                   type="button"
@@ -658,13 +669,37 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                     )
                   }
                   aria-label="朗讀例句"
-                  className="qv-btn inline-flex items-center gap-1 rounded-full border border-[#E7E2D8] bg-[#FAF7F2] px-2.5 py-1 text-xs font-extrabold text-[#2563EB]"
+                  className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#E7E2D8] bg-[#FAF7F2] px-3 py-1 text-xs font-extrabold text-[#2563EB]"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>聽例句</span>
                 </button>
+                <button
+                  type="button"
+                  data-testid="spotlight-handwriting-btn"
+                  onClick={() => setHandwritingOpen(true)}
+                  className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1 text-xs font-extrabold text-[#92400E]"
+                >
+                  <PenTool className="h-3.5 w-3.5" />
+                  <span>描寫這個詞</span>
+                </button>
               </div>
             </div>
+
+            <ChineseHandwritingPractice
+              open={handwritingOpen}
+              title={`米字格描寫：${currentSpot.word}`}
+              items={Array.from(currentSpot.word)
+                .filter((ch) => /[\u4e00-\u9fff]/.test(ch))
+                .map((ch) => ({
+                  char: ch,
+                  word: currentSpot.word,
+                  wordZhuyin: currentSpot.zhuyin,
+                  meaning: `${currentSpot.plainBridge}（${currentSpot.englishBridge}）`,
+                }))}
+              showZhuyin={showZhuyin}
+              onClose={() => setHandwritingOpen(false)}
+            />
 
             <button
               type="button"
@@ -955,7 +990,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
           </motion.section>
         )}
 
-        {/* STAGE 3: CHINESE WRITER'S FORGE (iPad keyboard-safe high textarea layout) */}
+        {/* STAGE 3: ZERO-FEAR 3-STEP CHINESE SENTENCE STUDIO (積木 -> 口說 -> 寬容打字) */}
         {stage === 'forge' && (
           <div
             key="zhforge-wrap"
@@ -965,231 +1000,50 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
               key="zhforge"
               initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="qv-surface rounded-3xl p-4 sm:p-6 space-y-3.5"
+              className="qv-surface rounded-3xl p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <CollectibleArt
                     id={equippedCollectibleId}
-                    size={42}
-                    className="border-2 border-[#1C1917] shrink-0"
+                    size={44}
+                    className="border-2 border-[#4A3426] shrink-0"
                   />
                   <div>
-                    <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E] mb-0.5">
-                      ⭐ 選填加分挑戰
+                    <span className="inline-block rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] mb-0.5">
+                      ⭐ 輕鬆加分造句工坊
                     </span>
-                    <h1 className="font-display text-lg sm:text-2xl font-extrabold leading-tight">
-                      加分挑戰：寫一句精彩中文！
+                    <h1 className="font-display text-lg sm:text-2xl font-extrabold leading-tight text-[#4A3426]">
+                      拼一句或說一句中文！
                     </h1>
-                    <p className="text-xs sm:text-sm font-bold text-[#1E3A8A]">
-                      {plan.forgePrompt.scenario}
-                    </p>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-[#FEF3C7] border border-[#1C1917] px-3 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
-                  +{Math.round(25 * multiplier)} 加分
+                <span className="shrink-0 rounded-full bg-[#FEF3C7] border-2 border-[#4A3426] px-3 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
+                  最高 +{Math.round(25 * multiplier)}
                 </span>
               </div>
 
-              {/* Compact Target Word Pills */}
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {plan.forgePrompt.wordGlossary.map((item) => {
-                    const used = writingEval.matchedWords.includes(item.word);
-                    const selected = inspectedWord === item.word;
-                    return (
-                      <button
-                        key={item.word}
-                        type="button"
-                        onClick={() => {
-                          setInspectedWord(item.word);
-                          audioService.speak(item.word, 'zh-TW');
-                        }}
-                        className={`qv-btn inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs sm:text-sm font-extrabold ${
-                          used
-                            ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                            : selected
-                              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
-                              : 'border-[#E7E2D8] bg-white'
-                        }`}
-                      >
-                        {used ? <Check className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5 opacity-70" />}
-                        <RubyWord word={item.word} zhuyin={item.zhuyin} showZhuyin={showZhuyin} />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {inspectedEntry && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#57534E]">
-                    <span>
-                      <strong className="text-[#1C1917]">{inspectedEntry.word}</strong> ={' '}
-                      {inspectedEntry.plainBridge}（{inspectedEntry.englishBridge}）
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        insertWordIntoSentence(inspectedEntry.word);
-                        forgeTextareaRef.current?.focus();
-                        try {
-                          window.requestAnimationFrame(() => {
-                            const el = forgeTextareaRef.current;
-                            if (!el) return;
-                            const len = el.value.length;
-                            el.setSelectionRange?.(len, len);
-                          });
-                        } catch {
-                          // Ignore sandbox rAF limitations
-                        }
-                      }}
-                      className="qv-btn rounded-lg bg-white border border-[#E7E2D8] px-2.5 py-1 font-extrabold text-[#2563EB]"
-                    >
-                      + 插入詞語
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Writing Input Box positioned HIGH in the card so iPad keyboard never covers it */}
-              <div className="space-y-2.5">
-                <div className="relative">
-                  <textarea
-                    ref={forgeTextareaRef}
-                    data-testid="zh-forge-textarea"
-                    rows={2}
-                    value={sentence}
-                    onFocus={(e) => handleForgeFocus(e.currentTarget)}
-                    onBlur={handleForgeBlur}
-                    onChange={(e) => setSentence(e.target.value)}
-                    placeholder="選填加分：寫一句完整的繁體中文句子可多拿 +25 代幣，也可以直接點下方完成關卡！"
-                    style={{ scrollMarginTop: '88px', scrollMarginBottom: '260px' }}
-                    className="w-full rounded-2xl border-2 border-[#D8D0C1] bg-white p-3.5 pr-12 text-base font-medium focus:border-[#2563EB] focus:outline-none"
-                  />
-                  {sentence.trim().length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => audioService.speak(sentence.trim(), 'zh-TW')}
-                      aria-label="聽聽我寫的句子"
-                      title="聽聽我寫的句子"
-                      className="qv-btn absolute right-2.5 top-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
-                <p
-                  data-testid="zh-forge-encouragement"
-                  className={`rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                    writingEval.allPassed
-                      ? 'bg-[#ECFDF5] text-[#047857]'
-                      : 'bg-[#FFFBEB] text-[#92400E]'
-                  }`}
-                >
-                  {writingEval.encouragement}
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {writingEval.checks.map((check) => (
-                    <div
-                      key={check.id}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-                        check.passed
-                          ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-                          : 'border-[#E7E2D8] bg-[#FAF7F2] text-[#57534E]'
-                      }`}
-                    >
-                      <span
-                        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                          check.passed ? 'bg-[#059669] text-white' : 'bg-[#E7E2D8] text-[#78716C]'
-                        }`}
-                      >
-                        <Check className="h-3 w-3" />
-                      </span>
-                      <span className="tabular-nums">{check.label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleForgeSubmit}
-                    disabled={!writingEval.canUnlockChest}
-                    className={`qv-arcade-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 font-display text-lg font-extrabold tabular-nums ${
-                      writingEval.allPassed
-                        ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
-                        : 'border-[#D8D0C1] bg-[#F3EFE7] text-[#A8A29E] cursor-not-allowed'
-                    }`}
-                    style={
-                      writingEval.allPassed
-                        ? { borderBottomColor: '#B45309' }
-                        : undefined
-                    }
-                  >
-                    <Sparkles className="h-5 w-5" />
-                    <span>
-                      {writingEval.allPassed
-                        ? `領取 +${Math.round(25 * multiplier)} 加分並完成關卡！`
-                        : `完成 4 項檢查即可多拿 +${Math.round(25 * multiplier)} 加分（${writingEval.passedCount}/4）`}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="zh-forge-skip-complete"
-                    onClick={handleForgeSkipComplete}
-                    className="qv-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#047857] hover:bg-[#D1FAE5] tabular-nums"
-                  >
-                    <span>
-                      {policyMult === 0
-                        ? '先跳過加分，直接完成練習'
-                        : `先跳過加分，直接完成關卡（保留 +${displayedTokens} 代幣）`}
-                    </span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Quick-Start Inspiration Chips (swaps cleanly; starter chars don't count as own chars) */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#F0EAE0]">
-                  <span className="text-[11px] font-bold text-[#78716C]">
-                    快速開頭（不算字數，請自己接著寫完）：
-                  </span>
-                  {plan.forgePrompt.starterChips.map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => {
-                        setSentence((prev) => {
-                          const trimmedPrev = prev.trimStart();
-                          const existing = plan.forgePrompt.starterChips.find((c) =>
-                            trimmedPrev.startsWith(c),
-                          );
-                          if (existing) {
-                            const rest = trimmedPrev.slice(existing.length);
-                            return `${chip}${rest}`;
-                          }
-                          return trimmedPrev.length === 0 ? chip : `${chip}${trimmedPrev}`;
-                        });
-                        forgeTextareaRef.current?.focus();
-                        try {
-                          window.requestAnimationFrame(() => {
-                            const el = forgeTextareaRef.current;
-                            if (!el) return;
-                            const len = el.value.length;
-                            el.setSelectionRange?.(len, len);
-                          });
-                        } catch {
-                          // Ignore sandbox rAF limitations
-                        }
-                      }}
-                      className="qv-btn rounded-full border border-[#D8D0C1] bg-white px-2.5 py-1 text-xs font-bold text-[#44403C] hover:border-[#2563EB] hover:text-[#1D4ED8]"
-                    >
-                      + 「{chip}…」
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ScaffoldedSentenceStudio
+                lang="zh"
+                scenario={plan.forgePrompt.scenario}
+                wordGlossary={plan.forgePrompt.wordGlossary}
+                starterChips={plan.forgePrompt.starterChips}
+                showZhuyin={showZhuyin}
+                multiplier={multiplier}
+                policyMult={policyMult}
+                displayedBaseTokens={displayedTokens}
+                sentence={sentence}
+                onChangeSentence={setSentence}
+                writingEval={writingEval}
+                textareaTestId="zh-forge-textarea"
+                encouragementTestId="zh-forge-encouragement"
+                skipTestId="zh-forge-skip-complete"
+                textareaRef={forgeTextareaRef}
+                onFocusTextarea={handleForgeFocus}
+                onBlurTextarea={handleForgeBlur}
+                onSubmitStudio={handleStudioSubmit}
+                onSkipComplete={handleForgeSkipComplete}
+              />
             </motion.section>
           </div>
         )}

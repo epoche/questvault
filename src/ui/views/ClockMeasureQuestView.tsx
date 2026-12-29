@@ -25,6 +25,7 @@ import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { MathText } from '../components/MathText';
+import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
@@ -336,6 +337,10 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
             <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
               <MathText text={currentQ.prompt} />
             </h1>
+            <MathScratchpadOverlay
+              resetKey={`cm-${currentQ.id}`}
+              language={showZhHint ? 'zh' : 'en'}
+            />
             {showZhHint && (
               <p className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1.5 text-xs font-bold text-[#92400E]">
                 <Lightbulb className="h-3.5 w-3.5 shrink-0" />

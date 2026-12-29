@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Flame,
   Gift,
+  PenTool,
   Puzzle,
   Ruler,
   Search,
@@ -52,6 +53,10 @@ import {
   getChineseSetsByTier,
 } from '../../../subjects/chinese/wordSets';
 import { CollectibleArt } from '../../artwork/CollectibleArt';
+import {
+  ChineseHandwritingPractice,
+  type HandwritingCharItem,
+} from '../../components/ChineseHandwritingPractice';
 import { QuestCard } from '../../components/QuestCard';
 import { RubyWord } from '../../components/RubyWord';
 
@@ -97,6 +102,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
   onStartChapterSeries,
   onStartReadingRun,
 }) => {
+  const [handwritingOpen, setHandwritingOpen] = useState(false);
   const zhSets = useMemo(() => getChineseSetsByTier(activeTier), [activeTier]);
   const zhRadicalFamilies = useMemo(() => getRadicalFamiliesByTier(activeTier), [activeTier]);
   const zhMeasureIdiomSets = useMemo(() => getMeasureIdiomSetsByTier(activeTier), [activeTier]);
@@ -196,6 +202,67 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
           </span>
         </button>
       )}
+
+      {/* Chinese Handwriting Tracing Practice Card */}
+      {(() => {
+        const handwritingItems: HandwritingCharItem[] = [];
+        const seenChars = new Set<string>();
+        const trickySet = new Set(getTrickyWords(player.wordMastery, 'chinese').map((t) => t.word));
+        const allTierWords = zhSets.flatMap((s) => s.words);
+        const prioritized = [
+          ...allTierWords.filter((w) => trickySet.has(w.word)),
+          ...allTierWords.filter((w) => !trickySet.has(w.word)),
+        ];
+        for (const w of prioritized) {
+          const chars = Array.from(w.word).filter((ch) => /[\u4e00-\u9fff]/.test(ch));
+          const pick = chars.find((ch) => !seenChars.has(ch));
+          if (!pick) continue;
+          seenChars.add(pick);
+          handwritingItems.push({
+            char: pick,
+            word: w.word,
+            wordZhuyin: w.zhuyin,
+            meaning: `${w.plainBridge}（${w.englishBridge}）`,
+          });
+          if (handwritingItems.length >= 5) break;
+        }
+        if (handwritingItems.length === 0) return null;
+        return (
+          <>
+            <button
+              type="button"
+              data-testid="open-chinese-handwriting-btn"
+              onClick={() => setHandwritingOpen(true)}
+              className="qv-arcade-btn w-full rounded-3xl border-2 border-[#4A3426] bg-[#FFFBEB] p-4 flex items-center justify-between gap-4 text-left"
+              style={{ borderBottomColor: '#D97706' }}
+            >
+              <div className="flex items-center gap-3.5">
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#4A3426] bg-[#FEF3C7] text-[#B45309]">
+                  <PenTool className="h-6 w-6" />
+                </span>
+                <div>
+                  <div className="inline-flex items-center gap-1 rounded-full bg-[#D97706] px-2.5 py-0.5 text-xs font-extrabold text-white">
+                    ✍️ Apple Pencil / 手指米字格
+                  </div>
+                  <h2 className="mt-1 font-display text-base sm:text-lg font-extrabold text-[#4A3426]">
+                    {CHINESE_TIER_META[activeTier].label}國字描紅＆盲寫對照（{handwritingItems.map((i) => i.char).join(' ')}）
+                  </h2>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-2xl border-2 border-[#4A3426] bg-[#F59E0B] px-4 py-2 font-display text-sm font-extrabold text-[#4A3426]">
+                開始描寫 →
+              </span>
+            </button>
+            <ChineseHandwritingPractice
+              open={handwritingOpen}
+              title={`${CHINESE_TIER_META[activeTier].label}國字米字格練習`}
+              items={handwritingItems}
+              showZhuyin={showZhuyin}
+              onClose={() => setHandwritingOpen(false)}
+            />
+          </>
+        );
+      })()}
 
       {/* Chinese Mode Switcher */}
       <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">

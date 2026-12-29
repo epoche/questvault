@@ -31,6 +31,7 @@ import { CollectibleArt } from '../artwork/CollectibleArt';
 import { MathVisual } from '../artwork/MathVisual';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { MathText } from '../components/MathText';
+import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 
@@ -612,6 +613,11 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 );
               })()}
 
+              <MathScratchpadOverlay
+                resetKey={`sprint-${currentSprint.question.id}`}
+                language="en"
+              />
+
               {feedback && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div
@@ -732,6 +738,11 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               <p className="font-display text-lg sm:text-xl font-extrabold text-[#1E3A8A] leading-snug">
                 <MathText text={currentChallenge.question.promptText} />
               </p>
+
+              <MathScratchpadOverlay
+                resetKey={`boss-${currentChallenge.question.id}`}
+                language="en"
+              />
 
               {currentChallenge.question.visual && (
                 <div className="rounded-xl bg-white border border-[#BFDBFE] p-3">

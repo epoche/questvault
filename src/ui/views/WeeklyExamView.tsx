@@ -57,11 +57,13 @@ import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
 import { LogicVisual } from '../artwork/LogicVisual';
 import { MathVisual } from '../artwork/MathVisual';
 import { ExamAiImportModal } from '../components/ExamAiImportModal';
+import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { MathText } from '../components/MathText';
 import { PrintableExamModal } from '../components/PrintableExamModal';
 import { RubySentence } from '../components/RubySentence';
 import { RubyWord } from '../components/RubyWord';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useKeyboardSafeArea } from '../hooks/useKeyboardSafeArea';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
@@ -183,6 +185,11 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
   const hasSavedParentPin = Boolean(
     player.parentPinHash && PARENT_PIN_HASH_RE.test(player.parentPinHash),
   );
+  const {
+    bottomPaddingPx: examKeyboardPad,
+    handleFocus: handleExamInputFocus,
+    handleBlur: handleExamInputBlur,
+  } = useKeyboardSafeArea();
 
   // ── Pre-Exam Targeted Review State (mastery queue with hints & explanations) ──
   const [reviewQueue, setReviewQueue] = useState<ExamQuestion[]>([]);
@@ -974,13 +981,20 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                   </div>
                 )}
 
+                {(current.subjectTag === 'math' || current.subjectTag === 'logic') && (
+                  <MathScratchpadOverlay resetKey={`exam-${current.id}`} language="zh" />
+                )}
+
                 {current.format === 'spelling-input' && (
-                  <div className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-3">
+                  <div
+                    className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-3"
+                    style={examKeyboardPad > 0 ? { paddingBottom: `${examKeyboardPad}px` } : undefined}
+                  >
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => audioService.speak(current.speakText ?? '', 'en-US')}
-                        className="qv-arcade-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#4A3426]"
+                        className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#F59E0B] px-3.5 py-2 text-xs font-extrabold text-[#4A3426]"
                         style={{ borderBottomColor: '#B45309' }}
                       >
                         <Volume2 className="h-4 w-4" />
@@ -997,6 +1011,8 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                       autoCapitalize="none"
                       spellCheck={false}
                       value={spellingAnswers[current.id] ?? ''}
+                      onFocus={(e) => handleExamInputFocus(e.currentTarget)}
+                      onBlur={handleExamInputBlur}
                       onChange={(e) =>
                         setSpellingAnswers((prev) => ({
                           ...prev,
@@ -1004,6 +1020,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                         }))
                       }
                       placeholder="輸入英文拼字…"
+                      style={{ scrollMarginTop: '88px', scrollMarginBottom: '260px' }}
                       className="w-full rounded-2xl border-2 border-[#4A3426] bg-white px-4 py-3 font-mono text-lg font-extrabold tracking-wider text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
                     />
                   </div>

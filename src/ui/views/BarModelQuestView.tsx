@@ -20,6 +20,7 @@ import { BarModelSvg } from '../artwork/BarModelSvg';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { MathText } from '../components/MathText';
+import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
@@ -283,6 +284,8 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
             )}
           </div>
         )}
+
+        <MathScratchpadOverlay resetKey={`bm-${currentQ.id}`} language="en" />
 
         <div className="grid grid-cols-2 gap-3">
           {currentQ.choices.map((choice, idx) => {

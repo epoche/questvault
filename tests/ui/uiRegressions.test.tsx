@@ -619,8 +619,11 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Same-tick double-click on choice button triggers single answer evaluation (never double-completes)
     const choiceBtns = Array.from(container.querySelectorAll('section button')).filter(
-      (b) => b.getAttribute('aria-label') !== 'Read question aloud',
+      (b) =>
+        b.getAttribute('aria-label') !== 'Read question aloud' &&
+        b.getAttribute('data-testid') !== 'math-scratchpad-toggle',
     );
+    expect(screen.getByTestId('math-scratchpad-toggle')).toBeTruthy();
     expect(choiceBtns.length).toBe(4);
     fireEvent.click(choiceBtns[0]);
     fireEvent.click(choiceBtns[1]);
