@@ -2,6 +2,8 @@
 
 > **溝通語言**：與使用者互動、提問、報告與 UI 文案一律使用**繁體中文（台灣用語）**，講求自然口語、兒童友善，嚴禁簡體字、中國大陸慣用語（例如：禁用「單詞」「摸底」「清倉」，改用「單字／詞彙」「快速小測」「考完全部」；使用「搜尋」「預設」「重設」「點選」「篩選」「圖鑑」）以及生硬英翻中腔調（例如 UI 避免用「覆蓋率」，改用「已考過／完成進度」）。
 >
+> **主動思考與先提案鐵律（最高優先）**：凡涉及新功能、架構調整、多模組連動、重構，或有潛在盲區／延伸價值時，**思考範圍必須包括但不限於使用者明確提到的事項**——應主動盤點盲區、邊界風險、體驗與經濟平衡及高價值延伸，**必要時可突破或修改現有軟體框架**；**在開始寫程式前**，一律先提出你的想法、建議、替代取捨與待確認問題（優先以 `ask_question` 選擇題對齊），確認後再動手實作。僅針對極明確的單純改字或單行 Bug 才直接修改。
+>
 > **工作流搭配**：所有功能開發、缺陷修復與內容擴充，均依本檔鐵律與自訂 Skill **`questvault-delivery`** 完整執行四層 QA 與上線驗證。
 
 ---
@@ -15,8 +17,8 @@
   - Blooket 風格四色大按鈕、低字數、高視覺與音效即時回饋
   - 零登入純前端架構（進度儲存於 `localStorage` 鍵 `questvault.player.v1`，支援 v1/v2 JSON 備份還原與 QV1 同步短碼）
   - 支援 PWA Service Worker 完整離線快取（含 `public/art/` 獨立高畫質 WebP 繪本美術資產，詳見 `docs/adr/0008-decoupled-webp-art-pipeline.md`）
-- **先討論再動手原則**：
-  - 需求有歧義、多種設計取捨、或有高價值延伸建議時，**先用選擇題（`ask_question`）與使用者對齊細節**，確認後再動手實作。
+- **主動思考、敢於突破框架、先提案再動手原則**：
+  - 思考範圍**包括但不限於**使用者列出的需求；遇到新功能、多模組連動、架構重構或潛在盲區時，先主動分析完整影響、提出突破現有框架的更好做法、延伸建議與關鍵取捨，並用 `ask_question` 選擇題對齊後再動手；極單純明確的改字或單行 Bug 則可直接修復。
 
 ---
 
@@ -24,18 +26,19 @@
 
 ### 年級主分類與共用核心系統
 - **全站 5 年級分級架構（直通台灣國一）**：底層擴充為 `DifficultyTier = 1 | 2 | 3 | 4 | 5`（零存檔遷移風險），全站呈現為 **Grade 2（小二）／Grade 3（小三）／Grade 4（小四）／Grade 5（小五）／Grade 6（小六）**，支援三年後返台直銜國一。
-- **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**44 項成就**（`src/core/achievements.ts`）。
+- **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**47 項成就**（`src/core/achievements.ts`）。
 - **精品市集、硬殼圖鑑 Vault 與我的盲盒小屋 4.0**：
   - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與 **48 經典包台灣繁中搜尋別稱** `src/core/packSearchAliases.ts`、「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
   - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／**雙語隨堂小考＋繪本夥伴小百科跨語出題**（`critterPopQuiz.ts`，80 隻繪本夥伴自動出題跨語防破題小百科並提供中文選項 `zh-TW` 朗讀，英文單字依權威 `partOfSpeech` 配對同詞性誘答）升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
-- **記憶循環、街機、安全防護與 5 分頁家長檢視室**：
+- **每週黃金把關考卷、記憶循環、街機、安全防護與 6 分頁家長檢視室**：
+  - **每週黃金把關考卷系統（`src/core/exam/`、`WeeklyExamView.tsx`、`PrintableExamModal.tsx`、`ExamAiImportModal.tsx`）**：依本週實學與常錯自動出全新不重複題目（含 **370 題考卷專用保留題庫** 100% 覆蓋 185 個靜態單元 Pool A/B、不限時考前常錯複習卷、預設 20 題／15 分鐘／80% 過關／95% 皇冠正式限時考卷、每週限領 1 次防通膨獎勵 `+40 代幣 +15 星塵 / 皇冠 +15 星塵`、每日重考上限 2 次、OneStudy+ 盲區三層防線含 AI Prompt/JSON 補題與家長口述評分、以及 A4 雙軌列印防洩題設計）。
   - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日任務板（`TodayMissionBoard` ＋ 週一～週五智慧排課 `scheduleGenerator.ts` ＋ 週六日緩衝區與順延出處徽章 ＋ 年級縮放防刷代幣 ＋ Test-Out 跳級測驗）、7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
   - 5 款街機（Endless Blitz、Boba Café、Fishing、Boss Battle、Tower Defense）皆具深度玩法、每日代幣上限與防刷機制，並與邏輯／自然社會一同完整接入錯題、每日任務與冒險蓋章閉環。
   - 測驗進行中切換導覽具離開確認保護（`App.tsx` `isProtectedQuizSession`）；JSON／QV1 還原具差異預覽與二次確認；`localStorage` 寫入失敗顯示可關閉警示；Service Worker 具完整 JS/CSS 與 `/art/` WebP 離線資源預快取。
-  - **家長檢視室 5 分頁架構（`src/ui/views/parent/`：總覽／OneStudy+／每週排課／學習紀錄／設定）**：
+  - **家長檢視室 6 分頁架構（`src/ui/views/parent/`：總覽／OneStudy+／每週排課／每週考卷／學習紀錄／設定）**：
     - PIN 鎖（預設國中數學題門禁＋可自訂 4 位數 PIN 鎖與 3 錯冷卻）、家長陪練防盲點（`assisted` 標記＋待獨立複驗佇列 `soloCheck.ts`）、**2 年長週期彈性趨勢儀表板**（`dailyLedger.ts`，支援 14 天／1 月／2 月／1 季／半年／1 年／自訂起訖與 QuestVault／OneStudy+ 雙軌圖表）、動態五大學習館完成進度、動態 Spelling Bee **460 詞**分級測驗進度與前五大常錯字源分析。
     - **返台 3 年銜接中樞 & OneStudy+ 專頁（`ParentExternalCoursesPanel.tsx`、`externalCourses.ts`、`externalCourseTemplates.ts`）**：內建 115 學年度南一／康軒／翰林 3 出版社共 **114 冊小二～小六官方實名課綱**（小二含生活、小三～小六含國語／數學／自然／社會，康軒與翰林 16 冊社會皆具真實 108 課綱單元名，配對引擎正規化 `臺→台`）與通用範本（含小五小六速記卡，於打卡彈窗與家長端直覺可見）；支援 60 秒小老師語音講解（IndexedDB `voiceMemoStore.ts`）、3 層保底 +3 天延遲驗收（內建配對／自訂抽考卡／30 秒盲考語音）、返台目標日與現實緩衝藍圖（扣假期與返台前緩衝，動態估算每週建議堂數與超前／落後警示）、以及「**先前已上過（`priorCompleted`）**」單堂／含前全完成／整冊批次標記（計入完課進度並自動跳過未來排課，但零代幣、零抽考、零趨勢與週報汙染）。
-    - **每週學習總覽報告（`WeeklyReportModal.tsx`、`weeklyReport.ts`）**：彙整本週完成度與延後／週末緩衝明細、下週課表、OneStudy+ 返台進度與弱點雷達，支援 A4 列印 PDF、郵件 App（`mailto:`）、LINE 純文字複製與 **三層安全強化 Google Apps Script 背景直寄**（程式碼鎖死 `ALLOWED_TO` 收件白名單＋24 碼 `webhookSecret` 驗證＋每日上限 5 封／強制 `[QuestVault 週報] ` 主旨前綴＋Google 未驗證提醒 FAQ），另含每週生字／中文學校生字／Spelling List 匯入、語音速率調整與 QV1 跨裝置同步短碼。
+    - **每週學習總覽報告（`WeeklyReportModal.tsx`、`weeklyReport.ts`）**：彙整本週完成度與延後／週末緩衝明細、下週課表、OneStudy+ 返台進度、弱點雷達與**第 5 節本週把關考卷紀錄**，支援 A4 列印 PDF、郵件 App（`mailto:`）、LINE 純文字複製與 **三層安全強化 Google Apps Script 背景直寄**（程式碼鎖死 `ALLOWED_TO` 收件白名單＋24 碼 `webhookSecret` 驗證＋每日上限 5 封／強制 `[QuestVault 週報] ` 主旨前綴＋Google 未驗證提醒 FAQ），另含每週生字／中文學校生字／Spelling List 匯入、語音速率調整與 QV1 跨裝置同步短碼。
 
 ### 學科與專館內容規模
 - **English ELA（G2–G6）**：**112 組 / 560 詞**（Stage 0–2 完成即過關，Stage 3 造句為可略過加分項＋iPad 鍵盤避讓 `useKeyboardSafeArea`）、**20 篇閱讀**、**23 組文法修補**、**5 套章節小說**（含小六《The Lighthouse Cipher》）、**20 組字根**與**18 組修辭實驗室**（獨立 `subject-english-g6-exp` 分包）。
@@ -94,8 +97,8 @@
 
 > 執行細節與標準命令見自訂 Skill **`questvault-delivery`**。
 
-### Step 0：討論與設計對齊
-- 有多選方案、邊界規則或 UX 取捨時，先用 `ask_question` 選擇題確認，大改動可搭配 `/plan` 或 `/grill-me`（大型多階段任務使用 `/goal`）。
+### Step 0：主動思考、突破框架與先提案對齊
+- 凡涉及新功能、架構調整、多模組連動、重構或潛在盲區時，思考範圍**包括但不限於**使用者提到的事項，必要時勇於提出突破或重構現有軟體框架的方案；**動手改程式前**先提出想法、建議、風險分析與待確認問題（優先以 `ask_question` 選擇題對齊，大改動可搭配 `/plan` 或 `/grill-me`，大型多階段任務使用 `/goal`）。僅極單純明確的小修字或單行 Bug 可直接處理。
 
 ### Layer 1：自動化規則、Fuzz 與 UI 回歸測試
 - 補齊核心邏輯單元測試（含邊界值、v1/v2 JSON 往返、惡意竄改清洗、外掛腳本沙盒實跑與數學反算 Fuzz）與 `happy-dom` React Testing Library 回歸測試（`tests/ui/`）。
