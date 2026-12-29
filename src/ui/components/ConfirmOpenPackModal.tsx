@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { ArrowRight, Coins, Sparkles, X } from 'lucide-react';
 import { PACK_MULTI_OPEN_COUNT } from '../../core/economy';
 import { getPackById } from '../../core/packs';
-import type { PackId } from '../../core/types';
+import type { ChildUiLanguage, PackId } from '../../core/types';
 import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 
@@ -15,6 +15,7 @@ export interface PendingPackOpenRequest {
 interface ConfirmOpenPackModalProps {
   request: PendingPackOpenRequest | null;
   currentTokens: number;
+  childUiLanguage?: ChildUiLanguage;
   onCancel: () => void;
   onConfirm: (request: PendingPackOpenRequest) => void;
 }
@@ -27,9 +28,11 @@ interface ConfirmOpenPackModalProps {
 export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
   request,
   currentTokens,
+  childUiLanguage = 'en-bilingual',
   onCancel,
   onConfirm,
 }) => {
+  const isZhUi = childUiLanguage === 'zh-TW';
   const prefersReduced = Boolean(useReducedMotionConfig());
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
   const confirmLockRef = useRef(false);
@@ -102,8 +105,8 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              aria-label="關閉開包確認視窗"
-              className="qv-btn absolute right-3.5 top-3.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E5D3B3] bg-white/95 text-[#57534E] shadow-xs hover:text-[#1C1917]"
+              aria-label={isZhUi ? '關閉開包確認視窗' : 'Close pack confirmation'}
+              className="qv-btn absolute right-3 top-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5D3B3] bg-white/95 text-[#57534E] shadow-xs hover:text-[#1C1917]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -126,11 +129,17 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
               >
                 <Sparkles className="h-3 w-3" />
                 <span>
-                  {isMulti
-                    ? `${count} 連抽盲盒`
-                    : isStorybook
-                      ? '繪本典藏 · 單抽 1 包'
-                      : '單抽 1 包盲盒'}
+                  {isZhUi
+                    ? isMulti
+                      ? `${count} 連抽盲盒`
+                      : isStorybook
+                        ? '繪本典藏 · 單抽 1 包'
+                        : '單抽 1 包盲盒'
+                    : isMulti
+                      ? `${count}× Multi-Open`
+                      : isStorybook
+                        ? 'Storybook Edition · 1 Pack'
+                        : 'Mystery Pack · 1 Pull'}
                 </span>
               </span>
               <PackEnvelopeArt packId={pack.id} size={86} foilSheen />
@@ -142,12 +151,16 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
                 id="confirm-open-pack-title"
                 className="font-display text-lg sm:text-xl font-extrabold text-[#3F2A1D] leading-snug text-balance"
               >
-                確定要開啟《{pack.name}》嗎？
+                {isZhUi ? `確定要開啟《${pack.name}》嗎？` : `Open ${pack.name}?`}
               </h2>
               <p className="text-xs sm:text-sm font-semibold text-[#6B5B4D] leading-relaxed text-balance">
-                {isMulti
-                  ? `點選「確定開啟」後，才會花費 ${totalCost} 代幣一次打開 ${count} 包盲盒！`
-                  : `點選「確定開啟」後，才會花費 ${totalCost} 代幣打開這包盲盒！`}
+                {isZhUi
+                  ? isMulti
+                    ? `點選「確定開啟」後，才會花費 ${totalCost} 代幣一次打開 ${count} 包盲盒！`
+                    : `點選「確定開啟」後，才會花費 ${totalCost} 代幣打開這包盲盒！`
+                  : isMulti
+                    ? `Tap Open to spend ${totalCost} Tokens and open ${count} packs at once!`
+                    : `Tap Open to spend ${totalCost} Tokens and tear open this mystery pack!`}
               </p>
             </div>
 
@@ -159,7 +172,7 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
               <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#78716C]">
                 <span className="inline-flex items-center gap-1">
                   <Coins className="h-3.5 w-3.5 text-[#D97706]" />
-                  <span>本次花費</span>
+                  <span>{isZhUi ? '本次花費' : 'Pack Cost'}</span>
                 </span>
                 <span className="rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2.5 py-0.5 text-sm font-extrabold text-[#B45309] tabular-nums">
                   -{totalCost} 🪙
@@ -168,20 +181,28 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
 
               <div className="mt-2.5 flex items-center justify-center gap-2.5 border-t border-[#F1E8D8] pt-2.5">
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-[#78716C]">目前擁有</span>
+                  <span className="text-[11px] font-bold text-[#78716C]">
+                    {isZhUi ? '目前擁有' : 'Balance'}
+                  </span>
                   <span className="font-display text-base font-extrabold text-[#3F2A1D] tabular-nums">
                     {currentTokens} 🪙
                   </span>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
                 <div className="flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-[#78716C]">開啟後剩餘</span>
+                  <span className="text-[11px] font-bold text-[#78716C]">
+                    {isZhUi ? '開啟後剩餘' : 'After Open'}
+                  </span>
                   <span
                     className={`font-display text-base font-extrabold tabular-nums ${
                       canAfford ? 'text-[#047857]' : 'text-[#DC2626]'
                     }`}
                   >
-                    {canAfford ? `${remainingTokens} 🪙` : '代幣不足'}
+                    {canAfford
+                      ? `${remainingTokens} 🪙`
+                      : isZhUi
+                        ? '代幣不足'
+                        : 'Not enough'}
                   </span>
                 </div>
               </div>
@@ -196,7 +217,7 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
                 onClick={onCancel}
                 className="qv-btn inline-flex min-h-[48px] items-center justify-center rounded-2xl border-2 border-[#E5D3B3] bg-white px-4 py-2.5 font-display text-sm font-extrabold text-[#57534E] hover:border-[#5C4033] hover:text-[#3F2A1D]"
               >
-                先不要
+                {isZhUi ? '先不要' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -217,7 +238,7 @@ export const ConfirmOpenPackModal: React.FC<ConfirmOpenPackModalProps> = ({
                     : undefined
                 }
               >
-                <span>確定開啟</span>
+                <span>{isZhUi ? '確定開啟' : isMulti ? `Open ${count}×` : 'Open Pack'}</span>
                 <span className="text-xs opacity-95">(-{totalCost})</span>
               </button>
             </div>

@@ -31,13 +31,19 @@ interface TopBarProps {
   onToggleMute: () => void;
   onRenamePlayer: (name: string) => void;
   onOpenParent: () => void;
+  onToggleChildUiLanguage?: () => void;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'quests', label: 'Quests', icon: BookOpen },
-  { id: 'market', label: 'Packs', icon: ShoppingBag },
-  { id: 'vault', label: 'Vault', icon: Grid2x2 },
-  { id: 'writing', label: 'Progress', icon: NotebookPen },
+const NAV_ITEMS: {
+  id: NavTab;
+  labelEn: string;
+  labelZh: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'quests', labelEn: 'Quests', labelZh: '任務', icon: BookOpen },
+  { id: 'market', labelEn: 'Packs', labelZh: '盲盒', icon: ShoppingBag },
+  { id: 'vault', labelEn: 'Vault', labelZh: '圖鑑', icon: Grid2x2 },
+  { id: 'writing', labelEn: 'Progress', labelZh: '紀錄', icon: NotebookPen },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -50,11 +56,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleMute,
   onRenamePlayer,
   onOpenParent,
+  onToggleChildUiLanguage,
 }) => {
   const [subjectMenuOpen, setSubjectMenuOpen] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(player.displayName);
 
+  const isZhUi = player.childUiLanguage === 'zh-TW';
   const activeSubject = getSubjectById(activeSubjectId);
   const activeSubjectTier: DifficultyTier =
     player.subjectTiers?.[activeSubjectId] ?? player.activeTier ?? 3;
@@ -122,7 +130,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           setEditingName(false);
                         }
                       }}
-                      className="w-28 sm:w-36 rounded-lg border-2 border-[#2563EB] bg-white px-2 py-0.5 font-display text-base font-bold text-[#1C1917] focus:outline-none"
+                      className="w-28 sm:w-36 rounded-lg border-2 border-[#2563EB] bg-white px-2 py-1 font-display text-base font-bold text-[#1C1917] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -131,7 +139,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         commitName();
                       }}
                       aria-label="Save player name"
-                      className="qv-btn inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white"
+                      className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#2563EB] text-white"
                     >
                       <Check className="h-4 w-4" />
                     </button>
@@ -154,7 +162,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         aria-haspopup="menu"
                         aria-expanded={subjectMenuOpen}
                         onClick={() => setSubjectMenuOpen((v) => !v)}
-                        className="qv-btn inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-0.5 sm:gap-1 rounded-full border border-[#D8D0C1] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[#1C1917] whitespace-nowrap"
+                        className="qv-btn inline-flex min-h-[44px] items-center gap-0.5 sm:gap-1 rounded-full border border-[#D8D0C1] bg-white px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold text-[#1C1917] whitespace-nowrap"
                       >
                         <span>{activeSubject.shortLabel}</span>
                         <span className="hidden lg:inline text-[#57534E] font-semibold">
@@ -228,12 +236,15 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   aria-label="Edit player name"
                   title="Edit player name"
-                  className="inline-flex min-h-[28px] items-center gap-1 hover:text-[#2563EB] transition-colors"
+                  className="inline-flex min-h-[36px] sm:min-h-[40px] items-center gap-1 hover:text-[#2563EB] transition-colors"
                 >
                   <span>{player.displayName}</span>
                   <Pencil className="h-3 w-3 opacity-70" />
                 </button>
-                <span>· {Object.keys(player.vault).length}/{COLLECTIBLES.length} Vault</span>
+                <span>
+                  · {Object.keys(player.vault).length}/{COLLECTIBLES.length}{' '}
+                  {isZhUi ? '圖鑑' : 'Vault'}
+                </span>
               </div>
             </div>
           </div>
@@ -249,14 +260,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectTab(item.id)}
-                  className={`qv-btn relative inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap ${
+                  className={`qv-btn relative inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap ${
                     isActive
                       ? 'bg-white text-[#1C1917] shadow-xs'
                       : 'text-[#57534E] hover:text-[#1C1917]'
                   }`}
                 >
                   <Icon className={`h-4 w-4 ${isActive ? 'text-[#2563EB]' : ''}`} />
-                  <span>{item.label}</span>
+                  <span>{isZhUi ? item.labelZh : item.labelEn}</span>
                   {showBadge && (
                     <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E11D48] px-1 text-[10px] font-extrabold text-white tabular-nums">
                       {claimableAchievements}
@@ -267,8 +278,29 @@ export const TopBar: React.FC<TopBarProps> = ({
             })}
           </nav>
 
-          {/* Right: Token Pill + Parent Corner + Mute */}
+          {/* Right: Language Pill + Token Pill + Parent Corner + Mute */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {onToggleChildUiLanguage && (
+              <button
+                type="button"
+                data-testid="child-lang-toggle"
+                aria-pressed={isZhUi}
+                onClick={onToggleChildUiLanguage}
+                title={
+                  isZhUi
+                    ? '目前：全繁中沉浸模式（點選切換回英文雙語）'
+                    : 'UI Language: English Bilingual (tap for full 中文 mode)'
+                }
+                className={`qv-btn inline-flex min-h-[44px] items-center justify-center rounded-full border px-2.5 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                  isZhUi
+                    ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
+                    : 'border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]'
+                }`}
+              >
+                {isZhUi ? '中文' : 'EN'}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onSelectTab('market')}
@@ -324,7 +356,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                <span>{item.label}</span>
+                <span>{isZhUi ? item.labelZh : item.labelEn}</span>
                 {showBadge && (
                   <span className="absolute right-2.5 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E11D48] px-1 text-[10px] font-extrabold text-white tabular-nums">
                     {claimableAchievements}

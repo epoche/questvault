@@ -664,25 +664,25 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                           />
                         )}
                         <div className="min-w-0 flex-1">
-                          <h2 className="font-display text-[15px] font-extrabold text-[#3F2A1D] leading-snug">
+                          <h2 className="font-display text-base font-extrabold text-[#3F2A1D] leading-snug">
                             <RubyWord
                               word={lore.zhName}
                               zhuyin={lore.zhNameZhuyin}
                               showZhuyin={showZhuyin}
                               className="flex-wrap !gap-x-0.5 !gap-y-1"
-                              zhuyinClassName="text-[#B45309] !text-[9px]"
+                              zhuyinClassName="text-[#B45309] !text-[11px]"
                             />
                           </h2>
-                          <div className="text-[10.5px] font-bold text-[#786557] leading-tight truncate mt-0.5">
+                          <div className="text-xs font-bold text-[#786557] leading-tight truncate mt-0.5">
                             {collectible.name}
                           </div>
                         </div>
                       </div>
 
                       {/* Traditional Chinese Origin Story + zh-TW TTS */}
-                      <div className="rounded-2xl border border-[#EADBC0] bg-white/85 p-2 space-y-1">
+                      <div className="rounded-2xl border border-[#EADBC0] bg-white/85 p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-extrabold text-[#92400E]">
+                          <span className="text-xs font-extrabold text-[#92400E]">
                             {lore.elementEmoji} 繪本小百科
                           </span>
                           <button
@@ -690,27 +690,27 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                             data-testid="storybook-speak-zh-btn"
                             onClick={() => audioService.speak(lore.zh, 'zh-TW')}
                             aria-label="國語朗讀繪本小百科"
-                            className="qv-btn inline-flex min-h-[26px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]"
+                            className="qv-btn inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]"
                           >
-                            <Volume2 className="h-3 w-3" />
+                            <Volume2 className="h-3.5 w-3.5" />
                             <span>國語</span>
                           </button>
                         </div>
-                        <p className="text-[12px] font-bold text-[#3F2A1D] leading-snug">
+                        <p className="text-sm font-bold text-[#3F2A1D] leading-relaxed">
                           <RubySentence
                             text={lore.zh}
                             zhuyin={lore.zhZhuyin}
                             showZhuyin={showZhuyin}
                             className="gap-y-1.5"
-                            zhuyinClassName="text-[#B45309] !text-[9px]"
+                            zhuyinClassName="text-[#B45309] !text-[11px]"
                           />
                         </p>
                       </div>
 
                       {/* English Fun Fact + en-US TTS */}
-                      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5]/95 p-2 space-y-1">
+                      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5]/95 p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-extrabold text-[#1E40AF]">
+                          <span className="text-xs font-extrabold text-[#1E40AF]">
                             ✨ Story & Origin
                           </span>
                           <button
@@ -718,27 +718,27 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                             data-testid="storybook-speak-en-btn"
                             onClick={() => audioService.speak(lore.en, 'en-US')}
                             aria-label="Listen to English story"
-                            className="qv-btn inline-flex min-h-[26px] items-center gap-1 rounded-full border border-[#93C5FD] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8]"
+                            className="qv-btn inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border border-[#93C5FD] bg-[#EFF6FF] px-3 py-1 text-xs font-extrabold text-[#1D4ED8]"
                           >
-                            <Volume2 className="h-3 w-3" />
+                            <Volume2 className="h-3.5 w-3.5" />
                             <span>English</span>
                           </button>
                         </div>
-                        <p className="text-[11px] font-semibold text-[#57534E] leading-snug">
+                        <p className="text-[13px] font-semibold text-[#57534E] leading-relaxed">
                           {lore.en}
                         </p>
                       </div>
                     </div>
 
                     {/* Footer Controls: Zhuyin Toggle + Flip Back to Front */}
-                    <div className="relative z-[1] flex items-center justify-between gap-2 border-t border-[#EBDCC3] pt-1.5">
+                    <div className="relative z-[1] flex items-center justify-between gap-2 border-t border-[#EBDCC3] pt-2">
                       {onToggleZhuyin ? (
                         <button
                           type="button"
                           data-testid="storybook-card-zhuyin-toggle"
                           aria-pressed={showZhuyin}
                           onClick={onToggleZhuyin}
-                          className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+                          className={`qv-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
                             showZhuyin
                               ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
                               : 'border-[#E5D3B3] bg-white text-[#78716C]'
@@ -747,7 +747,7 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                           <span>注音：{showZhuyin ? '開' : '關'}</span>
                         </button>
                       ) : (
-                        <span className="text-[10px] font-extrabold text-[#92400E]">
+                        <span className="text-xs font-extrabold text-[#92400E]">
                           {starLabel}
                         </span>
                       )}
@@ -756,9 +756,9 @@ export const CollectibleCardFrame: React.FC<CollectibleCardFrameProps> = ({
                         type="button"
                         data-testid="storybook-card-flip-front-btn"
                         onClick={toggleFlip}
-                        className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border-2 border-[#5C4033] bg-[#5C4033] px-3 py-1 text-[11px] font-extrabold text-[#FFFDF7]"
+                        className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#5C4033] bg-[#5C4033] px-3.5 py-1.5 text-xs font-extrabold text-[#FFFDF7]"
                       >
-                        <RotateCw className="h-3 w-3" />
+                        <RotateCw className="h-3.5 w-3.5" />
                         <span>翻回畫作</span>
                       </button>
                     </div>

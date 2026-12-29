@@ -780,7 +780,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onApplyMakeup={(dateKey) => onApplyAdventureMakeup?.(dateKey)}
       />
 
-      {/* 📝 Weekly Gatekeeper Exam Banner Card (Compact warm-storybook strip) */}
+      {/* 📝 Weekly Gatekeeper Exam Banner Card (Compact Mon–Thu, prominent Fri–Sun or when passed) */}
       {onOpenWeeklyExam &&
         (() => {
           const examWeekKey = getIsoWeekKey();
@@ -788,14 +788,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
           const examCfg = resolveWeeklyExamConfig(player);
           const hasCrown = Boolean(examRec?.crownAt);
           const hasPassed = Boolean(examRec?.passedAt);
+          const isZhUi = player.childUiLanguage === 'zh-TW';
+          const dow = new Date().getDay();
+          const isExamWindow = dow === 0 || dow === 5 || dow === 6 || hasPassed;
           return (
             <section
               data-testid="home-weekly-exam-card"
-              className="rounded-3xl border-2 border-[#E5DFD3] bg-gradient-to-r from-[#FFFDF7] via-[#FFF8EB] to-[#FEF3C7]/70 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 shadow-xs"
+              className={`rounded-3xl border-2 border-[#E5DFD3] bg-gradient-to-r from-[#FFFDF7] via-[#FFF8EB] to-[#FEF3C7]/70 px-4 ${
+                isExamWindow ? 'py-3.5 sm:px-5' : 'py-2.5 sm:px-4'
+              } flex flex-wrap items-center justify-between gap-2.5 shadow-xs`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 ${
+                  className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl border-2 ${
                     hasCrown
                       ? 'border-[#B45309] bg-[#FDE68A] text-[#92400E]'
                       : hasPassed
@@ -812,27 +817,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h2 className="font-display text-sm sm:text-base font-extrabold text-[#4A3426]">
-                      每週黃金把關考卷
+                      {isZhUi ? '每週黃金把關考卷' : 'Weekly Challenge Exam'}
                     </h2>
                     {hasCrown ? (
                       <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums">
-                        👑 皇冠通過 · {examRec?.bestScorePct ?? 0}%
+                        {isZhUi
+                          ? `👑 皇冠通過 · ${examRec?.bestScorePct ?? 0}%`
+                          : `👑 Crown · ${examRec?.bestScorePct ?? 0}%`}
                       </span>
                     ) : hasPassed ? (
                       <span className="rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
-                        🏅 本週已過關 · {examRec?.bestScorePct ?? 0}%
+                        {isZhUi
+                          ? `🏅 本週已過關 · ${examRec?.bestScorePct ?? 0}%`
+                          : `🏅 Passed · ${examRec?.bestScorePct ?? 0}%`}
                       </span>
                     ) : (
                       <span className="rounded-full bg-white/90 border border-[#FCD34D] px-2 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
-                        過關 +{WEEKLY_EXAM_PASS_TOKENS} 代幣 · +{WEEKLY_EXAM_PASS_STAR_DUST} 星塵
+                        {isZhUi
+                          ? `過關 +${WEEKLY_EXAM_PASS_TOKENS} 代幣 · +${WEEKLY_EXAM_PASS_STAR_DUST} 星塵`
+                          : `+${WEEKLY_EXAM_PASS_TOKENS} Tokens · +${WEEKLY_EXAM_PASS_STAR_DUST} Dust`}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-semibold text-[#6B5749] mt-0.5">
-                    {hasPassed
-                      ? `本週（${examWeekKey}）把關任務已完成！隨時可再練考前複習卷或印出紙本考卷。`
-                      : `依照這週學過的內容自動出 ${examCfg.questionCount} 題全新變化題（限時 ${examCfg.timeLimitMinutes} 分鐘，達 ${examCfg.passThresholdPct}% 過關）。`}
-                  </p>
+                  {isExamWindow && (
+                    <p className="text-xs font-semibold text-[#6B5749] mt-0.5">
+                      {hasPassed
+                        ? isZhUi
+                          ? `本週（${examWeekKey}）把關任務已完成！隨時可再練考前複習卷或印出紙本考卷。`
+                          : `This week (${examWeekKey}) is cleared! Replay the review quiz or print anytime.`
+                        : isZhUi
+                          ? `依照這週學過的內容自動出 ${examCfg.questionCount} 題全新變化題（限時 ${examCfg.timeLimitMinutes} 分鐘，達 ${examCfg.passThresholdPct}% 過關）。`
+                          : `${examCfg.questionCount} fresh questions from this week (${examCfg.timeLimitMinutes} min · ${examCfg.passThresholdPct}% to pass).`}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -844,7 +861,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 font-display text-xs font-extrabold text-[#4A3426] hover:bg-[#FAF7F2]"
                 >
                   <HeartPulse className="h-4 w-4 text-[#E11D48]" />
-                  <span>考前複習卷</span>
+                  <span>{isZhUi ? '考前複習卷' : 'Warm-Up Review'}</span>
                 </button>
                 <button
                   type="button"
@@ -854,7 +871,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   style={{ borderBottomColor: '#B45309' }}
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  <span>{hasPassed ? '查看本週考卷' : '開始每週把關'}</span>
+                  <span>
+                    {isZhUi
+                      ? hasPassed
+                        ? '查看本週考卷'
+                        : '開始每週把關'
+                      : hasPassed
+                        ? 'View Weekly Exam'
+                        : 'Start Weekly Exam'}
+                  </span>
                 </button>
               </div>
             </section>

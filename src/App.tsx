@@ -545,6 +545,13 @@ export const App: React.FC = () => {
     commitPlayer((prev) => ({ ...prev, showZhuyin: !prev.showZhuyin }));
   };
 
+  const handleToggleChildUiLanguage = () => {
+    commitPlayer((prev) => ({
+      ...prev,
+      childUiLanguage: prev.childUiLanguage === 'zh-TW' ? 'en-bilingual' : 'zh-TW',
+    }));
+  };
+
   const executeOpenPack = (packId: PackId) => {
     const result = openMysteryPack(playerRef.current, packId);
     if (!result.ok) return;
@@ -2290,6 +2297,7 @@ export const App: React.FC = () => {
             runGuardedNavigation('切換學科', () => handleSelectSubject(subj))
           }
           onToggleMute={() => commitPlayer((prev) => ({ ...prev, muted: !prev.muted }))}
+          onToggleChildUiLanguage={handleToggleChildUiLanguage}
           onRenamePlayer={(displayName) => commitPlayer((prev) => ({ ...prev, displayName }))}
           onOpenParent={() =>
             runGuardedNavigation('家長檢視室', () => {
@@ -2505,6 +2513,7 @@ export const App: React.FC = () => {
         <ConfirmOpenPackModal
           request={pendingPackOpen}
           currentTokens={player.tokens}
+          childUiLanguage={player.childUiLanguage ?? 'en-bilingual'}
           onCancel={() => setPendingPackOpenSynced(null)}
           onConfirm={handleConfirmOpenPack}
         />

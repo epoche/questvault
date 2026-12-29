@@ -1,3 +1,5 @@
+export type ChildUiLanguage = 'en-bilingual' | 'zh-TW';
+
 export type SubjectId = 'english' | 'math' | 'chinese';
 
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
@@ -661,7 +663,7 @@ export interface PlayerState {
   /** One-way salted hash of the parent recovery passphrase (never exported in backups/sync codes) */
   parentRecoveryHash?: string;
   /** Child-facing UI language preference: default English-first bilingual vs full Taiwan Traditional Chinese */
-  childUiLanguage?: 'en-bilingual' | 'zh-TW';
+  childUiLanguage?: ChildUiLanguage;
   showZhuyin?: boolean;
   speechRateMode?: SpeechRateMode;
   muted: boolean;

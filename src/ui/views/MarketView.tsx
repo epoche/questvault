@@ -758,21 +758,25 @@ export const MarketView: React.FC<MarketViewProps> = ({
             <input
               type="text"
               data-testid="market-search-input"
-              aria-label="搜尋盲盒卡包或裡面的角色"
+              aria-label={player.childUiLanguage === 'zh-TW' ? '搜尋盲盒卡包或裡面的角色' : 'Search mystery packs or characters'}
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="搜尋卡包或角色（例如：珍奶、貓、抹茶、獨角獸、Origami…）"
-              className="w-full min-h-[40px] rounded-xl border border-[#E2DACB] bg-white pl-9 pr-9 py-1.5 text-xs sm:text-sm font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#5C4033] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/25"
+              placeholder={
+                player.childUiLanguage === 'zh-TW'
+                  ? '搜尋卡包或角色（例如：珍奶、貓、抹茶、獨角獸、Origami…）'
+                  : 'Search packs or critters (e.g., Boba, Cat, Matcha, Unicorn, 珍奶…)'
+              }
+              className="w-full min-h-[44px] rounded-xl border border-[#E2DACB] bg-white pl-9 pr-11 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#5C4033] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/25"
             />
             {searchQuery.length > 0 && (
               <button
                 type="button"
                 data-testid="market-search-clear"
-                aria-label="清除搜尋"
+                aria-label={player.childUiLanguage === 'zh-TW' ? '清除搜尋' : 'Clear search'}
                 onClick={() => handleSearchChange('')}
-                className="qv-btn absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#78716C] hover:bg-[#F3EFE7] hover:text-[#1C1917]"
+                className="qv-btn absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#78716C] hover:bg-[#F3EFE7] hover:text-[#1C1917]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -783,14 +787,14 @@ export const MarketView: React.FC<MarketViewProps> = ({
               data-testid="market-filter-hide-completed"
               aria-pressed={hideCompleted}
               onClick={handleToggleHideCompleted}
-              className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 hideCompleted
                   ? 'border-[#047857] bg-[#059669] text-white'
                   : 'border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#A8A29E]'
               }`}
             >
               <EyeOff className="h-3.5 w-3.5" />
-              <span>隱藏已集齊</span>
+              <span>{player.childUiLanguage === 'zh-TW' ? '隱藏已集齊' : 'Hide Complete'}</span>
             </button>
 
             <button
@@ -798,14 +802,14 @@ export const MarketView: React.FC<MarketViewProps> = ({
               data-testid="market-filter-affordable"
               aria-pressed={affordableOnly}
               onClick={handleToggleAffordable}
-              className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 affordableOnly
                   ? 'border-[#B45309] bg-[#F59E0B] text-[#1C1917]'
                   : 'border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#A8A29E]'
               }`}
             >
               <Coins className="h-3.5 w-3.5" />
-              <span>只看買得起</span>
+              <span>{player.childUiLanguage === 'zh-TW' ? '只看買得起' : 'Can Afford'}</span>
             </button>
           </div>
         </div>

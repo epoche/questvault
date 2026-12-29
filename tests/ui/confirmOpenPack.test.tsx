@@ -80,7 +80,7 @@ describe('ConfirmOpenPackModal — Pre-Spend Confirmation, Re-Entry Lock & Stack
       </MotionConfig>,
     );
     expect(screen.getByText('-175 🪙')).toBeTruthy();
-    expect(screen.getByText('代幣不足')).toBeTruthy();
+    expect(screen.getByText(/Not enough|代幣不足/)).toBeTruthy();
     expect((screen.getByTestId('confirm-open-pack-confirm') as HTMLButtonElement).disabled).toBe(true);
   });
 

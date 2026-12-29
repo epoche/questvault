@@ -71,6 +71,13 @@ ruby rt {
   }
 }
 
+/* Prevent iOS Safari auto-zoom even when utility classes specify text-xs/text-sm */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
 button, a, [role="button"] {
   touch-action: manipulation;
   user-select: none;

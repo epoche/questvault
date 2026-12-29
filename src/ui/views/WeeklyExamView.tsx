@@ -844,7 +844,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                     setQIdx(i);
                   }}
                   aria-label={`跳至第 ${i + 1} 題`}
-                  className={`h-8 w-8 rounded-xl text-xs font-extrabold tabular-nums transition-all border ${
+                  className={`min-h-[44px] min-w-[44px] rounded-xl text-xs font-extrabold tabular-nums transition-all border ${
                     isCurrent
                       ? 'border-2 border-[#4A3426] bg-[#4F46E5] text-white scale-105'
                       : flagged

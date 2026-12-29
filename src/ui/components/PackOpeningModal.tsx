@@ -270,7 +270,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
               type="button"
               onClick={handleClose}
               aria-label="Close reveal"
-              className="qv-btn absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
+              className="qv-btn absolute right-3.5 top-3.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -283,6 +283,9 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
               >
                 {/* Keep pack stage as immediate previousElementSibling of the status <p> for instant tap-to-reveal */}
                 <motion.div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Tap or press Enter to reveal mystery pack"
                   animate={
                     phase === 'tearing'
                       ? { rotate: 0, scale: 1.1 }
@@ -300,7 +303,13 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     ease: 'easeInOut',
                   }}
                   onClick={() => revealNow(activeRarity, activeEntry)}
-                  className="cursor-pointer relative flex items-center justify-center"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      revealNow(activeRarity, activeEntry);
+                    }
+                  }}
+                  className="cursor-pointer relative flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] rounded-3xl"
                 >
                   {/* Ambient rarity glow behind the foil pouch */}
                   {(isHighRarity || phase === 'tearing') && (
