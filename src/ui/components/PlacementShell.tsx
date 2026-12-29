@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import { ArrowLeft, ArrowRight, Coins, ShoppingBag, Sparkles, Volume2 } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import type { DifficultyTier } from '../../core/types';
@@ -89,7 +89,7 @@ export function PlacementShell<TSession extends PlacementSessionLike>({
   onComplete,
   onGoToMarket,
 }: PlacementShellProps<TSession>) {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: true });
   const [session, setSession] = useState<TSession>(() => createSession());
   const [feedback, setFeedback] = useState<{

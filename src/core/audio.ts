@@ -219,8 +219,9 @@ class BrowserAudioService implements AudioService {
     const unlock = () => {
       if (this.muted) return;
       try {
-        if (this.ctx && (this.ctx.state as string) !== 'running' && this.ctx.state !== 'closed') {
-          const maybePromise = this.ctx.resume();
+        const ctx = this.ctx ?? this.getContext();
+        if (ctx && (ctx.state as string) !== 'running' && ctx.state !== 'closed') {
+          const maybePromise = ctx.resume();
           if (maybePromise && typeof maybePromise.catch === 'function') {
             void maybePromise.catch(() => {});
           }

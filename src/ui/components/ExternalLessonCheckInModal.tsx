@@ -203,7 +203,9 @@ export const ExternalLessonCheckInModal: React.FC<ExternalLessonCheckInModalProp
         recordingLockRef.current = false;
         if (!mountedRef.current) return;
         setRecording(false);
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        const blob = mr.mimeType
+          ? new Blob(chunksRef.current, { type: mr.mimeType })
+          : new Blob(chunksRef.current);
         chunksRef.current = [];
         if (blob.size > 0) {
           const url = URL.createObjectURL(blob);
@@ -213,7 +215,7 @@ export const ExternalLessonCheckInModal: React.FC<ExternalLessonCheckInModalProp
         }
       };
 
-      mr.start(250);
+      mr.start();
       setRecording(true);
       elapsedRef.current = 0;
       setElapsedSec(0);
@@ -234,7 +236,11 @@ export const ExternalLessonCheckInModal: React.FC<ExternalLessonCheckInModalProp
     }
   };
 
-  const hasValidTeachBack = Boolean(audioBlob) || teachBackNote.trim().length >= 4;
+  const cleanedNoteChars = teachBackNote.trim().replace(/[\s\p{P}]/gu, '');
+  const uniqueNoteChars = new Set(Array.from(cleanedNoteChars)).size;
+  const hasValidTextNote = cleanedNoteChars.length >= 6 && uniqueNoteChars >= 4;
+  const hasValidAudio = Boolean(audioBlob) && elapsedSec >= 3;
+  const hasValidTeachBack = hasValidAudio || hasValidTextNote;
   const delayedMode = resolveDelayedReviewModeForLesson(lesson);
   const subjMeta = EXTERNAL_SUBJECT_META[course.subjectId];
   const lessonUrl = lesson.url ?? course.baseUrl;
@@ -253,6 +259,11 @@ export const ExternalLessonCheckInModal: React.FC<ExternalLessonCheckInModalProp
         if (ok) {
           voiceMemoId = memoId;
           voiceDurationSec = Math.max(1, elapsedRef.current);
+        } else if (!hasValidTextNote) {
+          if (mountedRef.current) {
+            setMicError('本機語音儲存失敗（可能處於無痕模式或空間不足），請在下方寫下一句重點再送出！');
+          }
+          return;
         }
       }
 

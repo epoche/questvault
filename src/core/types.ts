@@ -166,6 +166,9 @@ export interface WritingEntry {
   questSetTitle: string;
   targetWords: string[];
   sentence: string;
+  /** Optional voice-first sentence creation memo stored in IndexedDB */
+  voiceMemoId?: string;
+  voiceDurationSec?: number;
   createdAt: string;
 }
 
@@ -655,6 +658,10 @@ export interface PlayerState {
   pinnedWishlistPackId?: PackId;
   lastBackupAt?: string;
   parentPinHash?: string;
+  /** One-way salted hash of the parent recovery passphrase (never exported in backups/sync codes) */
+  parentRecoveryHash?: string;
+  /** Child-facing UI language preference: default English-first bilingual vs full Taiwan Traditional Chinese */
+  childUiLanguage?: 'en-bilingual' | 'zh-TW';
   showZhuyin?: boolean;
   speechRateMode?: SpeechRateMode;
   muted: boolean;

@@ -8,7 +8,12 @@ import {
   foldRunsIntoArchivedLog,
   sanitizeArchivedDailyLog,
 } from './dailyLedger';
-import { hashParentPin, ISO_WEEK_KEY_RE, PARENT_PIN_HASH_RE } from './playerHelpers';
+import {
+  hashParentPin,
+  ISO_WEEK_KEY_RE,
+  PARENT_PIN_HASH_RE,
+  PARENT_RECOVERY_HASH_RE,
+} from './playerHelpers';
 import { createInitialPlayerState } from './economy';
 import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs';
 import {
@@ -60,15 +65,23 @@ export const MAX_RUN_HISTORY = 400;
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+
+export interface RepositoryLoadDiagnostics {
+  recoveredFromRollback?: boolean;
+  corruptRawBackup?: string;
 }
 
 export type SaveResult =
-  | { ok: true; compacted?: boolean }
+  | { ok: true; compacted?: boolean; compactedState?: PlayerState }
   | { ok: false; error: string };
 
 export interface PlayerRepository {
   load(): PlayerState;
   save(state: PlayerState): SaveResult;
+  getDiagnostics?(): RepositoryLoadDiagnostics;
+  clearCorruptLock?(): void;
 }
 
 function sanitizePlayerState(raw: unknown): PlayerState | null {
@@ -761,6 +774,14 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               ? w.targetWords.filter((tw: unknown): tw is string => typeof tw === 'string')
               : [],
             sentence: (w.sentence as string).slice(0, 400),
+            ...(typeof w.voiceMemoId === 'string' && w.voiceMemoId.trim()
+              ? { voiceMemoId: w.voiceMemoId.trim().slice(0, 120) }
+              : {}),
+            ...(typeof w.voiceDurationSec === 'number' &&
+            Number.isFinite(w.voiceDurationSec) &&
+            w.voiceDurationSec > 0
+              ? { voiceDurationSec: Math.min(120, Math.round(w.voiceDurationSec)) }
+              : {}),
             createdAt:
               typeof w.createdAt === 'string' && Number.isFinite(Date.parse(w.createdAt))
                 ? w.createdAt
@@ -1287,6 +1308,13 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       : typeof obj.parentPin === 'string' && /^\d{4}$/.test(obj.parentPin)
         ? { parentPinHash: hashParentPin(obj.parentPin) }
         : {}),
+    ...(typeof obj.parentRecoveryHash === 'string' &&
+    PARENT_RECOVERY_HASH_RE.test(obj.parentRecoveryHash)
+      ? { parentRecoveryHash: obj.parentRecoveryHash }
+      : {}),
+    ...(obj.childUiLanguage === 'en-bilingual' || obj.childUiLanguage === 'zh-TW'
+      ? { childUiLanguage: obj.childUiLanguage }
+      : {}),
     showZhuyin: Boolean(obj.showZhuyin),
     ...(obj.speechRateMode === 'slow' ? { speechRateMode: 'slow' as const } : {}),
     ...(() => {
@@ -1560,10 +1588,18 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
   };
 }
 
-function stripLocalSecretsForExport(state: PlayerState): Omit<PlayerState, 'parentPinHash'> {
-  // Never include the parent PIN hash or private Google Apps Script webhook URL in portable exports
-  const { parentPinHash: _omittedPinHash, weeklyReportEmailConfig, ...rest } = state;
+function stripLocalSecretsForExport(
+  state: PlayerState,
+): Omit<PlayerState, 'parentPinHash' | 'parentRecoveryHash'> {
+  // Never include the parent PIN hash, recovery passphrase hash, or private Apps Script webhook in portable exports
+  const {
+    parentPinHash: _omittedPinHash,
+    parentRecoveryHash: _omittedRecoveryHash,
+    weeklyReportEmailConfig,
+    ...rest
+  } = state;
   void _omittedPinHash;
+  void _omittedRecoveryHash;
   if (!weeklyReportEmailConfig) {
     return rest;
   }
@@ -1587,16 +1623,22 @@ export function exportPlayerStateCompactJson(state: PlayerState): string {
 }
 
 /**
- * Preserves the destination device's existing Parent PIN hash and private webhook URL when
- * restoring a portable backup, sync code, or rollback snapshot — and strips any untrusted PIN hash
- * or webhook URL from incoming payloads so an un-gated restore can never overwrite or plant secrets.
+ * Preserves the destination device's existing Parent PIN hash, recovery passphrase hash, and
+ * private webhook URL when restoring a portable backup, sync code, or rollback snapshot — and
+ * strips any untrusted secrets from incoming payloads so a restore can never overwrite or plant them.
  */
 export function mergePreservedLocalSecurity(
   current: PlayerState,
   incoming: PlayerState,
 ): PlayerState {
-  const { parentPinHash: _incomingPinHash, weeklyReportEmailConfig: incomingEmailCfg, ...restIncoming } = incoming;
+  const {
+    parentPinHash: _incomingPinHash,
+    parentRecoveryHash: _incomingRecoveryHash,
+    weeklyReportEmailConfig: incomingEmailCfg,
+    ...restIncoming
+  } = incoming;
   void _incomingPinHash;
+  void _incomingRecoveryHash;
   const localWebhook = current.weeklyReportEmailConfig?.webhookUrl;
   const localWebhookSecret = current.weeklyReportEmailConfig?.webhookSecret;
   const incomingRecipients = incomingEmailCfg?.recipients ?? [];
@@ -1616,6 +1658,7 @@ export function mergePreservedLocalSecurity(
   return {
     ...restIncoming,
     ...(current.parentPinHash ? { parentPinHash: current.parentPinHash } : {}),
+    ...(current.parentRecoveryHash ? { parentRecoveryHash: current.parentRecoveryHash } : {}),
     ...(mergedEmailCfg ? { weeklyReportEmailConfig: mergedEmailCfg } : {}),
   };
 }
@@ -1683,15 +1726,38 @@ export function createLocalStorageRepository(
   const resolvedStorage: KeyValueStorage | null =
     storage !== undefined ? storage : resolveDefaultStorage();
   let memoryFallback: PlayerState | null = null;
+  let corruptLock = false;
+  let diagnostics: RepositoryLoadDiagnostics = {};
 
   return {
+    getDiagnostics(): RepositoryLoadDiagnostics {
+      return { ...diagnostics };
+    },
+    clearCorruptLock(): void {
+      corruptLock = false;
+      diagnostics = {};
+    },
     load(): PlayerState {
       if (!resolvedStorage) return memoryFallback ?? createInitialPlayerState();
       try {
         const raw = resolvedStorage.getItem(STORAGE_KEY);
         if (!raw) return createInitialPlayerState();
         const imported = importPlayerStateJson(raw);
-        return imported.ok ? imported.state : createInitialPlayerState();
+        if (imported.ok) {
+          corruptLock = false;
+          return imported.state;
+        }
+        // Corrupt primary save: try automatic rollback snapshot BEFORE falling back
+        const rollback = loadRollbackSnapshot(resolvedStorage);
+        if (rollback) {
+          corruptLock = false;
+          diagnostics = { recoveredFromRollback: true, corruptRawBackup: raw };
+          return rollback;
+        }
+        // No valid rollback: lock writes so next UI click NEVER permanently wipes salvageable corrupt JSON
+        corruptLock = true;
+        diagnostics = { corruptRawBackup: raw };
+        return createInitialPlayerState();
       } catch {
         return memoryFallback ?? createInitialPlayerState();
       }
@@ -1699,13 +1765,33 @@ export function createLocalStorageRepository(
     save(state: PlayerState): SaveResult {
       memoryFallback = state;
       if (!resolvedStorage) {
-        return { ok: true };
+        return {
+          ok: false,
+          error:
+            '目前瀏覽器無法存取本機儲存空間（可能處於無痕或受限模式），進度僅暫存於記憶體，建議立即匯出備份檔。',
+        };
       }
+      if (corruptLock) {
+        return {
+          ok: false,
+          error:
+            '偵測到本機存檔格式異常，為避免覆蓋原始紀錄已暫停自動寫入；請先下載救援備份，再從家長室還原或重設。',
+        };
+      }
+      const serialized = JSON.stringify(state);
       try {
-        resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        resolvedStorage.setItem(STORAGE_KEY, serialized);
         return { ok: true };
       } catch {
-        // Fallback when localStorage approaches quota: archive trimmed runs and retry once
+        // Step 1: try freeing space held by the rollback copy before compacting primary history
+        try {
+          resolvedStorage.removeItem?.(ROLLBACK_STORAGE_KEY);
+          resolvedStorage.setItem(STORAGE_KEY, serialized);
+          return { ok: true };
+        } catch {
+          // Continue to history compaction fallback
+        }
+        // Step 2: archive trimmed runs and retry once, returning compactedState so caller syncs memory
         try {
           const evictedRuns = state.runHistory.slice(20);
           const archivedDailyLog = foldRunsIntoArchivedLog(state.archivedDailyLog, evictedRuns);
@@ -1721,7 +1807,8 @@ export function createLocalStorageRepository(
             ...(archivedDailyLog ? { archivedDailyLog } : {}),
           };
           resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
-          return { ok: true, compacted: true };
+          memoryFallback = compact;
+          return { ok: true, compacted: true, compactedState: compact };
         } catch {
           return {
             ok: false,

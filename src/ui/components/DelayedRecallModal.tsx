@@ -213,7 +213,9 @@ export const DelayedRecallModal: React.FC<DelayedRecallModalProps> = ({
         recordingLockRef.current = false;
         if (!mountedRef.current) return;
         setRecording(false);
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        const blob = mr.mimeType
+          ? new Blob(chunksRef.current, { type: mr.mimeType })
+          : new Blob(chunksRef.current);
         chunksRef.current = [];
         if (blob.size > 0) {
           const url = URL.createObjectURL(blob);
@@ -223,7 +225,7 @@ export const DelayedRecallModal: React.FC<DelayedRecallModalProps> = ({
         }
       };
 
-      mr.start(250);
+      mr.start();
       setRecording(true);
       elapsedRef.current = 0;
       setElapsedSec(0);
@@ -269,9 +271,14 @@ export const DelayedRecallModal: React.FC<DelayedRecallModalProps> = ({
     }
   };
 
+  const cleanedRecallChars = recallNote.trim().replace(/[\s\p{P}]/gu, '');
+  const hasValidRecallNote =
+    cleanedRecallChars.length >= 6 && new Set(Array.from(cleanedRecallChars)).size >= 4;
+  const hasValidRecallAudio = Boolean(audioBlob) && elapsedSec >= 3;
+
   const handleSubmitBlindRecall = async () => {
     if (submittingRef.current || completedRef.current || recordingLockRef.current || recording) return;
-    const hasInput = Boolean(audioBlob) || recallNote.trim().length >= 4;
+    const hasInput = hasValidRecallAudio || hasValidRecallNote;
     if (!hasInput) return;
 
     submittingRef.current = true;
@@ -285,6 +292,11 @@ export const DelayedRecallModal: React.FC<DelayedRecallModalProps> = ({
         if (ok) {
           recallVoiceMemoId = memoId;
           recallVoiceDurationSec = Math.max(1, elapsedRef.current);
+        } else if (!hasValidRecallNote) {
+          if (mountedRef.current) {
+            setMicError('本機語音儲存失敗（可能處於無痕模式或空間不足），請用下方文字寫下一句重點再送出！');
+          }
+          return;
         }
       }
       const res = onCompleteRecall({
@@ -306,7 +318,7 @@ export const DelayedRecallModal: React.FC<DelayedRecallModalProps> = ({
 
   const isFlashcards = review.mode === 'custom-flashcards' && cards.length > 0;
   const activeCard = isFlashcards ? cards[cardIdx] : null;
-  const canSubmitBlind = Boolean(audioBlob) || recallNote.trim().length >= 4;
+  const canSubmitBlind = hasValidRecallAudio || hasValidRecallNote;
   const ttsLang = review.subjectId === 'english' ? 'en-US' : 'zh-TW';
 
   return (

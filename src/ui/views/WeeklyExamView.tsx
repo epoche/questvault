@@ -46,7 +46,8 @@ import {
   type ExamAnswerOutcome,
   type SettleOfficialExamResult,
 } from '../../core/exam/weeklyExamLedger';
-import { getIsoWeekKey } from '../../core/playerHelpers';
+import { getIsoWeekKey, PARENT_PIN_HASH_RE, verifyParentPin } from '../../core/playerHelpers';
+import { createParentGateChallenge } from '../../core/analytics';
 import type { PlayerState } from '../../core/types';
 import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
 import { BarModelSvg } from '../artwork/BarModelSvg';
@@ -175,6 +176,13 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
   const [diagFilter, setDiagFilter] = useState<'missed' | 'all'>('missed');
   const [oralDraftGrades, setOralDraftGrades] = useState<Record<string, OralGradeValue>>({});
   const [oralSavedNotice, setOralSavedNotice] = useState<string | null>(null);
+  const [oralGradingUnlocked, setOralGradingUnlocked] = useState(false);
+  const [oralGateInput, setOralGateInput] = useState('');
+  const [oralGateError, setOralGateError] = useState<string | null>(null);
+  const [oralMathChallenge, setOralMathChallenge] = useState(() => createParentGateChallenge());
+  const hasSavedParentPin = Boolean(
+    player.parentPinHash && PARENT_PIN_HASH_RE.test(player.parentPinHash),
+  );
 
   // ── Pre-Exam Targeted Review State (mastery queue with hints & explanations) ──
   const [reviewQueue, setReviewQueue] = useState<ExamQuestion[]>([]);
@@ -1541,7 +1549,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
             </div>
           </section>
 
-          {/* OneStudy+ Tier-3 Oral Rubric Parent Grading Card */}
+          {/* OneStudy+ Tier-3 Oral Rubric Parent Grading Card (PIN-Protected) */}
           {officialResult.paper.questions.some((q) => q.format === 'oral-rubric') && (
             <section
               data-testid="parent-oral-grading-card"
@@ -1553,67 +1561,138 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                     🎤 OneStudy+ 小老師口述題 · 家長一鍵評分區
                   </h3>
                   <p className="text-xs font-semibold text-[#115E59]">
-                    聽完孩子的講解後點選評等，將即時併入本次考卷總分（若因此跨過達標線會自動補發每週獎勵！）。
+                    {oralGradingUnlocked
+                      ? '聽完孩子的講解後點選評等，將即時併入本次考卷總分（若因此跨過達標線會自動補發每週獎勵！）。'
+                      : '🔒 此區需由爸媽解鎖後評分，避免孩子自行幫口述題打分數。'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  data-testid="save-oral-grades-btn"
-                  onClick={handleSaveOralGrades}
-                  className="qv-arcade-btn rounded-xl border-2 border-[#4A3426] bg-[#0F766E] px-4 py-2 text-xs font-extrabold text-white"
-                  style={{ borderBottomColor: '#134E4A' }}
+                {oralGradingUnlocked && (
+                  <button
+                    type="button"
+                    data-testid="save-oral-grades-btn"
+                    onClick={handleSaveOralGrades}
+                    className="qv-arcade-btn min-h-[44px] rounded-xl border-2 border-[#4A3426] bg-[#0F766E] px-4 py-2 text-xs font-extrabold text-white"
+                    style={{ borderBottomColor: '#134E4A' }}
+                  >
+                    合併評分並重算分數
+                  </button>
+                )}
+              </div>
+
+              {!oralGradingUnlocked ? (
+                <div
+                  data-testid="oral-grading-pin-gate"
+                  className="rounded-2xl border border-[#99F6E4] bg-white p-4 space-y-2.5"
                 >
-                  合併評分並重算分數
-                </button>
-              </div>
-
-              {oralSavedNotice && (
-                <div className="rounded-xl border border-[#34D399] bg-white px-3 py-2 text-xs font-extrabold text-[#047857]">
-                  {oralSavedNotice}
-                </div>
-              )}
-
-              <div className="space-y-2.5">
-                {officialResult.paper.questions
-                  .filter((q) => q.format === 'oral-rubric')
-                  .map((q) => (
-                    <div
-                      key={q.id}
-                      className="rounded-2xl border border-[#99F6E4] bg-white p-3.5 flex flex-wrap items-center justify-between gap-3"
+                  <p className="text-xs font-extrabold text-[#0F766E]">
+                    {hasSavedParentPin
+                      ? '請爸媽輸入 4 位數家長 PIN 碼解鎖口述評分：'
+                      : `尚未設定 PIN 碼，請爸媽輸入算式答案解鎖：${oralMathChallenge.prompt}`}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type={hasSavedParentPin ? 'password' : 'text'}
+                      inputMode="numeric"
+                      maxLength={hasSavedParentPin ? 4 : 6}
+                      value={oralGateInput}
+                      data-testid="oral-grade-pin-input"
+                      aria-label={hasSavedParentPin ? '家長 4 位數 PIN 碼' : '家長驗證題答案'}
+                      placeholder={hasSavedParentPin ? '4 位數 PIN' : '輸入整數答案'}
+                      onChange={(e) => {
+                        const next = hasSavedParentPin
+                          ? e.target.value.replace(/\D/g, '').slice(0, 4)
+                          : e.target.value.replace(/[^\d-]/g, '').slice(0, 6);
+                        setOralGateInput(next);
+                        setOralGateError(null);
+                      }}
+                      className="w-40 rounded-xl border-2 border-[#4A3426] bg-[#FAF7F2] px-3 py-2 text-center text-base font-extrabold text-[#1C1917] tabular-nums"
+                    />
+                    <button
+                      type="button"
+                      data-testid="oral-grade-unlock-btn"
+                      onClick={() => {
+                        if (hasSavedParentPin) {
+                          if (verifyParentPin(oralGateInput, player.parentPinHash)) {
+                            setOralGradingUnlocked(true);
+                            setOralGateInput('');
+                            setOralGateError(null);
+                          } else {
+                            setOralGateError('PIN 碼不正確，請再試一次。');
+                            setOralGateInput('');
+                          }
+                        } else {
+                          const val = Number.parseInt(oralGateInput.trim(), 10);
+                          if (Number.isFinite(val) && val === oralMathChallenge.answer) {
+                            setOralGradingUnlocked(true);
+                            setOralGateInput('');
+                            setOralGateError(null);
+                          } else {
+                            setOralGateError('答案不正確，已換一題新算式！');
+                            setOralMathChallenge(createParentGateChallenge());
+                            setOralGateInput('');
+                          }
+                        }
+                      }}
+                      className="qv-btn min-h-[44px] rounded-xl border-2 border-[#4A3426] bg-[#0F766E] px-4 py-2 text-xs font-extrabold text-white"
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-[#0F766E]">
-                          《{q.oralGuide?.lessonTitle ?? q.sourceBadgeZh}》
-                        </p>
-                        <p className="text-[11px] font-semibold text-[#57534E]">{q.prompt}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {(
-                          [
-                            { val: 'pass', label: '⭕ 會了 (100%)' },
-                            { val: 'partial', label: '🔺 部分 (50%)' },
-                            { val: 'miss', label: '❌ 待複習 (0%)' },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.val}
-                            type="button"
-                            onClick={() =>
-                              setOralDraftGrades((prev) => ({ ...prev, [q.id]: opt.val }))
-                            }
-                            className={`qv-btn rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold ${
-                              oralDraftGrades[q.id] === opt.val
-                                ? 'border-[#0F766E] bg-[#0F766E] text-white'
-                                : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#4A3426]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
+                      解鎖家長評分
+                    </button>
+                  </div>
+                  {oralGateError && (
+                    <p className="text-xs font-extrabold text-[#DC2626]">{oralGateError}</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {oralSavedNotice && (
+                    <div className="rounded-xl border border-[#34D399] bg-white px-3 py-2 text-xs font-extrabold text-[#047857]">
+                      {oralSavedNotice}
                     </div>
-                  ))}
-              </div>
+                  )}
+
+                  <div className="space-y-2.5">
+                    {officialResult.paper.questions
+                      .filter((q) => q.format === 'oral-rubric')
+                      .map((q) => (
+                        <div
+                          key={q.id}
+                          className="rounded-2xl border border-[#99F6E4] bg-white p-3.5 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-extrabold text-[#0F766E]">
+                              《{q.oralGuide?.lessonTitle ?? q.sourceBadgeZh}》
+                            </p>
+                            <p className="text-xs font-semibold text-[#57534E]">{q.prompt}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {(
+                              [
+                                { val: 'pass', label: '⭕ 會了 (100%)' },
+                                { val: 'partial', label: '🔺 部分 (50%)' },
+                                { val: 'miss', label: '❌ 待複習 (0%)' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.val}
+                                type="button"
+                                onClick={() =>
+                                  setOralDraftGrades((prev) => ({ ...prev, [q.id]: opt.val }))
+                                }
+                                className={`qv-btn min-h-[40px] rounded-xl border px-2.5 py-1.5 text-xs font-extrabold ${
+                                  oralDraftGrades[q.id] === opt.val
+                                    ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                                    : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#4A3426]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </>
+              )}
             </section>
           )}
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -68,7 +68,7 @@ export const RunView: React.FC<RunViewProps> = ({
   onCompleteRun,
   onGoToMarket,
 }) => {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const plan = useMemo(() => buildEnglishRun(wordSet), [wordSet]);
   const multiplier = wordSet.tokenMultiplier ?? 1;

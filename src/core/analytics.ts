@@ -39,6 +39,14 @@ import { countTotalCompletedQuests } from './achievements';
 import { getAdventureMapSnapshot } from './adventureMap';
 import { isoToLocalDateKey } from './date';
 import { classifyWordMastery } from './mastery';
+import {
+  hashParentRecoveryPhrase,
+  isArcadeQuestSetId,
+  PARENT_RECOVERY_HASH_RE,
+  verifyParentRecoveryPhrase,
+} from './playerHelpers';
+
+export { hashParentRecoveryPhrase, PARENT_RECOVERY_HASH_RE, verifyParentRecoveryPhrase };
 
 const VALID_EN_CORE_IDS = new Set<string>([
   ...BUILTIN_WORD_SETS.map((s) => s.id),
@@ -69,6 +77,7 @@ const VALID_ZH_CHAPTER_EP_IDS = new Set<string>(
 export interface WeeklySnapshot {
   windowDays: number;
   totalRuns: number;
+  arcadeRuns?: number;
   soloRuns: number;
   assistedRuns: number;
   runsBySubject: Record<SubjectId, number>;
@@ -233,6 +242,8 @@ export function computeWeeklySnapshot(
   });
 
   const runsBySubject: Record<SubjectId, number> = { english: 0, math: 0, chinese: 0 };
+  let formalRuns = 0;
+  let arcadeRuns = 0;
   let accSum = 0;
   let soloRuns = 0;
   let assistedRuns = 0;
@@ -241,6 +252,13 @@ export function computeWeeklySnapshot(
   const daySet = new Set<string>();
 
   for (const r of recentRuns) {
+    tokensEarned += r.tokensEarned;
+    daySet.add(isoToLocalDateKey(r.completedAt));
+    if (isArcadeQuestSetId(r.questSetId)) {
+      arcadeRuns += 1;
+      continue;
+    }
+    formalRuns += 1;
     runsBySubject[r.subjectId] = (runsBySubject[r.subjectId] ?? 0) + 1;
     accSum += r.accuracyPct;
     if (r.assisted) {
@@ -249,8 +267,6 @@ export function computeWeeklySnapshot(
       soloRuns += 1;
       soloAccSum += r.accuracyPct;
     }
-    tokensEarned += r.tokensEarned;
-    daySet.add(isoToLocalDateKey(r.completedAt));
   }
 
   const writingCountThisWeek = player.writingLog.filter((w) => {
@@ -282,11 +298,12 @@ export function computeWeeklySnapshot(
 
   return {
     windowDays,
-    totalRuns: recentRuns.length,
+    totalRuns: formalRuns,
+    arcadeRuns,
     soloRuns,
     assistedRuns,
     runsBySubject,
-    avgAccuracyPct: recentRuns.length > 0 ? Math.round(accSum / recentRuns.length) : 0,
+    avgAccuracyPct: formalRuns > 0 ? Math.round(accSum / formalRuns) : 0,
     soloAvgAccuracyPct: soloRuns > 0 ? Math.round(soloAccSum / soloRuns) : null,
     pendingSoloCheckCount,
     tokensEarned,
@@ -656,7 +673,7 @@ export function formatWeeklyReportText(
   const enGrade = (player.subjectTiers?.english ?? player.activeTier ?? 2) + 1;
   const mathGrade = (player.subjectTiers?.math ?? 2) + 1;
   const zhGrade = (player.subjectTiers?.chinese ?? 2) + 1;
-  const zhGradeChar = ['二', '三', '四', '五'][Math.max(0, Math.min(3, zhGrade - 2))];
+  const zhGradeChar = ['二', '三', '四', '五', '六'][Math.max(0, Math.min(4, zhGrade - 2))];
 
   const pendingTitles = Object.values(player.pendingSoloChecks ?? {})
     .slice(0, 5)

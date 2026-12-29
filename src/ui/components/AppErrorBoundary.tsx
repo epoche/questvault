@@ -15,6 +15,7 @@ function scrubPinFieldsFromRawJson(raw: string): string {
       const safe = { ...(parsed as Record<string, unknown>) };
       delete safe.parentPinHash;
       delete safe.parentPin;
+      delete safe.parentRecoveryHash;
       if (
         safe.weeklyReportEmailConfig &&
         typeof safe.weeklyReportEmailConfig === 'object' &&
@@ -37,6 +38,7 @@ function scrubPinFieldsFromRawJson(raw: string): string {
   return raw
     .replace(/"parentPinHash"\s*:\s*"[^"]*"\s*,?/g, '')
     .replace(/"parentPin"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"parentRecoveryHash"\s*:\s*"[^"]*"\s*,?/g, '')
     .replace(/"webhookUrl"\s*:\s*"[^"]*"\s*,?/g, '')
     .replace(/"webhookSecret"\s*:\s*"[^"]*"\s*,?/g, '');
 }

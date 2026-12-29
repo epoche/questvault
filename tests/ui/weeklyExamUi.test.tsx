@@ -239,9 +239,13 @@ describe('Weekly Gatekeeper Exam UI — Lobby, AI Import, Review Loop, Official 
     expect(rewardBanner.textContent).toContain(`+${WEEKLY_EXAM_PASS_TOKENS}`);
     expect(rewardBanner.textContent).toContain(`+${WEEKLY_EXAM_PASS_STAR_DUST * 2}`);
 
-    // If oral grading card is present (blind-spot lesson included), test saving parent oral grades
+    // If oral grading card is present (blind-spot lesson included), verify PIN lock then test saving parent oral grades
     const oralCard = screen.queryByTestId('parent-oral-grading-card');
     if (oralCard) {
+      expect(screen.getByTestId('oral-grading-pin-gate')).toBeTruthy();
+      expect(screen.queryByTestId('save-oral-grades-btn')).toBeNull();
+      fireEvent.change(screen.getByTestId('oral-grade-pin-input'), { target: { value: '1234' } });
+      fireEvent.click(screen.getByTestId('oral-grade-unlock-btn'));
       const passBtns = screen.getAllByRole('button', { name: /會了/ });
       expect(passBtns.length).toBeGreaterThan(0);
       fireEvent.click(passBtns[0]);
@@ -428,11 +432,13 @@ describe('Weekly Gatekeeper Exam UI — Lobby, AI Import, Review Loop, Official 
     fireEvent.click(await screen.findByTestId('confirm-submit-exam-btn'));
     expect(await screen.findByTestId('weekly-exam-official-summary')).toBeTruthy();
 
-    // Verify oral grade updates correctCount / totalCount on summary screen (Bug #6 UI)
+    // Verify oral grade updates correctCount / totalCount on summary screen (Bug #6 UI) after Parent PIN unlock
     const oralCard = screen.queryByTestId('parent-oral-grading-card');
     if (oralCard) {
       const beforeText = screen.getByTestId('weekly-exam-official-summary').textContent ?? '';
       expect(beforeText).toContain('11 / 11 題');
+      fireEvent.change(screen.getByTestId('oral-grade-pin-input'), { target: { value: '1234' } });
+      fireEvent.click(screen.getByTestId('oral-grade-unlock-btn'));
       const passBtns = screen.getAllByRole('button', { name: /會了/ });
       fireEvent.click(passBtns[0]);
       fireEvent.click(screen.getByTestId('save-oral-grades-btn'));

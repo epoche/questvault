@@ -314,43 +314,39 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
       />,
     );
 
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(fileInput).toBeTruthy();
-
-    // 1. Corrupt JSON -> shows error without calling onImportState
-    const badFile = new File(['{not valid json'], 'bad.json', { type: 'application/json' });
-    Object.defineProperty(badFile, 'text', { value: async () => '{not valid json' });
-    fireEvent.change(fileInput, { target: { files: [badFile] } });
-    await vi.waitFor(() => {
-      expect(screen.getByText(/valid QuestVault JSON|JSON/i)).toBeTruthy();
-    });
+    // Security (Wave A): child-facing Progress view MUST NOT expose un-PIN-gated JSON file restore
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.getByText(/Parent Corner/i)).toBeTruthy();
     expect(onImportState).not.toHaveBeenCalled();
 
-    // 2. Valid exported JSON -> opens 2-step confirmation diff preview before calling onImportState
+    // Parent-gated restore lives inside ParentPinSettingsPanel with 2-step diff confirmation
+    const { ParentPinSettingsPanel } = await import(
+      '../../src/ui/views/parent/ParentPinSettingsPanel'
+    );
+    const parentRender = render(
+      <ParentPinSettingsPanel
+        player={player}
+        hasSavedPin
+        unlockedViaMathReset={false}
+        onSetParentPin={vi.fn()}
+        onPinUpdated={vi.fn()}
+        onImportState={onImportState}
+      />,
+    );
+    const fileInput = parentRender.container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).toBeTruthy();
+
     const backupPlayer = createInitialPlayerState('Mia');
     backupPlayer.tokens = 180;
     const validJson = exportPlayerStateJson(backupPlayer);
     const goodFile = new File([validJson], 'backup.json', { type: 'application/json' });
-    Object.defineProperty(goodFile, 'text', { value: async () => validJson });
     fireEvent.change(fileInput, { target: { files: [goodFile] } });
     await vi.waitFor(() => {
       expect(screen.getByTestId('json-restore-confirm-box')).toBeTruthy();
     });
     expect(onImportState).not.toHaveBeenCalled();
 
-    // Cancel aborts restore cleanly
-    fireEvent.click(screen.getByTestId('json-restore-cancel-btn'));
-    expect(screen.queryByTestId('json-restore-confirm-box')).toBeNull();
-    expect(onImportState).not.toHaveBeenCalled();
-
-    // Re-select and Confirm triggers onImportState with restored displayName & tokens
-    const goodFile2 = new File([validJson], 'backup2.json', { type: 'application/json' });
-    Object.defineProperty(goodFile2, 'text', { value: async () => validJson });
-    fireEvent.change(fileInput, { target: { files: [goodFile2] } });
-    await vi.waitFor(() => {
-      expect(screen.getByTestId('json-restore-confirm-btn')).toBeTruthy();
-    });
-    fireEvent.click(screen.getByTestId('json-restore-confirm-btn'));
+    fireEvent.click(screen.getByTestId('confirm-parent-json-restore-btn'));
     expect(onImportState).toHaveBeenCalledTimes(1);
     expect(onImportState.mock.calls[0][0].displayName).toBe('Mia');
     expect(onImportState.mock.calls[0][0].tokens).toBe(180);

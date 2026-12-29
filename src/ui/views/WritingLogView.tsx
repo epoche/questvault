@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   Brain,
@@ -9,7 +9,6 @@ import {
   Languages,
   Sparkles,
   Trophy,
-  Upload,
   Volume2,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
@@ -20,7 +19,7 @@ import {
   getTierAccuracySummary,
   getTrickyWords,
 } from '../../core/mastery';
-import { exportPlayerStateJson, importPlayerStateJson } from '../../core/repository';
+import { exportPlayerStateJson } from '../../core/repository';
 import type { PlayerState, SpeechRateMode, SubjectId } from '../../core/types';
 import {
   buildChineseSrsReviewSet,
@@ -48,7 +47,7 @@ interface WritingLogViewProps {
   player: PlayerState;
   activeSubjectId: SubjectId;
   onSelectSubject: (subjectId: SubjectId) => void;
-  onImportState: (nextState: PlayerState) => void;
+  onImportState?: (nextState: PlayerState) => void;
   onRecordBackup?: () => void;
   onChangeSpeechRateMode?: (mode: SpeechRateMode) => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
@@ -72,7 +71,6 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
   player,
   activeSubjectId,
   onSelectSubject,
-  onImportState,
   onRecordBackup,
   onChangeSpeechRateMode,
   onStartEnglishRun,
@@ -81,11 +79,9 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
   onGoToQuests,
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>(activeSubjectId);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [backupNotice, setBackupNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(
     null,
   );
-  const [pendingJsonRestore, setPendingJsonRestore] = useState<PlayerState | null>(null);
 
   useEffect(() => {
     setSelectedSubject(activeSubjectId);
@@ -179,37 +175,6 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
         text: 'Export is restricted in this sandbox browser. Please open QuestVault directly in Safari/Chrome to save a backup.',
       });
     }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const res = importPlayerStateJson(text);
-      if (!res.ok) {
-        setPendingJsonRestore(null);
-        setBackupNotice({ tone: 'err', text: res.error });
-      } else {
-        setBackupNotice(null);
-        setPendingJsonRestore(res.state);
-      }
-    } catch {
-      setPendingJsonRestore(null);
-      setBackupNotice({ tone: 'err', text: 'Could not read that JSON backup file.' });
-    }
-    e.target.value = '';
-  };
-
-  const handleConfirmJsonRestore = () => {
-    if (!pendingJsonRestore) return;
-    const incoming = pendingJsonRestore;
-    onImportState(incoming);
-    setPendingJsonRestore(null);
-    setBackupNotice({
-      tone: 'ok',
-      text: `Restored ${incoming.displayName}'s Vault (${incoming.tokens} Tokens)! Local Parent PIN kept safe.`,
-    });
   };
 
   const isZh = selectedSubject === 'chinese';
@@ -488,84 +453,29 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
       </section>
       )}
 
-      {/* Compact Shared Backup Bar */}
+      {/* Compact Shared Backup Bar (Child view: Export-only; Restore moved behind Parent PIN) */}
       <section className="qv-surface rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="font-display text-base font-extrabold text-[#1C1917]">
-          {isZh ? '進度備份（JSON · 三科共用）' : 'Vault Backup (JSON · All 3 Subjects)'}
+        <div className="space-y-0.5">
+          <div className="font-display text-base font-extrabold text-[#1C1917]">
+            {isZh ? '進度備份（JSON · 三科共用）' : 'Vault Backup (JSON · All 3 Subjects)'}
+          </div>
+          <p className="text-xs font-semibold text-[#57534E]">
+            {isZh
+              ? '🔒 為防誤覆蓋進度，還原備份與同步碼匯入需由爸媽從「家長檢視室 → 備份與設定」操作。'
+              : '🔒 To protect your Vault, restoring a backup is locked inside Parent Corner → Settings.'}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExport}
-            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-sm font-extrabold"
+            className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#4A3426] bg-white px-4 py-2 text-sm font-extrabold"
           >
             <Download className="h-4 w-4 text-[#2563EB]" />
             <span>{isZh ? '匯出備份' : 'Export'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-[#E7E2D8] bg-[#F3EFE7] px-4 py-2 text-sm font-bold"
-          >
-            <Upload className="h-4 w-4" />
-            <span>{isZh ? '還原備份' : 'Restore'}</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={handleFileChange}
-          />
         </div>
       </section>
-
-      {pendingJsonRestore && (
-        <section
-          data-testid="json-restore-confirm-box"
-          className="rounded-3xl border-2 border-[#D97706] bg-[#FFFBEB] p-4 sm:p-5 space-y-3"
-        >
-          <p className="text-sm font-extrabold text-[#92400E]">
-            {isZh
-              ? '⚠️ 確認要用這份備份檔覆蓋目前進度？（系統會先保留一份自動備份，且本機家長 PIN 碼不會被清空）'
-              : '⚠️ Replace current progress with this backup? (An automatic rollback copy is saved and your Parent PIN stays protected.)'}
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
-            <div className="rounded-2xl border border-[#FDE68A] bg-white p-3 text-[#57534E]">
-              <div className="text-[#92400E]">{isZh ? '目前本機' : 'Current Device'}</div>
-              <div>
-                {player.displayName} · {player.tokens} Tokens · {Object.keys(player.vault).length}{' '}
-                Vault
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#6EE7B7] bg-[#ECFDF5] p-3 text-[#065F46]">
-              <div className="text-[#047857]">{isZh ? '備份檔內容' : 'Incoming Backup'}</div>
-              <div>
-                {pendingJsonRestore.displayName} · {pendingJsonRestore.tokens} Tokens ·{' '}
-                {Object.keys(pendingJsonRestore.vault).length} Vault
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="json-restore-confirm-btn"
-              onClick={handleConfirmJsonRestore}
-              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
-            >
-              <span>{isZh ? '確認覆蓋還原' : 'Confirm Restore'}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="json-restore-cancel-btn"
-              onClick={() => setPendingJsonRestore(null)}
-              className="qv-btn min-h-[42px] rounded-2xl border border-[#D1D5DB] bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#57534E]"
-            >
-              {isZh ? '取消' : 'Cancel'}
-            </button>
-          </div>
-        </section>
-      )}
 
       {backupNotice && (
         <div
@@ -577,10 +487,9 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
         </div>
       )}
 
-      {/* Phase 9C: iPad Voice, Portable Sync Code & Add-to-Home-Screen Guide */}
+      {/* Phase 9C: iPad Voice, Export-Only Sync Code & Add-to-Home-Screen Guide (Restore gated in Parent Corner) */}
       <DeviceVoiceSyncPanel
         player={player}
-        onImportState={onImportState}
         onRecordBackup={onRecordBackup}
         onChangeSpeechRateMode={onChangeSpeechRateMode}
       />

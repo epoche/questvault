@@ -80,7 +80,7 @@ interface ParentViewProps {
   onDeleteCustomSet: (id: string) => void;
   onOpenCustomSpellingImporter?: () => void;
   onDeleteCustomSpellingSet?: (id: string) => void;
-  onSetParentPin: (pin: string | undefined) => void;
+  onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks?: (tracks: FocusTrackId[]) => void;
   onRedeemWeeklyReward?: (weekKey: string) => void;
@@ -348,6 +348,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
       <ParentPinGate
         hasSavedPin={hasSavedPin}
         parentPinHash={player.parentPinHash}
+        parentRecoveryHash={player.parentRecoveryHash}
         onExit={onExit}
         onUnlock={(viaMathReset) => {
           setUnlockedViaMathReset(viaMathReset);
@@ -1001,6 +1002,14 @@ export const ParentView: React.FC<ParentViewProps> = ({
             onSetParentPin={onSetParentPin}
             onPinUpdated={() => setUnlockedViaMathReset(false)}
             onRecordBackup={onRecordBackup}
+            onImportState={onImportState}
+            isIosSafariNonPwa={
+              typeof window !== 'undefined' &&
+              typeof navigator !== 'undefined' &&
+              /iPad|iPhone|iPod/i.test(navigator.userAgent) &&
+              !(window.matchMedia?.('(display-mode: standalone)').matches ||
+                (navigator as Navigator & { standalone?: boolean }).standalone === true)
+            }
           />
 
           <DeviceVoiceSyncPanel

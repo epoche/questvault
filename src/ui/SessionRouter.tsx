@@ -291,7 +291,7 @@ export interface SessionRouterHandlers {
   onToggleZhuyin: () => void;
   onDeleteCustomSet: (id: string) => void;
   onDeleteCustomSpellingSet: (setId: string) => void;
-  onSetParentPin: (pin: string | undefined) => void;
+  onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
   onUpdateWeeklyGoal: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks: (tracks: FocusTrackId[]) => void;
   onRedeemWeeklyReward: (weekKey: string) => void;

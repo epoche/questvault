@@ -39,6 +39,8 @@ export interface ArcadeClosedLoopInput {
   attemptsCount: number;
   bestStreak: number;
   tokensEarned: number;
+  tier?: DifficultyTier;
+  durationSec?: number;
   wordOutcomes?: ArcadeWordOutcomeRecord[];
   caughtSpeciesIds?: string[];
   nowIso?: string;
@@ -78,6 +80,9 @@ export function applyArcadeClosedLoop(
   }
   const accuracyPct =
     input.attemptsCount > 0 ? Math.round((input.correctCount / input.attemptsCount) * 100) : 0;
+  const inferredTier: DifficultyTier | undefined =
+    input.tier ?? input.wordOutcomes?.[0]?.tier ?? state.subjectTiers?.[input.subjectId];
+  const cleanDuration = sanitizeDurationSec(input.durationSec);
   const arcadeRunUpdate =
     input.attemptsCount > 0
       ? appendRunsWithArchive(
@@ -92,6 +97,8 @@ export function applyArcadeClosedLoop(
               maxCombo: input.bestStreak,
               accuracyPct,
               completedAt: nowIso,
+              ...(inferredTier ? { tier: inferredTier } : {}),
+              ...(cleanDuration !== undefined ? { durationSec: cleanDuration } : {}),
             },
           ],
           MAX_RUN_HISTORY,

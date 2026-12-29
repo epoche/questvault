@@ -176,6 +176,7 @@ export function detectRunSignals(run: RunSummary): RunSignalResult {
 export function isSoloCheckableSubjectQuest(questSetId: string, subjectId: SubjectId): boolean {
   if (!questSetId || !subjectId) return false;
   if (
+    questSetId.startsWith('arcade-') ||
     questSetId.startsWith('blitz-') ||
     questSetId.startsWith('cafe-') ||
     questSetId.startsWith('fishing-') ||

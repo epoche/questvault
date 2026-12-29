@@ -42,25 +42,31 @@ function questvaultPwaPrecachePlugin(): Plugin {
         .sort()
         .map((f) => `./assets/${f}`);
       const artAssets = collectRelativeFiles(artDir, './art', ['.webp', '.avif', '.png', '.svg']);
-      const hasher = createHash('sha256');
+      const codeHasher = createHash('sha256');
       for (const a of assets) {
-        hasher.update(a);
-        hasher.update('\n');
+        codeHasher.update(a);
+        codeHasher.update('\n');
       }
+      const codeHash = codeHasher.digest('hex').slice(0, 10);
+      const cacheName = `questvault-pwa-${codeHash}`;
+
+      const artHasher = createHash('sha256');
       for (const rel of artAssets) {
-        hasher.update(rel);
-        hasher.update('\0');
+        artHasher.update(rel);
+        artHasher.update('\0');
         const absPath = path.join(distDir, rel.replace(/^\.\//, ''));
         if (fs.existsSync(absPath)) {
-          hasher.update(fs.readFileSync(absPath));
+          artHasher.update(fs.readFileSync(absPath));
         }
-        hasher.update('\n');
+        artHasher.update('\n');
       }
-      const hash = hasher.digest('hex').slice(0, 10);
-      const cacheName = `questvault-pwa-${hash}`;
+      const artHash = artHasher.digest('hex').slice(0, 10);
+      const artCacheName = `questvault-art-${artHash}`;
+
       const rawSw = fs.readFileSync(swPath, 'utf-8');
       const patched = rawSw
         .replace(/__QV_CACHE_NAME__/g, cacheName)
+        .replace(/__QV_ART_CACHE_NAME__/g, artCacheName)
         .replace('/*__QV_PRECACHE_ASSETS__*/ []', JSON.stringify(assets))
         .replace('/*__QV_ART_ASSETS__*/ []', JSON.stringify(artAssets));
       fs.writeFileSync(swPath, patched, 'utf-8');

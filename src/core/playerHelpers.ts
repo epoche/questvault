@@ -1,6 +1,7 @@
 import type { PlayerState } from './types';
 
 export const PARENT_PIN_HASH_RE = /^v1:[0-9a-f]{16}$/;
+export const PARENT_RECOVERY_HASH_RE = /^r1:[0-9a-f]{16}$/;
 
 /**
  * Pure synchronous salted one-way hash for the 4-digit Parent PIN.
@@ -35,6 +36,60 @@ export function verifyParentPin(pin: string, storedHash: string | undefined): bo
     diff |= candidate.charCodeAt(i) ^ storedHash.charCodeAt(i);
   }
   return diff === 0;
+}
+
+export function normalizeRecoveryPhrase(phrase: string): string {
+  return phrase.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function hashParentRecoveryPhrase(phrase: string): string {
+  const normalized = normalizeRecoveryPhrase(phrase);
+  const input = `qv::parent-recovery::r1::${normalized}::salt#3b7e`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let round = 0; round < 64; round += 1) {
+    for (let i = 0; i < input.length; i += 1) {
+      const ch = input.charCodeAt(i) ^ ((round * 29 + i * 19) & 0xff);
+      h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ ((h1 >>> 13) ^ ch), 0x85ebca6b) >>> 0;
+    }
+    h1 = (Math.imul(h1 ^ (h1 >>> 16), 0x85ebca6b) ^ h2) >>> 0;
+    h2 = (Math.imul(h2 ^ (h2 >>> 13), 0xc2b2ae35) ^ h1) >>> 0;
+  }
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `r1:${hex1}${hex2}`;
+}
+
+export function verifyParentRecoveryPhrase(
+  phrase: string,
+  storedHash: string | undefined,
+): boolean {
+  const normalized = normalizeRecoveryPhrase(phrase);
+  if (normalized.length < 2 || !storedHash || !PARENT_RECOVERY_HASH_RE.test(storedHash)) {
+    return false;
+  }
+  const candidate = hashParentRecoveryPhrase(normalized);
+  let diff = 0;
+  for (let i = 0; i < candidate.length; i += 1) {
+    diff |= candidate.charCodeAt(i) ^ storedHash.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Unified detector for arcade questSetIds (handles both canonical `arcade-*` and legacy prefixes).
+ */
+export function isArcadeQuestSetId(questSetId: string): boolean {
+  if (!questSetId) return false;
+  return (
+    questSetId.startsWith('arcade-') ||
+    questSetId.startsWith('blitz-') ||
+    questSetId.startsWith('cafe-') ||
+    questSetId.startsWith('fishing-') ||
+    questSetId.startsWith('boss-') ||
+    questSetId.startsWith('tower-')
+  );
 }
 
 export interface WeeklyGoalProgress {
@@ -116,6 +171,7 @@ export function computeWeeklyGoalProgress(
 
   for (const run of player.runHistory) {
     if (run.tokensEarned <= 0) continue;
+    if (isArcadeQuestSetId(run.questSetId) || run.questSetId.startsWith('mixed-')) continue;
     const ts = Date.parse(run.completedAt);
     if (!Number.isFinite(ts) || ts < weekStartMs || ts >= weekEndMs) continue;
     if (run.subjectId === 'english') enDone += 1;

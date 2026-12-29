@@ -6,7 +6,7 @@ import {
   claimAdventureMilestone,
   recordAdventureStamp,
 } from './core/adventureMap';
-import { hashParentPin } from './core/playerHelpers';
+import { hashParentPin, hashParentRecoveryPhrase } from './core/playerHelpers';
 import { audioService } from './core/audio';
 import {
   feedCritterTreat,
@@ -284,12 +284,33 @@ export const App: React.FC = () => {
     lessonId: string;
   } | null>(null);
   const [delayedRecallId, setDelayedRecallId] = useState<string | null>(null);
-  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(() => {
+    const diag = repository.getDiagnostics?.();
+    if (diag?.recoveredFromRollback) {
+      return '偵測到本機存檔異常，已自動從上一份備份快照還原進度；建議立即至家長檢視室匯出 JSON 備份！';
+    }
+    if (diag?.corruptRawBackup) {
+      return '偵測到本機存檔格式異常，為避免覆蓋舊紀錄已暫停自動寫入；請先下載緊急備份，再由家長室還原。';
+    }
+    return null;
+  });
   const [labRunActive, setLabRunActive] = useState(false);
   const [pendingNavAction, setPendingNavAction] = useState<{
     destinationLabel: string;
     run: () => void;
   } | null>(null);
+
+  // Request durable browser storage on supported browsers (mitigates iOS/Safari eviction)
+  useEffect(() => {
+    try {
+      const storageMgr = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+      if (storageMgr && typeof storageMgr.persist === 'function') {
+        void storageMgr.persist().catch(() => {});
+      }
+    } catch {
+      // Ignore unsupported storage.persist
+    }
+  }, []);
 
   // Live local date key that automatically rolls over after midnight / iPad PWA wake
   const [todayKey, setTodayKey] = useState<string>(() => getLocalDateKey());
@@ -345,18 +366,75 @@ export const App: React.FC = () => {
     onClose: () => setPendingNavAction(null),
   });
 
+  const skipNextSaveRef = useRef(false);
+  const pendingSaveTimerRef = useRef<number | null>(null);
+
+  const persistNow = useCallback(
+    (stateToSave: PlayerState) => {
+      const saveRes = repository.save(stateToSave);
+      if (!saveRes.ok) {
+        setStorageWarning(saveRes.error);
+      } else if (saveRes.compacted) {
+        if (saveRes.compactedState) {
+          skipNextSaveRef.current = true;
+          playerRef.current = saveRes.compactedState;
+          setPlayer(saveRes.compactedState);
+        }
+        setStorageWarning(
+          '本機瀏覽器空間接近上限，已自動壓縮較舊紀錄至每日統計摘要；建議立即至家長檢視室匯出 JSON 備份！',
+        );
+      } else {
+        setStorageWarning((prev) => (prev ? null : prev));
+      }
+    },
+    [repository],
+  );
+
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
     }
-    const saveRes = repository.save(player);
-    if (!saveRes.ok) {
-      setStorageWarning(saveRes.error);
-    } else {
-      setStorageWarning((prev) => (prev ? null : prev));
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
     }
-  }, [player, repository]);
+    if (pendingSaveTimerRef.current !== null) {
+      window.clearTimeout(pendingSaveTimerRef.current);
+    }
+    pendingSaveTimerRef.current = window.setTimeout(() => {
+      pendingSaveTimerRef.current = null;
+      persistNow(playerRef.current);
+    }, 80);
+    return () => {
+      if (pendingSaveTimerRef.current !== null) {
+        window.clearTimeout(pendingSaveTimerRef.current);
+        pendingSaveTimerRef.current = null;
+      }
+    };
+  }, [player, persistNow]);
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (pendingSaveTimerRef.current !== null) {
+        window.clearTimeout(pendingSaveTimerRef.current);
+        pendingSaveTimerRef.current = null;
+        persistNow(playerRef.current);
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushPendingSave();
+    };
+    window.addEventListener('pagehide', flushPendingSave);
+    window.addEventListener('beforeunload', flushPendingSave);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      flushPendingSave();
+      window.removeEventListener('pagehide', flushPendingSave);
+      window.removeEventListener('beforeunload', flushPendingSave);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [persistNow]);
 
   useEffect(() => {
     audioService.setMuted(player.muted);
@@ -395,10 +473,12 @@ export const App: React.FC = () => {
   const handleImportState = useCallback(
     (incomingState: PlayerState) => {
       setPendingPackOpenSynced(null);
+      repository.clearCorruptLock?.();
       saveRollbackSnapshot(playerRef.current);
-      commitPlayer((prev) => mergePreservedLocalSecurity(prev, incomingState));
+      const merged = commitPlayer((prev) => mergePreservedLocalSecurity(prev, incomingState));
+      persistNow(merged);
     },
-    [commitPlayer, setPendingPackOpenSynced],
+    [commitPlayer, persistNow, repository, setPendingPackOpenSynced],
   );
 
   const handleEmergencyExport = useCallback(() => {
@@ -2076,13 +2156,17 @@ export const App: React.FC = () => {
     onToggleZhuyin: handleToggleZhuyin,
     onDeleteCustomSet: handleDeleteCustomSet,
     onDeleteCustomSpellingSet: handleDeleteCustomSpellingSet,
-    onSetParentPin: (pin) =>
+    onSetParentPin: (pin, recoveryPhrase) =>
       commitPlayer((prev) => {
         const next: PlayerState = { ...prev };
         if (pin && /^\d{4}$/.test(pin)) {
           next.parentPinHash = hashParentPin(pin);
+          if (recoveryPhrase && recoveryPhrase.trim().length >= 2) {
+            next.parentRecoveryHash = hashParentRecoveryPhrase(recoveryPhrase);
+          }
         } else {
           delete next.parentPinHash;
+          delete next.parentRecoveryHash;
         }
         return next;
       }),

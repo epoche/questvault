@@ -19,6 +19,7 @@ import {
   getIsoWeekKey,
   getNextWeekStartTimestamp,
   getWeekStartTimestamp,
+  isArcadeQuestSetId,
 } from './playerHelpers';
 import { listPendingSoloChecks } from './soloCheck';
 import type {
@@ -517,6 +518,7 @@ export function buildWeeklySummaryReport(
     return Number.isFinite(ts) && ts >= weekStartMs && ts < weekEndMs;
   });
   const bySubject: Record<SubjectId, number> = { english: 0, math: 0, chinese: 0 };
+  let formalRunsCount = 0;
   let accSum = 0;
   let soloRuns = 0;
   let assistedRuns = 0;
@@ -524,6 +526,10 @@ export function buildWeeklySummaryReport(
   let tokensEarned = 0;
   const activeDaySet = new Set<string>();
   for (const r of weekRuns) {
+    tokensEarned += r.tokensEarned;
+    activeDaySet.add(isoToLocalDateKey(r.completedAt));
+    if (isArcadeQuestSetId(r.questSetId)) continue;
+    formalRunsCount += 1;
     bySubject[r.subjectId] = (bySubject[r.subjectId] ?? 0) + 1;
     accSum += r.accuracyPct;
     if (r.assisted) {
@@ -532,8 +538,6 @@ export function buildWeeklySummaryReport(
       soloRuns += 1;
       soloAccSum += r.accuracyPct;
     }
-    tokensEarned += r.tokensEarned;
-    activeDaySet.add(isoToLocalDateKey(r.completedAt));
   }
 
   // Next week schedule grouped by Mon–Fri
@@ -646,10 +650,10 @@ export function buildWeeklySummaryReport(
       rolledOverOrOverdueItems,
       upcomingItems,
       questVault: {
-        runsThisWeek: weekRuns.length,
+        runsThisWeek: formalRunsCount,
         soloRuns,
         assistedRuns,
-        avgAccuracyPct: weekRuns.length > 0 ? Math.round(accSum / weekRuns.length) : 0,
+        avgAccuracyPct: formalRunsCount > 0 ? Math.round(accSum / formalRunsCount) : 0,
         soloAvgAccuracyPct: soloRuns > 0 ? Math.round(soloAccSum / soloRuns) : null,
         tokensEarned,
         activeDays: activeDaySet.size,

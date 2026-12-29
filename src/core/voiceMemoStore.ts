@@ -33,12 +33,11 @@ export function pickSupportedAudioMimeType(): string | undefined {
   }
   const MR = window.MediaRecorder;
   if (typeof MR.isTypeSupported !== 'function') return undefined;
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4',
-    'audio/ogg;codecs=opus',
-  ];
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const isSafariLike = /Safari/i.test(ua) && !/Chrome|Chromium|Android|CriOS/i.test(ua);
+  const candidates = isSafariLike
+    ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+    : ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
   for (const mime of candidates) {
     try {
       if (MR.isTypeSupported(mime)) return mime;
@@ -72,18 +71,37 @@ function openVoiceDb(): Promise<IDBDatabase | null> {
   });
 }
 
-async function pruneOldVoiceMemos(db: IDBDatabase): Promise<void> {
+async function pruneOldVoiceMemos(
+  db: IDBDatabase,
+  protectedIds?: ReadonlySet<string>,
+): Promise<void> {
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const getAllReq = store.getAll();
-      getAllReq.onsuccess = () => {
-        const rows = (Array.isArray(getAllReq.result) ? getAllReq.result : []) as StoredVoiceMemo[];
-        if (rows.length <= MAX_STORED_VOICE_MEMOS) return;
-        const sorted = [...rows].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
-        const toRemove = sorted.slice(0, rows.length - MAX_STORED_VOICE_MEMOS);
-        for (const item of toRemove) {
+      const metas: { id: string; createdAt: number }[] = [];
+      const cursorReq = store.openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor) {
+          const val = cursor.value as Partial<StoredVoiceMemo> | undefined;
+          if (val && typeof val.id === 'string') {
+            metas.push({ id: val.id, createdAt: typeof val.createdAt === 'number' ? val.createdAt : 0 });
+          }
+          cursor.continue();
+          return;
+        }
+        if (metas.length <= MAX_STORED_VOICE_MEMOS) return;
+        const excess = metas.length - MAX_STORED_VOICE_MEMOS;
+        // Prefer evicting oldest reviewed/unprotected memos before touching pending-review memos
+        const unprotected = metas
+          .filter((m) => !protectedIds?.has(m.id))
+          .sort((a, b) => a.createdAt - b.createdAt);
+        const protectedList = metas
+          .filter((m) => Boolean(protectedIds?.has(m.id)))
+          .sort((a, b) => a.createdAt - b.createdAt);
+        const ordered = [...unprotected, ...protectedList];
+        for (const item of ordered.slice(0, excess)) {
           store.delete(item.id);
         }
       };
@@ -100,6 +118,7 @@ export async function saveVoiceMemo(
   id: string,
   blob: Blob,
   durationSec: number,
+  protectedIds?: ReadonlySet<string>,
 ): Promise<boolean> {
   if (!id || !blob || blob.size === 0) return false;
   const db = await openVoiceDb();
@@ -124,7 +143,7 @@ export async function saveVoiceMemo(
       }
     });
     if (saved) {
-      await pruneOldVoiceMemos(db);
+      await pruneOldVoiceMemos(db, protectedIds);
     }
     return saved;
   } finally {

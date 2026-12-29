@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -81,7 +81,7 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   onExit,
   onComplete,
 }) => {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const session = useMemo(() => buildChineseListeningSession(tier), [tier]);
   const tierMeta = CHINESE_TIER_META[tier];

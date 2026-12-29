@@ -1,6 +1,9 @@
 const CACHE_NAME = '__QV_CACHE_NAME__'.startsWith('__QV_')
   ? 'questvault-pwa-dev'
   : '__QV_CACHE_NAME__';
+const ART_CACHE_NAME = '__QV_ART_CACHE_NAME__'.startsWith('__QV_')
+  ? 'questvault-art-dev'
+  : '__QV_ART_CACHE_NAME__';
 const MAX_HASHED_ASSET_ENTRIES = 300;
 const CORE_ASSETS = [
   './',
@@ -27,35 +30,41 @@ async function pruneAssetCache(cache) {
   }
 }
 
-async function precacheBatched(cache, urls, batchSize = 10, reload = false) {
+async function precacheBatched(cache, urls, batchSize = 10, skipExisting = false) {
   for (let i = 0; i < urls.length; i += batchSize) {
     const slice = urls.slice(i, i + batchSize);
     await Promise.all(
-      slice.map((u) =>
-        cache
-          .add(reload ? new Request(u, { cache: 'reload' }) : u)
-          .catch(() => {
-            // Best-effort per chunk so one transient error never blocks core SW install
-          }),
-      ),
+      slice.map(async (u) => {
+        try {
+          if (skipExisting) {
+            const existing = await cache.match(u);
+            if (existing) return;
+          }
+          await cache.add(u);
+        } catch {
+          // Best-effort per chunk so one transient error never blocks core SW install
+        }
+      }),
     );
   }
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then(async (cache) => {
+    Promise.all([
+      caches.open(CACHE_NAME).then(async (cache) => {
         await cache.addAll(CORE_ASSETS);
         if (Array.isArray(PRECACHE_ASSETS) && PRECACHE_ASSETS.length > 0) {
-          await precacheBatched(cache, PRECACHE_ASSETS, 10, false);
+          await precacheBatched(cache, PRECACHE_ASSETS, 10, true);
         }
+      }),
+      caches.open(ART_CACHE_NAME).then(async (artCache) => {
         if (Array.isArray(ART_PRECACHE_ASSETS) && ART_PRECACHE_ASSETS.length > 0) {
-          await precacheBatched(cache, ART_PRECACHE_ASSETS, 4, true);
+          // Skip WebP files already present in the matching art cache so JS-only deploys download 0 MB of art
+          await precacheBatched(artCache, ART_PRECACHE_ASSETS, 4, true);
         }
-      })
-      .then(() => self.skipWaiting()),
+      }),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
@@ -66,7 +75,11 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('questvault-pwa-') && k !== CACHE_NAME)
+            .filter(
+              (k) =>
+                (k.startsWith('questvault-pwa-') && k !== CACHE_NAME) ||
+                (k.startsWith('questvault-art-') && k !== ART_CACHE_NAME),
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -109,16 +122,44 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() =>
           caches
-            .match(req)
-            .then((cached) => cached || caches.match('./index.html'))
+            .open(CACHE_NAME)
+            .then((c) => c.match(req).then((cached) => cached || c.match('./index.html')))
             .then((fallback) => fallback || new Response('Offline', { status: 503 })),
         ),
     );
     return;
   }
 
-  // Versioned static art assets (/art/): Cache-First scoped strictly to active CACHE_NAME
+  // Versioned static art assets (/art/): Cache-First scoped strictly to ART_CACHE_NAME
   if (url.pathname.includes('/art/')) {
+    event.respondWith(
+      caches
+        .open(ART_CACHE_NAME)
+        .then((c) => c.match(req))
+        .catch(() => undefined)
+        .then((cached) => {
+          if (cached) return cached;
+          return fetch(req)
+            .then((res) => {
+              if (res && res.ok) {
+                const copy = res.clone();
+                event.waitUntil(
+                  caches
+                    .open(ART_CACHE_NAME)
+                    .then((c) => c.put(req, copy))
+                    .catch(() => undefined),
+                );
+              }
+              return res;
+            })
+            .catch(() => Response.error());
+        }),
+    );
+    return;
+  }
+
+  // Immutable content-hashed Vite assets (/assets/): Cache-First (no redundant network re-fetches)
+  if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches
         .open(CACHE_NAME)
@@ -133,7 +174,10 @@ self.addEventListener('fetch', (event) => {
                 event.waitUntil(
                   caches
                     .open(CACHE_NAME)
-                    .then((c) => c.put(req, copy))
+                    .then(async (c) => {
+                      await c.put(req, copy);
+                      await pruneAssetCache(c);
+                    })
                     .catch(() => undefined),
                 );
               }
@@ -145,33 +189,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static same-origin assets: Stale-While-Revalidate with bounded hashed-asset pruning
+  // Other same-origin static assets (icons, manifest): Stale-While-Revalidate
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            const writePromise = caches
-              .open(CACHE_NAME)
-              .then(async (c) => {
-                await c.put(req, copy);
-                if (url.pathname.includes('/assets/')) {
-                  await pruneAssetCache(c);
-                }
-              })
-              .catch(() => undefined);
-            event.waitUntil(writePromise);
-          }
-          return res;
-        })
-        .catch(() => cached || Response.error());
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cached) => {
+        const fetchPromise = fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              event.waitUntil(cache.put(req, copy).catch(() => undefined));
+            }
+            return res;
+          })
+          .catch(() => cached || Response.error());
 
-      if (cached) {
-        event.waitUntil(fetchPromise.catch(() => undefined));
-        return cached;
-      }
-      return fetchPromise;
-    }),
+        if (cached) {
+          event.waitUntil(fetchPromise.catch(() => undefined));
+          return cached;
+        }
+        return fetchPromise;
+      }),
+    ),
   );
 });
