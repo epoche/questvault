@@ -173,6 +173,14 @@ function computeLv5StarDustBonus(
   };
 }
 
+export function getCritterFavoriteTreatId(collectibleId: string): RoomTreatItem['id'] {
+  let hash = 0;
+  for (let i = 0; i < collectibleId.length; i += 1) {
+    hash = (hash * 31 + collectibleId.charCodeAt(i)) >>> 0;
+  }
+  return ROOM_TREATS[hash % ROOM_TREATS.length].id;
+}
+
 export interface CritterCareResult {
   state: PlayerState;
   ok: boolean;
@@ -184,6 +192,8 @@ export interface CritterCareResult {
   levelUpBonusTokens?: number;
   /** One-time +15 Star Dust gift awarded when a critter reaches Lv.5 Max Friendship */
   starDustAwarded?: number;
+  /** True when the fed treat matches this critter's favorite snack */
+  favoriteBonus?: boolean;
   alreadyPetToday?: boolean;
   quizXpCapReached?: boolean;
   treatsRemaining: number;
@@ -295,6 +305,7 @@ export function feedCritterTreat(
   const prevRec = player.critterFriendship?.[collectibleId] ?? { xp: 0 };
   const prevXp = Number.isFinite(prevRec.xp) ? Math.max(0, Math.floor(prevRec.xp)) : 0;
   const oldLevel = getFriendshipLevel(prevXp);
+  const favoriteBonus = getCritterFavoriteTreatId(collectibleId) === treat.id;
   const xpGained = treat.xp;
   const nextXp = prevXp + xpGained;
   const newLevel = getFriendshipLevel(nextXp);
@@ -335,6 +346,7 @@ export function feedCritterTreat(
     tokensAwarded: levelUpBonusTokens,
     levelUpBonusTokens,
     starDustAwarded,
+    favoriteBonus,
     treatsRemaining: Math.max(0, DAILY_FREE_TREATS - nextDaily.treatsUsed),
     remainingTokenCap: Math.max(0, ROOM_DAILY_TOKEN_CAP - nextDaily.tokensEarned),
   };

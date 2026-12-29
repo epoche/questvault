@@ -28,6 +28,7 @@ import {
 import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
 import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
 import {
+  EXTRA_CLASSIC_PACK_TEXTURES,
   getPackCoverUrl,
   getPackFoilTier,
   VALID_PACK_TEXTURE_CATEGORIES,
@@ -239,21 +240,27 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect(Math.max(hdr.width, hdr.height), `decor/${file} longest edge must be 240px`).toBe(240);
     }
 
-    // 3. 18 Pack foil covers: 8 classic (360x480) + 10 Storybook (480x720), < 50 kB, zero orphans
+    // 3. 22 Pack foil covers: 12 classic (8 base + 4 seasonal/savory, 360x480) + 10 Storybook (480x720), < 50 kB, zero orphans
+    const allClassicPackTextures = [...VALID_PACK_TEXTURE_CATEGORIES, ...EXTRA_CLASSIC_PACK_TEXTURES];
     const expectedPackFiles = [
-      ...VALID_PACK_TEXTURE_CATEGORIES.map((c) => `${c}.webp`),
+      ...allClassicPackTextures.map((c) => `${c}.webp`),
       ...STORYBOOK_PACK_IDS.map((id) => `${id}.webp`),
     ].sort();
     const actualPackFiles = fs.readdirSync(path.join(publicArtDir, 'packs')).sort();
     expect(actualPackFiles).toEqual(expectedPackFiles);
 
-    for (const cat of VALID_PACK_TEXTURE_CATEGORIES) {
+    for (const cat of allClassicPackTextures) {
       const full = path.join(publicArtDir, 'packs', `${cat}.webp`);
       const buf = fs.readFileSync(full);
       expect(buf.length, `packs/${cat}.webp exceeds 50 kB`).toBeLessThan(50 * 1024);
       const hdr = parseWebpHeader(buf, `packs/${cat}.webp`);
       expect([hdr.width, hdr.height], `packs/${cat}.webp must be 360x480`).toEqual([360, 480]);
     }
+    expect(getPackCoverUrl('halloween', 'holidays')).toBe('./art/packs/holidays-spooky.webp');
+    expect(getPackCoverUrl('lunar', 'holidays')).toBe('./art/packs/holidays-lunar.webp');
+    expect(getPackCoverUrl('easter', 'holidays')).toBe('./art/packs/holidays-spring.webp');
+    expect(getPackCoverUrl('sushi', 'food')).toBe('./art/packs/food-savory.webp');
+    expect(getPackCoverUrl('winter', 'holidays')).toBe('./art/packs/holidays.webp');
     for (const packId of STORYBOOK_PACK_IDS) {
       const full = path.join(publicArtDir, 'packs', `${packId}.webp`);
       const buf = fs.readFileSync(full);
@@ -288,7 +295,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     }
   });
 
-  it('keeps .github/workflows/deploy-pages.yml 205-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
+  it('keeps .github/workflows/deploy-pages.yml 209-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
     const ciPath = path.resolve(process.cwd(), '.github/workflows/deploy-pages.yml');
     const yml = fs.readFileSync(ciPath, 'utf8');
 
@@ -310,7 +317,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect([...ciScenes].sort()).toEqual([...QV_STORYBOOK_SCENE_FILES].sort());
     expect([...ciDecors].sort()).toEqual(ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort());
     expect([...ciPacks].sort()).toEqual(
-      [...VALID_PACK_TEXTURE_CATEGORIES, ...STORYBOOK_PACK_IDS].sort(),
+      [...VALID_PACK_TEXTURE_CATEGORIES, ...EXTRA_CLASSIC_PACK_TEXTURES, ...STORYBOOK_PACK_IDS].sort(),
     );
     expect([...ciStorybookIds].sort()).toEqual(STORYBOOK_COLLECTIBLES.map((c) => c.id).sort());
   });

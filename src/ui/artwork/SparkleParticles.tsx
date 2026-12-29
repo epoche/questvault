@@ -317,7 +317,10 @@ interface BurstSpec {
   size: number;
 }
 
-function buildCelebrationBurstSpecs(rarity: Rarity): BurstSpec[] {
+function buildCelebrationBurstSpecs(
+  rarity: Rarity,
+  cardVariant: 'classic' | 'storybook' = 'classic',
+): BurstSpec[] {
   const palette: { kind: VectorParticleKind; fill: string; accent: string }[] =
     rarity === 'chroma'
       ? [
@@ -344,14 +347,27 @@ function buildCelebrationBurstSpecs(rarity: Rarity): BurstSpec[] {
             ];
 
   const count = rarity === 'chroma' ? 10 : rarity === 'legendary' ? 9 : rarity === 'epic' ? 8 : 6;
-  const rx = rarity === 'chroma' || rarity === 'legendary' ? 162 : 156;
-  const ry = rarity === 'chroma' || rarity === 'legendary' ? 174 : 168;
+  const isStory = cardVariant === 'storybook';
+  const rx = isStory
+    ? rarity === 'chroma' || rarity === 'legendary'
+      ? 198
+      : 190
+    : rarity === 'chroma' || rarity === 'legendary'
+      ? 162
+      : 156;
+  const ry = isStory
+    ? rarity === 'chroma' || rarity === 'legendary'
+      ? 236
+      : 226
+    : rarity === 'chroma' || rarity === 'legendary'
+      ? 174
+      : 168;
   const specs: BurstSpec[] = [];
   for (let i = 0; i < count; i += 1) {
     const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    // Squircle perimeter ensures every sparkle clears the rectangular 224x300 card bezel & corners cleanly
+    // Squircle perimeter ensures every sparkle clears the rectangular card bezel & corners cleanly
     const sx = Math.sign(cosA) * Math.pow(Math.abs(cosA), 0.68);
     const sy = Math.sign(sinA) * Math.pow(Math.abs(sinA), 0.68);
     const jitter = i % 2 === 0 ? 1.03 : 0.96;
@@ -372,8 +388,14 @@ function buildCelebrationBurstSpecs(rarity: Rarity): BurstSpec[] {
  * Radial bespoke vector celebration burst for Rare+ / Epic / Legendary / Chroma Pack Reveals.
  * Pure GPU transform/opacity animation, zero static SVG ids, collapses cleanly when disabled.
  */
-export const CelebrationBurstLayer: React.FC<{ rarity: Rarity }> = React.memo(({ rarity }) => {
-  const specs = React.useMemo(() => buildCelebrationBurstSpecs(rarity), [rarity]);
+export const CelebrationBurstLayer: React.FC<{
+  rarity: Rarity;
+  cardVariant?: 'classic' | 'storybook';
+}> = React.memo(({ rarity, cardVariant = 'classic' }) => {
+  const specs = React.useMemo(
+    () => buildCelebrationBurstSpecs(rarity, cardVariant),
+    [rarity, cardVariant],
+  );
   return (
     <div
       data-burst-rarity={rarity}

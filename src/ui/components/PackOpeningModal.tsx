@@ -551,7 +551,10 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     </motion.div>
 
                     {!prefersReduced && (activeRarity === 'rare' || isHighRarity) && (
-                      <CelebrationBurstLayer rarity={activeRarity} />
+                      <CelebrationBurstLayer
+                        rarity={activeRarity}
+                        cardVariant={pull.collectible.artStyle === 'storybook' ? 'storybook' : 'classic'}
+                      />
                     )}
                   </div>
 

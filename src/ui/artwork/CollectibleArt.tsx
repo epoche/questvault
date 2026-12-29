@@ -1309,6 +1309,39 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
                 </g>
               )}
             </g>
+          ) : isStorybookPack ? (
+            <g>
+              {/* Delicate frosted-parchment antique-gold cameo ring so hand-painted cover art shines through */}
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="26"
+                fill="none"
+                stroke="#C59657"
+                strokeWidth="0.95"
+                strokeDasharray="2 2.5"
+                opacity="0.72"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="23"
+                fill="#FFFDF8"
+                fillOpacity="0.62"
+                stroke={`url(#${id('gold-trim')})`}
+                strokeWidth="2.1"
+              />
+              <circle
+                cx={spec.emblemCx}
+                cy={spec.emblemCy}
+                r="20.2"
+                fill={p.accent}
+                fillOpacity="0.22"
+                stroke="#5C4033"
+                strokeWidth="0.85"
+                strokeOpacity="0.45"
+              />
+            </g>
           ) : (
             <g>
               {/* Deluxe celestial double-ring antique-gold filigree medallion */}
@@ -1375,10 +1408,10 @@ export const PackEnvelopeArt: React.FC<PackEnvelopeArtProps> = React.memo(({
           {emblemFigurineSrc ? (
             <image
               href={emblemFigurineSrc}
-              x={spec.emblemCx - 23}
-              y={spec.emblemCy - 23}
-              width="46"
-              height="46"
+              x={spec.emblemCx - 18.5}
+              y={spec.emblemCy - 18.5}
+              width="37"
+              height="37"
               preserveAspectRatio="xMidYMid meet"
             />
           ) : (

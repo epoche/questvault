@@ -125,8 +125,9 @@ export const CollectibleArtWindow: React.FC<{
   className = '',
 }) => {
   const item = getCollectibleById(collectibleId);
+  const isStorybookCard = item?.artStyle === 'storybook';
   const isStorybookFullArt = Boolean(
-    owned && item?.artStyle === 'storybook' && item.cardArtPath,
+    owned && isStorybookCard && item?.cardArtPath,
   );
   const spec = RARITY_CARD_VISUALS[rarity];
   const showShiny = owned && shiny;
@@ -134,7 +135,7 @@ export const CollectibleArtWindow: React.FC<{
   const usePrism = owned && (spec.isPrismSheen || showShiny);
   const framePad = size >= 96 ? 10 : 6;
   const boxWidth = size + framePad * 2;
-  const boxHeight = isStorybookFullArt && portrait ? Math.round(boxWidth * (4 / 3)) : boxWidth;
+  const boxHeight = isStorybookCard && portrait ? Math.round(boxWidth * (4 / 3)) : boxWidth;
 
   return (
     <div

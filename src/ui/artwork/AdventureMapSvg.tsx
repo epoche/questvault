@@ -9,13 +9,13 @@ interface AdventureMapSvgProps {
 }
 
 const STOP_COORDS: readonly { x: number; y: number }[] = [
-  { x: 74, y: 126 },
-  { x: 168, y: 82 },
-  { x: 266, y: 132 },
-  { x: 364, y: 78 },
-  { x: 462, y: 130 },
-  { x: 556, y: 86 },
-  { x: 646, y: 112 },
+  { x: 74, y: 162 },
+  { x: 168, y: 112 },
+  { x: 266, y: 172 },
+  { x: 364, y: 108 },
+  { x: 462, y: 168 },
+  { x: 556, y: 118 },
+  { x: 646, y: 148 },
 ];
 
 export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
@@ -30,11 +30,11 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
   const goldGradId = `adv-gold-${uid}`;
 
   const trailPath =
-    'M 74 126 Q 118 76 168 82 Q 218 88 266 132 Q 316 146 364 78 Q 412 58 462 130 Q 510 144 556 86 Q 604 64 646 112';
+    'M 74 162 Q 118 106 168 112 Q 218 118 266 172 Q 316 186 364 108 Q 412 88 462 168 Q 510 182 556 118 Q 604 94 646 148';
 
   return (
     <svg
-      viewBox="0 0 720 205"
+      viewBox="0 0 720 276"
       role="img"
       aria-label={isZh ? '本週 7 天尋寶冒險島地圖' : 'Weekly 7-Day Treasure Adventure Map'}
       data-scene-art="adventure-map"
@@ -46,8 +46,8 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
           <stop offset="100%" stopColor="#7DD3FC" />
         </linearGradient>
         <linearGradient id={sandGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFDF9" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#FAF3E6" stopOpacity="0.28" />
+          <stop offset="0%" stopColor="#FFFDF9" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#FAF3E6" stopOpacity="0.24" />
         </linearGradient>
         <linearGradient id={goldGradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE047" />
@@ -56,16 +56,16 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
       </defs>
 
       {/* Fallback Tropical Sea + Hand-Painted Watercolor Treasure Island WebP */}
-      <rect x="0" y="0" width="720" height="205" fill={`url(#${seaGradId})`} />
+      <rect x="0" y="0" width="720" height="276" fill={`url(#${seaGradId})`} />
       <image
         href="./art/scenes/adventure-map.webp"
         x="0"
         y="0"
         width="720"
-        height="205"
+        height="276"
         preserveAspectRatio="xMidYMid slice"
       />
-      <rect x="0" y="0" width="720" height="205" fill={`url(#${sandGradId})`} />
+      <rect x="0" y="0" width="720" height="276" fill={`url(#${sandGradId})`} />
 
       {/* Winding Warm-Cocoa Treasure Trail with crisp cream halo for contrast */}
       <path
@@ -92,7 +92,7 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
         const pt = STOP_COORDS[idx] ?? STOP_COORDS[0];
         const isFinalDay = idx === 6;
         const canMakeupClick = makeupAvailable && day.isPast && !day.stamped && Boolean(onSelectMakeupDate);
-        const radius = isFinalDay ? 25 : 21;
+        const radius = isFinalDay ? 26 : 22;
 
         const fillColor = day.stamped
           ? isFinalDay
@@ -141,26 +141,36 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
               strokeWidth={day.stamped || day.isToday ? 3 : 2}
             />
 
-            {/* Checkpoint Icon */}
+            {/* Crisp Vector Checkpoint Icons (zero OS emoji inconsistency) */}
             {day.stamped ? (
-              <text
-                x="0"
-                y="6"
-                textAnchor="middle"
-                fontSize={isFinalDay ? '20' : '17'}
-                fontWeight="800"
-                fill={isFinalDay ? '#78350F' : '#FFFFFF'}
-              >
-                {isFinalDay ? '👑' : '★'}
-              </text>
+              isFinalDay ? (
+                <path
+                  d="M -10 7 L -12 -5 L -5 1 L 0 -8 L 5 1 L 12 -5 L 10 7 Z"
+                  fill="#FFFBEB"
+                  stroke="#78350F"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              ) : (
+                <polygon
+                  points="0,-10 3,-3 10,-3 4.5,1.5 6.5,9 0,4.5 -6.5,9 -4.5,1.5 -10,-3 -3,-3"
+                  fill="#FFFFFF"
+                  stroke="#065F46"
+                  strokeWidth="1.1"
+                  strokeLinejoin="round"
+                />
+              )
             ) : canMakeupClick ? (
               <text x="0" y="5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#B45309">
                 +★
               </text>
             ) : isFinalDay ? (
-              <text x="0" y="6" textAnchor="middle" fontSize="16" fill="#92400E">
-                🎁
-              </text>
+              <g>
+                <rect x="-9" y="-3" width="18" height="12" rx="2" fill="#FDE68A" stroke="#78350F" strokeWidth="1.5" />
+                <rect x="-11" y="-7" width="22" height="5" rx="1.5" fill="#F59E0B" stroke="#78350F" strokeWidth="1.5" />
+                <line x1="0" y1="-7" x2="0" y2="9" stroke="#B45309" strokeWidth="2.4" />
+                <path d="M 0 -7 C -5 -13 -9 -9 -4 -7 M 0 -7 C 5 -13 9 -9 4 -7" fill="none" stroke="#B45309" strokeWidth="1.6" strokeLinecap="round" />
+              </g>
             ) : (
               <text
                 x="0"

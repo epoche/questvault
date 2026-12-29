@@ -550,7 +550,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         if ((res.starDustAwarded ?? 0) > 0) audioService.playChest();
         else audioService.playToken();
         setCareNotice(
-          `💛 ${selectedBuddy.name} loved the head pats! (Already earned daily pet XP — try Treats or Pop-Quiz!)${dustText}`,
+          `✨ ${selectedBuddy.name} purred with joy! Come back tomorrow for +1 ♥ pet XP — or share a Treat / Pop-Quiz now!${dustText}`,
         );
       }
     }
@@ -563,17 +563,25 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     careLockRef.current = true;
     const res = onFeedCritterTreat(selectedBuddy.collectibleId, treat.id);
     if (res && res.ok) {
-      spawnSlotBurst(selectedBuddy.slotIndex, res.starDustAwarded ? ['👑', treat.emoji, '✨'] : [treat.emoji, '😋', '✨']);
+      const burstEmojis = res.starDustAwarded
+        ? ['👑', treat.emoji, '💖', '✨']
+        : res.favoriteBonus
+          ? ['💖', treat.emoji, '⭐', '✨']
+          : [treat.emoji, '😋', '✨'];
+      spawnSlotBurst(selectedBuddy.slotIndex, burstEmojis);
+      const favText = res.favoriteBonus ? ' 💖 Favorite Treat!' : '';
       const dustText = res.starDustAwarded ? ` 👑 Lv.5 Gift: +${res.starDustAwarded} Star Dust!` : '';
       if (res.leveledUp) {
         audioService.playChest();
         setCareNotice(
-          `${treat.emoji} Fed ${treat.name}! Friendship +${res.xpGained} ♥ → Lv.${res.newLevel}!${res.tokensAwarded > 0 ? ` +${res.tokensAwarded} Bonus Tokens!` : ''}${dustText}`,
+          `${treat.emoji} Fed ${treat.name}!${favText} Friendship +${res.xpGained} ♥ → Lv.${res.newLevel}!${res.tokensAwarded > 0 ? ` +${res.tokensAwarded} Bonus Tokens!` : ''}${dustText}`,
         );
       } else {
-        if ((res.starDustAwarded ?? 0) > 0) audioService.playChest();
+        if ((res.starDustAwarded ?? 0) > 0 || res.favoriteBonus) audioService.playChest();
         else audioService.playCorrect(3);
-        setCareNotice(`${treat.emoji} ${selectedBuddy.name} loved ${treat.name}! Friendship +${res.xpGained} ♥${dustText}`);
+        setCareNotice(
+          `${treat.emoji} ${selectedBuddy.name} loved ${treat.name}!${favText} Friendship +${res.xpGained} ♥${dustText}`,
+        );
       }
     }
     releaseCareLockSoon();
@@ -708,237 +716,6 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
       </div>
 
-      {/* Interactive Buddy Care & Bilingual Pop-Quiz Card (above the stage so nothing is covered) */}
-      {selectedBuddy && activeBuddyFriendship && (
-        <div className="rounded-3xl border-2 border-[#1C1917] bg-white p-4 shadow-[0_4px_0_#1C1917] space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2.5">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-display text-base font-extrabold text-[#1C1917]">
-                  {activeBuddyFriendship.level >= 5 ? '👑' : '✨'} {selectedBuddy.name}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
-                    activeBuddyFriendship.level >= 5
-                      ? 'border-[#D97706] bg-[#FEF08A] text-[#78350F]'
-                      : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D]'
-                  }`}
-                >
-                  {activeBuddyFriendship.level >= 5 ? (
-                    <Crown className="h-3.5 w-3.5 text-[#B45309]" />
-                  ) : (
-                    <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
-                  )}
-                  Lv.{activeBuddyFriendship.level}
-                  {activeBuddyFriendship.isMax
-                    ? ' SOULMATE'
-                    : ` (${activeBuddyFriendship.xp}/${activeBuddyFriendship.nextThreshold})`}
-                </span>
-                {activeBuddyBattleBonus && activeBuddyBattleBonus.bossAtkBonus > 0 && (
-                  <span
-                    data-testid="room-lv5-aura-badge"
-                    className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]"
-                  >
-                    ⚔️ +{activeBuddyBattleBonus.bossAtkBonus} Boss ATK · +
-                    {Math.round((activeBuddyBattleBonus.towerMultiplier - 1) * 100)}% Tower PWR
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-[#57534E] leading-snug">
-                “{selectedBuddy.line}”
-              </p>
-              {/* Friendship progress bar */}
-              <div className="h-2 w-44 sm:w-56 overflow-hidden rounded-full bg-[#FCE7F3] border border-[#F9A8D4]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#EC4899] to-[#F59E0B] transition-all"
-                  style={{ width: `${activeBuddyFriendship.pct}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setPickingSlot(selectedBuddy.slotIndex)}
-                className="qv-btn min-h-[38px] rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-1.5 text-xs font-extrabold text-[#4338CA]"
-              >
-                Swap
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onPlaceRoomCritter(selectedBuddy.slotIndex, null);
-                  setSelectedBuddy(null);
-                  setActiveQuiz(null);
-                  audioService.playToken();
-                }}
-                aria-label="Remove critter from slot"
-                className="qv-btn inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Care Action Row: Pet, 3 Daily Treats, Pop-Quiz */}
-          <div className="flex flex-wrap items-center gap-2">
-            {onPetCritter && (
-              <button
-                type="button"
-                onClick={handlePet}
-                className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#F472B6] bg-[#FDF2F8] px-3 py-1.5 text-xs font-extrabold text-[#BE185D]"
-              >
-                <Heart className="h-3.5 w-3.5 fill-current" />
-                <span>Pet</span>
-              </button>
-            )}
-
-            {onFeedCritterTreat &&
-              ROOM_TREATS.map((treat) => (
-                <button
-                  key={treat.id}
-                  type="button"
-                  disabled={dailyStatus.treatsRemaining <= 0}
-                  onClick={() => handleFeed(treat)}
-                  className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-xl border-2 border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-1.5 text-xs font-extrabold text-[#9A3412] disabled:opacity-45"
-                >
-                  <span>{treat.emoji}</span>
-                  <span>{treat.name}</span>
-                </button>
-              ))}
-
-            {onAnswerRoomPopQuiz && (
-              <button
-                type="button"
-                onClick={startPopQuiz}
-                className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-1.5 font-display text-xs font-extrabold text-white"
-                style={{ borderBottomColor: '#1E3A8A' }}
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                <span>Pop-Quiz! (+5)</span>
-              </button>
-            )}
-          </div>
-
-          {careNotice && (
-            <div className="rounded-xl border border-[#FBCFE8] bg-[#FFF1F5] px-3 py-2 text-xs font-extrabold text-[#9D174D]">
-              {careNotice}
-            </div>
-          )}
-
-          {/* Inline 2-Choice Bilingual Pop-Quiz Bubble */}
-          {activeQuiz && (
-            <div className="rounded-2xl border-2 border-[#93C5FD] bg-[#EFF6FF] p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
-                      activeQuiz.isStorybookTrivia ? 'bg-[#C2410C]' : 'bg-[#2563EB]'
-                    }`}
-                  >
-                    {activeQuiz.isStorybookTrivia
-                      ? '🎨 繪本夥伴小百科'
-                      : activeQuiz.subject === 'english'
-                        ? '📘 English Pop-Quiz'
-                        : '🏮 中文驚喜小考'}
-                  </span>
-                  <span className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-                    {activeQuiz.subject === 'chinese' && activeQuiz.zhuyin ? (
-                      <RubyWord
-                        word={activeQuiz.word}
-                        zhuyin={activeQuiz.zhuyin}
-                        showZhuyin={localZhuyin}
-                      />
-                    ) : (
-                      activeQuiz.word
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => audioService.speak(activeQuiz.speakText, activeQuiz.speakLang)}
-                    aria-label="Speak quiz word"
-                    className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#93C5FD] bg-white text-[#1D4ED8]"
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {activeQuiz.subject === 'chinese' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onToggleZhuyin) onToggleZhuyin();
-                      else setLocalZhuyin((v) => !v);
-                    }}
-                    className="qv-btn min-h-[34px] rounded-lg border border-[#BFDBFE] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E40AF]"
-                  >
-                    注音：{localZhuyin ? '開' : '關'}
-                  </button>
-                )}
-              </div>
-
-              <p className="text-xs font-bold text-[#1E3A8A]">{activeQuiz.prompt}</p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {activeQuiz.choices.map((choice, idx) => {
-                  const answered = quizSelected !== null;
-                  const isRight = idx === activeQuiz.correctIndex;
-                  const isPicked = idx === quizSelected;
-                  const hasZhChoiceAudio =
-                    activeQuiz.isStorybookTrivia && activeQuiz.subject === 'english';
-                  return (
-                    <div key={`${activeQuiz.id}-${idx}`} className="flex items-stretch gap-1.5">
-                      <button
-                        type="button"
-                        disabled={answered}
-                        onClick={() => handleAnswerPopQuiz(idx)}
-                        className={`qv-btn flex-1 min-h-[44px] rounded-xl border-2 px-3 py-2 text-left text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-between gap-2 ${
-                          !answered
-                            ? 'border-[#1C1917] bg-white text-[#1C1917] hover:bg-[#FEF3C7]'
-                            : isRight
-                              ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
-                              : isPicked
-                                ? 'border-[#E11D48] bg-[#FFF1F2] text-[#BE123C]'
-                                : 'border-[#E5DFD3] bg-white/60 text-[#78716C]'
-                        }`}
-                      >
-                        <span>{choice}</span>
-                        {answered && isRight && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                        {answered && isPicked && !isRight && <XCircle className="h-4 w-4 shrink-0" />}
-                      </button>
-                      {hasZhChoiceAudio && (
-                        <button
-                          type="button"
-                          onClick={() => audioService.speak(choice, 'zh-TW')}
-                          aria-label={`朗讀選項 ${idx + 1}`}
-                          title="朗讀這個中文介紹"
-                          className="qv-btn inline-flex min-h-[44px] w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#BFDBFE] bg-white text-[#1D4ED8] hover:bg-[#EFF6FF]"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {quizFeedback && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-[#BFDBFE] px-3 py-2">
-                  <span className="text-xs font-extrabold text-[#1C1917]">{quizFeedback}</span>
-                  <button
-                    type="button"
-                    onClick={startPopQuiz}
-                    className="qv-btn shrink-0 min-h-[34px] rounded-lg border border-[#1C1917] bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E]"
-                  >
-                    Next Question →
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
       {roomNotice && (
         <div
           data-testid="room-interactive-notice"
@@ -1018,7 +795,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   top: `${pos.topPct}%`,
                   zIndex: depthZ,
                 }}
-                className={`group absolute -translate-x-1/2 flex flex-col items-center justify-center transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] rounded-full ${
+                className={`group absolute -translate-x-1/2 flex flex-col items-center justify-center min-h-[44px] min-w-[44px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] rounded-full ${
                   isBouncing
                     ? 'scale-[0.86] sm:scale-110 -translate-y-[58%]'
                     : 'scale-[0.72] sm:scale-100 -translate-y-1/2 hover:scale-[0.82] sm:hover:scale-105'
@@ -1065,14 +842,14 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                         <span
                           className={`-mt-0.5 relative z-[3] rounded-full border border-[#5C4033]/75 px-1.5 py-0.2 text-[9px] font-extrabold whitespace-nowrap shadow-xs transition-all ${
                             arrangeMode
-                              ? 'bg-[#FEF3C7] text-[#92400E]'
+                              ? 'bg-[#FEF3C7] text-[#92400E] opacity-100'
                               : isLv5
-                                ? 'bg-[#FEF08A] text-[#78350F]'
+                                ? 'bg-[#FEF08A] text-[#78350F] opacity-100'
                                 : isBouncing
-                                  ? 'bg-[#FDF2F8] text-[#BE185D]'
+                                  ? 'bg-[#FDF2F8] text-[#BE185D] opacity-100'
                                   : cozyLights
-                                    ? 'bg-[#FFF8EB]/85 text-[#5C4033] opacity-90'
-                                    : 'bg-[#FFFDF8]/92 text-[#5C4033] opacity-90 group-hover:opacity-100'
+                                    ? 'bg-[#FFF8EB]/90 text-[#5C4033] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                                    : 'bg-[#FFFDF8]/95 text-[#5C4033] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
                           }`}
                         >
                           {arrangeMode
@@ -1086,7 +863,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   </div>
                 ) : arrangeMode || isPickingThis ? (
                   <div
-                    className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm transition-all ${
+                    className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border-2 px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm transition-all ${
                       isPickingThis
                         ? 'border-[#1C1917] bg-[#FEF08A] text-[#1C1917] scale-105'
                         : 'border-[#1C1917]/85 bg-[#FFFDF8]/95 text-[#1C1917] hover:bg-[#FEF3C7]'
@@ -1099,12 +876,12 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                   <div className="relative flex items-center justify-center">
                     <span
                       aria-hidden="true"
-                      className="qv-room-spot-pulse absolute h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-[#FFFBEB]/45 blur-[2px]"
+                      className="qv-room-spot-pulse absolute h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-[#FFFBEB]/45 blur-[2px]"
                     />
-                    <span className="relative inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border-2 border-white/95 bg-[#1C1917]/30 text-white backdrop-blur-[2px] shadow-sm transition-all group-hover:bg-[#DB2777]/85 group-hover:scale-110">
-                      <Plus className="h-3.5 w-3.5 stroke-[2.8]" />
+                    <span className="relative inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-white/95 bg-[#5C4033]/35 text-white backdrop-blur-[2px] shadow-sm transition-all group-hover:bg-[#DB2777]/85 group-hover:scale-110">
+                      <Plus className="h-4 w-4 stroke-[2.8]" />
                     </span>
-                    <span className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-[#1C1917]/80 px-2 py-0.5 text-[9px] font-extrabold text-white whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-[#5C4033]/85 px-2 py-0.5 text-[9px] font-extrabold text-white whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100">
                       {pos.zhLabel}
                     </span>
                   </div>
@@ -1146,14 +923,14 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         </div>
 
         {/* Attached Sleek Stage Controls Strip: Cozy Night Lights, Party Dance, Theme Magic Toy, Arrange Mode */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#E5DFD3] bg-[#FFFDF9] px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               data-testid="room-lights-toggle"
               aria-pressed={cozyLights}
               onClick={handleToggleCozyLights}
-              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
                 cozyLights
                   ? 'border-[#1C1917] bg-[#312E81] text-[#FEF08A] shadow-[0_2px_0_#1C1917]'
                   : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:bg-[#EEF2FF]'
@@ -1168,7 +945,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               data-testid="room-party-btn"
               aria-pressed={partyMode}
               onClick={handleStartParty}
-              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
                 partyMode
                   ? 'border-[#1C1917] bg-[#EC4899] text-white shadow-[0_2px_0_#1C1917]'
                   : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
@@ -1182,7 +959,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               type="button"
               data-testid="room-magic-btn"
               onClick={handleTriggerMagicToy}
-              className="qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-1 text-xs font-extrabold text-[#B45309] hover:bg-[#FEF3C7]"
+              className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309] hover:bg-[#FEF3C7]"
             >
               <Wand2 className="h-3.5 w-3.5" />
               <span>
@@ -1203,7 +980,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 }
                 audioService.playToken();
               }}
-              className={`qv-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-all ${
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
                 arrangeMode
                   ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917] shadow-[0_2px_0_#1C1917]'
                   : 'border-[#E5DFD3] bg-white text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]'
@@ -1221,6 +998,240 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Interactive Buddy Care & Bilingual Pop-Quiz Card (docked BELOW the 2.5D stage so tapping a critter never shoves the room off-screen) */}
+      {selectedBuddy && activeBuddyFriendship && (
+        <div
+          data-testid="room-buddy-care-card"
+          className="mx-auto w-full max-w-[780px] xl:max-w-[920px] rounded-3xl border-2 border-[#5C4033] bg-white p-4 shadow-[0_4px_0_#5C4033] space-y-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-base font-extrabold text-[#1C1917]">
+                  {activeBuddyFriendship.level >= 5 ? '👑' : '✨'} {selectedBuddy.name}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold tabular-nums ${
+                    activeBuddyFriendship.level >= 5
+                      ? 'border-[#D97706] bg-[#FEF08A] text-[#78350F]'
+                      : 'border-[#F9A8D4] bg-[#FDF2F8] text-[#BE185D]'
+                  }`}
+                >
+                  {activeBuddyFriendship.level >= 5 ? (
+                    <Crown className="h-3.5 w-3.5 text-[#B45309]" />
+                  ) : (
+                    <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
+                  )}
+                  Lv.{activeBuddyFriendship.level}
+                  {activeBuddyFriendship.isMax
+                    ? ' SOULMATE'
+                    : ` (${activeBuddyFriendship.xp}/${activeBuddyFriendship.nextThreshold})`}
+                </span>
+                {activeBuddyBattleBonus && activeBuddyBattleBonus.bossAtkBonus > 0 && (
+                  <span
+                    data-testid="room-lv5-aura-badge"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]"
+                  >
+                    ⚔️ +{activeBuddyBattleBonus.bossAtkBonus} Boss ATK · +
+                    {Math.round((activeBuddyBattleBonus.towerMultiplier - 1) * 100)}% Tower PWR
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm font-bold text-[#57534E] leading-snug">
+                “{selectedBuddy.line}”
+              </p>
+              {/* Friendship progress bar */}
+              <div className="h-2 w-44 sm:w-56 overflow-hidden rounded-full bg-[#FCE7F3] border border-[#F9A8D4]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#EC4899] to-[#F59E0B] transition-all"
+                  style={{ width: `${activeBuddyFriendship.pct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPickingSlot(selectedBuddy.slotIndex)}
+                className="qv-btn min-h-[44px] rounded-xl border border-[#C7D2FE] bg-[#EEF2FF] px-3.5 py-1.5 text-xs font-extrabold text-[#4338CA]"
+              >
+                Swap
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onPlaceRoomCritter(selectedBuddy.slotIndex, null);
+                  setSelectedBuddy(null);
+                  setActiveQuiz(null);
+                  audioService.playToken();
+                }}
+                aria-label="Remove critter from slot"
+                className="qv-btn inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Care Action Row: Pet, 3 Daily Treats, Pop-Quiz */}
+          <div className="flex flex-wrap items-center gap-2">
+            {onPetCritter && (
+              <button
+                type="button"
+                onClick={handlePet}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#F472B6] bg-[#FDF2F8] px-3.5 py-1.5 text-xs font-extrabold text-[#BE185D]"
+              >
+                <Heart className="h-3.5 w-3.5 fill-current" />
+                <span>Pet</span>
+              </button>
+            )}
+
+            {onFeedCritterTreat &&
+              ROOM_TREATS.map((treat) => (
+                <button
+                  key={treat.id}
+                  type="button"
+                  disabled={dailyStatus.treatsRemaining <= 0}
+                  onClick={() => handleFeed(treat)}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl border-2 border-[#FDBA74] bg-[#FFF7ED] px-3 py-1.5 text-xs font-extrabold text-[#9A3412] disabled:opacity-45"
+                >
+                  <span>{treat.emoji}</span>
+                  <span>{treat.name}</span>
+                </button>
+              ))}
+
+            {onAnswerRoomPopQuiz && (
+              <button
+                type="button"
+                onClick={startPopQuiz}
+                className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-1.5 font-display text-xs font-extrabold text-white"
+                style={{ borderBottomColor: '#1E3A8A' }}
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>Pop-Quiz! (+5)</span>
+              </button>
+            )}
+          </div>
+
+          {careNotice && (
+            <div className="rounded-xl border border-[#FBCFE8] bg-[#FFF1F5] px-3 py-2 text-xs font-extrabold text-[#9D174D]">
+              {careNotice}
+            </div>
+          )}
+
+          {/* Inline 2-Choice Bilingual Pop-Quiz Bubble */}
+          {activeQuiz && (
+            <div className="rounded-2xl border-2 border-[#93C5FD] bg-[#EFF6FF] p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
+                      activeQuiz.isStorybookTrivia ? 'bg-[#C2410C]' : 'bg-[#2563EB]'
+                    }`}
+                  >
+                    {activeQuiz.isStorybookTrivia
+                      ? '🎨 繪本夥伴小百科'
+                      : activeQuiz.subject === 'english'
+                        ? '📘 English Pop-Quiz'
+                        : '🏮 中文驚喜小考'}
+                  </span>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
+                    {activeQuiz.subject === 'chinese' && activeQuiz.zhuyin ? (
+                      <RubyWord
+                        word={activeQuiz.word}
+                        zhuyin={activeQuiz.zhuyin}
+                        showZhuyin={localZhuyin}
+                      />
+                    ) : (
+                      activeQuiz.word
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => audioService.speak(activeQuiz.speakText, activeQuiz.speakLang)}
+                    aria-label="Speak quiz word"
+                    className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#93C5FD] bg-white text-[#1D4ED8]"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {activeQuiz.subject === 'chinese' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onToggleZhuyin) onToggleZhuyin();
+                      else setLocalZhuyin((v) => !v);
+                    }}
+                    className="qv-btn min-h-[38px] rounded-lg border border-[#BFDBFE] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E40AF]"
+                  >
+                    注音：{localZhuyin ? '開' : '關'}
+                  </button>
+                )}
+              </div>
+
+              <p className="text-xs font-bold text-[#1E3A8A]">{activeQuiz.prompt}</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {activeQuiz.choices.map((choice, idx) => {
+                  const answered = quizSelected !== null;
+                  const isRight = idx === activeQuiz.correctIndex;
+                  const isPicked = idx === quizSelected;
+                  const hasZhChoiceAudio =
+                    activeQuiz.isStorybookTrivia && activeQuiz.subject === 'english';
+                  return (
+                    <div key={`${activeQuiz.id}-${idx}`} className="flex items-stretch gap-1.5">
+                      <button
+                        type="button"
+                        disabled={answered}
+                        onClick={() => handleAnswerPopQuiz(idx)}
+                        className={`qv-btn flex-1 min-h-[44px] rounded-xl border-2 px-3 py-2 text-left text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-between gap-2 ${
+                          !answered
+                            ? 'border-[#1C1917] bg-white text-[#1C1917] hover:bg-[#FEF3C7]'
+                            : isRight
+                              ? 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                              : isPicked
+                                ? 'border-[#E11D48] bg-[#FFF1F2] text-[#BE123C]'
+                                : 'border-[#E5DFD3] bg-white/60 text-[#78716C]'
+                        }`}
+                      >
+                        <span>{choice}</span>
+                        {answered && isRight && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                        {answered && isPicked && !isRight && <XCircle className="h-4 w-4 shrink-0" />}
+                      </button>
+                      {hasZhChoiceAudio && (
+                        <button
+                          type="button"
+                          onClick={() => audioService.speak(choice, 'zh-TW')}
+                          aria-label={`朗讀選項 ${idx + 1}`}
+                          title="朗讀這個中文介紹"
+                          className="qv-btn inline-flex min-h-[44px] w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#BFDBFE] bg-white text-[#1D4ED8] hover:bg-[#EFF6FF]"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {quizFeedback && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-[#BFDBFE] px-3 py-2">
+                  <span className="text-xs font-extrabold text-[#1C1917]">{quizFeedback}</span>
+                  <button
+                    type="button"
+                    onClick={startPopQuiz}
+                    className="qv-btn shrink-0 min-h-[40px] rounded-lg border border-[#1C1917] bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]"
+                  >
+                    Next Question →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tap-to-Place Critter Accessible Modal (no off-screen scrolling on iPad) */}
       {pickingSlot !== null && (() => {

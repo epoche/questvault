@@ -145,7 +145,8 @@ jobs:
             console.log(`Verified ${expectedDecors.length} watercolor decor WebPs, max=${(maxDecor / 1024).toFixed(1)} kB < 50 kB`);
 
             const expectedPackCats = [
-              "food", "pets", "squishy", "classic", "nature", "adventure", "holidays", "arts",
+              "food", "food-savory", "pets", "squishy", "classic", "nature", "adventure",
+              "holidays", "holidays-spooky", "holidays-lunar", "holidays-spring", "arts",
               "tw-nightmarket", "tw-wildlife",
               "tw-landmarks", "world-sweets", "jp-seasons", "starlight-myths",
               "us-parks", "ocean-coral", "tw-festivals", "fairytale-music",

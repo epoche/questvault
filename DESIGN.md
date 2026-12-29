@@ -18,7 +18,7 @@
 Every visual element in QuestVault belongs to one of three harmonized lanes. **Never mix lane rules** (for example, never put harsh `#000000` vector cartoon outlines inside a cozy watercolor studio, and never sacrifice legibility in an academic diagram for vague decorative wash):
 
 ### Lane 1 — Storybook Watercolor WebP (Hero Worlds & Collectibles)
-- **Where**: 8 Critter Rooms (`public/art/rooms/`), 3 Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing), 16 Transparent Decor Props (`public/art/decor/`), 18 Pack Foil Covers (`public/art/packs/`), 80 Full-Art Storybook Cards (`public/art/cards/`), and 80 Transparent Watercolor Figurines (`public/art/figurines/`).
+- **Where**: 8 Critter Rooms (`public/art/rooms/`), 3 Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing), 16 Transparent Decor Props (`public/art/decor/`), 22 Pack Foil Covers (`public/art/packs/`), 80 Full-Art Storybook Cards (`public/art/cards/`), and 80 Transparent Watercolor Figurines (`public/art/figurines/`).
 - **Art Direction**: Hand-painted children's picture-book watercolor & gouache with delicate **warm cocoa brown ink contours (`#5C4033` / `#4A3426`)**, soft cream paper grain, cozy sunlit bounce light, and gentle storybook proportions.
 - **Strict Rules**:
   - **Style-Reference Locking**: Every new `generate_image` call MUST pass an existing storybook room WebP (typically `public/art/rooms/strawberry-cafe.webp`, `boba-beach.webp`, or `coral-pearl-palace.webp`) in `ImagePaths`.

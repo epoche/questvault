@@ -116,6 +116,25 @@ export const VALID_PACK_TEXTURE_CATEGORIES: readonly PackCategory[] = [
   'arts',
 ] as const;
 
+export const EXTRA_CLASSIC_PACK_TEXTURES = [
+  'holidays-spooky',
+  'holidays-lunar',
+  'holidays-spring',
+  'food-savory',
+] as const;
+
+export const PACK_SPECIFIC_FOIL_OVERRIDES: Partial<Record<PackId, string>> = {
+  halloween: './art/packs/holidays-spooky.webp',
+  thanksgiving: './art/packs/holidays-spooky.webp',
+  lunar: './art/packs/holidays-lunar.webp',
+  midautumn: './art/packs/holidays-lunar.webp',
+  dragonboat: './art/packs/holidays-lunar.webp',
+  easter: './art/packs/holidays-spring.webp',
+  valentine: './art/packs/holidays-spring.webp',
+  sushi: './art/packs/food-savory.webp',
+  nightmarket: './art/packs/food-savory.webp',
+};
+
 export function getPackTextureUrl(category: PackCategory): string {
   const safeCategory: PackCategory = VALID_PACK_TEXTURE_CATEGORIES.includes(category)
     ? category
@@ -123,10 +142,12 @@ export function getPackTextureUrl(category: PackCategory): string {
   return `./art/packs/${safeCategory}.webp`;
 }
 
-/** Resolves a pack's WebP foil artwork, preferring bespoke per-pack covers (e.g. Storybook Editions). */
+/** Resolves a pack's WebP foil artwork, preferring bespoke per-pack covers and seasonal/savory sub-foils. */
 export function getPackCoverUrl(packId: PackId, category: PackCategory): string {
   const customCover = getPackById(packId)?.coverArtPath;
   if (customCover) return customCover;
+  const subFoil = PACK_SPECIFIC_FOIL_OVERRIDES[packId];
+  if (subFoil) return subFoil;
   return getPackTextureUrl(category);
 }
 

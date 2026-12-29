@@ -89,9 +89,9 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
     >
       <defs>
         <linearGradient id={bgGradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#1E1B4B" />
-          <stop offset="55%" stopColor="#312E81" />
-          <stop offset="100%" stopColor="#0F172A" />
+          <stop offset="0%" stopColor="#FFFDF7" />
+          <stop offset="55%" stopColor="#FAF0DC" />
+          <stop offset="100%" stopColor="#F3E2C1" />
         </linearGradient>
         <linearGradient id={goldGradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FEF08A" />
@@ -100,15 +100,15 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         </linearGradient>
         <linearGradient id={ringGradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#34D399" />
-          <stop offset="100%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#059669" />
         </linearGradient>
         <radialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FDE047" stopOpacity="0.38" />
+          <stop offset="0%" stopColor="#FDE047" stopOpacity="0.42" />
           <stop offset="100%" stopColor="#FDE047" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      {/* Card Frame */}
+      {/* Warm Parchment Card Frame */}
       <rect
         x="4"
         y="4"
@@ -116,12 +116,12 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         height="140"
         rx="20"
         fill={`url(#${bgGradId})`}
-        stroke="#4A3426"
+        stroke="#5C4033"
         strokeWidth="2.5"
       />
 
       {/* Subtle Honeycomb Decorative Accents */}
-      <g opacity="0.16" fill="#FDE68A">
+      <g opacity="0.28" fill="#F59E0B">
         <polygon points="316,18 326,24 326,36 316,42 306,36 306,24" />
         <polygon points="336,30 346,36 346,48 336,54 326,48 326,36" />
         <polygon points="296,30 306,36 306,48 296,54 286,48 286,36" />
@@ -136,13 +136,13 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
 
       {/* Dual Concentric Progress Gauge */}
       {/* Outer Track: Tested Coverage */}
-      <circle cx="82" cy="74" r={outerR} fill="none" stroke="#334155" strokeWidth="8" />
+      <circle cx="82" cy="74" r={outerR} fill="none" stroke="#E5D5BA" strokeWidth="8" />
       <circle
         cx="82"
         cy="74"
         r={outerR}
         fill="none"
-        stroke="#60A5FA"
+        stroke="#3B82F6"
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={outerCirc}
@@ -151,7 +151,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
       />
 
       {/* Inner Track: Combat Verified Mastery */}
-      <circle cx="82" cy="74" r={innerR} fill="none" stroke="#1E293B" strokeWidth="7" />
+      <circle cx="82" cy="74" r={innerR} fill="none" stroke="#EADCC5" strokeWidth="7" />
       <circle
         cx="82"
         cy="74"
@@ -171,7 +171,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         y1={tick85In.y}
         x2={tick85Out.x}
         y2={tick85Out.y}
-        stroke="#FBBF24"
+        stroke="#D97706"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
@@ -180,19 +180,19 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         y1={tick95In.y}
         x2={tick95Out.x}
         y2={tick95Out.y}
-        stroke="#FDE047"
+        stroke="#B45309"
         strokeWidth="2.8"
         strokeLinecap="round"
       />
 
       {/* Center Medallion: Crown / Trophy / Bee Crest */}
-      <circle cx="82" cy="74" r="27" fill="#0F172A" stroke="#475569" strokeWidth="1.5" />
+      <circle cx="82" cy="74" r="27" fill="#FFFDF7" stroke="#C59657" strokeWidth="1.8" />
       {earnedTier === 'crown' ? (
         <g transform="translate(82, 74)">
           <path
             d="M -14 8 L -17 -7 L -6 1 L 0 -11 L 6 1 L 17 -7 L 14 8 Z"
             fill={`url(#${goldGradId})`}
-            stroke="#FEF08A"
+            stroke="#855836"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
@@ -206,11 +206,11 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
           <path
             d="M -10 -11 H 10 V -1 C 10 5 5 9 0 9 C -5 9 -10 5 -10 -1 Z"
             fill={`url(#${goldGradId})`}
-            stroke="#FEF08A"
+            stroke="#855836"
             strokeWidth="1.2"
           />
-          <path d="M -10 -8 C -16 -8 -16 0 -10 1" fill="none" stroke="#FBBF24" strokeWidth="2.2" />
-          <path d="M 10 -8 C 16 -8 16 0 10 1" fill="none" stroke="#FBBF24" strokeWidth="2.2" />
+          <path d="M -10 -8 C -16 -8 -16 0 -10 1" fill="none" stroke="#D97706" strokeWidth="2.2" />
+          <path d="M 10 -8 C 16 -8 16 0 10 1" fill="none" stroke="#D97706" strokeWidth="2.2" />
           <rect x="-2.5" y="9" width="5" height="5" fill="#D97706" />
           <rect x="-8" y="13" width="16" height="3.5" rx="1.5" fill="#F59E0B" />
         </g>
@@ -220,10 +220,9 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
             x="0"
             y="2"
             textAnchor="middle"
-            fill="#F8FAFC"
+            fill="#4A3426"
             fontSize="16"
             fontWeight="900"
-            fontFamily="ui-sans-serif, system-ui, sans-serif"
           >
             {safeVerified}%
           </text>
@@ -231,10 +230,9 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
             x="0"
             y="14"
             textAnchor="middle"
-            fill="#94A3B8"
+            fill="#855836"
             fontSize="8"
             fontWeight="800"
-            fontFamily="ui-sans-serif, system-ui, sans-serif"
           >
             VERIFIED
           </text>
@@ -246,12 +244,12 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         <>
           <g transform="translate(34, 30)">
             <g className="qv-room-twinkle">
-              <path d="M 0 -6 L 1.6 -1.6 L 6 0 L 1.6 1.6 L 0 6 L -1.6 1.6 L -6 0 L -1.6 -1.6 Z" fill="#FDE047" />
+              <path d="M 0 -6 L 1.6 -1.6 L 6 0 L 1.6 1.6 L 0 6 L -1.6 1.6 L -6 0 L -1.6 -1.6 Z" fill="#F59E0B" />
             </g>
           </g>
           <g transform="translate(130, 32)">
             <g className="qv-room-twinkle">
-              <path d="M 0 -5 L 1.3 -1.3 L 5 0 L 1.3 1.3 L 0 5 L -1.3 1.3 L -5 0 L -1.3 -1.3 Z" fill="#FEF08A" />
+              <path d="M 0 -5 L 1.3 -1.3 L 5 0 L 1.3 1.3 L 0 5 L -1.3 1.3 L -5 0 L -1.3 -1.3 Z" fill="#D97706" />
             </g>
           </g>
         </>
@@ -266,7 +264,6 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         fill="#FFFFFF"
         fontSize="10"
         fontWeight="900"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         {badgeText}
       </text>
@@ -274,10 +271,9 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
       <text
         x="148"
         y="62"
-        fill="#F8FAFC"
+        fill="#4A3426"
         fontSize="13.5"
         fontWeight="900"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         {beeMeta.bees} {beeMeta.label}
       </text>
@@ -285,10 +281,9 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         x="342"
         y="62"
         textAnchor="end"
-        fill="#FDE68A"
+        fill="#92400E"
         fontSize="11"
         fontWeight="800"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         {totalWords} 詞庫
       </text>
@@ -298,51 +293,48 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
       <text
         x="150"
         y="82"
-        fill="#93C5FD"
+        fill="#1D4ED8"
         fontSize="10"
         fontWeight="800"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         已考過 {testedCount}/{totalWords} ({safeTested}%)
       </text>
-      <rect x="150" y="87" width="190" height="7" rx="3.5" fill="#334155" />
+      <rect x="150" y="87" width="190" height="7" rx="3.5" fill="#E5D5BA" />
       <rect
         x="150"
         y="87"
         width={Math.max(safeTested > 0 ? 6 : 0, Math.round((190 * safeTested) / 100))}
         height="7"
         rx="3.5"
-        fill="#60A5FA"
+        fill="#3B82F6"
       />
 
       {/* Verified Mastery */}
       <text
         x="150"
         y="110"
-        fill="#6EE7B7"
+        fill="#047857"
         fontSize="10"
         fontWeight="800"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         考過已會 {verifiedCount}/{totalWords} ({safeVerified}%)
       </text>
-      <rect x="150" y="115" width="190" height="7" rx="3.5" fill="#1E293B" />
+      <rect x="150" y="115" width="190" height="7" rx="3.5" fill="#E5D5BA" />
       <rect
         x="150"
         y="115"
         width={Math.max(safeVerified > 0 ? 6 : 0, Math.round((190 * safeVerified) / 100))}
         height="7"
         rx="3.5"
-        fill={earnedTier ? `url(#${goldGradId})` : '#34D399'}
+        fill={earnedTier ? `url(#${goldGradId})` : '#059669'}
       />
 
       <text
         x="150"
         y="135"
-        fill="#CBD5E1"
+        fill="#785A43"
         fontSize="9"
         fontWeight="700"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
       >
         全部考完＋85% 拿金盃 · 95% 升皇冠
       </text>
