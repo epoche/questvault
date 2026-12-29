@@ -205,12 +205,14 @@ def main() -> int:
                     if lib_toggle.get_attribute("aria-expanded") != "true":
                         errors.append("[ipad] Explore Library did not expand on click")
 
-                    # Math early exit + Clock & Measure Lab (10 units) + real interactive quiz tap + Grade 2/5 smoke check
+                    # Math early exit + Clock & Measure Lab (13 units) + real interactive quiz tap + Grade 2/5/6 smoke check
                     page.get_by_role("button", name="Math").first.click()
                     page.wait_for_selector("text=Math Quests", timeout=10000)
-                    page.get_by_role("button", name="Clock & Measure (10)").click()
+                    page.get_by_role("button", name="Clock & Measure (13)").click()
                     page.wait_for_selector("text=Read the Clock", timeout=10000)
                     page.wait_for_selector("text=24-Hour & Multi-Hour Time", timeout=10000)
+                    page.wait_for_selector("text=G6 Clock Angles & Overnight 24h", timeout=10000)
+                    page.wait_for_selector("text=G6 Volume & Water Displacement", timeout=10000)
                     page.locator("main button", has_text="Read the Clock").first.click()
                     page.wait_for_selector("svg[aria-label*='Analog clock']", timeout=10000)
                     # Wave 4 E2E: Tap a real interactive choice button inside Read the Clock quiz
@@ -224,13 +226,14 @@ def main() -> int:
                     # Re-expand Explore Library after returning from session (HomeView remounts cleanly collapsed)
                     page.locator("[data-testid='toggle-explore-library-btn']").click()
 
-                    # Verify Grade 5 (3D Volume Prisms) & Grade 2 (Hundreds & Tens Place) tabs
+                    # Verify Grade 5 (3D Volume Prisms) & Grade 2 (Hundreds & Tens Place) + bilingual math term pill
                     page.get_by_role("button", name="Math Quests").first.click()
                     page.locator("main button", has_text="Grade 5").first.click()
                     page.wait_for_selector("text=3D Volume & Unit Cubes", timeout=10000)
                     page.locator("main button", has_text="Grade 2").first.click()
                     page.wait_for_selector("text=Hundreds & Tens Place", timeout=10000)
                     page.locator("main button", has_text="Hundreds & Tens Place").first.click()
+                    page.wait_for_selector("[data-testid='math-concept-zh-term']", timeout=10000)
                     page.get_by_role("button", name="Exit").first.wait_for(timeout=10000)
                     page.get_by_role("button", name="Exit").first.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)

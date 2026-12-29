@@ -66,9 +66,9 @@ describe('Grade 6 Wave 2 UI Regressions (Chinese 小六 Shelf, Tabs & Reading/Lo
     expect(screen.getByText('趣味文言小詞庫')).toBeTruthy();
     expect(screen.getByText('詞彙關卡 (12)')).toBeTruthy();
 
-    // Empty tabs (部首工廠 0 / 句型魔方 0) should be hidden cleanly at tier 5
-    expect(screen.queryByRole('button', { name: /部首工廠/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /句型魔方/ })).toBeNull();
+    // Wave 3 populated G6 部首工廠 (4) and 句型魔方 (4) tabs cleanly at tier 5
+    expect(screen.getByRole('button', { name: /部首工廠 \(4\)/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /句型魔方 \(4\)/ })).toBeTruthy();
 
     // Switch to 短篇閱讀 (4)
     fireEvent.click(screen.getByRole('button', { name: /短篇閱讀 \(4\)/ }));
@@ -80,8 +80,8 @@ describe('Grade 6 Wave 2 UI Regressions (Chinese 小六 Shelf, Tabs & Reading/Lo
     expect(screen.getByText('辨・辯・瓣')).toBeTruthy();
     expect(screen.getByText('壁・璧・避')).toBeTruthy();
 
-    // Switch to 量詞與成語 (3)
-    fireEvent.click(screen.getByRole('button', { name: /量詞與成語 \(3\)/ }));
+    // Switch to 量詞與成語 (11)
+    fireEvent.click(screen.getByRole('button', { name: /量詞與成語 \(11\)/ }));
     expect(screen.getByText('小六精準用詞辨析')).toBeTruthy();
     expect(screen.getByText('古典名著智謀成語')).toBeTruthy();
   });

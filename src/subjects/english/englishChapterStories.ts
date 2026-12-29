@@ -1,5 +1,6 @@
 import { ENGLISH_CHAPTER_SERIES_PART1 } from './englishChapterStoriesPart1';
 import { ENGLISH_CHAPTER_SERIES_PART2 } from './englishChapterStoriesPart2';
+import { ENGLISH_CHAPTER_SERIES_GRADE6 } from './englishChapterStoriesGrade6';
 import {
   EN_CHAPTER_EPISODE_BASE_TOKENS,
   EN_CHAPTER_EPISODE_PERFECT_BONUS,
@@ -22,6 +23,7 @@ export type {
 export const BUILTIN_ENGLISH_CHAPTER_SERIES: EnglishChapterSeries[] = [
   ...ENGLISH_CHAPTER_SERIES_PART1,
   ...ENGLISH_CHAPTER_SERIES_PART2,
+  ...ENGLISH_CHAPTER_SERIES_GRADE6,
 ];
 
 export function isEnglishEpisodeUnlocked(

@@ -1,6 +1,7 @@
 import type { DifficultyTier } from '../../core/types';
 import { SENTENCE_PATTERN_SETS_PART1 } from './sentencePatternSetsPart1';
 import { SENTENCE_PATTERN_SETS_PART2 } from './sentencePatternSetsPart2';
+import { SENTENCE_PATTERN_SETS_GRADE6 } from './sentencePatternSetsGrade6';
 import type { SentencePatternSet } from './sentencePatternTypes';
 
 export * from './sentencePatternTypes';
@@ -8,6 +9,7 @@ export * from './sentencePatternTypes';
 export const BUILTIN_SENTENCE_PATTERN_SETS: SentencePatternSet[] = [
   ...SENTENCE_PATTERN_SETS_PART1,
   ...SENTENCE_PATTERN_SETS_PART2,
+  ...SENTENCE_PATTERN_SETS_GRADE6,
 ];
 
 export function getSentencePatternSetsByTier(tier: DifficultyTier): SentencePatternSet[] {

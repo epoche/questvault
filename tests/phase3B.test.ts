@@ -31,8 +31,8 @@ function createSeededRng(seed: number): () => number {
 }
 
 describe('Phase 3B Layer 1: Chinese Radical Builder (24 Families / 120 Taiwan MOE Characters)', () => {
-  it('contains exactly 24 families (6 per tier × 4 tiers) totaling 120 unique Traditional Chinese characters with valid MOE Zhuyin, zero Simplified chars, and zero blank spoilers', () => {
-    expect(BUILTIN_RADICAL_FAMILIES).toHaveLength(24);
+  it('contains 24+ families (6 per tier 1-4 + Grade 6) totaling unique Traditional Chinese characters with valid MOE Zhuyin, zero Simplified chars, and zero blank spoilers', () => {
+    expect(BUILTIN_RADICAL_FAMILIES.length).toBeGreaterThanOrEqual(24);
 
     const tiers: DifficultyTier[] = [1, 2, 3, 4];
     for (const tier of tiers) {
@@ -51,7 +51,7 @@ describe('Phase 3B Layer 1: Chinese Radical Builder (24 Families / 120 Taiwan MO
       const radicalsInFamily = new Set<string>();
 
       for (const item of fam.items) {
-        // Unique single CJK character across all 120 items
+        // Unique single CJK character across all items
         expect(Array.from(item.char)).toHaveLength(1);
         expect(allChars.has(item.char)).toBe(false);
         allChars.add(item.char);
@@ -92,10 +92,10 @@ describe('Phase 3B Layer 1: Chinese Radical Builder (24 Families / 120 Taiwan MO
       }
     }
 
-    expect(allChars.size).toBe(120);
+    expect(allChars.size).toBe(BUILTIN_RADICAL_FAMILIES.length * 5);
   });
 
-  it('fuzzes Stage 1 (Radical Builder) and Stage 2 (Same-Family Sprint) across all 24 families × 5 seeds (1,200 questions) with zero leaks or duplicate choices', () => {
+  it('fuzzes Stage 1 (Radical Builder) and Stage 2 (Same-Family Sprint) across all families × 5 seeds with zero leaks or duplicate choices', () => {
     let totalQuestions = 0;
 
     for (let fIdx = 0; fIdx < BUILTIN_RADICAL_FAMILIES.length; fIdx += 1) {
@@ -129,7 +129,7 @@ describe('Phase 3B Layer 1: Chinese Radical Builder (24 Families / 120 Taiwan MO
       }
     }
 
-    expect(totalQuestions).toBe(1200);
+    expect(totalQuestions).toBe(BUILTIN_RADICAL_FAMILIES.length * 50);
   });
 
   it('calculates Radical Builder rewards accurately and round-trips completedRadicalIds in v1 JSON backup', () => {

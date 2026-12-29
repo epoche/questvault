@@ -94,6 +94,13 @@ export default defineConfig({
                   return 'subject-english-reading-exp';
                 }
                 if (
+                  id.includes('/src/subjects/english/englishChapterStoriesGrade6') ||
+                  id.includes('/src/subjects/english/grammarSetsGrade6Expansion') ||
+                  id.includes('/src/subjects/english/figurativeSetsGrade6Expansion')
+                ) {
+                  return 'subject-english-g6-exp';
+                }
+                if (
                   id.includes('/src/subjects/english/wordSetsGrade6') ||
                   id.includes('/src/subjects/english/readingQuestsGrade6') ||
                   id.includes('/src/subjects/english/grammarSetsGrade6') ||
@@ -151,6 +158,14 @@ export default defineConfig({
                 }
                 if (id.includes('/src/subjects/chinese/readingQuestsExpansion')) {
                   return 'subject-chinese-reading-exp';
+                }
+                if (
+                  id.includes('/src/subjects/chinese/chapterStoriesGrade6') ||
+                  id.includes('/src/subjects/chinese/radicalFamiliesGrade6') ||
+                  id.includes('/src/subjects/chinese/sentencePatternSetsGrade6') ||
+                  id.includes('/src/subjects/chinese/measureIdiomGrade6Expansion')
+                ) {
+                  return 'subject-chinese-g6-exp';
                 }
                 if (
                   id.includes('/src/subjects/chinese/wordSetsGrade6') ||

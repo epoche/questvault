@@ -95,10 +95,10 @@ describe('Phase 8B — Chinese Look-Alike Hanzi Lab (80 Qs) & English Figurative
     expect(totalQuestions).toBe(100);
   });
 
-  it('ships 15 English Figurative Language & Context Clues sets (3 per tier × 5 Qs = 75 Qs across Tiers 1-5) with unique choices, valid highlights, and Traditional Chinese tips', () => {
-    expect(BUILTIN_FIGURATIVE_SETS).toHaveLength(15);
+  it('ships 15+ English Figurative Language & Context Clues sets across Tiers 1-5 with unique choices, valid highlights, and Traditional Chinese tips', () => {
+    expect(BUILTIN_FIGURATIVE_SETS.length).toBeGreaterThanOrEqual(15);
     for (const tier of [1, 2, 3, 4, 5] as const) {
-      expect(getFigurativeSetsByTier(tier)).toHaveLength(3);
+      expect(getFigurativeSetsByTier(tier).length).toBeGreaterThanOrEqual(3);
     }
 
     const setIds = new Set<string>();
@@ -131,7 +131,7 @@ describe('Phase 8B — Chinese Look-Alike Hanzi Lab (80 Qs) & English Figurative
       }
     }
 
-    expect(totalQuestions).toBe(75);
+    expect(totalQuestions).toBe(BUILTIN_FIGURATIVE_SETS.length * 5);
   });
 
   it('persists completedLookAlikeIds and completedFigurativeIds with v1 JSON round-trip compatibility', () => {

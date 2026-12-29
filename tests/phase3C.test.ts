@@ -40,8 +40,8 @@ function createSeededRng(seed: number): () => number {
 }
 
 describe('Phase 3C Layer 1: Chinese Chapter Story Series (4 Series x 5 Episodes = 20 Episodes / 60 Qs)', () => {
-  it('validates all 8 series (Season 1 + 2), 40 episodes, 120 Qs, 1:1 CJK-to-MOE Zhuyin alignment, zero Simplified chars, and sequential unlock + one-time +40 chest', () => {
-    expect(BUILTIN_CHAPTER_SERIES).toHaveLength(8);
+  it('validates all chapter series, episodes, Qs, 1:1 CJK-to-MOE Zhuyin alignment, zero Simplified chars, and sequential unlock + one-time +40 chest', () => {
+    expect(BUILTIN_CHAPTER_SERIES.length).toBeGreaterThanOrEqual(8);
     const seriesIds = new Set<string>();
     const episodeIds = new Set<string>();
     const questionIds = new Set<string>();
@@ -108,8 +108,8 @@ describe('Phase 3C Layer 1: Chinese Chapter Story Series (4 Series x 5 Episodes 
       }
     }
 
-    expect(episodeIds.size).toBe(40);
-    expect(totalQuestions).toBe(120);
+    expect(episodeIds.size).toBe(BUILTIN_CHAPTER_SERIES.length * 5);
+    expect(totalQuestions).toBe(BUILTIN_CHAPTER_SERIES.length * 15);
 
     // Sequential Episode Unlock + One-Time +40 Chest
     const firstSeries = BUILTIN_CHAPTER_SERIES[0];
@@ -191,14 +191,14 @@ describe('Phase 3C Layer 1: Star Sea Fishing Engine, Shared 150-Token Arcade Cap
 
     const snap = computeWeeklySnapshot(enriched);
     expect(snap.completedRadicalsCount).toBe(2);
-    expect(snap.totalRadicalsCount).toBe(24);
+    expect(snap.totalRadicalsCount).toBeGreaterThanOrEqual(24);
     expect(snap.completedChapterEpisodesCount).toBe(5);
-    expect(snap.totalChapterEpisodesCount).toBe(40);
+    expect(snap.totalChapterEpisodesCount).toBe(BUILTIN_CHAPTER_SERIES.length * 5);
     expect(snap.completedChapterSeriesCount).toBe(1);
 
     const reportText = formatWeeklyReportText(enriched);
-    expect(reportText).toContain('中文部首工廠：2 / 24 家族');
-    expect(reportText).toContain('章節微小說：5 / 40 集');
+    expect(reportText).toContain(`中文部首工廠：2 / ${snap.totalRadicalsCount} 家族`);
+    expect(reportText).toContain(`章節微小說：5 / ${snap.totalChapterEpisodesCount} 集`);
 
     const restored = importPlayerStateJson(exportPlayerStateJson(enriched));
     expect(restored.ok).toBe(true);

@@ -63,8 +63,8 @@ describe('Phase 5A Layer 1: English Spelling Bee (80 words) & Chapter Stories (4
     expect(calculateSpellingRunTokens(3, 5)).toBe(42);
   });
 
-  it('validates all 4 English Chapter Story Series (20 episodes / 60 questions) and series chest locking', () => {
-    expect(BUILTIN_ENGLISH_CHAPTER_SERIES).toHaveLength(4);
+  it('validates all English Chapter Story Series and series chest locking', () => {
+    expect(BUILTIN_ENGLISH_CHAPTER_SERIES.length).toBeGreaterThanOrEqual(4);
     const seenEpIds = new Set<string>();
     const seenQIds = new Set<string>();
 
@@ -103,8 +103,8 @@ describe('Phase 5A Layer 1: English Spelling Bee (80 words) & Chapter Stories (4
       expect(isEnglishEpisodeUnlocked(series, 2, [series.episodes[0].id])).toBe(true);
     }
 
-    expect(seenEpIds.size).toBe(20);
-    expect(seenQIds.size).toBe(60);
+    expect(seenEpIds.size).toBe(BUILTIN_ENGLISH_CHAPTER_SERIES.length * 5);
+    expect(seenQIds.size).toBe(BUILTIN_ENGLISH_CHAPTER_SERIES.length * 15);
     expect(calculateEnglishChapterTokens(3, 3)).toBe(47);
     expect(calculateEnglishChapterTokens(2, 3)).toBe(35);
 

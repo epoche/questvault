@@ -779,7 +779,273 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
     );
   }
 
+  if (spec.kind === 'clock-angle') {
+    const { hourDeg, minuteDeg } = computeClockHandAngles(spec.hour, spec.minute);
+    const diffCw = ((minuteDeg - hourDeg) % 360 + 360) % 360;
+    const arcStart = diffCw <= 180 ? hourDeg : minuteDeg;
+    const arcEnd = diffCw <= 180 ? minuteDeg : hourDeg;
+    const sweepDeg = ((arcEnd - arcStart) % 360 + 360) % 360;
+    const midDeg = arcStart + sweepDeg / 2;
+    const cx = 154;
+    const cy = 122;
+    const [badgeX, badgeY] = polarToCartesian(cx, cy, 40, midDeg);
+
+    return (
+      <svg
+        viewBox="0 0 308 278"
+        className="mx-auto w-full max-w-[292px] h-auto select-none"
+        role="img"
+        aria-label="Analog clock showing angle between hour and minute hands"
+        data-clock-visual="clock-angle"
+      >
+        <defs>
+          <linearGradient id={`${uid}-ang-bezel`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#A78BFA" />
+            <stop offset="100%" stopColor="#6D28D9" />
+          </linearGradient>
+        </defs>
+        <AnalogClockFace
+          cx={cx}
+          cy={cy}
+          radius={84}
+          hour={spec.hour}
+          minute={spec.minute}
+          revealed={false}
+          label={spec.label}
+          gradId={`${uid}-ang-bezel`}
+        />
+        {/* Smaller angle wedge & arc overlay */}
+        {sweepDeg > 0 && (
+          <>
+            <path
+              d={describeSectorPath(cx, cy, 52, arcStart, arcEnd)}
+              fill={revealed ? '#DDD6FE' : '#FEF3C7'}
+              opacity={revealed ? '0.68' : '0.42'}
+            />
+            <path
+              d={describeArcPath(cx, cy, 48, arcStart, arcEnd)}
+              fill="none"
+              stroke={revealed ? '#6D28D9' : '#D97706'}
+              strokeWidth="3"
+              strokeDasharray={revealed ? undefined : '5 4'}
+              strokeLinecap="round"
+            />
+            <g transform={`translate(${badgeX.toFixed(1)}, ${badgeY.toFixed(1)})`}>
+              <rect
+                x="-21"
+                y="-11"
+                width="42"
+                height="20"
+                rx="10"
+                fill={revealed ? '#6D28D9' : '#FFFBEB'}
+                stroke={revealed ? '#4C1D95' : '#D97706'}
+                strokeWidth="1.8"
+              />
+              <text
+                x="0"
+                y="3"
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight="900"
+                fill={revealed ? '#FFFFFF' : '#B45309'}
+              >
+                {revealed ? `${spec.angleDeg}°` : '?°'}
+              </text>
+            </g>
+          </>
+        )}
+        {/* Pedagogical formula hint strip */}
+        <g transform="translate(154, 262)">
+          <rect x="-132" y="-12" width="264" height="20" rx="10" fill="#F5F3FF" stroke="#C4B5FD" strokeWidth="1.4" />
+          <text x="0" y="2" textAnchor="middle" fontSize="10" fontWeight="800" fill="#5B21B6">
+            {revealed
+              ? `1 hr = 30° · Hour hand drifts 0.5°/min → ${spec.angleDeg}°`
+              : 'Each hour mark = 30° · Remember the hour hand drifts!'}
+          </text>
+        </g>
+      </svg>
+    );
+  }
+
+  if (spec.kind === 'displacement-tank') {
+    const cupW = 122;
+    const cupH = 152;
+    const cupY = 36;
+    const leftX = 48;
+    const rightX = 286;
+    const innerBottom = cupY + cupH - 8;
+    const innerTop = cupY + 18;
+    const innerH = innerBottom - innerTop;
+    const yOf = (v: number) => innerBottom - (v / spec.maxVal) * innerH;
+    const beforeY = yOf(spec.beforeVal);
+    const afterY = yOf(spec.afterVal);
+    const deltaMl = spec.afterVal - spec.beforeVal;
+    const tickStep = spec.majorStep / 2;
+    const tickCount = Math.round(spec.maxVal / tickStep);
+
+    const renderTank = (x: number, levelVal: number, clipSuffix: string, withObject: boolean) => {
+      const levelY = yOf(levelVal);
+      return (
+        <g>
+          <rect
+            x={x}
+            y={cupY}
+            width={cupW}
+            height={cupH}
+            rx="12"
+            fill="#F8FAFC"
+            stroke="#1C1917"
+            strokeWidth="2.8"
+          />
+          <g clipPath={`url(#${uid}-${clipSuffix})`}>
+            <rect
+              x={x + 4}
+              y={levelY}
+              width={cupW - 8}
+              height={Math.max(4, innerBottom - levelY)}
+              fill="#38BDF8"
+              opacity="0.58"
+            />
+            {withObject && revealed && (
+              <rect
+                x={x + 4}
+                y={afterY}
+                width={cupW - 8}
+                height={Math.max(2, beforeY - afterY)}
+                fill="#FB7185"
+                opacity="0.45"
+              />
+            )}
+            <line
+              x1={x + 4}
+              y1={levelY}
+              x2={x + cupW - 4}
+              y2={levelY}
+              stroke="#0369A1"
+              strokeWidth="2.4"
+            />
+            {withObject && (
+              <text x={x + cupW / 2} y={innerBottom - 16} textAnchor="middle" fontSize="28">
+                {spec.objectEmoji}
+              </text>
+            )}
+          </g>
+          {Array.from({ length: tickCount }, (_, i) => {
+            const val = (i + 1) * tickStep;
+            const ty = yOf(val);
+            const isMajor = val % spec.majorStep === 0;
+            return (
+              <g key={val}>
+                <line
+                  x1={x + cupW - (isMajor ? 22 : 12)}
+                  y1={ty}
+                  x2={x + cupW - 4}
+                  y2={ty}
+                  stroke="#1C1917"
+                  strokeWidth={isMajor ? 2 : 1.1}
+                />
+                {isMajor && (
+                  <text
+                    x={x + cupW - 26}
+                    y={ty + 3.5}
+                    textAnchor="end"
+                    fontSize="9.5"
+                    fontWeight="800"
+                    fill="#334155"
+                  >
+                    {val}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {/* Readout pill underneath */}
+          <rect
+            x={x + 10}
+            y={cupY + cupH + 10}
+            width={cupW - 20}
+            height="22"
+            rx="11"
+            fill={withObject ? '#EFF6FF' : '#F1F5F9'}
+            stroke="#1C1917"
+            strokeWidth="1.6"
+          />
+          <text
+            x={x + cupW / 2}
+            y={cupY + cupH + 25}
+            textAnchor="middle"
+            fontSize="11"
+            fontWeight="900"
+            fill="#0F172A"
+          >
+            {levelVal} {spec.unit}
+          </text>
+        </g>
+      );
+    };
+
+    return (
+      <svg
+        viewBox="0 0 460 232"
+        className="mx-auto w-full max-w-[440px] h-auto select-none"
+        role="img"
+        aria-label={`Water displacement before ${spec.beforeVal} mL and after ${spec.afterVal} mL`}
+        data-clock-visual="displacement-tank"
+      >
+        <defs>
+          <clipPath id={`${uid}-disp-l`}>
+            <rect x={leftX + 4} y={cupY + 4} width={cupW - 8} height={cupH - 8} rx="10" />
+          </clipPath>
+          <clipPath id={`${uid}-disp-r`}>
+            <rect x={rightX + 4} y={cupY + 4} width={cupW - 8} height={cupH - 8} rx="10" />
+          </clipPath>
+        </defs>
+
+        <text x={leftX + cupW / 2} y="24" textAnchor="middle" fontSize="12" fontWeight="900" fill="#334155">
+          Before · 放入前
+        </text>
+        <text x={rightX + cupW / 2} y="24" textAnchor="middle" fontSize="12" fontWeight="900" fill="#0369A1">
+          After · 放入 {spec.objectLabel}
+        </text>
+
+        {renderTank(leftX, spec.beforeVal, 'disp-l', false)}
+
+        {/* Middle Arrow */}
+        <g transform="translate(228, 112)">
+          <line x1="-38" y1="0" x2="26" y2="0" stroke="#0369A1" strokeWidth="4" strokeLinecap="round" />
+          <polygon points="38,0 22,-9 22,9" fill="#0369A1" />
+          <rect
+            x="-46"
+            y="-34"
+            width="92"
+            height="24"
+            rx="12"
+            fill={revealed ? '#FFE4E6' : '#FEF3C7'}
+            stroke="#1C1917"
+            strokeWidth="1.8"
+          />
+          <text
+            x="0"
+            y="-18"
+            textAnchor="middle"
+            fontSize="10.5"
+            fontWeight="900"
+            fill={revealed ? '#BE123C' : '#B45309'}
+          >
+            {revealed ? `+${deltaMl} cm³` : 'ΔV = ? cm³'}
+          </text>
+          <text x="0" y="22" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#475569">
+            1 mL = 1 cm³
+          </text>
+        </g>
+
+        {renderTank(rightX, spec.afterVal, 'disp-r', true)}
+      </svg>
+    );
+  }
+
   // conversion-ladder
+  const isSmallToBig = spec.directionHint === 'small-to-big';
   return (
     <svg
       viewBox="0 0 460 158"
@@ -809,8 +1075,15 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
       {/* Middle Arrow */}
       <line x1="188" y1="83" x2="262" y2="83" stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
       <polygon points="274,83 258,74 258,92" fill="#D97706" />
-      <text x="230" y="69" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">
-        {revealed ? spec.ruleFormula : 'Big → Small'}
+      <text
+        x="230"
+        y={revealed ? 46 : 69}
+        textAnchor="middle"
+        fontSize={revealed && spec.ruleFormula.length > 16 ? '9.5' : '10.5'}
+        fontWeight="900"
+        fill="#B45309"
+      >
+        {revealed ? spec.ruleFormula : isSmallToBig ? 'Small → Big' : 'Big → Small'}
       </text>
 
       {/* Right Target Box */}
@@ -844,7 +1117,11 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
         fontWeight="900"
         fill={revealed ? '#047857' : '#78716C'}
       >
-        {revealed ? `✅ ${spec.equationReveal}` : 'Big unit → Small unit = MULTIPLY!'}
+        {revealed
+          ? `✅ ${spec.equationReveal}`
+          : isSmallToBig
+            ? 'Small unit → Big unit = DIVIDE!'
+            : 'Big unit → Small unit = MULTIPLY!'}
       </text>
     </svg>
   );

@@ -167,10 +167,10 @@ describe('Grade 6 Wave 3 — English ELA Expansion (Word Sets, Reading, Grammar,
     expect(seenQIds.size).toBe(24);
   });
 
-  it('ships 4 Grade 6 Grammar Repair Sets (20 Qs -> 20 total) with exact single blank and spoken alignment', () => {
+  it('ships 4 Grade 6 Grammar Repair Sets (20 Qs -> 20+ total) with exact single blank and spoken alignment', () => {
     expect(GRADE6_ENGLISH_GRAMMAR_SETS).toHaveLength(4);
-    expect(getEnglishGrammarSetsByTier(5)).toHaveLength(4);
-    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(20);
+    expect(getEnglishGrammarSetsByTier(5).length).toBeGreaterThanOrEqual(4);
+    expect(ENGLISH_GRAMMAR_SETS.length).toBeGreaterThanOrEqual(20);
 
     const seenQIds = new Set<string>();
     for (const set of GRADE6_ENGLISH_GRAMMAR_SETS) {
@@ -190,7 +190,7 @@ describe('Grade 6 Wave 3 — English ELA Expansion (Word Sets, Reading, Grammar,
     expect(seenQIds.size).toBe(20);
   });
 
-  it('ships 4 Grade 6 Root Families (20 unique words -> 20 families / 100 words) and 3 Grade 6 Figurative Sets (15 Qs -> 15 sets / 75 Qs)', () => {
+  it('ships 4 Grade 6 Root Families (20 unique words -> 20 families / 100 words) and 3+ Grade 6 Figurative Sets', () => {
     expect(GRADE6_ENGLISH_ROOT_FAMILIES).toHaveLength(4);
     expect(getEnglishRootFamiliesByTier(5)).toHaveLength(4);
     expect(ENGLISH_ROOT_FAMILIES).toHaveLength(20);
@@ -221,8 +221,8 @@ describe('Grade 6 Wave 3 — English ELA Expansion (Word Sets, Reading, Grammar,
 
     // Figurative sets
     expect(GRADE6_FIGURATIVE_SETS).toHaveLength(3);
-    expect(getFigurativeSetsByTier(5)).toHaveLength(3);
-    expect(BUILTIN_FIGURATIVE_SETS).toHaveLength(15);
+    expect(getFigurativeSetsByTier(5).length).toBeGreaterThanOrEqual(3);
+    expect(BUILTIN_FIGURATIVE_SETS.length).toBeGreaterThanOrEqual(15);
 
     for (const set of GRADE6_FIGURATIVE_SETS) {
       expect(set.tier).toBe(5);

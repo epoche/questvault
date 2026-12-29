@@ -10,6 +10,7 @@ import {
   CLOCK_MEASURE_RUN_SIZE,
   CLOCK_MEASURE_UNITS,
   computeClockHandAngles,
+  computeSmallerClockAngle,
   formatClockTime,
   formatMixedQuarterInches,
   UNIT_SENSE_BANK,
@@ -26,8 +27,11 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
 
     // 12:00 -> 0°, 0°
     expect(computeClockHandAngles(12, 0)).toEqual({ hourDeg: 0, minuteDeg: 0 });
-    // 3:30 -> 105°, 180°
+    // 3:30 -> 105°, 180°, smaller angle = 75°
     expect(computeClockHandAngles(3, 30)).toEqual({ hourDeg: 105, minuteDeg: 180 });
+    expect(computeSmallerClockAngle(3, 30)).toBe(75);
+    expect(computeSmallerClockAngle(2, 30)).toBe(105);
+    expect(computeSmallerClockAngle(10, 10)).toBe(115);
 
     // Noon crossing: 11:45 AM + 35 min = 12:20 PM
     expect(addMinutes12h(11, 45, 'AM', 35)).toEqual({ hour: 12, minute: 20, meridiem: 'PM' });
@@ -39,11 +43,11 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
     expect(addMinutes12h(1, 10, 'PM', -25)).toEqual({ hour: 12, minute: 45, meridiem: 'PM' });
   });
 
-  it('ships 10 unique Clock & Measure units with valid emblems and 36 distinct unit-sense items', () => {
-    expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
-    expect(new Set(CLOCK_MEASURE_UNITS.map((u) => u.id)).size).toBe(10);
-    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'clock')).toHaveLength(5);
-    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'measure')).toHaveLength(5);
+  it('ships 13 unique Clock & Measure units with valid emblems and 36 distinct unit-sense items', () => {
+    expect(CLOCK_MEASURE_UNITS).toHaveLength(13);
+    expect(new Set(CLOCK_MEASURE_UNITS.map((u) => u.id)).size).toBe(13);
+    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'clock')).toHaveLength(6);
+    expect(CLOCK_MEASURE_UNITS.filter((u) => u.category === 'measure')).toHaveLength(7);
 
     for (const unit of CLOCK_MEASURE_UNITS) {
       expect(getCollectibleById(unit.emblemCollectibleId), `Invalid emblem ${unit.emblemCollectibleId}`).toBeTruthy();
@@ -53,7 +57,7 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
     expect(new Set(UNIT_SENSE_BANK.map((e) => e.id)).size).toBe(UNIT_SENSE_BANK.length);
   });
 
-  it('fuzz-verifies 200+ seeds × 8 units (8,000 generated items) with independent mathematical reverse-checks', () => {
+  it('fuzz-verifies 200+ seeds × 13 units (13,000 generated items) with independent mathematical reverse-checks', () => {
     let totalChecked = 0;
 
     for (const unit of CLOCK_MEASURE_UNITS) {
@@ -79,6 +83,19 @@ describe('Clock & Measure Lab — Layer 1 Mathematical & Geometric Verification 
           }
 
           // Independent reverse-verification by visual kind
+          if (q.visual.kind === 'clock-angle') {
+            const expectedAngle = computeSmallerClockAngle(q.visual.hour, q.visual.minute);
+            expect(q.visual.angleDeg).toBe(expectedAngle);
+            expect(q.correctChoice).toBe(`${expectedAngle}°`);
+          }
+
+          if (q.visual.kind === 'displacement-tank') {
+            expect(q.visual.beforeVal).toBeGreaterThan(0);
+            expect(q.visual.afterVal).toBeGreaterThan(q.visual.beforeVal);
+            expect(q.visual.afterVal).toBeLessThanOrEqual(q.visual.maxVal);
+            expect(q.correctChoice).toBe(`${q.visual.afterVal - q.visual.beforeVal} cm³`);
+          }
+
           if (q.visual.kind === 'ruler') {
             expect(q.visual.startVal).toBeGreaterThanOrEqual(0);
             expect(q.visual.endVal).toBeGreaterThan(q.visual.startVal);

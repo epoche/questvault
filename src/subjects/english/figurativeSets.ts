@@ -1,6 +1,7 @@
 import type { DifficultyTier } from '../../core/types';
 import type { FigurativeQuestSet } from './figurativeTypes';
 import { GRADE6_FIGURATIVE_SETS } from './figurativeSetsGrade6';
+import { GRADE6_FIGURATIVE_EXPANSION } from './figurativeSetsGrade6Expansion';
 
 export type {
   FigurativeCategory,
@@ -1434,6 +1435,7 @@ export const BUILTIN_FIGURATIVE_SETS: FigurativeQuestSet[] = [
     ],
   },
   ...GRADE6_FIGURATIVE_SETS,
+  ...GRADE6_FIGURATIVE_EXPANSION,
 ];
 
 export function getFigurativeSetsByTier(tier: DifficultyTier): FigurativeQuestSet[] {

@@ -28,14 +28,14 @@ describe('Global Catalog Invariants (Single Source of Truth)', () => {
     expect(ACHIEVEMENTS).toHaveLength(44);
     expect(ROOM_DECOR_ITEMS).toHaveLength(16);
     expect(new Set(ROOM_DECOR_ITEMS.map((d) => d.id)).size).toBe(16);
-    expect(BUILTIN_CHAPTER_SERIES).toHaveLength(8);
-    expect(BUILTIN_ENGLISH_CHAPTER_SERIES).toHaveLength(4);
+    expect(BUILTIN_CHAPTER_SERIES).toHaveLength(10);
+    expect(BUILTIN_ENGLISH_CHAPTER_SERIES).toHaveLength(5);
     expect(ALL_LOGIC_MODULES).toHaveLength(8);
     expect(BUILTIN_MATH_SETS).toHaveLength(56);
-    expect(CLOCK_MEASURE_UNITS).toHaveLength(10);
+    expect(CLOCK_MEASURE_UNITS).toHaveLength(13);
     expect(BUILTIN_WORD_SETS).toHaveLength(112);
     expect(ENGLISH_READING_QUESTS).toHaveLength(20);
-    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(20);
+    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(23);
     expect(ENGLISH_SPELLING_SETS).toHaveLength(90);
     expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
     expect(CHINESE_READING_QUESTS).toHaveLength(20);

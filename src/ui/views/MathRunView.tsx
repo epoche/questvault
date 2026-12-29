@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +20,7 @@ import type { WordOutcomeInput } from '../../core/mastery';
 import { PACK_COST } from '../../core/packs';
 import type { RunSummary } from '../../core/types';
 import { buildMathRun } from '../../subjects/math/mathEngine';
+import { getMathZhTerm } from '../../subjects/math/mathZhTerms';
 import type {
   MathChallengeQuestion,
   MathQuestSet,
@@ -70,7 +71,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   onCompleteRun,
   onGoToMarket,
 }) => {
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = Boolean(useReducedMotionConfig());
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const plan = useMemo(() => buildMathRun(questSet), [questSet]);
   const multiplier = questSet.tokenMultiplier ?? 1;
@@ -506,9 +507,23 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             </div>
 
             <div className="space-y-4">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-                <MathText text={currentConcept.conceptTitle} />
-              </h1>
+              <div className="space-y-1.5">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+                  <MathText text={currentConcept.conceptTitle} />
+                </h1>
+                {(() => {
+                  const zhTerm = getMathZhTerm(questSet.id, currentConcept.conceptTitle);
+                  return zhTerm ? (
+                    <p
+                      data-testid="math-concept-zh-term"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DBEAFE] bg-[#F8FAFC] px-3 py-0.5 text-xs sm:text-sm font-bold text-[#1E40AF]"
+                    >
+                      <span aria-hidden="true">📘</span>
+                      <span>台灣課本對照：{zhTerm}</span>
+                    </p>
+                  ) : null;
+                })()}
+              </div>
 
               <div className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF7F2] p-4">
                 <MathVisual spec={currentConcept.visual} revealed />

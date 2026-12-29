@@ -6,11 +6,14 @@ export type ClockMeasureUnitId =
   | 'clock-elapsed'
   | 'clock-schedule'
   | 'clock-24h-duration'
+  | 'clock-g6-angles-midnight'
   | 'measure-ruler'
   | 'measure-unit-sense'
   | 'measure-beaker-scale'
   | 'measure-conversions'
-  | 'measure-multi-step';
+  | 'measure-multi-step'
+  | 'measure-g6-tw-large-units'
+  | 'measure-g6-volume-displacement';
 
 export type ClockMeasureCategory = 'clock' | 'measure';
 
@@ -36,6 +39,14 @@ export type ClockMeasureVisualSpec =
       minute: number; // 0..59
       meridiem?: 'AM' | 'PM';
       showMinuteGuide?: boolean;
+      label?: string;
+    }
+  | {
+      kind: 'clock-angle';
+      hour: number; // 1..12
+      minute: number; // 0..59
+      /** Smaller angle between hour and minute hands in degrees (0..180); hidden until revealed */
+      angleDeg: number;
       label?: string;
     }
   | {
@@ -70,6 +81,16 @@ export type ClockMeasureVisualSpec =
       liquidLabel: string;
     }
   | {
+      kind: 'displacement-tank';
+      unit: 'mL';
+      maxVal: number;
+      majorStep: number;
+      beforeVal: number;
+      afterVal: number;
+      objectEmoji: string;
+      objectLabel: string;
+    }
+  | {
       kind: 'dial-scale';
       unit: 'g' | 'kg' | 'lb' | 'oz';
       maxVal: number;
@@ -93,6 +114,7 @@ export type ClockMeasureVisualSpec =
       toUnit: string;
       ruleFormula: string;
       equationReveal: string;
+      directionHint?: 'big-to-small' | 'small-to-big';
     };
 
 export interface ClockMeasureQuestion {
@@ -260,6 +282,48 @@ export const CLOCK_MEASURE_UNITS: readonly ClockMeasureUnitMeta[] = [
     description: 'Convert decimal metric (2.5 km → 2,500 m) and mixed US/metric compound units!',
     zhDescription: '挑戰小數公制（如 2.5 km）與複合加總單位換算（如 1 L 450 mL）！',
   },
+  {
+    id: 'clock-g6-angles-midnight',
+    category: 'clock',
+    tier: 5,
+    title: 'G6 Clock Angles & Overnight 24h',
+    zhTitle: '小六鐘面夾角與跨午夜 24 時制',
+    shortTag: 'G6 Clock',
+    emoji: '📐',
+    accentHex: '#6D28D9',
+    bgHex: '#F5F3FF',
+    emblemCollectibleId: 'deepsea-nautilus-pal',
+    description: 'Calculate exact angles between clock hands and solve overnight cross-midnight schedules!',
+    zhDescription: '精通時針與分針夾角計算（含半點偏轉）與跨午夜長途時刻推算！',
+  },
+  {
+    id: 'measure-g6-tw-large-units',
+    category: 'measure',
+    tier: 5,
+    title: 'G6 Metric Tons, Hectares & Ares',
+    zhTitle: '小六公噸、公頃與公畝大單位',
+    shortTag: 'G6 Large Units',
+    emoji: '🌾',
+    accentHex: '#047857',
+    bgHex: '#ECFDF5',
+    emblemCollectibleId: 'thanksgiving-acorn-turkey',
+    description: 'Master Taiwan G6 metric big units: metric tons (t), hectares (ha), ares (a), m² & km²!',
+    zhDescription: '專攻台灣小六必考公噸、公斤、公頃、公畝與平方公里靈活互換！',
+  },
+  {
+    id: 'measure-g6-volume-displacement',
+    category: 'measure',
+    tier: 5,
+    title: 'G6 Volume & Water Displacement',
+    zhTitle: '小六排水法體積與容積換算',
+    shortTag: 'G6 Volume',
+    emoji: '💧',
+    accentHex: '#0369A1',
+    bgHex: '#F0F9FF',
+    emblemCollectibleId: 'deepsea-glass-jelly',
+    description: 'Find irregular object volumes by water displacement and bridge mL ↔ cm³ ↔ L!',
+    zhDescription: '看水位上升算不規則物體體積，打通 1 mL = 1 cm³ 與 1 L = 1,000 cm³！',
+  },
 ] as const;
 
 export const VALID_CLOCK_MEASURE_UNIT_IDS: ReadonlySet<string> = new Set(
@@ -311,9 +375,16 @@ export function computeClockHandAngles(hour: number, minute: number): {
   const normH = ((hour % 12) + 12) % 12;
   const normM = ((minute % 60) + 60) % 60;
   return {
-    hourDeg: (normH + normM / 60) * 30,
+    hourDeg: normH * 30 + normM * 0.5,
     minuteDeg: normM * 6,
   };
+}
+
+/** Exact smaller angle (0°..180°) between analog clock hour and minute hands. */
+export function computeSmallerClockAngle(hour: number, minute: number): number {
+  const { hourDeg, minuteDeg } = computeClockHandAngles(hour, minute);
+  const diff = Math.abs(hourDeg - minuteDeg);
+  return Math.min(diff, 360 - diff);
 }
 
 /** Adds signed delta minutes to a 12-hour AM/PM clock time cleanly. */
@@ -1454,6 +1525,464 @@ function genMeasureMultiStep(idx: number, rng: () => number, usedIds: Set<string
   };
 }
 
+function formatDurationHrMin(totalMin: number): string {
+  const safe = Math.max(1, Math.round(totalMin));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h} hr`;
+  return `${h} hr ${m} min`;
+}
+
+function formatCleanDecimal(num: number): string {
+  const rounded = Math.round(num * 1000) / 1000;
+  if (Number.isInteger(rounded)) return rounded.toLocaleString('en-US');
+  return String(rounded);
+}
+
+/** Unit 11 (G6): Clock Hand Angles & Overnight Cross-Midnight 24-Hour Time */
+function genClockG6AnglesMidnight(
+  idx: number,
+  rng: () => number,
+  usedIds: Set<string>,
+): ClockMeasureQuestion {
+  const useAngle = idx % 2 === 0;
+  if (useAngle) {
+    const anglePool: ReadonlyArray<readonly [number, number]> = [
+      [2, 0],
+      [4, 0],
+      [5, 0],
+      [1, 30],
+      [2, 30],
+      [3, 30],
+      [4, 30],
+      [8, 30],
+      [9, 30],
+      [10, 30],
+      [5, 20],
+      [7, 20],
+      [8, 20],
+      [10, 10],
+      [11, 20],
+    ];
+    const unused = anglePool.filter(([h, m]) => !usedIds.has(`ang-${h}-${m}`));
+    const [hour, minute] = pick(unused.length > 0 ? unused : anglePool, rng);
+    usedIds.add(`ang-${hour}-${minute}`);
+
+    const angle = computeSmallerClockAngle(hour, minute);
+    const naiveRaw = Math.abs((hour % 12) * 30 - minute * 6);
+    const naiveAngle = Math.min(naiveRaw, 360 - naiveRaw);
+    const correct = `${angle}°`;
+    const candidates: string[] = [];
+    if (naiveAngle !== angle && naiveAngle > 0) candidates.push(`${naiveAngle}°`);
+    for (const delta of [15, -15, 30, -30, 10, 20, 45]) {
+      const cand = angle + delta;
+      if (cand > 0 && cand <= 180 && cand !== angle) {
+        candidates.push(`${cand}°`);
+      }
+    }
+
+    const { hourDeg, minuteDeg } = computeClockHandAngles(hour, minute);
+    const timeText = formatClockTime(hour, minute);
+    return {
+      id: `cm-g6ang-${idx}-${hour}-${minute}`,
+      unitId: 'clock-g6-angles-midnight',
+      skillKey: 'G6 Clock Hand Angle',
+      inputKind: 'mcq',
+      prompt: `At ${timeText}, what is the smaller angle between the hour hand and the minute hand?`,
+      zhHint:
+        minute === 0
+          ? '整點時，鐘面每相鄰 1 大格 = 30°（360° ÷ 12）！'
+          : '記得：每過 1 分鐘，分針走 6°、時針也會往前偏轉 0.5°（半小時偏轉 15°）！',
+      visual: {
+        kind: 'clock-angle',
+        hour,
+        minute,
+        angleDeg: angle,
+        label: timeText,
+      },
+      choices: buildUniqueChoices(correct, candidates, rng),
+      correctChoice: correct,
+      explanation: `At ${timeText}, the hour hand is at ${hourDeg}° and the minute hand is at ${minuteDeg}°. The smaller angle between them is ${angle}°!`,
+      zhExplanation: `${timeText} 時，時針在 ${hourDeg}°、分針在 ${minuteDeg}°，兩針較小夾角為 ${angle}°！`,
+      conversionTip: '1 hour mark = 30° · Hour hand moves 0.5° per minute',
+    };
+  }
+
+  // Overnight Cross-Midnight 24-Hour Journey
+  const scenarios = [
+    { name: 'An overnight express train', zh: '夜班特快列車' },
+    { name: 'A red-eye flight to Taipei', zh: '紅眼班機' },
+    { name: 'A starlight island ferry', zh: '夜航離島渡輪' },
+    { name: 'An overnight harbor ferry', zh: '夜間跨海客輪' },
+  ];
+  const sc = pick(scenarios, rng);
+  const startH24 = pick([20, 21, 22, 23], rng);
+  const startM = pick([10, 15, 20, 30, 40, 45, 50], rng);
+  const endH24 = pick([1, 2, 3, 4, 5, 6], rng);
+  const endM = pick([0, 10, 15, 20, 30, 40, 45], rng);
+  const startTotal = startH24 * 60 + startM;
+  const endTotal = endH24 * 60 + endM;
+  const toMidnight = 24 * 60 - startTotal;
+  const elapsedMin = toMidnight + endTotal;
+
+  const fmt24 = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  const start24 = fmt24(startH24, startM);
+  const end24 = fmt24(endH24, endM);
+  const correct = formatDurationHrMin(elapsedMin);
+  const candidates = [
+    formatDurationHrMin(elapsedMin + 60),
+    formatDurationHrMin(Math.max(30, elapsedMin - 60)),
+    formatDurationHrMin(elapsedMin + 30),
+    formatDurationHrMin(Math.max(30, elapsedMin - 30)),
+    formatDurationHrMin(elapsedMin + 15),
+    formatDurationHrMin(Math.max(30, elapsedMin - 15)),
+  ];
+
+  return {
+    id: `cm-g6mid-${idx}-${startH24}${startM}-${endH24}${endM}`,
+    unitId: 'clock-g6-angles-midnight',
+    skillKey: 'G6 Cross-Midnight 24h Duration',
+    inputKind: 'mcq',
+    prompt: `${sc.name} departs at ${start24} and arrives the next morning at ${end24}. How long is the trip?`,
+    zhHint: `跨午夜兩段算法：先算 ${start24} 到午夜 24:00 經過多久，再加上隔天 00:00 到 ${end24}！`,
+    visual: {
+      kind: 'dual-clock',
+      startHour: startH24 - 12,
+      startMinute: startM,
+      endHour: endH24,
+      endMinute: endM,
+      startMeridiem: 'PM',
+      endMeridiem: 'AM',
+      elapsedLabel: correct,
+    },
+    choices: buildUniqueChoices(correct, candidates, rng),
+    correctChoice: correct,
+    explanation: `From ${start24} to 24:00 is ${formatDurationHrMin(toMidnight)}, plus ${formatDurationHrMin(endTotal)} after midnight = ${correct}!`,
+    zhExplanation: `這趟${sc.zh}先到 24:00 經過 ${formatDurationHrMin(toMidnight)}，再加上隔天的 ${formatDurationHrMin(endTotal)}，共 ${correct}！`,
+    conversionTip: 'Cross midnight: (24:00 − start) + next-day arrival',
+  };
+}
+
+/** Unit 12 (G6): Taiwan Metric Large Units (公噸 t, 公頃 ha, 公畝 a, m², km²) */
+function genMeasureG6TwLargeUnits(
+  idx: number,
+  rng: () => number,
+  usedIds: Set<string>,
+): ClockMeasureQuestion {
+  const decT = pick([15, 24, 32, 45, 58, 65], rng); // tenths of a metric ton
+  const kgWhole = pick([1800, 2500, 3600, 4200, 5400, 7500], rng);
+  const haTenths = pick([15, 25, 34, 48, 62], rng);
+  const aresWhole = pick([150, 240, 350, 480, 620], rng);
+  const aresToM2 = pick([3, 5, 7, 8, 12], rng);
+  const m2ToAres = pick([450, 600, 850, 1200, 1500], rng);
+  const haToM2Tenths = pick([12, 15, 25, 32, 45], rng);
+  const m2ToHa = pick([15000, 25000, 34000, 48000, 65000], rng);
+  const km2Tenths = pick([14, 25, 36, 42, 55], rng);
+  const haToKm2 = pick([150, 280, 350, 420, 650], rng);
+
+  interface TwUnitSpec {
+    id: string;
+    fromLabel: string;
+    toUnit: string;
+    zhToUnit: string;
+    ruleFormula: string;
+    zhRule: string;
+    direction: 'big-to-small' | 'small-to-big';
+    answerVal: number;
+    equationReveal: string;
+    distractors: number[];
+  }
+
+  const pool: TwUnitSpec[] = [
+    {
+      id: `t-kg-${decT}`,
+      fromLabel: `${formatCleanDecimal(decT / 10)} t`,
+      toUnit: 'kg',
+      zhToUnit: '公斤 (kg)',
+      ruleFormula: '1 t = 1,000 kg',
+      zhRule: '1 公噸 (t) = 1,000 公斤 (kg)',
+      direction: 'big-to-small',
+      answerVal: decT * 100,
+      equationReveal: `${formatCleanDecimal(decT / 10)} × 1,000 = ${(decT * 100).toLocaleString('en-US')} kg`,
+      distractors: [decT * 10, decT * 1000, decT * 100 + 500, Math.max(100, decT * 100 - 500)],
+    },
+    {
+      id: `kg-t-${kgWhole}`,
+      fromLabel: `${kgWhole.toLocaleString('en-US')} kg`,
+      toUnit: 't',
+      zhToUnit: '公噸 (t)',
+      ruleFormula: '1,000 kg = 1 t',
+      zhRule: '1,000 公斤 (kg) = 1 公噸 (t)',
+      direction: 'small-to-big',
+      answerVal: kgWhole / 1000,
+      equationReveal: `${kgWhole.toLocaleString('en-US')} ÷ 1,000 = ${formatCleanDecimal(kgWhole / 1000)} t`,
+      distractors: [kgWhole / 100, kgWhole / 10, kgWhole / 1000 + 1, Math.max(0.2, kgWhole / 1000 - 0.5)],
+    },
+    {
+      id: `ha-a-${haTenths}`,
+      fromLabel: `${formatCleanDecimal(haTenths / 10)} ha`,
+      toUnit: 'a',
+      zhToUnit: '公畝 (a)',
+      ruleFormula: '1 ha = 100 a',
+      zhRule: '1 公頃 (ha) = 100 公畝 (a)',
+      direction: 'big-to-small',
+      answerVal: haTenths * 10,
+      equationReveal: `${formatCleanDecimal(haTenths / 10)} × 100 = ${(haTenths * 10).toLocaleString('en-US')} a`,
+      distractors: [haTenths, haTenths * 100, haTenths * 10 + 100, Math.max(10, haTenths * 10 - 50)],
+    },
+    {
+      id: `a-ha-${aresWhole}`,
+      fromLabel: `${aresWhole} a`,
+      toUnit: 'ha',
+      zhToUnit: '公頃 (ha)',
+      ruleFormula: '100 a = 1 ha',
+      zhRule: '100 公畝 (a) = 1 公頃 (ha)',
+      direction: 'small-to-big',
+      answerVal: aresWhole / 100,
+      equationReveal: `${aresWhole} ÷ 100 = ${formatCleanDecimal(aresWhole / 100)} ha`,
+      distractors: [aresWhole / 10, aresWhole / 1000, aresWhole / 100 + 1, Math.max(0.5, aresWhole / 100 - 0.5)],
+    },
+    {
+      id: `a-m2-${aresToM2}`,
+      fromLabel: `${aresToM2} a`,
+      toUnit: 'm²',
+      zhToUnit: '平方公尺 (m²)',
+      ruleFormula: '1 a = 100 m²',
+      zhRule: '1 公畝 (a) = 100 平方公尺 (m²)',
+      direction: 'big-to-small',
+      answerVal: aresToM2 * 100,
+      equationReveal: `${aresToM2} × 100 = ${(aresToM2 * 100).toLocaleString('en-US')} m²`,
+      distractors: [aresToM2 * 10, aresToM2 * 1000, aresToM2 * 100 + 100, Math.max(100, aresToM2 * 100 - 100)],
+    },
+    {
+      id: `m2-a-${m2ToAres}`,
+      fromLabel: `${m2ToAres.toLocaleString('en-US')} m²`,
+      toUnit: 'a',
+      zhToUnit: '公畝 (a)',
+      ruleFormula: '100 m² = 1 a',
+      zhRule: '100 平方公尺 (m²) = 1 公畝 (a)',
+      direction: 'small-to-big',
+      answerVal: m2ToAres / 100,
+      equationReveal: `${m2ToAres.toLocaleString('en-US')} ÷ 100 = ${formatCleanDecimal(m2ToAres / 100)} a`,
+      distractors: [m2ToAres / 10, m2ToAres / 1000, m2ToAres / 100 + 2, Math.max(1, m2ToAres / 100 - 1)],
+    },
+    {
+      id: `ha-m2-${haToM2Tenths}`,
+      fromLabel: `${formatCleanDecimal(haToM2Tenths / 10)} ha`,
+      toUnit: 'm²',
+      zhToUnit: '平方公尺 (m²)',
+      ruleFormula: '1 ha = 10,000 m²',
+      zhRule: '1 公頃 (ha) = 10,000 平方公尺 (m²)',
+      direction: 'big-to-small',
+      answerVal: haToM2Tenths * 1000,
+      equationReveal: `${formatCleanDecimal(haToM2Tenths / 10)} × 10,000 = ${(haToM2Tenths * 1000).toLocaleString('en-US')} m²`,
+      distractors: [haToM2Tenths * 100, haToM2Tenths * 10000, haToM2Tenths * 1000 + 5000, Math.max(1000, haToM2Tenths * 1000 - 5000)],
+    },
+    {
+      id: `m2-ha-${m2ToHa}`,
+      fromLabel: `${m2ToHa.toLocaleString('en-US')} m²`,
+      toUnit: 'ha',
+      zhToUnit: '公頃 (ha)',
+      ruleFormula: '10,000 m² = 1 ha',
+      zhRule: '10,000 平方公尺 (m²) = 1 公頃 (ha)',
+      direction: 'small-to-big',
+      answerVal: m2ToHa / 10000,
+      equationReveal: `${m2ToHa.toLocaleString('en-US')} ÷ 10,000 = ${formatCleanDecimal(m2ToHa / 10000)} ha`,
+      distractors: [m2ToHa / 1000, m2ToHa / 100, m2ToHa / 10000 + 1, Math.max(0.5, m2ToHa / 10000 - 0.5)],
+    },
+    {
+      id: `km2-ha-${km2Tenths}`,
+      fromLabel: `${formatCleanDecimal(km2Tenths / 10)} km²`,
+      toUnit: 'ha',
+      zhToUnit: '公頃 (ha)',
+      ruleFormula: '1 km² = 100 ha',
+      zhRule: '1 平方公里 (km²) = 100 公頃 (ha)',
+      direction: 'big-to-small',
+      answerVal: km2Tenths * 10,
+      equationReveal: `${formatCleanDecimal(km2Tenths / 10)} × 100 = ${(km2Tenths * 10).toLocaleString('en-US')} ha`,
+      distractors: [km2Tenths, km2Tenths * 100, km2Tenths * 10 + 100, Math.max(10, km2Tenths * 10 - 40)],
+    },
+    {
+      id: `ha-km2-${haToKm2}`,
+      fromLabel: `${haToKm2} ha`,
+      toUnit: 'km²',
+      zhToUnit: '平方公里 (km²)',
+      ruleFormula: '100 ha = 1 km²',
+      zhRule: '100 公頃 (ha) = 1 平方公里 (km²)',
+      direction: 'small-to-big',
+      answerVal: haToKm2 / 100,
+      equationReveal: `${haToKm2} ÷ 100 = ${formatCleanDecimal(haToKm2 / 100)} km²`,
+      distractors: [haToKm2 / 10, haToKm2 / 1000, haToKm2 / 100 + 1, Math.max(0.5, haToKm2 / 100 - 0.5)],
+    },
+  ];
+
+  const unused = pool.filter((p) => !usedIds.has(p.id));
+  const spec = pick(unused.length > 0 ? unused : pool, rng);
+  usedIds.add(spec.id);
+
+  const fmtVal = (v: number) => `${formatCleanDecimal(v)} ${spec.toUnit}`;
+  const correct = fmtVal(spec.answerVal);
+  const candidates = spec.distractors.filter((d) => d > 0).map(fmtVal);
+  for (let k = 1; k <= 5; k += 1) {
+    const step = spec.answerVal >= 100 ? 100 : 1;
+    candidates.push(fmtVal(spec.answerVal + k * step));
+  }
+
+  return {
+    id: `cm-g6tw-${idx}-${spec.id}`,
+    unitId: 'measure-g6-tw-large-units',
+    skillKey: `G6 TW Large Units: ${spec.ruleFormula}`,
+    inputKind: 'mcq',
+    prompt: `Convert ${spec.fromLabel} into ${spec.toUnit}:`,
+    zhHint: `大換小用乘法、小換大用除法！換成${spec.zhToUnit}（提示：${spec.zhRule}）`,
+    visual: {
+      kind: 'conversion-ladder',
+      system: 'Metric',
+      fromLabel: spec.fromLabel,
+      toUnit: spec.toUnit,
+      ruleFormula: spec.ruleFormula,
+      equationReveal: spec.equationReveal,
+      directionHint: spec.direction,
+    },
+    choices: buildUniqueChoices(correct, candidates, rng),
+    correctChoice: correct,
+    explanation: `${spec.equationReveal}!`,
+    zhExplanation: `台灣小六大單位換算：${spec.equationReveal}（${spec.zhRule}）！`,
+    conversionTip: spec.ruleFormula,
+  };
+}
+
+/** Unit 13 (G6): Water Displacement Volume & Capacity Bridge (mL ↔ cm³ ↔ L) */
+function genMeasureG6VolumeDisplacement(
+  idx: number,
+  rng: () => number,
+  usedIds: Set<string>,
+): ClockMeasureQuestion {
+  const useDisplacement = idx % 2 === 0 || idx === 3;
+  if (useDisplacement) {
+    const objects = [
+      { emoji: '🪨', label: 'Quartz Rock', zh: '石英石' },
+      { emoji: '🐚', label: 'Sea Shell', zh: '海螺貝殼' },
+      { emoji: '🍎', label: 'Ceramic Apple', zh: '陶瓷蘋果' },
+      { emoji: '⚙️', label: 'Brass Gear', zh: '黃銅齒輪' },
+      { emoji: '🗿', label: 'Jade Pebble', zh: '台灣玉石' },
+    ];
+    const obj = pick(objects, rng);
+    const beforeVal = pick([250, 300, 350, 400, 450, 500], rng);
+    const delta = pick([100, 150, 200, 250, 300, 350], rng);
+    const afterVal = beforeVal + delta;
+    const correct = `${delta} cm³`;
+    const candidates = [
+      `${afterVal} cm³`,
+      `${beforeVal} cm³`,
+      `${delta + 50} cm³`,
+      `${Math.max(50, delta - 50)} cm³`,
+      `${delta + 100} cm³`,
+    ];
+
+    return {
+      id: `cm-g6disp-${idx}-${beforeVal}-${afterVal}`,
+      unitId: 'measure-g6-volume-displacement',
+      skillKey: 'G6 Water Displacement (mL ↔ cm³)',
+      inputKind: 'mcq',
+      prompt: `Water rises from ${beforeVal} mL to ${afterVal} mL when the ${obj.label.toLowerCase()} sinks completely. What is its volume in cm³?`,
+      zhHint: `排水法公式：物體體積 = 放入後水位 − 放入前水位，且 1 mL = 1 cm³！`,
+      visual: {
+        kind: 'displacement-tank',
+        unit: 'mL',
+        maxVal: 1000,
+        majorStep: 200,
+        beforeVal,
+        afterVal,
+        objectEmoji: obj.emoji,
+        objectLabel: obj.label,
+      },
+      choices: buildUniqueChoices(correct, candidates, rng),
+      correctChoice: correct,
+      explanation: `The water rose by ${afterVal} − ${beforeVal} = ${delta} mL. Since 1 mL = 1 cm³, the ${obj.label.toLowerCase()}’s volume is ${delta} cm³!`,
+      zhExplanation: `放入${obj.zh}後水位上升 ${afterVal} − ${beforeVal} = ${delta} mL，因 1 mL = 1 cm³，體積就是 ${delta} 立方公分（cm³）！`,
+      conversionTip: '1 mL = 1 cm³ · Volume = After − Before',
+    };
+  }
+
+  // Capacity ↔ Volume Bridge (L ↔ cm³, compound L+mL ↔ cm³)
+  const litersTenths = pick([12, 15, 24, 35, 48], rng);
+  const cm3Whole = pick([1500, 2400, 3200, 4500, 6800], rng);
+  const compL = pickInt(1, 3, rng);
+  const compMl = pick([150, 250, 350, 450, 600, 750], rng);
+
+  const pool = [
+    {
+      id: `l-cm3-${litersTenths}`,
+      fromLabel: `${formatCleanDecimal(litersTenths / 10)} L`,
+      toUnit: 'cm³',
+      ruleFormula: '1 L = 1,000 cm³',
+      zhRule: '1 公升 (L) = 1,000 立方公分 (cm³)',
+      direction: 'big-to-small' as const,
+      answerVal: litersTenths * 100,
+      equationReveal: `${formatCleanDecimal(litersTenths / 10)} × 1,000 = ${(litersTenths * 100).toLocaleString('en-US')} cm³`,
+      distractors: [litersTenths * 10, litersTenths * 1000, litersTenths * 100 + 500, Math.max(100, litersTenths * 100 - 500)],
+    },
+    {
+      id: `cm3-l-${cm3Whole}`,
+      fromLabel: `${cm3Whole.toLocaleString('en-US')} cm³`,
+      toUnit: 'L',
+      ruleFormula: '1,000 cm³ = 1 L',
+      zhRule: '1,000 立方公分 (cm³) = 1 公升 (L)',
+      direction: 'small-to-big' as const,
+      answerVal: cm3Whole / 1000,
+      equationReveal: `${cm3Whole.toLocaleString('en-US')} ÷ 1,000 = ${formatCleanDecimal(cm3Whole / 1000)} L`,
+      distractors: [cm3Whole / 100, cm3Whole / 10, cm3Whole / 1000 + 1, Math.max(0.5, cm3Whole / 1000 - 0.5)],
+    },
+    {
+      id: `comp-cm3-${compL}-${compMl}`,
+      fromLabel: `${compL} L ${compMl} mL`,
+      toUnit: 'cm³',
+      ruleFormula: '1 L = 1,000 cm³',
+      zhRule: '1 公升 = 1,000 立方公分，1 毫升 = 1 立方公分',
+      direction: 'big-to-small' as const,
+      answerVal: compL * 1000 + compMl,
+      equationReveal: `${compL} × 1,000 + ${compMl} = ${(compL * 1000 + compMl).toLocaleString('en-US')} cm³`,
+      distractors: [compL * 100 + compMl, compL * 1000, compL * 1000 + compMl + 100, Math.max(100, compL * 1000 + compMl - 100)],
+    },
+  ];
+
+  const unused = pool.filter((p) => !usedIds.has(p.id));
+  const spec = pick(unused.length > 0 ? unused : pool, rng);
+  usedIds.add(spec.id);
+
+  const fmtVal = (v: number) => `${formatCleanDecimal(v)} ${spec.toUnit}`;
+  const correct = fmtVal(spec.answerVal);
+  const candidates = spec.distractors.filter((d) => d > 0).map(fmtVal);
+  for (let k = 1; k <= 4; k += 1) {
+    candidates.push(fmtVal(spec.answerVal + k * (spec.answerVal >= 100 ? 100 : 1)));
+  }
+
+  return {
+    id: `cm-g6vol-${idx}-${spec.id}`,
+    unitId: 'measure-g6-volume-displacement',
+    skillKey: `G6 Volume ↔ Capacity: ${spec.ruleFormula}`,
+    inputKind: 'mcq',
+    prompt: `A container holds ${spec.fromLabel}. Express this interior volume in ${spec.toUnit}:`,
+    zhHint: `容積與體積互通橋梁：${spec.zhRule}！`,
+    visual: {
+      kind: 'conversion-ladder',
+      system: 'Metric',
+      fromLabel: spec.fromLabel,
+      toUnit: spec.toUnit,
+      ruleFormula: spec.ruleFormula,
+      equationReveal: spec.equationReveal,
+      directionHint: spec.direction,
+    },
+    choices: buildUniqueChoices(correct, candidates, rng),
+    correctChoice: correct,
+    explanation: `${spec.equationReveal}!`,
+    zhExplanation: `容積換算結果為 ${correct}（${spec.equationReveal}）！`,
+    conversionTip: spec.ruleFormula,
+  };
+}
+
 export function generateClockMeasureQuestion(
   unitId: ClockMeasureUnitId,
   idx: number,
@@ -1473,6 +2002,8 @@ export function generateClockMeasureQuestion(
       return genClockSchedule(idx, rng);
     case 'clock-24h-duration':
       return genClock24hDuration(idx, rng);
+    case 'clock-g6-angles-midnight':
+      return genClockG6AnglesMidnight(idx, rng, usedIds);
     case 'measure-ruler':
       return genMeasureRuler(idx, rng);
     case 'measure-unit-sense':
@@ -1483,6 +2014,10 @@ export function generateClockMeasureQuestion(
       return genMeasureConversions(idx, rng, usedIds);
     case 'measure-multi-step':
       return genMeasureMultiStep(idx, rng, usedIds);
+    case 'measure-g6-tw-large-units':
+      return genMeasureG6TwLargeUnits(idx, rng, usedIds);
+    case 'measure-g6-volume-displacement':
+      return genMeasureG6VolumeDisplacement(idx, rng, usedIds);
   }
 }
 

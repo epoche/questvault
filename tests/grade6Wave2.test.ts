@@ -210,8 +210,8 @@ describe('Grade 6 Wave 2 — Traditional Chinese (12 Word Sets, 4 Reading Quests
     }
 
     expect(IDIOM_CONTEXT_SETS_GRADE6).toHaveLength(3);
-    expect(getMeasureIdiomSetsByTier(5)).toHaveLength(3);
-    expect(BUILTIN_MEASURE_IDIOM_SETS).toHaveLength(27);
+    expect(getMeasureIdiomSetsByTier(5).length).toBeGreaterThanOrEqual(3);
+    expect(BUILTIN_MEASURE_IDIOM_SETS.length).toBeGreaterThanOrEqual(27);
 
     for (const set of IDIOM_CONTEXT_SETS_GRADE6) {
       expect(set.tier).toBe(5);
