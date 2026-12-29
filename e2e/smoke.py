@@ -31,6 +31,73 @@ def make_handler(dist_dir: str):
     return QuietHandler
 
 
+def assert_header_geometry(page, tag: str, errors: list[str]) -> None:
+    """Generic pairwise bounding-box collision guard across ALL visible interactive elements in <header>."""
+    res = page.evaluate("""() => {
+        const header = document.querySelector('header');
+        if (!header) return { ok: true };
+        const vw = window.innerWidth;
+        const els = Array.from(header.querySelectorAll('button, a')).filter((el) => {
+            if (el.getAttribute('role') === 'menuitem') return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+        });
+        for (const el of els) {
+            const r = el.getBoundingClientRect();
+            if (r.left < -1 || r.right > vw + 1) {
+                const lbl = (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30);
+                return { ok: false, msg: `"${lbl}" clips viewport (${r.left.toFixed(1)}..${r.right.toFixed(1)} vs 0..${vw})` };
+            }
+        }
+        for (let i = 0; i < els.length; i++) {
+            for (let j = i + 1; j < els.length; j++) {
+                const a = els[i], b = els[j];
+                if (a.contains(b) || b.contains(a)) continue;
+                const ra = a.getBoundingClientRect();
+                const rb = b.getBoundingClientRect();
+                const overlapX = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+                const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+                if (overlapX > 1.5 && overlapY > 1.5) {
+                    const la = (a.getAttribute('aria-label') || a.textContent || a.tagName).trim().slice(0, 28);
+                    const lb = (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 28);
+                    return { ok: false, msg: `"${la}" collides with "${lb}" (${overlapX.toFixed(1)}x${overlapY.toFixed(1)}px)` };
+                }
+            }
+        }
+        return { ok: true };
+    }""")
+    if not res.get("ok"):
+        errors.append(f"[{tag}] Header element overlap: {res.get('msg')}")
+
+
+def assert_open_subject_menu_clearance(page, tag: str, errors: list[str]) -> None:
+    """Verify open TopBar subject dropdown clears desktop nav vertically and stays inside viewport horizontally."""
+    trigger = page.locator("header button[aria-haspopup='menu']").first
+    if not trigger.is_visible():
+        return
+    trigger.click()
+    page.wait_for_selector("[role='menu']", timeout=5000)
+    res = page.evaluate("""() => {
+        const menu = document.querySelector('header [role="menu"]')?.getBoundingClientRect();
+        const nav = document.querySelector('header nav')?.getBoundingClientRect();
+        const vw = window.innerWidth;
+        if (!menu) return { ok: false, msg: 'menu not rendered' };
+        if (menu.left < -1 || menu.right > vw + 1) {
+            return { ok: false, msg: `open menu clips viewport (${menu.left.toFixed(1)}..${menu.right.toFixed(1)} vs 0..${vw})` };
+        }
+        if (nav && nav.width > 0 && menu.top < nav.bottom - 2) {
+            return { ok: false, msg: `open menu top (${menu.top.toFixed(1)}) overlaps nav bottom (${nav.bottom.toFixed(1)})` };
+        }
+        return { ok: true };
+    }""")
+    if not res.get("ok"):
+        errors.append(f"[{tag}] Open subject menu geometry error: {res.get('msg')}")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(120)
+    if page.locator("[role='menu']").count() != 0:
+        errors.append(f"[{tag}] TopBar subject menu did not close on Escape")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dist", default="dist", help="Path to built Vite dist/ directory")
@@ -57,6 +124,7 @@ def main() -> int:
 
             viewports = [
                 ("ipad", {"width": 1024, "height": 768}),
+                ("ipad-portrait", {"width": 768, "height": 1024}),
                 ("mobile", {"width": 390, "height": 844}),
                 ("desktop", {"width": 1280, "height": 800}),
             ]
@@ -83,14 +151,12 @@ def main() -> int:
                 if overflow:
                     errors.append(f"[{label}] Horizontal overflow detected")
 
+                # Generic pairwise TopBar non-overlap guard across all viewports
+                assert_header_geometry(page, label, errors)
+
                 if label == "ipad":
-                    # TopBar subject dropdown ARIA + Escape
-                    page.locator("header button[aria-haspopup='menu']").first.click()
-                    page.wait_for_selector("[role='menu']", timeout=5000)
-                    page.keyboard.press("Escape")
-                    page.wait_for_timeout(120)
-                    if page.locator("[role='menu']").count() != 0:
-                        errors.append("[ipad] TopBar subject menu did not close on Escape")
+                    # TopBar subject dropdown ARIA + open-menu vertical clearance + Escape
+                    assert_open_subject_menu_clearance(page, label, errors)
 
                     # Collapsible 7-Day Adventure Map
                     page.get_by_role("button", name="Open Map").click()
@@ -519,6 +585,59 @@ def main() -> int:
 
                 if page_errs:
                     errors.append(f"[{label}] page/console errors: {page_errs}")
+                ctx.close()
+
+            # Lived-In / Stressed Player State Geometric Layout Pass (4-digit tokens + claimable Vault badge + long name + EN/zh-TW + open dropdown)
+            for label, vp in viewports:
+                ctx = browser.new_context(viewport=vp)
+                page = ctx.new_page()
+                stress_errs: list[str] = []
+                page.on("pageerror", lambda e: stress_errs.append(str(e)))
+                page.on("console", lambda m: stress_errs.append(m.text) if m.type == "error" else None)
+
+                page.goto(base_url, wait_until="load")
+                page.wait_for_selector("text=QuestVault", timeout=10000)
+                # Persist valid baseline state then stress realistic lived-in counters & achievement badges
+                page.locator("[data-testid='child-lang-toggle']").click()
+                page.locator("[data-testid='child-lang-toggle']").click()
+                page.evaluate("""() => {
+                    const raw = localStorage.getItem('questvault.player.v1');
+                    if (!raw) return;
+                    const st = JSON.parse(raw);
+                    st.displayName = 'Alexandria';
+                    st.tokens = 2580;
+                    st.totalTokensEarned = 5000;
+                    st.streakDays = 7;
+                    st.activeTier = 4;
+                    st.subjectTiers = { english: 4, math: 4, chinese: 4 };
+                    st.completedQuestSetIds = ['en-verbs-1', 'en-verbs-2', 'en-verbs-3', 'en-verbs-4', 'en-verbs-5'];
+                    localStorage.setItem('questvault.player.v1', JSON.stringify(st));
+                }""")
+                page.reload(wait_until="load")
+                page.wait_for_selector("text=QuestVault", timeout=10000)
+
+                if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                    errors.append(f"[{label}-stress-en] Horizontal overflow detected")
+                assert_header_geometry(page, f"{label}-stress-en", errors)
+
+                if vp["width"] >= 1024:
+                    # Confirm claimable achievement red badge actually rendered on Vault nav button
+                    badge_count = page.locator("header nav span.bg-\\[\\#E11D48\\]").count()
+                    if badge_count < 1:
+                        errors.append(f"[{label}-stress-en] Expected claimable achievement badge on Vault nav in stress fixture")
+
+                assert_open_subject_menu_clearance(page, f"{label}-stress-en", errors)
+
+                # Toggle zh-TW immersion mode under stressed player state
+                page.locator("[data-testid='child-lang-toggle']").click()
+                page.wait_for_timeout(120)
+                if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                    errors.append(f"[{label}-stress-zh] Horizontal overflow detected")
+                assert_header_geometry(page, f"{label}-stress-zh", errors)
+                assert_open_subject_menu_clearance(page, f"{label}-stress-zh", errors)
+
+                if stress_errs:
+                    errors.append(f"[{label}-stress] page/console errors: {stress_errs}")
                 ctx.close()
 
             # Optional strict offline <iframe sandbox="allow-scripts"> check
