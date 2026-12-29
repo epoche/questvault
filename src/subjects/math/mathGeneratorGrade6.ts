@@ -1518,44 +1518,54 @@ export function generateGrade6MathItem(
     }
 
     case 'm-g6-percent-discount': {
+      const twDiscountLabel = (off: number): string => {
+        if (off === 10) return '打九折';
+        if (off === 20) return '打八折';
+        if (off === 25) return '打七五折';
+        if (off === 30) return '打七折';
+        if (off === 40) return '打六折';
+        return `省 ${off}%`;
+      };
       const pctOff = pick(rng, [10, 20, 25, 30, 40] as const);
       const step = pctOff === 25 ? 20 : 10;
       const orig = randInt(rng, 5, 12) * step;
       const saved = (orig * pctOff) / 100;
       const sale = orig - saved;
+      const twTag = twDiscountLabel(pctOff);
 
       const wPct = pick(rng, [10, 20, 25, 30] as const);
       const wStep = wPct === 25 ? 20 : 10;
       const wOrig = randInt(rng, 5, 10) * wStep;
       const wSaved = (wOrig * wPct) / 100;
       const wSale = wOrig - wSaved;
+      const wTwTag = twDiscountLabel(wPct);
 
       return {
         ...base,
         visual: {
           kind: 'bar-model',
-          totalLabel: `$${orig} at ${pctOff}% off → pay ${100 - pctOff}%`,
+          totalLabel: `$${orig} · ${pctOff}% off（台灣「${twTag}」）→ pay ${100 - pctOff}%`,
           parts: [
             { label: `Pay ${100 - pctOff}%`, color: '#059669', weight: 100 - pctOff },
             { label: `Off ${pctOff}%`, color: '#F59E0B', weight: pctOff },
           ],
         },
-        sprintPrompt: `A $${orig} backpack is on sale for ${pctOff}% off. What is the sale price?`,
+        sprintPrompt: `A $${orig} backpack is ${pctOff}% off (Taiwan: ${twTag}, paying ${100 - pctOff}%). What is the sale price?`,
         correctAnswer: `$${sale}`,
         distractors: uniqueDistractors(
           `$${sale}`,
           [`$${saved}`, `$${orig - pctOff}`, `$${sale + 10}`],
           (k) => `$${sale + k * 4}`,
         ),
-        explanation: `${pctOff}% of $${orig} is $${saved} off → $${orig} − $${saved} = $${sale}!`,
-        wordProblemPrompt: `A $${wOrig} skateboard is ${wPct}% off. How much does ${kid} pay?`,
+        explanation: `${pctOff}% off = Taiwan「${twTag}」(pay ${100 - pctOff}%): $${orig} × ${(100 - pctOff) / 100} = $${sale} (saving $${saved})!`,
+        wordProblemPrompt: `A $${wOrig} skateboard is ${wPct}% off (台灣「${wTwTag}」). How much does ${kid} pay?`,
         wordProblemAnswer: `$${wSale}`,
         wordProblemDistractors: uniqueDistractors(
           `$${wSale}`,
           [`$${wSaved}`, `$${wOrig - wPct}`, `$${wSale + 10}`],
           (k) => `$${wSale + k * 5}`,
         ),
-        wordProblemStepHint: `${wPct}% of $${wOrig} = $${wSaved} off → $${wOrig} − $${wSaved} = $${wSale}.`,
+        wordProblemStepHint: `${wPct}% off = 台灣「${wTwTag}」→ 省 $${wSaved}，實付 $${wOrig} − $${wSaved} = $${wSale}.`,
       };
     }
 

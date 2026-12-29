@@ -188,9 +188,32 @@ export function generateBarModelQuestion(
       const extra = pickInt(4, 15, rng);
       const step1 = boxes * perBox;
       const ans = step1 + extra;
+      const theme = [
+        {
+          unit: 'stickers',
+          container: 'Pack',
+          totalLabel: 'Total Stickers',
+          prompt: `Chloe buys ${boxes} packs of star stickers with ${perBox} stickers in each pack. She also finds ${extra} loose stickers in her desk. How many stickers does she have in all?`,
+          step1Q: `Step 1: Find stickers in the ${boxes} packs (${boxes} × ${perBox})`,
+        },
+        {
+          unit: 'mochi',
+          container: 'Box',
+          totalLabel: 'Total Mochi',
+          prompt: `A Taiwan night market stall packs ${boxes} gift boxes with ${perBox} strawberry mochi in each box, plus ${extra} extra mochi on a tray. How many mochi are there altogether?`,
+          step1Q: `Step 1: Find mochi in the ${boxes} boxes (${boxes} × ${perBox})`,
+        },
+        {
+          unit: 'shells',
+          container: 'Jar',
+          totalLabel: 'Total Shells',
+          prompt: `Leo fills ${boxes} beach jars with ${perBox} shiny shells in each jar and keeps ${extra} more shells in his pocket. How many shells did Leo collect in all?`,
+          step1Q: `Step 1: Find shells in the ${boxes} jars (${boxes} × ${perBox})`,
+        },
+      ][Math.abs(seq) % 3];
       const { choices, correctChoice } = buildChoiceStrings(
         ans,
-        'stickers',
+        theme.unit,
         [step1, boxes + perBox + extra, step1 - extra, ans + perBox],
         rng,
       );
@@ -199,24 +222,24 @@ export function generateBarModelQuestion(
         modelId,
         tier: 1,
         title: 'Groups + Extras',
-        storyPrompt: `Chloe buys ${boxes} packs of star stickers with ${perBox} stickers in each pack. She also finds ${extra} loose stickers in her desk. How many stickers does she have in all?`,
-        step1Question: `Step 1: Find stickers in the ${boxes} packs (${boxes} × ${perBox})`,
+        storyPrompt: theme.prompt,
+        step1Question: theme.step1Q,
         step1Equation: `${boxes} × ${perBox} = ${step1}`,
         step1Answer: step1,
         step2Equation: `${step1} + ${extra} = ${ans}`,
         correctAnswer: ans,
-        unit: 'stickers',
+        unit: theme.unit,
         choices,
         correctChoice,
-        explanation: `First multiply the equal packs: ${boxes} × ${perBox} = ${step1}. Then add the extra stickers: ${step1} + ${extra} = ${ans} stickers.`,
+        explanation: `First multiply the equal groups: ${boxes} × ${perBox} = ${step1}. Then add the extra ${theme.unit}: ${step1} + ${extra} = ${ans} ${theme.unit}.`,
         visual: {
           layout: 'part-whole',
-          totalLabel: 'Total Stickers',
+          totalLabel: theme.totalLabel,
           totalValue: `${ans}`,
           totalHidden: true,
           segments: [
             ...Array.from({ length: boxes }, (_, i) => ({
-              label: `Pack ${i + 1}`,
+              label: `${theme.container} ${i + 1}`,
               value: `${perBox}`,
               color: '#3B82F6',
             })),
@@ -232,6 +255,23 @@ export function generateBarModelQuestion(
       const spent = qty * price;
       const change = pickInt(6, 28, rng);
       const budget = spent + change;
+      const theme = [
+        {
+          itemLabel: 'Book',
+          prompt: `Maya brings $${budget} to the book fair. She buys ${qty} graphic novels that cost $${price} each. How much money does she have left?`,
+          step1Q: `Step 1: Find the cost of ${qty} books (${qty} × $${price})`,
+        },
+        {
+          itemLabel: 'Boba',
+          prompt: `Chloe has $${budget} at the boba café. She buys ${qty} brown-sugar boba drinks for her friends at $${price} each. How much money is left?`,
+          step1Q: `Step 1: Find the cost of ${qty} drinks (${qty} × $${price})`,
+        },
+        {
+          itemLabel: 'Pack',
+          prompt: `Owen brings $${budget} to the stationery shop and buys ${qty} watercolor pen packs at $${price} each. How much change does he get back?`,
+          step1Q: `Step 1: Find the cost of ${qty} packs (${qty} × $${price})`,
+        },
+      ][Math.abs(seq) % 3];
       const { choices, correctChoice } = buildChoiceStrings(
         change,
         '$',
@@ -243,8 +283,8 @@ export function generateBarModelQuestion(
         modelId,
         tier: 1,
         title: 'Shopping & Change',
-        storyPrompt: `Maya brings $${budget} to the book fair. She buys ${qty} graphic novels that cost $${price} each. How much money does she have left?`,
-        step1Question: `Step 1: Find the cost of ${qty} books (${qty} × $${price})`,
+        storyPrompt: theme.prompt,
+        step1Question: theme.step1Q,
         step1Equation: `${qty} × $${price} = $${spent}`,
         step1Answer: spent,
         step2Equation: `$${budget} − $${spent} = $${change}`,
@@ -252,14 +292,14 @@ export function generateBarModelQuestion(
         unit: '$',
         choices,
         correctChoice,
-        explanation: `First find the total cost: ${qty} × $${price} = $${spent}. Then subtract from her $${budget}: $${budget} − $${spent} = $${change} left.`,
+        explanation: `First find the total cost: ${qty} × $${price} = $${spent}. Then subtract from $${budget}: $${budget} − $${spent} = $${change} left.`,
         visual: {
           layout: 'part-whole',
           totalLabel: 'Starting Budget',
           totalValue: `$${budget}`,
           segments: [
             ...Array.from({ length: qty }, (_, i) => ({
-              label: `Book ${i + 1}`,
+              label: `${theme.itemLabel} ${i + 1}`,
               value: `$${price}`,
               color: '#10B981',
             })),

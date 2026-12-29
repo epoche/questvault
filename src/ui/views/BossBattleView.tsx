@@ -156,11 +156,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
   const [question, setQuestion] = useState<ArcadeQuestion>(() =>
     generateArcadeQuestion(subjectId, activeTier, 0),
   );
+  const [battleStance, setBattleStance] = useState<'strike' | 'guard-heal'>('strike');
   const [hitBanner, setHitBanner] = useState<{
     damage: number;
     isUltimate: boolean;
     shinyBonus: number;
     squadBonus: number;
+    healedHeart?: boolean;
   } | null>(null);
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string; heartsAfter: number } | null>(null);
   const [awardResult, setAwardResult] = useState<{
@@ -205,6 +207,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
     setEditingSquadSlot(null);
     setBossHp(activeBoss.maxHp);
     setPlayerHearts(BOSS_PLAYER_MAX_HEARTS);
+    setBattleStance('strike');
     setDidWin(true);
     setCombo(0);
     setBestStreak(0);
@@ -297,11 +300,20 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
       const nextCombo = combo + 1;
       const nextBest = Math.max(bestStreak, nextCombo);
       const nextCorrect = correctCount + 1;
-      const strike = calculateBossAttackDamage(
+      const rawStrike = calculateBossAttackDamage(
         nextCombo,
         shinySquadCount,
         squadPower.totalExtraBonus,
       );
+      const wantsHeal = battleStance === 'guard-heal' && playerHearts < BOSS_PLAYER_MAX_HEARTS;
+      const strike = wantsHeal
+        ? {
+            ...rawStrike,
+            damage: Math.max(5, Math.round(rawStrike.damage * 0.55)),
+            isUltimate: false,
+            healedHeart: true,
+          }
+        : rawStrike;
       const nextHp = Math.max(0, bossHp - strike.damage);
       const nextTotalDamage = totalDamage + strike.damage;
 
@@ -310,6 +322,10 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
       setCorrectCount(nextCorrect);
       setBossHp(nextHp);
       setTotalDamage(nextTotalDamage);
+      if (wantsHeal) {
+        setPlayerHearts((h) => Math.min(BOSS_PLAYER_MAX_HEARTS, h + 1));
+        setBattleStance('strike');
+      }
       setHitBanner(strike);
 
       audioService.playBossHit(strike.isUltimate);
@@ -786,11 +802,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               >
                 <span className="text-base sm:text-xl tabular-nums">-{hitBanner.damage} HP!</span>
                 <span className="text-[11px]">
-                  {hitBanner.isUltimate
-                    ? '⚡ 2× TEAM ULTIMATE!'
-                    : hitBanner.shinyBonus + hitBanner.squadBonus > 0
-                      ? `✨ Direct Hit (+${hitBanner.shinyBonus + hitBanner.squadBonus} Squad)`
-                      : '💥 Direct Hit!'}
+                  {hitBanner.healedHeart
+                    ? '💖 Guard & Heal! +1 ❤️ Restored!'
+                    : hitBanner.isUltimate
+                      ? '⚡ 2× TEAM ULTIMATE!'
+                      : hitBanner.shinyBonus + hitBanner.squadBonus > 0
+                        ? `✨ Direct Hit (+${hitBanner.shinyBonus + hitBanner.squadBonus} Squad)`
+                        : '💥 Direct Hit!'}
                 </span>
               </div>
             ) : wrongFeedback ? (
@@ -847,6 +865,37 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               <Volume2 className="h-5 w-5" />
             </button>
           )}
+        </div>
+
+        {/* Tactical Turn Stance Bar: Full Attack vs Guard & Heal (+1 Heart) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="boss-stance-strike"
+            aria-pressed={battleStance === 'strike'}
+            onClick={() => setBattleStance('strike')}
+            className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-colors ${
+              battleStance === 'strike'
+                ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E]'
+            }`}
+          >
+            <span>⚔️ Full Strike</span>
+          </button>
+          <button
+            type="button"
+            data-testid="boss-stance-heal"
+            aria-pressed={battleStance === 'guard-heal'}
+            disabled={playerHearts >= BOSS_PLAYER_MAX_HEARTS}
+            onClick={() => setBattleStance('guard-heal')}
+            className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-colors disabled:opacity-45 ${
+              battleStance === 'guard-heal'
+                ? 'border-[#047857] bg-[#ECFDF5] text-[#047857]'
+                : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E]'
+            }`}
+          >
+            <span>🛡️ Guard & Heal (+1 ❤️ on correct)</span>
+          </button>
         </div>
 
         {question.visual &&

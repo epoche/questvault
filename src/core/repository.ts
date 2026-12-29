@@ -1,6 +1,6 @@
 import { ALL_EXPLORE_UNIT_IDS } from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
-import { VALID_CLOCK_MEASURE_UNIT_IDS } from '../subjects/math/clockMeasureEngine';
+import { VALID_CLOCK_MEASURE_UNIT_IDS } from '../subjects/math/clockMeasureUnitIds';
 import { ADVENTURE_REWARD_DECOR_IDS, DATE_KEY_RE } from './adventureMap';
 import {
   foldDelayedReviewsIntoArchivedLog,

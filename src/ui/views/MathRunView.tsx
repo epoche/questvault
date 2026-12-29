@@ -81,6 +81,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   const [stage, setStage] = useState<MathStage>('concept');
   const [conceptIdx, setConceptIdx] = useState(0);
+  const [showZhTermBridge, setShowZhTermBridge] = useState(false);
   const awardedConceptRef = useRef<Set<number>>(new Set());
   const partialSavedRef = useRef(false);
   const completedRef = useRef(false);
@@ -438,6 +439,21 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
           {stage !== 'complete' && (
             <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
           )}
+          {stage !== 'complete' && (
+            <button
+              type="button"
+              data-testid="math-zh-term-toggle"
+              aria-pressed={showZhTermBridge}
+              onClick={() => setShowZhTermBridge((v) => !v)}
+              className={`qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                showZhTermBridge
+                  ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
+                  : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E] hover:border-[#2563EB]'
+              }`}
+            >
+              <span>📘 中文術語：{showZhTermBridge ? '開' : '關'}</span>
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1 text-xs font-extrabold">
@@ -484,6 +500,20 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
           </span>
         </div>
       </div>
+
+      {showZhTermBridge && stage !== 'complete' && (
+        <div
+          data-testid="math-zh-bridge-banner"
+          className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs sm:text-sm font-bold text-[#1E40AF] flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            📘 台灣 108 課本對照：{getMathZhTerm(questSet.id, questSet.title) ?? questSet.title}
+          </span>
+          <span className="text-[11px] font-semibold text-[#1D4ED8]">
+            提示：20% off＝打八折（付 80%）、Perimeter＝周長、Area＝面積
+          </span>
+        </div>
+      )}
 
       <RewardPolicyBanner policy={lockedPolicy} lang="en" />
 

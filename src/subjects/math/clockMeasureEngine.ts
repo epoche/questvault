@@ -326,9 +326,7 @@ export const CLOCK_MEASURE_UNITS: readonly ClockMeasureUnitMeta[] = [
   },
 ] as const;
 
-export const VALID_CLOCK_MEASURE_UNIT_IDS: ReadonlySet<string> = new Set(
-  CLOCK_MEASURE_UNITS.map((u) => u.id),
-);
+export { VALID_CLOCK_MEASURE_UNIT_IDS } from './clockMeasureUnitIds';
 
 /** Deterministic PRNG helper for tests & varied sessions */
 export function makeSeededRng(seed: number): () => number {

@@ -683,6 +683,25 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
       {/* ═══════════ PLAYING SCREEN ═══════════ */}
       {phase === 'playing' && (
         <div className="space-y-4">
+          {/* Atmospheric Star Sea Pier Strip (keeps watercolor scene alive during active casts) */}
+          <div className="relative h-20 sm:h-24 w-full overflow-hidden rounded-2xl border-2 border-[#5C4033] bg-[#E0F2FE]">
+            <img
+              src="./art/scenes/deep-fishing.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none h-full w-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C4A6E]/65 via-[#0C4A6E]/20 to-[#0C4A6E]/60" />
+            <div className="pointer-events-none absolute inset-x-4 bottom-2 flex items-center justify-between text-xs font-extrabold text-white drop-shadow-xs">
+              <span>🎣 {isZh ? '星海碼頭作釣中' : 'Star Sea Pier · Active Cast'}</span>
+              <span>
+                {isZh
+                  ? `第 ${Math.min(game.castsUsed + 1, game.totalCasts)} / ${game.totalCasts} 竿`
+                  : `Cast ${Math.min(game.castsUsed + 1, game.totalCasts)} / ${game.totalCasts}`}
+              </span>
+            </div>
+          </div>
+
           {/* 1-Tap Timing Reel Bar OR Catch Reveal OR Question Stage */}
           {reelingActive ? (
             <section

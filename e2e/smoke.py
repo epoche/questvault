@@ -460,6 +460,42 @@ def main() -> int:
                     page.get_by_role("button", name="Quests").first.click()
                     page.wait_for_selector("[data-testid='home-weekly-exam-card']", timeout=10000)
 
+                    # Wave C1/D Persistence & Reload E2E: toggle EN -> 中文 immersion, reload page, verify persistence, then toggle back to EN
+                    lang_btn = page.locator("[data-testid='child-lang-toggle']")
+                    lang_btn.wait_for(timeout=5000)
+                    lang_btn.click()
+                    page.wait_for_function(
+                        "() => { const raw = localStorage.getItem('questvault.player.v1'); return Boolean(raw && raw.includes('\"zh-TW\"')); }",
+                        timeout=5000,
+                    )
+                    page.reload(wait_until="load")
+                    page.wait_for_selector("[data-testid='child-lang-toggle']", timeout=10000)
+                    persisted_lang = page.evaluate(
+                        "() => JSON.parse(localStorage.getItem('questvault.player.v1') || '{}').childUiLanguage"
+                    )
+                    if persisted_lang != "zh-TW":
+                        errors.append(f"[ipad] childUiLanguage did not persist across reload (got {persisted_lang})")
+                    # Toggle back to EN-bilingual cleanly
+                    page.locator("[data-testid='child-lang-toggle']").click()
+                    page.wait_for_function(
+                        "() => JSON.parse(localStorage.getItem('questvault.player.v1') || '{}').childUiLanguage === 'en-bilingual'",
+                        timeout=5000,
+                    )
+
+                    # Offline PWA Service Worker Reload check (once SW controls page, go offline and reload cleanly)
+                    sw_ready = page.evaluate("""async () => {
+                        if (!('serviceWorker' in navigator)) return false;
+                        try {
+                            await navigator.serviceWorker.ready;
+                            return Boolean(navigator.serviceWorker.controller);
+                        } catch { return false; }
+                    }""")
+                    if sw_ready:
+                        ctx.set_offline(True)
+                        page.reload(wait_until="load")
+                        page.wait_for_selector("text=QuestVault", timeout=10000)
+                        ctx.set_offline(False)
+
                 elif label == "mobile":
                     # Wave 4 E2E: Real mobile (390x844) bottom-nav tap verification & zero horizontal overflow
                     page.locator("nav button", has_text="Packs").last.click()

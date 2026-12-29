@@ -119,60 +119,65 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
           <polygon points="30,0 44,12 16,12" fill="#EF4444" stroke="#4A3426" strokeWidth="2" />
         </g>
 
-        {/* Cute Vector Monsters Marching Along Path */}
+        {/* Cute Vector Monsters Marching Along Path (outer positioning <g>, inner CSS animation <g>) */}
         {activeMonsters.map((pos, idx) => (
           <g key={`m-${idx}`} transform={`translate(${pos.x}, ${pos.y})`}>
             <ellipse cx="0" cy="14" rx="13" ry="4" fill="#065F46" opacity="0.22" />
-            {currentWave.monsterKind === 'slime' ? (
-              <path
-                d="M -14 10 C -14 -10, 14 -10, 14 10 Z"
-                fill={currentWave.accentHex}
-                stroke="#4A3426"
-                strokeWidth="2"
-              />
-            ) : currentWave.monsterKind === 'cloud-boo' ? (
-              <path
-                d="M -13 10 L -13 -4 A 13 13 0 0 1 13 -4 L 13 10 L 7 6 L 0 10 L -7 6 Z"
-                fill="#EEF2FF"
-                stroke="#4A3426"
-                strokeWidth="2"
-              />
-            ) : currentWave.monsterKind === 'cookie-bot' ? (
-              <rect
-                x="-13"
-                y="-11"
-                width="26"
-                height="22"
-                rx="6"
-                fill="#FDBA74"
-                stroke="#4A3426"
-                strokeWidth="2"
-              />
-            ) : currentWave.monsterKind === 'star-bat' ? (
-              <g>
-                <path d="M -20 -4 L -10 2 L -12 -10 Z M 20 -4 L 10 2 L 12 -10 Z" fill="#A855F7" stroke="#4A3426" strokeWidth="1.5" />
-                <circle cx="0" cy="0" r="12" fill="#7C3AED" stroke="#4A3426" strokeWidth="2" />
-              </g>
-            ) : (
-              <g>
+            <g
+              className={volleyActive ? 'qv-critter-party' : 'qv-critter-idle'}
+              style={{ animationDelay: `${idx * 0.25}s` }}
+            >
+              {currentWave.monsterKind === 'slime' ? (
                 <path
-                  d="M -15 11 C -15 -11, 15 -11, 15 11 Z"
-                  fill="#F472B6"
+                  d="M -14 10 C -14 -10, 14 -10, 14 10 Z"
+                  fill={currentWave.accentHex}
                   stroke="#4A3426"
                   strokeWidth="2"
                 />
-                <polygon points="-8,-7 -4,-15 0,-9 4,-15 8,-7" fill="#FACC15" stroke="#4A3426" strokeWidth="1.5" />
-              </g>
-            )}
-            {/* Cute Eyes */}
-            <circle cx="-4.5" cy="0" r="2.2" fill="#1C1917" />
-            <circle cx="4.5" cy="0" r="2.2" fill="#1C1917" />
-            <circle cx="-5.2" cy="-0.8" r="0.8" fill="#FFFFFF" />
-            <circle cx="3.8" cy="-0.8" r="0.8" fill="#FFFFFF" />
+              ) : currentWave.monsterKind === 'cloud-boo' ? (
+                <path
+                  d="M -13 10 L -13 -4 A 13 13 0 0 1 13 -4 L 13 10 L 7 6 L 0 10 L -7 6 Z"
+                  fill="#EEF2FF"
+                  stroke="#4A3426"
+                  strokeWidth="2"
+                />
+              ) : currentWave.monsterKind === 'cookie-bot' ? (
+                <rect
+                  x="-13"
+                  y="-11"
+                  width="26"
+                  height="22"
+                  rx="6"
+                  fill="#FDBA74"
+                  stroke="#4A3426"
+                  strokeWidth="2"
+                />
+              ) : currentWave.monsterKind === 'star-bat' ? (
+                <g>
+                  <path d="M -20 -4 L -10 2 L -12 -10 Z M 20 -4 L 10 2 L 12 -10 Z" fill="#A855F7" stroke="#4A3426" strokeWidth="1.5" />
+                  <circle cx="0" cy="0" r="12" fill="#7C3AED" stroke="#4A3426" strokeWidth="2" />
+                </g>
+              ) : (
+                <g>
+                  <path
+                    d="M -15 11 C -15 -11, 15 -11, 15 11 Z"
+                    fill="#F472B6"
+                    stroke="#4A3426"
+                    strokeWidth="2"
+                  />
+                  <polygon points="-8,-7 -4,-15 0,-9 4,-15 8,-7" fill="#FACC15" stroke="#4A3426" strokeWidth="1.5" />
+                </g>
+              )}
+              {/* Cute Eyes */}
+              <circle cx="-4.5" cy="0" r="2.2" fill="#4A3426" />
+              <circle cx="4.5" cy="0" r="2.2" fill="#4A3426" />
+              <circle cx="-5.2" cy="-0.8" r="0.8" fill="#FFFFFF" />
+              <circle cx="3.8" cy="-0.8" r="0.8" fill="#FFFFFF" />
+            </g>
           </g>
         ))}
 
-        {/* Projectile Beams During Wave Volley */}
+        {/* Projectile Beams & Mid-Flight Energy Orbs During Wave Volley */}
         {volleyActive &&
           slots.map((slot, idx) => {
             if (!slot.collectibleId) return null;
@@ -188,6 +193,8 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                 : trait.id === 'slow'
                   ? '#10B981'
                   : '#3B82F6';
+            const midX = Math.round((pad.x + target.x) / 2);
+            const midY = Math.round((pad.y + target.y) / 2);
             return (
               <g key={`beam-${idx}`}>
                 <line
@@ -200,7 +207,16 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                   strokeDasharray="6 4"
                   strokeLinecap="round"
                 />
-                <circle cx={target.x} cy={target.y} r={isShiny ? 10 : 7.5} fill={isShiny ? '#FDE047' : beamColor} opacity="0.75" />
+                <g transform={`translate(${midX}, ${midY})`}>
+                  <g className="qv-room-twinkle">
+                    <circle cx="0" cy="0" r={isShiny ? 6.5 : 5} fill="#FFFDF8" stroke={beamColor} strokeWidth="2.2" />
+                  </g>
+                </g>
+                <g transform={`translate(${target.x}, ${target.y})`}>
+                  <g className="qv-room-glow">
+                    <circle cx="0" cy="0" r={isShiny ? 11 : 8.5} fill={isShiny ? '#FDE047' : beamColor} opacity="0.8" />
+                  </g>
+                </g>
               </g>
             );
           })}

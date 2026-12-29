@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from '../../subjects/english/spellingOrigins';
+import { QV_INK_COLORS } from '../designTokens';
 
 export type SpellingStageStatus = 'idle' | 'listening' | 'correct' | 'bell' | 'vocab';
 
@@ -58,7 +59,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
         ? '#DC2626'
         : status === 'vocab'
           ? '#7C3AED'
-          : '#5C4033';
+          : QV_INK_COLORS.cocoaMid;
 
   return (
     <svg
@@ -102,7 +103,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       </defs>
 
       {/* Storybook Honey-Oak Stage Frame */}
-      <rect x="4" y="4" width="352" height="144" rx="20" fill={`url(#${bgGradId})`} stroke="#5C4033" strokeWidth="2.5" />
+      <rect x="4" y="4" width="352" height="144" rx="20" fill={`url(#${bgGradId})`} stroke={QV_INK_COLORS.cocoaMid} strokeWidth="2.5" />
 
       {/* Left & Right Warm Rose-Berry Theater Curtains */}
       <path d="M 6 20 Q 32 52 24 114 L 6 114 Z" fill="#BE4B5B" opacity="0.86" />
