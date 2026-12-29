@@ -19,6 +19,7 @@ import {
   sanitizeDurationSec,
 } from './soloCheck';
 import { markDelayedReviewCompleted } from './externalCourses';
+import { recordWeeklyMistakeEvents, type NewMistakeEventInput } from './exam/weeklyExamLedger';
 import { markScheduledQuestCompleted } from './weeklySchedule';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
 import type { ExploreDomain } from '../subjects/explore/exploreTypes';
@@ -54,6 +55,7 @@ export function applyArcadeClosedLoop(
 ): PlayerState {
   const nowIso = input.nowIso ?? new Date().toISOString();
   let nextMastery = state.wordMastery;
+  const arcadeMistakes: NewMistakeEventInput[] = [];
   if (input.wordOutcomes && input.wordOutcomes.length > 0) {
     for (const o of input.wordOutcomes) {
       nextMastery = recordWordOutcome(nextMastery, {
@@ -63,6 +65,15 @@ export function applyArcadeClosedLoop(
         outcome: o.correct ? 'clean' : 'missed',
         nowIso,
       });
+      if (!o.correct) {
+        arcadeMistakes.push({
+          subjectTag: input.subjectId,
+          sourceQuestId: input.questSetId,
+          itemKey: o.word,
+          label: input.questSetTitle,
+          tier: o.tier,
+        });
+      }
     }
   }
   const accuracyPct =
@@ -87,12 +98,15 @@ export function applyArcadeClosedLoop(
         )
       : { runHistory: state.runHistory, archivedDailyLog: state.archivedDailyLog };
 
-  const baseState: PlayerState = {
+  let baseState: PlayerState = {
     ...state,
     wordMastery: nextMastery,
     runHistory: arcadeRunUpdate.runHistory,
     ...(arcadeRunUpdate.archivedDailyLog ? { archivedDailyLog: arcadeRunUpdate.archivedDailyLog } : {}),
   };
+  if (arcadeMistakes.length > 0) {
+    baseState = recordWeeklyMistakeEvents(baseState, arcadeMistakes, nowIso);
+  }
 
   if (input.caughtSpeciesIds && input.caughtSpeciesIds.length > 0) {
     const { merged } = mergeCaughtFishIds(baseState.caughtFishIds, input.caughtSpeciesIds);
@@ -106,6 +120,7 @@ export interface LogicCompletionMeta {
   durationSec?: number;
   tier?: DifficultyTier;
   zhTitle?: string;
+  missedItemKeys?: string[];
 }
 
 /**
@@ -182,6 +197,25 @@ export function applyLogicModuleCompletion(
       assisted,
     );
   }
+  const logicMistakeKeys =
+    meta?.missedItemKeys && meta.missedItemKeys.length > 0
+      ? meta.missedItemKeys
+      : correctCount < totalQuestions
+        ? [moduleId]
+        : [];
+  if (logicMistakeKeys.length > 0) {
+    nextState = recordWeeklyMistakeEvents(
+      nextState,
+      logicMistakeKeys.map((k) => ({
+        subjectTag: 'logic' as const,
+        sourceQuestId: `logic-${moduleId}`,
+        itemKey: k,
+        label: displayTitle,
+        tier: meta?.tier,
+      })),
+      nowIso,
+    );
+  }
   return {
     state: nextState,
     tokensAwarded: res.tokensAwarded,
@@ -256,6 +290,8 @@ export function applyExploreUnitCompletion(
 
   let updatedMastery = res.state.wordMastery;
   const exploreWordKeys: string[] = [];
+  const exploreMistakes: NewMistakeEventInput[] = [];
+  const exploreTag = input.domain === 'science' ? ('science' as const) : ('social' as const);
   for (const outcome of input.outcomes) {
     const wordKey = `explore:${input.unitId}:${outcome.questionId}`;
     exploreWordKeys.push(wordKey);
@@ -267,6 +303,15 @@ export function applyExploreUnitCompletion(
       assisted,
       nowIso,
     });
+    if (!outcome.correct) {
+      exploreMistakes.push({
+        subjectTag: exploreTag,
+        sourceQuestId: input.unitId,
+        itemKey: wordKey,
+        label: `${input.domain === 'science' ? '自然' : '社會'}：${input.unitTitle}`,
+        tier: input.tier,
+      });
+    }
   }
   const accuracyPct = Math.round(
     (input.firstTryCorrect / Math.max(1, input.totalQuestions)) * 100,
@@ -329,6 +374,9 @@ export function applyExploreUnitCompletion(
     Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date(),
     assisted,
   );
+  if (exploreMistakes.length > 0) {
+    stamped = recordWeeklyMistakeEvents(stamped, exploreMistakes, nowIso);
+  }
   return {
     state: stamped,
     tokensAwarded: res.tokensAwarded,

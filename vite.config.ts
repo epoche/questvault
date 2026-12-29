@@ -251,6 +251,30 @@ export default defineConfig({
                 if (id.includes('/src/subjects/explore/socialUnits')) {
                   return 'subject-explore-social';
                 }
+                if (
+                  id.includes('/src/core/exam/heldOutBanks/exploreScienceExamBank') ||
+                  id.includes('/src/core/exam/heldOutBanks/exploreSocialExamBank')
+                ) {
+                  return 'exam-bank-explore';
+                }
+                if (id.includes('/src/core/exam/heldOutBanks/englishExamBank')) {
+                  return 'exam-bank-english';
+                }
+                if (id.includes('/src/core/exam/heldOutBanks/chineseExamBank')) {
+                  return 'exam-bank-chinese';
+                }
+                if (
+                  id.includes('/src/core/exam/examGenerator') ||
+                  id.includes('/src/core/exam/examTransformers')
+                ) {
+                  return 'exam-engine';
+                }
+                if (
+                  id.includes('/src/core/exam/examTypes') ||
+                  id.includes('/src/core/exam/aiExamPrompt')
+                ) {
+                  return 'shared-core';
+                }
                 if (id.includes('/src/core/roomCatalog')) return 'shared-core';
                 if (
                   id.includes('/src/ui/artwork/MathVisual') ||

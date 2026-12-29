@@ -28,6 +28,13 @@ import {
 } from './externalCourses';
 import { sanitizeWeeklyReportEmailConfig } from './weeklyReport';
 import {
+  sanitizeCustomExamQuestions,
+  sanitizeSeenExamFingerprints,
+  sanitizeWeeklyExamConfig,
+  sanitizeWeeklyExamHistory,
+  sanitizeWeeklyMistakeEvents,
+} from './exam/weeklyExamLedger';
+import {
   MAX_ITEMS_PER_WEEKLY_SCHEDULE,
   MAX_STORED_WEEKLY_SCHEDULES,
   sanitizeScheduleItem,
@@ -1535,7 +1542,19 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     })(),
     ...(() => {
       const emailCfg = sanitizeWeeklyReportEmailConfig(obj.weeklyReportEmailConfig);
-      return emailCfg ? { weeklyReportEmailConfig: emailCfg } : {};
+      const examCfg = sanitizeWeeklyExamConfig(obj.weeklyExamConfig);
+      const examHist = sanitizeWeeklyExamHistory(obj.weeklyExamHistory);
+      const customQs = sanitizeCustomExamQuestions(obj.customExamQuestions);
+      const mistakes = sanitizeWeeklyMistakeEvents(obj.weeklyMistakeEvents);
+      const seenFp = sanitizeSeenExamFingerprints(obj.seenExamQuestionFingerprints);
+      const extra: Partial<PlayerState> = {};
+      if (emailCfg) extra.weeklyReportEmailConfig = emailCfg;
+      if (examCfg) extra.weeklyExamConfig = examCfg;
+      if (examHist) extra.weeklyExamHistory = examHist;
+      if (customQs) extra.customExamQuestions = customQs;
+      if (mistakes) extra.weeklyMistakeEvents = mistakes;
+      if (seenFp) extra.seenExamQuestionFingerprints = seenFp;
+      return extra;
     })(),
     muted: Boolean(obj.muted),
   };
@@ -1690,10 +1709,15 @@ export function createLocalStorageRepository(
         try {
           const evictedRuns = state.runHistory.slice(20);
           const archivedDailyLog = foldRunsIntoArchivedLog(state.archivedDailyLog, evictedRuns);
+          const compactRest = { ...state };
+          delete compactRest.seenExamQuestionFingerprints;
           const compact: PlayerState = {
-            ...state,
+            ...compactRest,
             runHistory: state.runHistory.slice(0, 20),
             writingLog: state.writingLog.slice(0, 30),
+            ...(state.weeklyMistakeEvents && state.weeklyMistakeEvents.length > 0
+              ? { weeklyMistakeEvents: state.weeklyMistakeEvents.slice(0, 40) }
+              : {}),
             ...(archivedDailyLog ? { archivedDailyLog } : {}),
           };
           resolvedStorage.setItem(STORAGE_KEY, JSON.stringify(compact));

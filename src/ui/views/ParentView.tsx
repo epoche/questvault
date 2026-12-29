@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   Lightbulb,
   Mail,
   Settings,
+  ShieldCheck,
   Sparkles,
   Target,
   Tv,
@@ -26,6 +27,8 @@ import {
   PARENT_PIN_HASH_RE,
 } from '../../core/analytics';
 import { getLocalDateKey } from '../../core/date';
+import type { CustomExamQuestion, WeeklyExamConfig } from '../../core/exam/examTypes';
+import { collectWeeklyExamScope } from '../../core/exam/weeklyScopeCollector';
 import {
   buildParentActionAlerts,
   computeWeeklyGradeDistribution,
@@ -61,7 +64,11 @@ import { ParentTrendDashboard } from './parent/ParentTrendDashboard';
 import { ParentWeeklyPlanner } from './parent/ParentWeeklyPlanner';
 import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor';
 
-export type ParentTabId = 'overview' | 'onestudy' | 'planner' | 'activity' | 'settings';
+const ParentWeeklyExamPanel = lazy(() =>
+  import('./parent/ParentWeeklyExamPanel').then((m) => ({ default: m.ParentWeeklyExamPanel })),
+);
+
+export type ParentTabId = 'overview' | 'onestudy' | 'planner' | 'exam' | 'activity' | 'settings';
 
 interface ParentViewProps {
   player: PlayerState;
@@ -108,6 +115,10 @@ interface ParentViewProps {
     note?: string,
   ) => void;
   onUpdateWeeklyReportEmailConfig?: (config: WeeklyReportEmailConfig | undefined) => void;
+  onUpdateWeeklyExamConfig?: (patch: Partial<WeeklyExamConfig>) => void;
+  onImportCustomExamQuestions?: (questions: CustomExamQuestion[]) => { addedCount: number };
+  onDeleteCustomExamQuestion?: (questionId: string) => void;
+  onOpenWeeklyExam?: (initialMode?: 'lobby' | 'review' | 'official') => void;
   onLaunchPlacement?: (subjectId: SubjectId) => void;
   onRecordBackup?: () => void;
   onImportState?: (nextState: PlayerState) => void;
@@ -159,6 +170,10 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onApplyRecommendedPaces,
   onReviewExternalLesson,
   onUpdateWeeklyReportEmailConfig,
+  onUpdateWeeklyExamConfig,
+  onImportCustomExamQuestions,
+  onDeleteCustomExamQuestion,
+  onOpenWeeklyExam,
   onLaunchPlacement,
   onRecordBackup,
   onImportState,
@@ -194,6 +209,10 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const backupStatus = useMemo(() => isBackupOverdue(player), [player]);
   const reportText = useMemo(() => formatWeeklyReportText(player), [player]);
   const pendingVoiceCount = useMemo(() => getPendingVoiceReviewLessons(player).length, [player]);
+  const weeklyExamBlindSpotCount = useMemo(
+    () => collectWeeklyExamScope(player, getIsoWeekKey()).blindSpotLessons.length,
+    [player],
+  );
 
   const handleCopyReport = async () => {
     try {
@@ -360,6 +379,14 @@ export const ParentView: React.FC<ParentViewProps> = ({
     },
     { id: 'planner', label: '每週排課', icon: Target },
     {
+      id: 'exam',
+      label: '每週考卷',
+      icon: ShieldCheck,
+      ...(weeklyExamBlindSpotCount > 0
+        ? { badge: weeklyExamBlindSpotCount, badgeTone: 'amber' as const }
+        : {}),
+    },
+    {
       id: 'activity',
       label: '學習紀錄與複驗',
       icon: ClipboardList,
@@ -391,7 +418,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
               家長檢視室 · {player.displayName}
             </h1>
             <p className="text-xs font-semibold text-[#57534E]">
-              分頁化儀表板：返台進度、每週排課、親子共學複驗與 PDF／Email 週報
+              分頁化儀表板：返台進度、每週排課、把關考卷、親子共學複驗與 PDF／Email 週報
             </p>
           </div>
         </div>
@@ -451,11 +478,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       )}
 
-      {/* 5-Tab Navigation Bar */}
+      {/* 6-Tab Navigation Bar */}
       <div
         role="tablist"
         aria-label="家長檢視室分頁"
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1.5"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1.5"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -900,7 +927,36 @@ export const ParentView: React.FC<ParentViewProps> = ({
         </div>
       )}
 
-      {/* ═══════════ TAB 5: BACKUP, SYNC, EMAIL REPORT & PIN SECURITY ═══════════ */}
+      {/* ═══════════ TAB 5: WEEKLY GATEKEEPER EXAM & AI BANK ═══════════ */}
+      {activeTab === 'exam' && (
+        <div
+          id="parent-panel-exam"
+          role="tabpanel"
+          aria-labelledby="parent-tab-exam"
+          className="space-y-6"
+          data-testid="parent-tab-panel-exam"
+        >
+          <Suspense
+            fallback={
+              <div className="qv-surface rounded-3xl p-6 text-center text-sm font-bold text-[#57534E]">
+                載入每週把關考卷控制台...
+              </div>
+            }
+          >
+            <ParentWeeklyExamPanel
+              player={player}
+              onUpdateConfig={(patch) => onUpdateWeeklyExamConfig?.(patch)}
+              onImportCustomQuestions={(qs) =>
+                onImportCustomExamQuestions?.(qs) ?? { addedCount: 0 }
+              }
+              onDeleteCustomQuestion={(id) => onDeleteCustomExamQuestion?.(id)}
+              onOpenExamForChild={onOpenWeeklyExam}
+            />
+          </Suspense>
+        </div>
+      )}
+
+      {/* ═══════════ TAB 6: BACKUP, SYNC, EMAIL REPORT & PIN SECURITY ═══════════ */}
       {activeTab === 'settings' && (
         <div
           id="parent-panel-settings"

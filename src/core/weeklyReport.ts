@@ -9,6 +9,13 @@ import {
   type ReturnTaiwanProgressSummary,
 } from './externalCourses';
 import {
+  countCrownExamWeeks,
+  countPassedExamWeeks,
+  getWeeklyExamRecord,
+  resolveWeeklyExamConfig,
+} from './exam/weeklyExamLedger';
+import { collectWeeklyExamScope } from './exam/weeklyScopeCollector';
+import {
   getIsoWeekKey,
   getNextWeekStartTimestamp,
   getWeekStartTimestamp,
@@ -95,6 +102,20 @@ export interface WeeklyReportExternalLessonDone {
   needsReview: boolean;
 }
 
+export interface WeeklyReportExamSummary {
+  hasAttempt: boolean;
+  passed: boolean;
+  crown: boolean;
+  bestScorePct: number;
+  officialAttempts: number;
+  reviewAttempts: number;
+  totalPassedWeeks: number;
+  totalCrownWeeks: number;
+  blindSpotCount: number;
+  passThresholdPct: number;
+  crownThresholdPct: number;
+}
+
 export interface WeeklySummaryReport {
   generatedAt: string;
   todayKey: string;
@@ -147,6 +168,7 @@ export interface WeeklySummaryReport {
     dueDelayedReviewCount: number;
     returnTaiwan: ReturnTaiwanProgressSummary;
   };
+  weeklyExam: WeeklyReportExamSummary;
   attention: {
     pendingSoloCheckTotal: number;
     pendingSoloChecks: SoloCheckEntry[];
@@ -572,6 +594,26 @@ export function buildWeeklySummaryReport(
   const pendingVoiceCount = getPendingVoiceReviewLessons(player).length;
   const dueDelayedReviewCount = getDueDelayedReviews(player, todayKey).length;
 
+  // Weekly Gatekeeper Exam summary
+  const examConfig = resolveWeeklyExamConfig(player);
+  const examRec = getWeeklyExamRecord(player, weekKey);
+  const examScope = collectWeeklyExamScope(player, weekKey, examConfig);
+  const officialAttempts = (examRec?.attempts ?? []).filter((a) => a.mode === 'official').length;
+  const reviewAttempts = (examRec?.attempts ?? []).filter((a) => a.mode === 'review').length;
+  const weeklyExam: WeeklyReportExamSummary = {
+    hasAttempt: officialAttempts > 0,
+    passed: Boolean(examRec?.passedAt),
+    crown: Boolean(examRec?.crownAt),
+    bestScorePct: examRec?.bestScorePct ?? 0,
+    officialAttempts,
+    reviewAttempts,
+    totalPassedWeeks: countPassedExamWeeks(player),
+    totalCrownWeeks: countCrownExamWeeks(player),
+    blindSpotCount: examScope.blindSpotLessons.length,
+    passThresholdPct: examConfig.passThresholdPct,
+    crownThresholdPct: examConfig.crownThresholdPct,
+  };
+
   // Attention: Pending solo checks, weak spots, writing count
   const allSoloChecks = listPendingSoloChecks(player);
   const weakData = computeLightweightWeakSpots(player.wordMastery, 6);
@@ -632,6 +674,7 @@ export function buildWeeklySummaryReport(
       dueDelayedReviewCount,
       returnTaiwan,
     },
+    weeklyExam,
     attention: {
       pendingSoloCheckTotal: allSoloChecks.length,
       pendingSoloChecks: allSoloChecks.slice(0, 8),
@@ -778,6 +821,22 @@ export function formatWeeklyReportPlainText(report: WeeklySummaryReport): string
     lines.push('• 弱點雷達：目前尚無累積易錯項目。');
   }
   lines.push(`• 本週英文造句／寫作紀錄：${report.attention.writingCountThisWeek} 則`);
+  lines.push('');
+  lines.push('【五、本週把關考卷紀錄】');
+  const ex = report.weeklyExam;
+  const exStatus = ex.crown
+    ? `皇冠通過（最高 ${ex.bestScorePct}%）`
+    : ex.passed
+      ? `已過關（最高 ${ex.bestScorePct}%）`
+      : ex.hasAttempt
+        ? `挑戰中（最高 ${ex.bestScorePct}%，過關門檻 ${ex.passThresholdPct}%）`
+        : '本週尚未測驗';
+  lines.push(
+    `• 本週把關狀態：${exStatus}｜正式考 ${ex.officialAttempts} 次 · 考前複習卷 ${ex.reviewAttempts} 次`,
+  );
+  lines.push(
+    `• 累積里程碑：共通過 ${ex.totalPassedWeeks} 週（皇冠 ${ex.totalCrownWeeks} 週）｜本週 OneStudy+ 盲區課：${ex.blindSpotCount} 堂`,
+  );
   return lines.join('\n');
 }
 
@@ -785,6 +844,14 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
   const esc = escapeHtml;
   const qv = report.currentWeek.questVault;
   const rt = report.oneStudy.returnTaiwan;
+  const ex = report.weeklyExam;
+  const exStatusHtml = ex.crown
+    ? `<strong style="color:#B45309;">👑 皇冠通過（${ex.bestScorePct}%）</strong>`
+    : ex.passed
+      ? `<strong style="color:#047857;">🏅 已過關（${ex.bestScorePct}%）</strong>`
+      : ex.hasAttempt
+        ? `<strong style="color:#BE123C;">📝 挑戰中（最高 ${ex.bestScorePct}% / 門檻 ${ex.passThresholdPct}%）</strong>`
+        : '<span style="color:#64748B;">本週尚未測驗</span>';
 
   const delayedRows = [
     ...report.currentWeek.rolledOverOrOverdueItems.map(
@@ -893,6 +960,14 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
       <div style="font-size:13px;font-weight:700;color:#9F1239;margin-top:10px;">常錯詞彙／題目（共 ${report.attention.weakSpotTotal} 項）</div>
       ${weakListHtml}
       <p style="margin:10px 0 0;font-size:12px;color:#64748B;">本週英文造句／寫作紀錄：${report.attention.writingCountThisWeek} 則</p>
+
+      <h2 style="margin:18px 0 10px;font-size:16px;color:#1E1B4B;border-bottom:2px solid #E0E7FF;padding-bottom:6px;">五、本週把關考卷紀錄</h2>
+      <p style="margin:0 0 6px;font-size:13px;color:#334155;">
+        狀態：${exStatusHtml}｜正式考 <strong>${ex.officialAttempts} 次</strong> · 考前複習卷 <strong>${ex.reviewAttempts} 次</strong>
+      </p>
+      <p style="margin:0;font-size:12px;color:#64748B;">
+        累積過關週數：${ex.totalPassedWeeks} 週（皇冠 ${ex.totalCrownWeeks} 週）｜本週 OneStudy+ 盲區課：${ex.blindSpotCount} 堂
+      </p>
     </div>
   </div>
 </body>

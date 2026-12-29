@@ -96,6 +96,23 @@ import {
   upsertExternalCourseTrack,
 } from './core/externalCourses';
 import { setWeeklyReportEmailConfig } from './core/weeklyReport';
+import type {
+  CustomExamQuestion,
+  ExamQuestion,
+  OralGradeValue,
+  WeeklyExamConfig,
+} from './core/exam/examTypes';
+import {
+  addCustomExamQuestions,
+  applyParentOralGrades,
+  deleteCustomExamQuestion,
+  recordWeeklyMistakeEvents,
+  settlePreExamReviewPaper,
+  settleWeeklyOfficialExam,
+  setWeeklyExamConfig,
+  type ExamAnswerOutcome,
+  type SettleOfficialExamResult,
+} from './core/exam/weeklyExamLedger';
 import {
   claimDailyMissionChest,
   deleteWeeklySchedule,
@@ -308,10 +325,17 @@ export const App: React.FC = () => {
     session.kind !== 'parent' &&
     session.kind !== 'spelling-hub' &&
     session.kind !== 'spelling-study-list' &&
-    ((session.kind !== 'explore-lab' && session.kind !== 'logic-lab') || labRunActive);
+    ((session.kind !== 'explore-lab' &&
+      session.kind !== 'logic-lab' &&
+      session.kind !== 'weekly-exam') ||
+      labRunActive);
 
   useEffect(() => {
-    if (session?.kind !== 'explore-lab' && session?.kind !== 'logic-lab') {
+    if (
+      session?.kind !== 'explore-lab' &&
+      session?.kind !== 'logic-lab' &&
+      session?.kind !== 'weekly-exam'
+    ) {
       setLabRunActive(false);
     }
   }, [session?.kind]);
@@ -954,6 +978,7 @@ export const App: React.FC = () => {
           maxCombo: payload.summary.maxCombo,
           todayKey: getLocalDateKey(),
           existingSummary: payload.summary,
+          missedItemKeys: payload.missedItemKeys,
         }).state,
     );
   };
@@ -1205,6 +1230,20 @@ export const App: React.FC = () => {
       nextState = recordDailySubjectCompletion(nextState, 'english', today);
       nextState = recordAdventureStamp(nextState, today, 'english');
     }
+    const missedDiagWords = input.outcomes.filter((o) => !o.firstTryCorrect);
+    if (missedDiagWords.length > 0) {
+      nextState = recordWeeklyMistakeEvents(
+        nextState,
+        missedDiagWords.map((o) => ({
+          subjectTag: 'spelling' as const,
+          sourceQuestId: `spelling-diag-${input.level}-${input.mode}`,
+          itemKey: o.word,
+          label: `Spelling ${levelMeta.label}`,
+          tier,
+        })),
+        nowIso,
+      );
+    }
 
     commitPlayer(() => nextState);
     return { ...diagRes, state: nextState };
@@ -1399,6 +1438,7 @@ export const App: React.FC = () => {
       );
       nextState = outcomeApplied.state;
       let nextMastery = nextState.wordMastery;
+      const missedSpellOff = payload.outcomes.filter((o) => !o.firstTryCorrect);
       for (const o of payload.outcomes) {
         nextMastery = recordWordOutcome(nextMastery, {
           word: o.word,
@@ -1409,6 +1449,19 @@ export const App: React.FC = () => {
         });
       }
       nextState = { ...nextState, wordMastery: nextMastery };
+      if (missedSpellOff.length > 0) {
+        nextState = recordWeeklyMistakeEvents(
+          nextState,
+          missedSpellOff.map((o) => ({
+            subjectTag: 'spelling' as const,
+            sourceQuestId: `spell-off-${payload.tierFilter}`,
+            itemKey: o.word,
+            label: '90s Spell-Off',
+            tier: getSubjectTier('english'),
+          })),
+          nowIso,
+        );
+      }
     }
     if (payload.correctCount >= 3) {
       nextState = recordDailySubjectCompletion(nextState, 'english', today);
@@ -1561,6 +1614,7 @@ export const App: React.FC = () => {
           assisted: payload.assisted,
           tier: payload.tier,
           durationSec: payload.durationSec,
+          missedItemKeys: payload.missedItemKeys,
         }).state,
     );
   };
@@ -1604,6 +1658,7 @@ export const App: React.FC = () => {
           tier: payload.tier,
           durationSec: payload.durationSec,
           zhuyinOn: payload.zhuyinOn,
+          missedItemKeys: payload.missedItemKeys,
         }).state,
     );
   };
@@ -1948,6 +2003,69 @@ export const App: React.FC = () => {
     commitPlayer((prev) => acknowledgeParentVerifiedBonus(prev));
   };
 
+  const handleUpdateWeeklyExamConfig = (patch: Partial<WeeklyExamConfig>) => {
+    commitPlayer((prev) => setWeeklyExamConfig(prev, patch));
+  };
+
+  const handleImportCustomExamQuestions = (
+    questions: CustomExamQuestion[],
+  ): { addedCount: number } => {
+    const res = addCustomExamQuestions(playerRef.current, questions);
+    commitPlayer(() => res.state);
+    return { addedCount: res.addedCount };
+  };
+
+  const handleDeleteCustomExamQuestion = (questionId: string) => {
+    commitPlayer((prev) => deleteCustomExamQuestion(prev, questionId));
+  };
+
+  const handleSettleWeeklyOfficialExam = (input: {
+    weekKey: string;
+    seed: number;
+    config: WeeklyExamConfig;
+    outcomes: ExamAnswerOutcome[];
+    elapsedSec: number;
+    timedOut: boolean;
+  }): SettleOfficialExamResult => {
+    const res = settleWeeklyOfficialExam(playerRef.current, {
+      ...input,
+      todayKey: getLocalDateKey(),
+    });
+    commitPlayer(() => res.state);
+    return res;
+  };
+
+  const handleSettlePreExamReview = (input: {
+    weekKey: string;
+    seed: number;
+    config: WeeklyExamConfig;
+    outcomes: { question: ExamQuestion; firstTryCorrect: boolean }[];
+    elapsedSec: number;
+  }): { healedCount: number; accuracyPct: number } => {
+    const res = settlePreExamReviewPaper(playerRef.current, input);
+    commitPlayer(() => res.state);
+    return { healedCount: res.healedCount, accuracyPct: res.accuracyPct };
+  };
+
+  const handleGradeExamOralChecks = (
+    weekKey: string,
+    attemptId: string,
+    grades: Record<string, OralGradeValue>,
+  ) => {
+    const res = applyParentOralGrades(playerRef.current, weekKey, attemptId, grades);
+    commitPlayer(() => res.state);
+    return {
+      updatedScorePct: res.updatedAttempt?.scorePct,
+      correctCount: res.updatedAttempt?.correctCount,
+      totalCount: res.updatedAttempt?.totalCount,
+      passed: res.updatedAttempt?.passed,
+      crown: res.updatedAttempt?.crown,
+      subjectBreakdown: res.updatedAttempt?.subjectBreakdown,
+      tokensAwarded: res.tokensAwarded,
+      starDustAwarded: res.starDustAwarded,
+    };
+  };
+
   const sessionHandlers: SessionRouterHandlers = {
     clearActiveSession,
     setSession,
@@ -2008,6 +2126,12 @@ export const App: React.FC = () => {
     onApplyRecommendedPaces: handleApplyRecommendedPaces,
     onReviewExternalLesson: handleReviewExternalLesson,
     onUpdateWeeklyReportEmailConfig: handleUpdateWeeklyReportEmailConfig,
+    onUpdateWeeklyExamConfig: handleUpdateWeeklyExamConfig,
+    onImportCustomExamQuestions: handleImportCustomExamQuestions,
+    onDeleteCustomExamQuestion: handleDeleteCustomExamQuestion,
+    onSettleWeeklyOfficialExam: handleSettleWeeklyOfficialExam,
+    onSettlePreExamReview: handleSettlePreExamReview,
+    onGradeExamOralChecks: handleGradeExamOralChecks,
     onRecordBackup: () =>
       commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
     onImportState: handleImportState,
@@ -2168,6 +2292,9 @@ export const App: React.FC = () => {
                 }
                 onOpenSpellingHub={() => setSession({ kind: 'spelling-hub' })}
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
+                onOpenWeeklyExam={(initialMode) =>
+                  setSession({ kind: 'weekly-exam', initialMode: initialMode ?? 'lobby' })
+                }
                 onClaimDailyQuest={handleClaimDailyQuest}
                 onLaunchQuestById={handleLaunchQuestById}
                 onClaimDailyMissionChest={handleClaimDailyMissionChest}

@@ -36,6 +36,7 @@ export interface SentencePatternCompletionPayload {
   assisted?: boolean;
   durationSec?: number;
   zhuyinOn?: boolean;
+  missedItemKeys?: string[];
 }
 
 interface SentencePatternViewProps {
@@ -140,6 +141,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
   const answeringRef = useRef(false);
   const advancingRef = useRef(false);
   const completedRef = useRef(false);
+  const missedKeysRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
@@ -180,6 +182,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(acc);
 
+      const missedItemKeys = Array.from(missedKeysRef.current);
       onComplete({
         setId: questSet.id,
         setTitle: questSet.title,
@@ -191,6 +194,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
         assisted: assistedRef.current || undefined,
         durationSec: getDurationSec(),
         zhuyinOn: showZhuyin,
+        ...(missedItemKeys.length > 0 ? { missedItemKeys } : {}),
       });
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
@@ -238,6 +242,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
         }
       }, 1050);
     } else {
+      missedKeysRef.current.add(currentFillItem.id);
       setMissedKeys((prev) => ({ ...prev, [missKey]: true }));
       setCombo(0);
       setWrongFeedback({ chosenText: choice });
@@ -308,6 +313,7 @@ export const SentencePatternView: React.FC<SentencePatternViewProps> = ({
         }
       }, 1150);
     } else {
+      missedKeysRef.current.add(currentReorderItem.id);
       setMissedKeys((prev) => ({ ...prev, [missKey]: true }));
       setCombo(0);
       setWrongFeedback({ chosenText: assembled });

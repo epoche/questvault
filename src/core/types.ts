@@ -638,6 +638,16 @@ export interface PlayerState {
   returnTaiwanBlueprint?: ReturnTaiwanBlueprintConfig;
   /** Saved parent recipient emails and optional Google Apps Script webhook URL for weekly reports */
   weeklyReportEmailConfig?: WeeklyReportEmailConfig;
+  /** Parent-customizable defaults for Weekly Gatekeeper Exams (question count, timer, pass/crown %) */
+  weeklyExamConfig?: import('./exam/examTypes').WeeklyExamConfig;
+  /** Per-week official exam & pre-exam review history keyed by ISO weekKey (max 52 weeks) */
+  weeklyExamHistory?: Record<string, import('./exam/examTypes').WeeklyExamRecord>;
+  /** Parent-imported / AI-Prompt JSON custom exam questions (max 200) */
+  customExamQuestions?: import('./exam/examTypes').CustomExamQuestion[];
+  /** Compact 21-day ring buffer of fine-grained mistake events across all subjects (max 160) */
+  weeklyMistakeEvents?: import('./exam/examTypes').WeeklyMistakeEvent[];
+  /** Compact per-week 8-char FNV-1a fingerprints seen in review/official exams to prevent repeats (max 4 weeks) */
+  seenExamQuestionFingerprints?: Record<string, string[]>;
   /** Daily anti-farming tracker for external lesson teach-back check-ins */
   externalDailyTokens?: ExternalDailyCheckInTracker;
   /** Pending parent-verified teach-back celebration notice shown to the child on HomeView */

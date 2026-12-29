@@ -3,6 +3,7 @@ import {
   foldExternalCourseIntoArchivedLog,
 } from './dailyLedger';
 import { getLocalDateKey } from './date';
+import { recordWeeklyMistakeEvents } from './exam/weeklyExamLedger';
 import { getIsoWeekKey } from './playerHelpers';
 import { getBaselineTierForSubject } from './weeklySchedule';
 import type {
@@ -1431,14 +1432,34 @@ export function completeDelayedRecallReview(
     if (courseTouched) nextCourses = mapped;
   }
 
+  let nextState: PlayerState = {
+    ...state,
+    tokens: state.tokens + awardedTokens,
+    delayedReviews: nextReviews,
+    ...(nextCourses ? { externalCourses: nextCourses } : {}),
+    ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
+  };
+
+  if (cleanPct !== undefined && cleanPct < 80) {
+    nextState = recordWeeklyMistakeEvents(
+      nextState,
+      [
+        {
+          subjectTag: 'onestudy',
+          sourceQuestId: makeExternalScheduleQuestSetId(
+            target.sourceCourseId,
+            target.sourceLessonId,
+          ),
+          itemKey: target.sourceLessonId,
+          label: target.sourceLessonTitle,
+        },
+      ],
+      nowIso,
+    );
+  }
+
   return {
-    state: {
-      ...state,
-      tokens: state.tokens + awardedTokens,
-      delayedReviews: nextReviews,
-      ...(nextCourses ? { externalCourses: nextCourses } : {}),
-      ...(nextSchedules ? { weeklySchedules: nextSchedules } : {}),
-    },
+    state: nextState,
     awardedTokens,
     alreadyCompleted: false,
   };
@@ -1536,14 +1557,31 @@ export function reviewExternalLessonByParent(
       : c,
   );
 
+  let nextState: PlayerState = {
+    ...state,
+    tokens: state.tokens + bonusTokens,
+    externalCourses: nextCourses,
+    ...(nextPendingBonus ? { pendingParentVerifiedBonus: nextPendingBonus } : {}),
+    ...(nextDelayedReviews.length > 0 ? { delayedReviews: nextDelayedReviews } : {}),
+  };
+
+  if (params.decision === 'needs-review') {
+    nextState = recordWeeklyMistakeEvents(
+      nextState,
+      [
+        {
+          subjectTag: 'onestudy',
+          sourceQuestId: makeExternalScheduleQuestSetId(course.id, lesson.id),
+          itemKey: lesson.id,
+          label: lesson.title,
+        },
+      ],
+      nowIso,
+    );
+  }
+
   return {
-    state: {
-      ...state,
-      tokens: state.tokens + bonusTokens,
-      externalCourses: nextCourses,
-      ...(nextPendingBonus ? { pendingParentVerifiedBonus: nextPendingBonus } : {}),
-      ...(nextDelayedReviews.length > 0 ? { delayedReviews: nextDelayedReviews } : {}),
-    },
+    state: nextState,
     bonusTokens,
     queuedReinforcement,
   };

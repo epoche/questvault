@@ -16,10 +16,15 @@ const CHECKSUM_RE = /^[0-9a-f]{8}$/;
 export function buildCompactSyncState(state: PlayerState): PlayerState {
   const evicted = state.runHistory.slice(40);
   const archivedDailyLog = foldRunsIntoArchivedLog(state.archivedDailyLog, evicted);
+  const rest = { ...state };
+  delete rest.seenExamQuestionFingerprints;
   return {
-    ...state,
+    ...rest,
     runHistory: state.runHistory.slice(0, 40),
     writingLog: state.writingLog.slice(0, 30),
+    ...(state.weeklyMistakeEvents && state.weeklyMistakeEvents.length > 0
+      ? { weeklyMistakeEvents: state.weeklyMistakeEvents.slice(0, 40) }
+      : {}),
     ...(archivedDailyLog ? { archivedDailyLog } : {}),
   };
 }

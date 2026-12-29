@@ -179,10 +179,14 @@ const SpellOffView = lazy(() =>
 const TowerDefenseView = lazy(() =>
   import('./views/TowerDefenseView').then((m) => ({ default: m.TowerDefenseView })),
 );
+const WeeklyExamView = lazy(() =>
+  import('./views/WeeklyExamView').then((m) => ({ default: m.WeeklyExamView })),
+);
 
 /** Single discriminated union guarantees mutually exclusive active sessions (zero stuck-mode bugs). */
 export type ActiveSession =
   | { kind: 'parent' }
+  | { kind: 'weekly-exam'; initialMode?: 'lobby' | 'review' | 'official'; weekKey?: string }
   | { kind: 'reading'; set: ReadingQuestSet }
   | { kind: 'zh-chapter'; series: ChapterSeries }
   | { kind: 'logic-lab'; initialModuleId?: LogicModuleId }
@@ -236,6 +240,8 @@ export function getSessionKey(session: ActiveSession): string {
     case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
+    case 'weekly-exam':
+      return `${session.kind}:${session.weekKey ?? 'current'}:${session.initialMode ?? 'lobby'}`;
     case 'logic-lab':
       return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
     case 'spelling-diagnostic':
@@ -322,6 +328,45 @@ export interface SessionRouterHandlers {
   onUpdateWeeklyReportEmailConfig?: (
     config: import('../core/types').WeeklyReportEmailConfig | undefined,
   ) => void;
+  onUpdateWeeklyExamConfig?: (patch: Partial<import('../core/exam/examTypes').WeeklyExamConfig>) => void;
+  onImportCustomExamQuestions?: (
+    questions: import('../core/exam/examTypes').CustomExamQuestion[],
+  ) => { addedCount: number };
+  onDeleteCustomExamQuestion?: (questionId: string) => void;
+  onSettleWeeklyOfficialExam?: (input: {
+    weekKey: string;
+    seed: number;
+    config: import('../core/exam/examTypes').WeeklyExamConfig;
+    outcomes: import('../core/exam/weeklyExamLedger').ExamAnswerOutcome[];
+    elapsedSec: number;
+    timedOut: boolean;
+  }) => import('../core/exam/weeklyExamLedger').SettleOfficialExamResult;
+  onSettlePreExamReview?: (input: {
+    weekKey: string;
+    seed: number;
+    config: import('../core/exam/examTypes').WeeklyExamConfig;
+    outcomes: { question: import('../core/exam/examTypes').ExamQuestion; firstTryCorrect: boolean }[];
+    elapsedSec: number;
+  }) => { healedCount: number; accuracyPct: number };
+  onGradeExamOralChecks?: (
+    weekKey: string,
+    attemptId: string,
+    grades: Record<string, import('../core/exam/examTypes').OralGradeValue>,
+  ) => {
+    updatedScorePct?: number;
+    correctCount?: number;
+    totalCount?: number;
+    passed?: boolean;
+    crown?: boolean;
+    subjectBreakdown?: Partial<
+      Record<
+        import('../core/exam/examTypes').ExamSubjectTag,
+        import('../core/exam/examTypes').WeeklyExamSubjectScore
+      >
+    >;
+    tokensAwarded: number;
+    starDustAwarded: number;
+  };
   onRecordBackup: () => void;
   onImportState: (nextState: PlayerState) => void;
   onChangeSpeechRateMode: (mode: SpeechRateMode) => void;
@@ -475,6 +520,12 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onApplyRecommendedPaces={handlers.onApplyRecommendedPaces}
           onReviewExternalLesson={handlers.onReviewExternalLesson}
           onUpdateWeeklyReportEmailConfig={handlers.onUpdateWeeklyReportEmailConfig}
+          onUpdateWeeklyExamConfig={handlers.onUpdateWeeklyExamConfig}
+          onImportCustomExamQuestions={handlers.onImportCustomExamQuestions}
+          onDeleteCustomExamQuestion={handlers.onDeleteCustomExamQuestion}
+          onOpenWeeklyExam={(initialMode) =>
+            handlers.setSession({ kind: 'weekly-exam', initialMode: initialMode ?? 'lobby' })
+          }
           onLaunchPlacement={(subj) => handlers.setSession({ kind: 'placement', subjectId: subj })}
           onRecordBackup={handlers.onRecordBackup}
           onImportState={handlers.onImportState}
@@ -482,6 +533,39 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onToggleRunGuided={handlers.onToggleRunGuided}
           onRemoveSoloCheck={handlers.onRemoveSoloCheck}
           onLaunchQuestById={handlers.onLaunchQuestById}
+        />
+      );
+    case 'weekly-exam':
+      return (
+        <WeeklyExamView
+          key={key}
+          player={player}
+          initialMode={active.initialMode}
+          weekKey={active.weekKey}
+          showZhuyin={showZhuyin}
+          onToggleZhuyin={handlers.onToggleZhuyin}
+          onSettleOfficialExam={(input) => {
+            if (!handlers.onSettleWeeklyOfficialExam) {
+              throw new Error('Weekly exam settlement handler is not configured.');
+            }
+            return handlers.onSettleWeeklyOfficialExam(input);
+          }}
+          onSettleReviewPaper={(input) =>
+            handlers.onSettlePreExamReview?.(input) ?? { healedCount: 0, accuracyPct: 0 }
+          }
+          onGradeOralChecks={(weekKey, attemptId, grades) =>
+            handlers.onGradeExamOralChecks?.(weekKey, attemptId, grades) ?? {
+              tokensAwarded: 0,
+              starDustAwarded: 0,
+            }
+          }
+          onImportCustomQuestions={(qs) =>
+            handlers.onImportCustomExamQuestions?.(qs) ?? { addedCount: 0 }
+          }
+          onDeleteCustomQuestion={(id) => handlers.onDeleteCustomExamQuestion?.(id)}
+          onExamActiveChange={handlers.setLabRunActive}
+          onExit={handlers.clearActiveSession}
+          onGoToMarket={handlers.goToMarket}
         />
       );
     case 'reading':

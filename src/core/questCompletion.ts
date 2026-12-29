@@ -23,6 +23,11 @@ import {
   sanitizeTier,
 } from './soloCheck';
 import { markDelayedReviewCompleted } from './externalCourses';
+import {
+  recordWeeklyMistakeEvents,
+  type NewMistakeEventInput,
+} from './exam/weeklyExamLedger';
+import type { ExamSubjectTag } from './exam/examTypes';
 import { markScheduledQuestCompleted } from './weeklySchedule';
 import type { DifficultyTier, PlayerState, RunSummary, SubjectId, WritingEntry } from './types';
 
@@ -83,6 +88,19 @@ export interface QuestCompletionInput {
   durationSec?: number;
   /** Optional Chinese Zhuyin display state during this session. */
   zhuyinOn?: boolean;
+  /** Optional fine-grained missed item keys for modules without wordOutcomes (e.g. reading/bar-model/sentence) */
+  missedItemKeys?: string[];
+}
+
+function inferExamSubjectTag(subjectId: SubjectId, questSetId: string): ExamSubjectTag {
+  const q = questSetId.toLowerCase();
+  if (q.startsWith('sci-')) return 'science';
+  if (q.startsWith('soc-')) return 'social';
+  if (q.startsWith('logic-')) return 'logic';
+  if (q.startsWith('en-spell') || q.startsWith('spelling-') || q.startsWith('spell-')) {
+    return 'spelling';
+  }
+  return subjectId;
 }
 
 export interface QuestCompletionResult {
@@ -143,6 +161,8 @@ export function completeQuestRun(
     : safeRaw;
 
   let nextMastery = prev.wordMastery;
+  const mistakeEvents: NewMistakeEventInput[] = [];
+  const examTag = inferExamSubjectTag(input.subjectId, input.questSetId);
   if (input.wordOutcomes && input.wordOutcomes.length > 0) {
     for (const outcome of input.wordOutcomes) {
       nextMastery = recordWordOutcome(nextMastery, {
@@ -151,7 +171,35 @@ export function completeQuestRun(
         assisted: outcome.assisted ?? assisted,
         nowIso: outcome.nowIso ?? nowIso,
       });
+      if (outcome.outcome === 'missed') {
+        mistakeEvents.push({
+          subjectTag: examTag,
+          sourceQuestId: input.questSetId,
+          itemKey: outcome.word,
+          label: input.questSetTitle,
+          tier: outcome.tier ?? safeTier,
+        });
+      }
     }
+  }
+  if (input.missedItemKeys && input.missedItemKeys.length > 0) {
+    for (const key of input.missedItemKeys) {
+      mistakeEvents.push({
+        subjectTag: examTag,
+        sourceQuestId: input.questSetId,
+        itemKey: key,
+        label: input.questSetTitle,
+        tier: safeTier,
+      });
+    }
+  } else if ((!input.wordOutcomes || input.wordOutcomes.length === 0) && safeAcc < 80) {
+    mistakeEvents.push({
+      subjectTag: examTag,
+      sourceQuestId: input.questSetId,
+      itemKey: input.questSetId,
+      label: input.questSetTitle,
+      tier: safeTier,
+    });
   }
 
   // Guided (parent-assisted) runs keep rewards & streaks but do NOT mark the quest as independently cleared.
@@ -258,6 +306,9 @@ export function completeQuestRun(
     Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date(),
     assisted,
   );
+  if (mistakeEvents.length > 0) {
+    nextState = recordWeeklyMistakeEvents(nextState, mistakeEvents, nowIso);
+  }
 
   return {
     state: nextState,

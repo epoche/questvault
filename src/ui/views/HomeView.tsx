@@ -8,13 +8,16 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crown,
   Dna,
   Flame,
   Gift,
+  HeartPulse,
   Languages,
   Library,
   MessageSquareQuote,
   Plus,
+  ShieldCheck,
   Sparkles,
   Star,
   Target,
@@ -29,10 +32,18 @@ import {
   getTodayArcadeTokensEarned,
   PLACEMENT_BONUS_TOKENS,
 } from '../../core/economy';
+import {
+  WEEKLY_EXAM_PASS_STAR_DUST,
+  WEEKLY_EXAM_PASS_TOKENS,
+} from '../../core/exam/examTypes';
+import {
+  getWeeklyExamRecord,
+  resolveWeeklyExamConfig,
+} from '../../core/exam/weeklyExamLedger';
 import type { FocusRecommendation } from '../../core/focusPlanner';
 import { getTrickyWords } from '../../core/mastery';
 import { getPackById, MIN_PACK_COST } from '../../core/packs';
-import { computeWeeklyGoalProgress } from '../../core/playerHelpers';
+import { computeWeeklyGoalProgress, getIsoWeekKey } from '../../core/playerHelpers';
 import type { ReadingQuestSet } from '../../core/readingTypes';
 import type {
   AdventureMilestoneDays,
@@ -108,6 +119,7 @@ interface HomeViewProps {
   onOpenExploreLab?: (opts?: { domain?: 'science' | 'social'; unitId?: string }) => void;
   onOpenSpellingHub?: () => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
+  onOpenWeeklyExam?: (initialMode?: 'lobby' | 'review' | 'official') => void;
   onClaimDailyQuest: () => void;
   onLaunchQuestById?: (questSetId: string) => void;
   onClaimDailyMissionChest?: () => void;
@@ -204,6 +216,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenExploreLab,
   onOpenSpellingHub,
   onOpenMixedWarmup,
+  onOpenWeeklyExam,
   onClaimDailyQuest,
   onLaunchQuestById,
   onClaimDailyMissionChest,
@@ -766,6 +779,87 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onClaimMilestone={(days) => onClaimAdventureMilestone?.(days)}
         onApplyMakeup={(dateKey) => onApplyAdventureMakeup?.(dateKey)}
       />
+
+      {/* 📝 Weekly Gatekeeper Exam Banner Card (Compact warm-storybook strip) */}
+      {onOpenWeeklyExam &&
+        (() => {
+          const examWeekKey = getIsoWeekKey();
+          const examRec = getWeeklyExamRecord(player, examWeekKey);
+          const examCfg = resolveWeeklyExamConfig(player);
+          const hasCrown = Boolean(examRec?.crownAt);
+          const hasPassed = Boolean(examRec?.passedAt);
+          return (
+            <section
+              data-testid="home-weekly-exam-card"
+              className="rounded-3xl border-2 border-[#E5DFD3] bg-gradient-to-r from-[#FFFDF7] via-[#FFF8EB] to-[#FEF3C7]/70 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 shadow-xs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 ${
+                    hasCrown
+                      ? 'border-[#B45309] bg-[#FDE68A] text-[#92400E]'
+                      : hasPassed
+                        ? 'border-[#047857] bg-[#D1FAE5] text-[#065F46]'
+                        : 'border-[#5C4033] bg-[#FEF3C7] text-[#92400E]'
+                  }`}
+                >
+                  {hasCrown ? (
+                    <Crown className="h-5 w-5" />
+                  ) : (
+                    <ShieldCheck className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h2 className="font-display text-sm sm:text-base font-extrabold text-[#4A3426]">
+                      每週黃金把關考卷
+                    </h2>
+                    {hasCrown ? (
+                      <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums">
+                        👑 皇冠通過 · {examRec?.bestScorePct ?? 0}%
+                      </span>
+                    ) : hasPassed ? (
+                      <span className="rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
+                        🏅 本週已過關 · {examRec?.bestScorePct ?? 0}%
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-white/90 border border-[#FCD34D] px-2 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
+                        過關 +{WEEKLY_EXAM_PASS_TOKENS} 代幣 · +{WEEKLY_EXAM_PASS_STAR_DUST} 星塵
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-[#6B5749] mt-0.5">
+                    {hasPassed
+                      ? `本週（${examWeekKey}）把關任務已完成！隨時可再練考前複習卷或印出紙本考卷。`
+                      : `依照這週學過的內容自動出 ${examCfg.questionCount} 題全新變化題（限時 ${examCfg.timeLimitMinutes} 分鐘，達 ${examCfg.passThresholdPct}% 過關）。`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="home-open-weekly-review-btn"
+                  onClick={() => onOpenWeeklyExam('review')}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 font-display text-xs font-extrabold text-[#4A3426] hover:bg-[#FAF7F2]"
+                >
+                  <HeartPulse className="h-4 w-4 text-[#E11D48]" />
+                  <span>考前複習卷</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="home-open-weekly-exam-btn"
+                  onClick={() => onOpenWeeklyExam('lobby')}
+                  className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#4A3426] bg-[#F59E0B] px-4 py-2 font-display text-xs font-extrabold text-[#4A3426]"
+                  style={{ borderBottomColor: '#B45309' }}
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{hasPassed ? '查看本週考卷' : '開始每週把關'}</span>
+                </button>
+              </div>
+            </section>
+          );
+        })()}
 
       {/* ⭐ Pinned Wishlist Pack Progress Strip (only when pinned) */}
       {pinnedPack &&

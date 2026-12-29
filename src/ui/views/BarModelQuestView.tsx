@@ -33,6 +33,7 @@ export interface BarModelCompletionPayload {
   accuracyPct: number;
   assisted?: boolean;
   durationSec?: number;
+  missedItemKeys?: string[];
 }
 
 interface BarModelQuestViewProps {
@@ -74,6 +75,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
   const answeringRef = useRef(false);
   const advancingRef = useRef(false);
   const completedRef = useRef(false);
+  const missedIdsRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
@@ -105,6 +107,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
       setFinalAwardedTokens(awarded);
       setFinalAccuracy(acc);
 
+      const missedItemKeys = Array.from(missedIdsRef.current);
       onComplete({
         unitId: unit.id,
         unitTitle: unit.title,
@@ -114,6 +117,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
         accuracyPct: acc,
         assisted: assistedRef.current || undefined,
         durationSec: getDurationSec(),
+        ...(missedItemKeys.length > 0 ? { missedItemKeys } : {}),
       });
       if (awarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
@@ -149,6 +153,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
         }
       }, 1150);
     } else {
+      missedIdsRef.current.add(currentQ.id);
       setMissedIds((prev) => ({ ...prev, [currentQ.id]: true }));
       setWrongFeedback({ chosen: choice });
       audioService.playNudge();

@@ -984,6 +984,63 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Section 5: Weekly Gatekeeper Exam Summary */}
+          <section
+            data-testid="weekly-report-section-exam"
+            className="qv-print-section rounded-2xl border border-slate-200 p-4 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+              <h3 className="text-sm sm:text-base font-black text-slate-900">
+                五、本週把關考卷紀錄
+              </h3>
+              <span
+                className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
+                  report.weeklyExam.crown
+                    ? 'bg-amber-100 text-amber-900 border-amber-300'
+                    : report.weeklyExam.passed
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                      : report.weeklyExam.hasAttempt
+                        ? 'bg-rose-100 text-rose-900 border-rose-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`}
+              >
+                {report.weeklyExam.crown
+                  ? `👑 皇冠通過（${report.weeklyExam.bestScorePct}%）`
+                  : report.weeklyExam.passed
+                    ? `🏅 已過關（${report.weeklyExam.bestScorePct}%）`
+                    : report.weeklyExam.hasAttempt
+                      ? `📝 挑戰中（最高 ${report.weeklyExam.bestScorePct}% / 門檻 ${report.weeklyExam.passThresholdPct}%）`
+                      : '尚未測驗'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="rounded-xl bg-amber-50/70 border border-amber-200 p-2.5">
+                <div className="text-[11px] font-bold text-amber-800">本週正式考</div>
+                <div className="text-base font-black text-amber-950 tabular-nums">
+                  {report.weeklyExam.officialAttempts} 次
+                </div>
+              </div>
+              <div className="rounded-xl bg-sky-50/70 border border-sky-200 p-2.5">
+                <div className="text-[11px] font-bold text-sky-800">考前複習卷</div>
+                <div className="text-base font-black text-sky-950 tabular-nums">
+                  {report.weeklyExam.reviewAttempts} 次
+                </div>
+              </div>
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5">
+                <div className="text-[11px] font-bold text-emerald-800">累積過關週數</div>
+                <div className="text-base font-black text-emerald-950 tabular-nums">
+                  {report.weeklyExam.totalPassedWeeks} 週（👑 {report.weeklyExam.totalCrownWeeks}）
+                </div>
+              </div>
+              <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-2.5">
+                <div className="text-[11px] font-bold text-purple-800">OneStudy+ 盲區課</div>
+                <div className="text-base font-black text-purple-950 tabular-nums">
+                  {report.weeklyExam.blindSpotCount} 堂
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

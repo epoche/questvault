@@ -643,3 +643,65 @@ button, a, [role="button"] {
     page-break-inside: avoid;
   }
 }
+
+@page qv-exam-paper {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body.qv-printing-exam {
+    background: #ffffff !important;
+  }
+
+  body.qv-printing-exam > *:not(.qv-exam-print-portal) {
+    display: none !important;
+  }
+
+  body.qv-printing-exam .qv-exam-print-portal {
+    page: qv-exam-paper;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.qv-printing-exam .qv-exam-print-dialog {
+    position: static !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.qv-printing-exam .qv-print-hidden {
+    display: none !important;
+  }
+
+  body.qv-printing-exam .qv-printable-exam-sheet {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.qv-printing-exam .qv-print-question {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.qv-printing-exam .qv-print-page-break {
+    break-before: page;
+    page-break-before: always;
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+}
+

@@ -412,6 +412,54 @@ def main() -> int:
                     page.get_by_role("button", name="返回首頁").click()
                     page.locator("h1").first.wait_for(timeout=10000)
 
+                    # Weekly Gatekeeper Exam & Pre-Exam Review E2E (Home card -> Lobby -> Student-Only Print -> Review -> Official Timed Exam -> Summary)
+                    page.wait_for_selector("[data-testid='home-weekly-exam-card']", timeout=5000)
+                    page.locator("[data-testid='home-open-weekly-exam-btn']").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-lobby']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] WeeklyExamView lobby expected 1 h1, got {page.locator('h1').count()}")
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad] Horizontal overflow detected on WeeklyExamView lobby")
+
+                    # Lobby print preview must strictly lock to student-only (zero answer-key spoiler!)
+                    page.locator("[data-testid='lobby-open-print-btn']").click()
+                    page.wait_for_selector("[data-testid='printable-student-sheet']", timeout=5000)
+                    if page.locator("[data-testid='printable-answer-key']").count() != 0:
+                        errors.append("[ipad] Lobby PrintableExamModal leaked printable-answer-key!")
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='printable-student-sheet']").wait_for(state="detached", timeout=5000)
+
+                    # Pre-Exam Review runner
+                    page.locator("[data-testid='start-pre-exam-review-btn']").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-review-runner']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] WeeklyExamView review expected 1 h1, got {page.locator('h1').count()}")
+                    rev_choice = page.locator("[data-testid='review-choice-0']")
+                    if rev_choice.count() > 0 and rev_choice.first.is_visible():
+                        rev_choice.first.click()
+                        page.wait_for_selector("[data-testid='review-next-btn']", timeout=5000)
+                    page.get_by_role("button", name="回到大廳").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-lobby']", timeout=5000)
+
+                    # Official Timed Exam runner -> submit -> summary -> post-exam answer key print -> return home
+                    page.locator("[data-testid='start-official-exam-btn']").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-official-runner']", timeout=10000)
+                    page.wait_for_selector("[data-testid='exam-countdown-timer']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] WeeklyExamView official runner expected 1 h1, got {page.locator('h1').count()}")
+                    page.locator("[data-testid='exam-submit-trigger-btn']").click()
+                    page.wait_for_selector("[data-testid='confirm-submit-exam-btn']", timeout=5000)
+                    page.locator("[data-testid='confirm-submit-exam-btn']").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-official-summary']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] WeeklyExamView official summary expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="列印本次考卷與解答").click()
+                    page.wait_for_selector("[data-testid='printable-answer-key']", timeout=5000)
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='printable-answer-key']").wait_for(state="detached", timeout=5000)
+                    page.get_by_role("button", name="Quests").first.click()
+                    page.wait_for_selector("[data-testid='home-weekly-exam-card']", timeout=10000)
+
                 elif label == "mobile":
                     # Wave 4 E2E: Real mobile (390x844) bottom-nav tap verification & zero horizontal overflow
                     page.locator("nav button", has_text="Packs").last.click()
@@ -423,6 +471,12 @@ def main() -> int:
                     if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                         errors.append("[mobile] Horizontal overflow detected on VaultView")
                     page.locator("nav button", has_text="Quests").last.click()
+                    page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
+                    page.locator("[data-testid='home-open-weekly-exam-btn']").click()
+                    page.wait_for_selector("[data-testid='weekly-exam-lobby']", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[mobile] Horizontal overflow detected on WeeklyExamView lobby")
+                    page.get_by_role("button", name="返回首頁").click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
 
                 if page_errs:

@@ -4,6 +4,7 @@ import {
   SPATIAL_MODULES,
 } from '../subjects/logic/logicTypes';
 import { classifyHeatmapCell, getFactHeatmapKey } from '../subjects/math/factFluencyEngine';
+import { countCrownExamWeeks, countPassedExamWeeks } from './exam/weeklyExamLedger';
 import { getCollectiblesByPack, MYSTERY_PACKS } from './packs';
 import type { PlayerState } from './types';
 
@@ -825,6 +826,49 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     accentHex: '#0891B2',
     bgHex: '#ECFEFF',
     getCurrent: (s) => new Set(s.caughtFishIds ?? []).size,
+  },
+  // Weekly Gatekeeper Exam Milestones
+  {
+    id: 'weekly-exam-first-pass',
+    category: 'learning',
+    emoji: '🏅',
+    title: 'Weekly Gatekeeper',
+    zhTitle: '每週把關首勝',
+    description: '首次通過每週把關考卷（達過關正確率標準）',
+    target: 1,
+    rewardType: 'starDust',
+    rewardAmount: 20,
+    accentHex: '#D97706',
+    bgHex: '#FFFBEB',
+    getCurrent: countPassedExamWeeks,
+  },
+  {
+    id: 'weekly-exam-4-weeks',
+    category: 'streak',
+    emoji: '🎖️',
+    title: 'Monthly Honor Scholar',
+    zhTitle: '滿月把關小達人',
+    description: '累積通過 4 個不同週次的每週把關考卷',
+    target: 4,
+    rewardType: 'starDust',
+    rewardAmount: 40,
+    accentHex: '#4F46E5',
+    bgHex: '#EEF2FF',
+    getCurrent: countPassedExamWeeks,
+  },
+  {
+    id: 'weekly-exam-crown-3',
+    category: 'learning',
+    emoji: '👑',
+    title: 'Golden Crown Ace',
+    zhTitle: '黃金皇冠小狀元',
+    description: '在 3 個不同週次的每週把關考卷拿下 95%+ 皇冠',
+    target: 3,
+    rewardType: 'starDust',
+    rewardAmount: 50,
+    accentHex: '#B45309',
+    bgHex: '#FEF3C7',
+    getCurrent: countCrownExamWeeks,
   },
 ];
 

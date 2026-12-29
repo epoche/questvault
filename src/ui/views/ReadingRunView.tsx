@@ -32,6 +32,7 @@ import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
 export interface ReadingCompletionPayload {
   summary: RunSummary;
   rawTokensEarned?: number;
+  missedItemKeys?: string[];
 }
 
 interface ReadingRunViewProps {
@@ -84,6 +85,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
   const answeringRef = useRef(false);
   const advancingRef = useRef(false);
   const completedRef = useRef(false);
+  const missedKeysRef = useRef<Set<string>>(new Set());
   const autoTimerRef = useRef<number | null>(null);
 
   const passage = questSet.passages[passageIdx];
@@ -128,6 +130,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
     setCompleted(true);
     audioService.playChest();
 
+    const missedItemKeys = Array.from(missedKeysRef.current);
     onCompleteReading({
       summary: {
         id: `read-${questSet.id}-${Date.now()}`,
@@ -144,6 +147,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
         ...(assistedRef.current ? { assisted: true } : {}),
       },
       rawTokensEarned: rawTotalTokens,
+      ...(missedItemKeys.length > 0 ? { missedItemKeys } : {}),
     });
   };
 
@@ -196,6 +200,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
         advanceNext(nextTokens, nextMax, nextCorrect);
       }, 950);
     } else {
+      missedKeysRef.current.add(question.id);
       setCombo(0);
       setFeedback('wrong');
       audioService.playNudge();
