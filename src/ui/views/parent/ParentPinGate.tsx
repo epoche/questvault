@@ -84,7 +84,7 @@ export const ParentPinGate: React.FC<ParentPinGateProps> = ({
     const t = window.setTimeout(() => {
       const until = readPersistedLockout().lockoutUntilMs;
       const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      setCooldownSec(remaining > 0 ? remaining : Math.max(0, cooldownSec - 1));
+      setCooldownSec(until > 0 ? remaining : Math.max(0, cooldownSec - 1));
     }, 1000);
     return () => window.clearTimeout(t);
   }, [cooldownSec]);

@@ -123,14 +123,14 @@ describe('QuestVault Economy Seam', () => {
     expect(pNew.multiplier).toBe(1);
     expect(applyQuestRewardMultiplier(60, pNew.multiplier)).toBe(60);
 
-    // Record completion + fresh mastery (nextReviewAt is +1 day => 2026-11-24T12:00:00Z,
-    // plus a second clean outcome pushes nextReviewAt to +3 days => 2026-11-26T12:00:00Z)
+    // Record completion + fresh mastery across 2 separate days (anti-cramming SRS):
+    // Day 0 (Nov 22) -> streak 1 (+1 day), Day 1 (Nov 23) -> streak 2 (+3 days => 2026-11-26T12:00:00Z)
     let mastery = recordWordOutcome(state.wordMastery, {
       word: 'curious',
       subjectId: 'english',
       tier: 2,
       outcome: 'clean',
-      nowIso: '2026-11-23T12:00:00.000Z',
+      nowIso: '2026-11-22T12:00:00.000Z',
     });
     mastery = recordWordOutcome(mastery, {
       word: 'curious',

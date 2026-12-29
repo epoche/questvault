@@ -74,6 +74,7 @@ import {
   MAX_RUN_HISTORY,
   mergePreservedLocalSecurity,
   saveRollbackSnapshot,
+  scrubLocalSecretsFromRawJson,
 } from './core/repository';
 import { removeSoloCheckFromPlayer } from './core/soloCheck';
 import {
@@ -367,7 +368,6 @@ export const App: React.FC = () => {
   });
 
   const skipNextSaveRef = useRef(false);
-  const pendingSaveTimerRef = useRef<number | null>(null);
 
   const persistNow = useCallback(
     (stateToSave: PlayerState) => {
@@ -399,42 +399,8 @@ export const App: React.FC = () => {
       skipNextSaveRef.current = false;
       return;
     }
-    if (pendingSaveTimerRef.current !== null) {
-      window.clearTimeout(pendingSaveTimerRef.current);
-    }
-    pendingSaveTimerRef.current = window.setTimeout(() => {
-      pendingSaveTimerRef.current = null;
-      persistNow(playerRef.current);
-    }, 80);
-    return () => {
-      if (pendingSaveTimerRef.current !== null) {
-        window.clearTimeout(pendingSaveTimerRef.current);
-        pendingSaveTimerRef.current = null;
-      }
-    };
+    persistNow(player);
   }, [player, persistNow]);
-
-  useEffect(() => {
-    const flushPendingSave = () => {
-      if (pendingSaveTimerRef.current !== null) {
-        window.clearTimeout(pendingSaveTimerRef.current);
-        pendingSaveTimerRef.current = null;
-        persistNow(playerRef.current);
-      }
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushPendingSave();
-    };
-    window.addEventListener('pagehide', flushPendingSave);
-    window.addEventListener('beforeunload', flushPendingSave);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      flushPendingSave();
-      window.removeEventListener('pagehide', flushPendingSave);
-      window.removeEventListener('beforeunload', flushPendingSave);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [persistNow]);
 
   useEffect(() => {
     audioService.setMuted(player.muted);
@@ -483,18 +449,24 @@ export const App: React.FC = () => {
 
   const handleEmergencyExport = useCallback(() => {
     try {
-      const json = exportPlayerStateJson(playerRef.current);
+      const diag = repository.getDiagnostics?.();
+      const hasRawCorrupt = Boolean(diag?.corruptRawBackup && !diag.recoveredFromRollback);
+      const json = hasRawCorrupt
+        ? scrubLocalSecretsFromRawJson(diag!.corruptRawBackup!)
+        : exportPlayerStateJson(playerRef.current);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `questvault-emergency-backup.json`;
+      a.download = hasRawCorrupt
+        ? `questvault-corrupt-rescue.json`
+        : `questvault-emergency-backup.json`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       // Ignore restricted sandbox downloads
     }
-  }, []);
+  }, [repository]);
 
   const goToMarket = useCallback(() => {
     sessionLaunchSeqRef.current += 1;

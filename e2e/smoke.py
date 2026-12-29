@@ -394,6 +394,8 @@ def main() -> int:
                         errors.append(f"[ipad] ExploreLab lobby expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="自然科學實驗室 (25)").wait_for(timeout=5000)
                     page.get_by_role("button", name="小四 G4").click()
+                    page.get_by_role("button", name="注音：開").click()
+                    page.get_by_role("button", name="注音：關").wait_for(timeout=5000)
                     page.get_by_role("button", name="注音：關").click()
                     page.get_by_role("button", name="注音：開").wait_for(timeout=5000)
                     page.locator("main button", has_text="Sound, Vibration, Volume & Pitch").first.click()

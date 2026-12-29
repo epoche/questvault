@@ -25,6 +25,7 @@ import {
 import type { PlayerState, SubjectId } from '../../../core/types';
 import type { ChineseWordSet } from '../../../subjects/chinese/types';
 import type { WordSet } from '../../../subjects/english/types';
+import { VoiceMemoPlayerButton } from '../../components/VoiceMemoPlayerButton';
 
 interface ParentActivityReviewTabProps {
   player: PlayerState;
@@ -490,6 +491,12 @@ export const ParentActivityReviewTab: React.FC<ParentActivityReviewTabProps> = (
                   <p className="text-sm font-bold text-[#1C1917] leading-relaxed">
                     {entry.sentence}
                   </p>
+                  {entry.voiceMemoId && (
+                    <VoiceMemoPlayerButton
+                      voiceMemoId={entry.voiceMemoId}
+                      durationSec={entry.voiceDurationSec}
+                    />
+                  )}
                 </div>
               ))}
             </div>

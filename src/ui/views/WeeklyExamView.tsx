@@ -275,6 +275,10 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
     setOfficialResult(null);
     setOralDraftGrades({});
     setOralSavedNotice(null);
+    setOralGradingUnlocked(false);
+    setOralGateInput('');
+    setOralGateError(null);
+    setOralMathChallenge(createParentGateChallenge());
     setStage('official');
   }, [config, player, retakeInfo.allowed, retakeInfo.nextSeed, stopCountdown, weekKey]);
 
@@ -494,7 +498,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
 
   // ── Save Parent Oral Grading on Summary ────────────────────────────────────
   const handleSaveOralGrades = () => {
-    if (!officialResult) return;
+    if (!oralGradingUnlocked || !officialResult) return;
     const oralQs = officialResult.paper.questions.filter((q) => q.format === 'oral-rubric');
     const submitted: Record<string, OralGradeValue> = {};
     for (const q of oralQs) {

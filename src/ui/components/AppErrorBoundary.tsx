@@ -5,43 +5,11 @@ import {
   loadRollbackSnapshot,
   mergePreservedLocalSecurity,
   ROLLBACK_STORAGE_KEY,
+  scrubLocalSecretsFromRawJson,
   STORAGE_KEY,
 } from '../../core/repository';
 
-function scrubPinFieldsFromRawJson(raw: string): string {
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      const safe = { ...(parsed as Record<string, unknown>) };
-      delete safe.parentPinHash;
-      delete safe.parentPin;
-      delete safe.parentRecoveryHash;
-      if (
-        safe.weeklyReportEmailConfig &&
-        typeof safe.weeklyReportEmailConfig === 'object' &&
-        !Array.isArray(safe.weeklyReportEmailConfig)
-      ) {
-        const emailCfg = { ...(safe.weeklyReportEmailConfig as Record<string, unknown>) };
-        delete emailCfg.webhookUrl;
-        delete emailCfg.webhookSecret;
-        if (Array.isArray(emailCfg.recipients) && emailCfg.recipients.length > 0) {
-          safe.weeklyReportEmailConfig = emailCfg;
-        } else {
-          delete safe.weeklyReportEmailConfig;
-        }
-      }
-      return JSON.stringify(safe, null, 2);
-    }
-  } catch {
-    // Fall through to regex scrub for partially corrupt JSON
-  }
-  return raw
-    .replace(/"parentPinHash"\s*:\s*"[^"]*"\s*,?/g, '')
-    .replace(/"parentPin"\s*:\s*"[^"]*"\s*,?/g, '')
-    .replace(/"parentRecoveryHash"\s*:\s*"[^"]*"\s*,?/g, '')
-    .replace(/"webhookUrl"\s*:\s*"[^"]*"\s*,?/g, '')
-    .replace(/"webhookSecret"\s*:\s*"[^"]*"\s*,?/g, '');
-}
+const scrubPinFieldsFromRawJson = scrubLocalSecretsFromRawJson;
 
 interface AppErrorBoundaryProps {
   children: React.ReactNode;

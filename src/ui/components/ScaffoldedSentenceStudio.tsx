@@ -165,11 +165,15 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
   const elapsedRef = useRef(0);
   const previewUrlRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  const recordingLockRef = useRef(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      recordingLockRef.current = false;
+      submittingRef.current = false;
       if (timerIdRef.current !== null) cancelInterval(timerIdRef.current);
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try {
@@ -209,18 +213,22 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
         mr.stop();
       } catch {
         stopTracks();
+        recordingLockRef.current = false;
         setRecording(false);
       }
     } else {
       stopTracks();
+      recordingLockRef.current = false;
       setRecording(false);
     }
   };
 
   const handleStartVoice = async () => {
-    if (recording) return;
+    if (recording || recordingLockRef.current) return;
+    recordingLockRef.current = true;
     setVoiceError(null);
     if (!micSupported) {
+      recordingLockRef.current = false;
       setVoiceError(
         isZh
           ? '目前瀏覽器不支援麥克風錄音，推薦改用左邊「創意句子積木」一樣拿寶箱！'
@@ -236,6 +244,11 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
       setAudioBlob(null);
       setAudioUrl(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        recordingLockRef.current = false;
+        return;
+      }
       streamRef.current = stream;
       chunksRef.current = [];
       const mimeType = pickSupportedAudioMimeType();
@@ -249,6 +262,7 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
       };
       mr.onstop = () => {
         stopTracks();
+        recordingLockRef.current = false;
         if (!mountedRef.current) return;
         setRecording(false);
         const blob = mr.mimeType
@@ -267,6 +281,10 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
       setRecording(true);
       elapsedRef.current = 0;
       setElapsedSec(0);
+      if (timerIdRef.current !== null) {
+        cancelInterval(timerIdRef.current);
+        timerIdRef.current = null;
+      }
       timerIdRef.current = scheduleInterval(() => {
         const next = elapsedRef.current + 1;
         elapsedRef.current = next;
@@ -275,33 +293,36 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
       }, 1000);
     } catch {
       stopTracks();
-      setRecording(false);
-      setVoiceError(
-        isZh
-          ? '無法開啟麥克風權限，推薦先用「創意句子積木」輕鬆完成！'
-          : 'Could not access microphone — try Story Blocks instead!',
-      );
+      recordingLockRef.current = false;
+      if (mountedRef.current) {
+        setRecording(false);
+        setVoiceError(
+          isZh
+            ? '無法開啟麥克風權限，推薦先用「創意句子積木」輕鬆完成！'
+            : 'Could not access microphone — try Story Blocks instead!',
+        );
+      }
     }
   };
 
   const handleSubmitVoice = async () => {
-    if (!audioBlob || savingVoice || recording) return;
+    if (!audioBlob || savingVoice || recording || submittingRef.current) return;
     const target = wordGlossary[voiceTargetIdx] ?? wordGlossary[0];
     if (!target) return;
+    submittingRef.current = true;
     setSavingVoice(true);
     setVoiceError(null);
     try {
       const memoId = `vm-sent-${lang}-${Date.now().toString(36)}`;
       const sec = Math.max(2, elapsedRef.current);
       const ok = await saveVoiceMemo(memoId, audioBlob, sec);
+      if (!mountedRef.current) return;
       if (!ok) {
-        if (mountedRef.current) {
-          setVoiceError(
-            isZh
-              ? '語音儲存失敗（可能處於無痕模式），請改點「創意句子積木」領獎勵！'
-              : 'Could not save voice clip here — switch to Story Blocks to claim your reward!',
-          );
-        }
+        setVoiceError(
+          isZh
+            ? '語音儲存失敗（可能處於無痕模式），請改點「創意句子積木」領獎勵！'
+            : 'Could not save voice clip here — switch to Story Blocks to claim your reward!',
+        );
         return;
       }
       onSubmitStudio({
@@ -315,6 +336,7 @@ export const ScaffoldedSentenceStudio: React.FC<ScaffoldedSentenceStudioProps> =
         voiceDurationSec: sec,
       });
     } finally {
+      submittingRef.current = false;
       if (mountedRef.current) setSavingVoice(false);
     }
   };

@@ -254,7 +254,7 @@ describe('Wave 4 — Spelling Bee Upgrades, Storybook Critter Pop Quiz, OneStudy
         onGoToQuests: () => {},
       }),
     );
-    const marketInput = screen.getByPlaceholderText(/搜尋卡包或角色/);
+    const marketInput = screen.getByPlaceholderText(/Search packs or critters|搜尋卡包或角色/);
     fireEvent.change(marketInput, { target: { value: '恐龍' } });
     expect(screen.getByText('Dino Pack')).toBeTruthy();
     cleanup();

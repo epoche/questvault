@@ -461,7 +461,7 @@ export const GRADE6_CHINESE_READING_QUESTS: ReadingQuestSet[] = [
             choices: [
               '只要能迅速解決眼前的急迫難題，後續風險不必多慮',
               '方案常有利弊，決定前要多面向評估風險',
-              '只要軍隊人數佔據絕對優勢，就無須煩惱戰術破綻',
+              '只要軍隊人數占據絕對優勢，就無須煩惱戰術破綻',
               '長江水戰絕不能使用木造戰船，必須全部改為陸戰',
             ],
             correctIndex: 1,

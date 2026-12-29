@@ -23,7 +23,10 @@ import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
 import { AdventureMapSvg } from '../src/ui/artwork/AdventureMapSvg';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
-import { VALID_PACK_TEXTURE_CATEGORIES } from '../src/ui/artwork/packFoilDetails';
+import {
+  EXTRA_CLASSIC_PACK_TEXTURES,
+  VALID_PACK_TEXTURE_CATEGORIES,
+} from '../src/ui/artwork/packFoilDetails';
 import {
   QV_ACCENT_COLORS,
   QV_DIAGRAM_PALETTE,
@@ -208,6 +211,7 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
       QV_STORYBOOK_SCENE_FILES.length +
       ROOM_DECOR_ITEMS.length +
       VALID_PACK_TEXTURE_CATEGORIES.length +
+      EXTRA_CLASSIC_PACK_TEXTURES.length +
       STORYBOOK_PACK_IDS.length +
       STORYBOOK_COLLECTIBLES.length * 2;
 

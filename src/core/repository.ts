@@ -1623,6 +1623,46 @@ export function exportPlayerStateCompactJson(state: PlayerState): string {
 }
 
 /**
+ * Scrubs local device secrets (PIN hash, recovery hash, webhook URL & secret) from a raw
+ * localStorage JSON string — including a regex fallback for partially corrupted JSON so
+ * emergency rescue downloads never leak device credentials.
+ */
+export function scrubLocalSecretsFromRawJson(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const safe = { ...(parsed as Record<string, unknown>) };
+      delete safe.parentPinHash;
+      delete safe.parentPin;
+      delete safe.parentRecoveryHash;
+      if (
+        safe.weeklyReportEmailConfig &&
+        typeof safe.weeklyReportEmailConfig === 'object' &&
+        !Array.isArray(safe.weeklyReportEmailConfig)
+      ) {
+        const emailCfg = { ...(safe.weeklyReportEmailConfig as Record<string, unknown>) };
+        delete emailCfg.webhookUrl;
+        delete emailCfg.webhookSecret;
+        if (Array.isArray(emailCfg.recipients) && emailCfg.recipients.length > 0) {
+          safe.weeklyReportEmailConfig = emailCfg;
+        } else {
+          delete safe.weeklyReportEmailConfig;
+        }
+      }
+      return JSON.stringify(safe, null, 2);
+    }
+  } catch {
+    // Fall through to regex scrub for partially corrupt JSON
+  }
+  return raw
+    .replace(/"parentPinHash"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"parentPin"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"parentRecoveryHash"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"webhookUrl"\s*:\s*"[^"]*"\s*,?/g, '')
+    .replace(/"webhookSecret"\s*:\s*"[^"]*"\s*,?/g, '');
+}
+
+/**
  * Preserves the destination device's existing Parent PIN hash, recovery passphrase hash, and
  * private webhook URL when restoring a portable backup, sync code, or rollback snapshot — and
  * strips any untrusted secrets from incoming payloads so a restore can never overwrite or plant them.
@@ -1783,13 +1823,18 @@ export function createLocalStorageRepository(
         resolvedStorage.setItem(STORAGE_KEY, serialized);
         return { ok: true };
       } catch {
-        // Step 1: try freeing space held by the rollback copy before compacting primary history
-        try {
-          resolvedStorage.removeItem?.(ROLLBACK_STORAGE_KEY);
-          resolvedStorage.setItem(STORAGE_KEY, serialized);
-          return { ok: true };
-        } catch {
-          // Continue to history compaction fallback
+        // Step 1: if a rollback copy actually exists, try freeing it first before compacting primary history
+        if (
+          typeof resolvedStorage.removeItem === 'function' &&
+          resolvedStorage.getItem(ROLLBACK_STORAGE_KEY) !== null
+        ) {
+          try {
+            resolvedStorage.removeItem(ROLLBACK_STORAGE_KEY);
+            resolvedStorage.setItem(STORAGE_KEY, serialized);
+            return { ok: true };
+          } catch {
+            // Continue to history compaction fallback
+          }
         }
         // Step 2: archive trimmed runs and retry once, returning compactedState so caller syncs memory
         try {

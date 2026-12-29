@@ -185,16 +185,22 @@ describe('Phase 5B — Two-Step Bar Model Lab (1,760+ Reverse-Formula Fuzz Audit
           Boolean(q.visual.secondaryRow?.segments.some((s) => s.hidden));
         expect(Boolean(q.visual.totalHidden) || hasHiddenSegment).toBe(true);
 
-        // Independent reverse-parse from storyPrompt
+        // Independent reverse-parse from storyPrompt (supports all 3 rotating story templates)
         if (kind === 'bm-mult-add') {
-          const m = q.storyPrompt.match(/buys (\d+) packs of star stickers with (\d+) stickers in each pack\. She also finds (\d+) loose/);
+          const m =
+            q.storyPrompt.match(/buys (\d+) packs of star stickers with (\d+) stickers in each pack\. She also finds (\d+) loose/) ??
+            q.storyPrompt.match(/packs (\d+) gift boxes with (\d+) strawberry mochi in each box, plus (\d+) extra/) ??
+            q.storyPrompt.match(/fills (\d+) beach jars with (\d+) shiny shells in each jar and keeps (\d+) more/);
           expect(m).not.toBeNull();
           const [boxes, perBox, extra] = [Number(m![1]), Number(m![2]), Number(m![3])];
           expect(q.step1Answer).toBe(boxes * perBox);
           expect(q.correctAnswer).toBe(boxes * perBox + extra);
           expect(q.visual.segments).toHaveLength(boxes + 1);
         } else if (kind === 'bm-mult-sub') {
-          const m = q.storyPrompt.match(/brings \$(\d+) to the book fair\. She buys (\d+) graphic novels that cost \$(\d+) each/);
+          const m =
+            q.storyPrompt.match(/brings \$(\d+) to the book fair\. She buys (\d+) graphic novels that cost \$(\d+) each/) ??
+            q.storyPrompt.match(/has \$(\d+) at the boba café\. She buys (\d+) brown-sugar boba drinks for her friends at \$(\d+) each/) ??
+            q.storyPrompt.match(/brings \$(\d+) to the stationery shop and buys (\d+) watercolor pen packs at \$(\d+) each/);
           expect(m).not.toBeNull();
           const [budget, qty, price] = [Number(m![1]), Number(m![2]), Number(m![3])];
           expect(q.step1Answer).toBe(qty * price);

@@ -550,7 +550,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
                 onClick={() => setActiveTab('onestudy')}
                 className="qv-btn flex flex-col items-start justify-between gap-1 rounded-2xl border border-[#FBCFE8] bg-[#FFF5F7] p-3 text-left hover:bg-[#FCE7F3]/70"
               >
-                <span className="text-[11px] font-extrabold text-[#BE185D]">1. 驗收小老師打卡</span>
+                <span className="text-[11px] font-extrabold text-[#BE185D]">1. 驗收小老師學習紀錄</span>
                 <span className="font-display text-sm font-extrabold text-[#1C1917]">
                   {pendingVoiceCount > 0 ? `待審閱 ${pendingVoiceCount} 則 →` : '✅ 本週都已閱畢'}
                 </span>

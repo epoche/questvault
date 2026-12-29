@@ -310,6 +310,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     player.subjectBaselineTiers,
     player.subjectTiers,
     player.weeklySchedules,
+    player.externalCourses,
   ]);
 
   const voucherDialogRef = useDialogA11y<HTMLDivElement>({

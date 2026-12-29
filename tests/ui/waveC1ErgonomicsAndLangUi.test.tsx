@@ -11,9 +11,10 @@ import path from 'node:path';
 afterEach(() => cleanup());
 
 describe('Wave C1 — iPad Ergonomics, Child UI Language Mode & Anti-Auto-Zoom', () => {
-  it('enforces an unlayered >=16px font-size floor on editable inputs in src/index.css', () => {
+  it('enforces a scoped >=16px iOS anti-zoom floor on sub-16px inputs in src/index.css without crushing text-lg..text-3xl', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../../src/index.css'), 'utf8');
-    expect(css).toMatch(/font-size:\s*max\(16px,\s*1em\)/);
+    expect(css).toContain('.text-xs, .text-sm');
+    expect(css).toMatch(/font-size:\s*16px/);
   });
 
   it('toggles TopBar nav labels between English-first bilingual and full Taiwan Traditional Chinese', () => {

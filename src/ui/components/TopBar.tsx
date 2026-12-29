@@ -155,8 +155,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                       QuestVault
                     </button>
 
-                    {/* Subject Selector Pill (ADR-0006 multi-subject seam) */}
-                    <div className="relative shrink-0">
+                    {/* Subject Selector Pill (ADR-0006 multi-subject seam — shown sm+; mobile uses full subject tabs) */}
+                    <div className="relative hidden sm:block shrink-0">
                       <button
                         type="button"
                         aria-haspopup="menu"
@@ -227,7 +227,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#57534E] whitespace-nowrap truncate tabular-nums">
+              <div className="flex items-center gap-1 text-xs font-medium text-[#57534E] whitespace-nowrap overflow-hidden tabular-nums">
                 <button
                   type="button"
                   onClick={() => {
@@ -236,14 +236,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   }}
                   aria-label="Edit player name"
                   title="Edit player name"
-                  className="inline-flex min-h-[36px] sm:min-h-[40px] items-center gap-1 hover:text-[#2563EB] transition-colors"
+                  className="inline-flex min-h-[36px] sm:min-h-[40px] max-w-[78px] sm:max-w-none items-center gap-1 hover:text-[#2563EB] transition-colors"
                 >
-                  <span>{player.displayName}</span>
-                  <Pencil className="h-3 w-3 opacity-70" />
+                  <span className="truncate">{player.displayName}</span>
+                  <Pencil className="h-3 w-3 shrink-0 opacity-70" />
                 </button>
-                <span>
-                  · {Object.keys(player.vault).length}/{COLLECTIBLES.length}{' '}
-                  {isZhUi ? '圖鑑' : 'Vault'}
+                <span className="shrink-0">
+                  · {Object.keys(player.vault).length}/{COLLECTIBLES.length}
+                  <span className="hidden sm:inline"> {isZhUi ? '圖鑑' : 'Vault'}</span>
                 </span>
               </div>
             </div>
@@ -279,7 +279,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </nav>
 
           {/* Right: Language Pill + Token Pill + Parent Corner + Mute */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {onToggleChildUiLanguage && (
               <button
                 type="button"
@@ -291,7 +291,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     ? '目前：全繁中沉浸模式（點選切換回英文雙語）'
                     : 'UI Language: English Bilingual (tap for full 中文 mode)'
                 }
-                className={`qv-btn inline-flex min-h-[44px] items-center justify-center rounded-full border px-2.5 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                className={`qv-btn inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-2 sm:px-2.5 py-1 text-xs font-extrabold whitespace-nowrap transition-colors ${
                   isZhUi
                     ? 'border-[#DB2777] bg-[#FDF2F8] text-[#BE185D]'
                     : 'border-[#E5DFD3] bg-white text-[#57534E] hover:text-[#1C1917]'

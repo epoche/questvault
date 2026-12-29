@@ -21,6 +21,7 @@ import {
 } from '../../core/mastery';
 import { exportPlayerStateJson } from '../../core/repository';
 import type { PlayerState, SpeechRateMode, SubjectId } from '../../core/types';
+import { VoiceMemoPlayerButton } from '../components/VoiceMemoPlayerButton';
 import {
   buildChineseSrsReviewSet,
   buildChineseTrickyRematchSet,
@@ -446,6 +447,12 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
                   </button>
                 </div>
                 <p className="text-base font-semibold text-[#1C1917]">“{entry.sentence}”</p>
+                {entry.voiceMemoId && (
+                  <VoiceMemoPlayerButton
+                    voiceMemoId={entry.voiceMemoId}
+                    durationSec={entry.voiceDurationSec}
+                  />
+                )}
               </article>
             ))}
           </div>

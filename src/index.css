@@ -71,11 +71,13 @@ ruby rt {
   }
 }
 
-/* Prevent iOS Safari auto-zoom even when utility classes specify text-xs/text-sm */
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
-textarea,
-select {
-  font-size: max(16px, 1em);
+/* Prevent iOS Safari auto-zoom ONLY when sub-16px utility classes are used (keeps text-lg/xl/2xl/3xl intact) */
+:is(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  textarea,
+  select
+):is(.text-xs, .text-sm, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\], .text-\[14px\], .text-\[15px\]) {
+  font-size: 16px;
 }
 
 button, a, [role="button"] {

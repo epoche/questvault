@@ -27,7 +27,7 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
   - **2-Up Dynamic Seam Splitting**: When generating 2 figurines side-by-side in a 16:9 sheet, detect the cut seam using the **vertical minimum foreground projection column** (never hardcode `50%`, which clips wide noses, wings, or whiskers).
   - **Dual-Backdrop Alpha QA**: Every transparent cutout (`decor/*.webp`, `figurines/*.webp`) MUST carry a true WebP Alpha channel and pass visual inspection on a split **Warm Wood + Dark Indigo (`#1E1B4B`)** QA contact sheet with zero pale halo.
   - **Subpath-Safe `./art/` & Non-Blocking Overlays**: Always reference art assets via relative `./art/...` paths (never leading `/art/...`, which 404s under GitHub Pages `/questvault/`), and mark decorative scene images and scrim overlays with `pointer-events-none` so interactive controls remain clickable.
-  - **Exact Tiered Budgets** (205 WebPs total, enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
+  - **Exact Tiered Budgets** (209 WebPs total, enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
     - `rooms/*.webp`: `1600×900`, `< 250 kB`
     - `scenes/*.webp`: `1200×675`, `< 200 kB`
     - `decor/*.webp`: Alpha required, longest edge `240px`, `< 50 kB`

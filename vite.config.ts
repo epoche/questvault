@@ -212,7 +212,7 @@ export default defineConfig({
                 if (id.includes('/src/subjects/chinese/')) return 'subject-chinese';
                 if (
                   id.includes('/src/subjects/math/factFluencyEngine') ||
-                  id.includes('/src/subjects/math/clockMeasureEngine')
+                  id.includes('/src/subjects/math/clockMeasureUnitIds')
                 ) {
                   return 'shared-core';
                 }
