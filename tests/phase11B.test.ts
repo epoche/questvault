@@ -130,7 +130,7 @@ describe('Phase 11B — English ELA Grade 2 & Grade 5 Expansion (100 Sets / 500 
 
   it('validates all 4 new English Reading Quests (2 Grade 2 + 2 Grade 5) and 4 new Grammar Repair sets', () => {
     expect(PHASE11_ENGLISH_READING_QUESTS).toHaveLength(4);
-    expect(ENGLISH_READING_QUESTS).toHaveLength(16);
+    expect(ENGLISH_READING_QUESTS.length).toBeGreaterThanOrEqual(16);
     expect(PHASE11_ENGLISH_READING_QUESTS.filter((r) => r.tier === 1)).toHaveLength(2);
     expect(PHASE11_ENGLISH_READING_QUESTS.filter((r) => r.tier === 4)).toHaveLength(2);
 

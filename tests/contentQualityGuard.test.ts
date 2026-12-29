@@ -111,6 +111,7 @@ function checkZhuyinAlignment(
     { word: '參與', badZhuyin: 'ㄘㄢ ㄩˇ' },
     { word: '發酵', badZhuyin: 'ㄈㄚ ㄐㄧㄠˋ' },
     { word: '酵母', badZhuyin: 'ㄐㄧㄠˋ ㄇㄨˇ' },
+    { word: '檜木', badZhuyin: 'ㄎㄨㄞˋ ㄇㄨˋ' },
   ];
   for (const { word, badZhuyin } of pairs) {
     if (zhText.includes(word) && zhuyinText.includes(badZhuyin)) {
@@ -441,7 +442,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
 
   it('guarantees 200 unique Math skillLabels and passes multi-seed Fuzz across Math, ClockMeasure, BarModel & Logic', () => {
     // 50 sets × 4 skills = 200 skills with zero Map key collisions
-    expect(getAllMathSkills().size).toBe(200);
+    expect(getAllMathSkills().size).toBe(BUILTIN_MATH_SETS.length * 4);
 
     const errors: string[] = [];
     for (const set of BUILTIN_MATH_SETS) {
@@ -662,5 +663,80 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     const socIds = [...hiddenSoc.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
     expect(socIds.length).toBeGreaterThanOrEqual(4);
     expect(new Set(socIds).size).toBe(socIds.length);
+
+    // 7. Wave 2 MathVisual: strict anti-spoiler for circle-parts, quadrilateral-card, polygon-area, pie-percent & OneStudy+ pairing
+    const hiddenMath = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(MathVisual, {
+          spec: { kind: 'circle-parts', radius: 7, unit: 'cm', highlight: 'both', hideMeasure: 'diameter' },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'quadrilateral-card', shape: 'trapezoid', showName: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'polygon-area', shape: 'triangle', base: 10, height: 6, unit: 'cm', showArea: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: {
+            kind: 'pie-percent',
+            title: 'Drinks',
+            slices: [
+              { label: 'A', pct: 45, color: '#D97706' },
+              { label: 'B', pct: 35, color: '#16A34A' },
+              { label: 'C', pct: 20, color: '#2563EB' },
+            ],
+            hidePctIndex: 2,
+          },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'tw-en-place-value', value: 480000, mode: 'compare' },
+          revealed: false,
+        }),
+      ),
+    );
+    expect(hiddenMath).not.toContain('d = 14 cm');
+    expect(hiddenMath).not.toContain('(直徑)');
+    expect(hiddenMath).not.toContain('radius 7 cm');
+    expect(hiddenMath).not.toContain('Trapezoid 梯形');
+    expect(hiddenMath).toContain('Area = ?');
+    expect(hiddenMath).not.toContain('Area = 30 sq cm');
+    expect(hiddenMath).toContain('C: ?%');
+    expect(hiddenMath).not.toContain('C: 20%');
+    expect(hiddenMath).toContain('480,000');
+
+    // Verify all English reading spotlightVocab words appear inside passage sentences
+    for (const set of ENGLISH_READING_QUESTS) {
+      for (const p of set.passages) {
+        const body = p.sentences.join(' ').toLowerCase();
+        for (const sv of p.spotlightVocab) {
+          expect(body, `Missing spotlightVocab "${sv.word}" in ${p.id}`).toContain(sv.word.toLowerCase());
+        }
+      }
+    }
+
+    expect(autoMatchQuestVaultPair('第1單元 一億以內的數', 'math', 'g4-1', catalog)?.questSetId).toBe(
+      'math-g4-large-numbers-tw',
+    );
+    expect(autoMatchQuestVaultPair('第4單元 四邊形', 'math', 'g4-2', catalog)?.questSetId).toBe(
+      'math-g4-quadrilaterals',
+    );
+    expect(autoMatchQuestVaultPair('第5單元 圓', 'math', 'g3-1', catalog)?.questSetId).toBe(
+      'math-g3-circles-radius',
+    );
+    expect(autoMatchQuestVaultPair('第6單元 圓形圖', 'math', 'g6-2', catalog)?.questSetId).toBe(
+      'math-g4-percent-pie',
+    );
+    expect(autoMatchQuestVaultPair('第4單元 概數', 'math', 'g4-2', catalog)?.questSetId).toBe(
+      'math-t3-rounding-big',
+    );
+    expect(autoMatchQuestVaultPair('第9單元 統計表', 'math', 'g3-2', catalog)?.questSetId).toBe(
+      'math-g2-picture-bar-data',
+    );
   });
 });

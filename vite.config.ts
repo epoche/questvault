@@ -90,6 +90,9 @@ export default defineConfig({
                   }
                   return 'vendor-misc';
                 }
+                if (id.includes('/src/subjects/english/readingQuestsExpansion')) {
+                  return 'subject-english-reading-exp';
+                }
                 if (
                   id.includes('/src/subjects/english/wordSetsGrade6') ||
                   id.includes('/src/subjects/english/readingQuestsGrade6') ||
@@ -146,6 +149,9 @@ export default defineConfig({
                 if (id.includes('/src/subjects/chinese/chineseCustomParser')) {
                   return 'shared-core';
                 }
+                if (id.includes('/src/subjects/chinese/readingQuestsExpansion')) {
+                  return 'subject-chinese-reading-exp';
+                }
                 if (
                   id.includes('/src/subjects/chinese/wordSetsGrade6') ||
                   id.includes('/src/subjects/chinese/readingQuestsGrade6') ||
@@ -187,6 +193,12 @@ export default defineConfig({
                   return 'shared-core';
                 }
                 if (
+                  id.includes('/src/subjects/math/questSetsExpansion2') ||
+                  id.includes('/src/subjects/math/mathGeneratorExpansion2')
+                ) {
+                  return 'subject-math-expansion2';
+                }
+                if (
                   id.includes('/src/subjects/math/questSetsPhase11') ||
                   id.includes('/src/subjects/math/mathGeneratorPhase11')
                 ) {
@@ -222,6 +234,12 @@ export default defineConfig({
                   return 'subject-explore-social';
                 }
                 if (id.includes('/src/core/roomCatalog')) return 'shared-core';
+                if (
+                  id.includes('/src/ui/artwork/MathVisual') ||
+                  id.includes('/src/ui/artwork/SvgFraction')
+                ) {
+                  return 'artwork-math';
+                }
                 if (
                   id.includes('/src/ui/artwork/BossArt') ||
                   id.includes('/src/ui/artwork/CritterRoomArt')

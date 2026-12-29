@@ -93,6 +93,41 @@ export type MathVisualSpec =
       height: number;
       unit?: string;
       showVolume?: boolean;
+    }
+  | {
+      kind: 'circle-parts';
+      radius: number;
+      unit?: string;
+      highlight: 'radius' | 'diameter' | 'both';
+      hideMeasure?: 'radius' | 'diameter';
+      caption?: string;
+    }
+  | {
+      kind: 'quadrilateral-card';
+      shape: 'parallelogram' | 'rhombus' | 'trapezoid' | 'rectangle' | 'square';
+      showName?: boolean;
+      caption?: string;
+    }
+  | {
+      kind: 'polygon-area';
+      shape: 'triangle' | 'parallelogram' | 'trapezoid';
+      base: number;
+      topBase?: number;
+      height: number;
+      unit?: string;
+      showArea?: boolean;
+    }
+  | {
+      kind: 'tw-en-place-value';
+      value: number;
+      mode: 'tw-4' | 'compare';
+      caption?: string;
+    }
+  | {
+      kind: 'pie-percent';
+      slices: { label: string; pct: number; color: string }[];
+      hidePctIndex?: number;
+      title?: string;
     };
 
 export type UsBillDenomination = 1 | 5 | 10;

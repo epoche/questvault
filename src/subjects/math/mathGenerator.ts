@@ -1,6 +1,7 @@
 import { generatePhase2MathItem } from './mathGeneratorPhase2';
 import { generatePhase11MathItem } from './mathGeneratorPhase11';
 import { generateGrade6MathItem } from './mathGeneratorGrade6';
+import { generateExpansion2MathItem } from './mathGeneratorExpansion2';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 function randInt(rng: () => number, min: number, max: number): number {
@@ -1960,6 +1961,7 @@ export function generateDynamicMathItem(
         generatePhase2MathItem(base, rng) ??
         generatePhase11MathItem(base, rng) ??
         generateGrade6MathItem(base, rng) ??
+        generateExpansion2MathItem(base, rng) ??
         base
       );
   }

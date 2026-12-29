@@ -363,7 +363,7 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
       en: 'Alishan’s century-old crimson forest railway climbs steep misty cypress mountains using clever Z-shaped switchbacks to carry travelers up to the sunrise sea of clouds!',
       zh: '百年歷史的阿里山紅色森林小火車，會用聰明的「之字形」倒退爬山，帶旅人穿越檜木林去看日出雲海！',
       zhZhuyin:
-        'ㄅㄞˇ ㄋㄧㄢˊ ㄌㄧˋ ㄕˇ ˙ㄉㄜ ㄚ ㄌㄧˇ ㄕㄢ ㄏㄨㄥˊ ㄙㄜˋ ㄙㄣ ㄌㄧㄣˊ ㄒㄧㄠˇ ㄏㄨㄛˇ ㄔㄜ ㄏㄨㄟˋ ㄩㄥˋ ㄘㄨㄥ ㄇㄧㄥˊ ˙ㄉㄜ ㄓ ㄗˋ ㄒㄧㄥˊ ㄉㄠˋ ㄊㄨㄟˋ ㄆㄚˊ ㄕㄢ ㄉㄞˋ ㄌㄩˇ ㄖㄣˊ ㄔㄨㄢ ㄩㄝˋ ㄎㄨㄞˋ ㄇㄨˋ ㄌㄧㄣˊ ㄑㄩˋ ㄎㄢˋ ㄖˋ ㄔㄨ ㄩㄣˊ ㄏㄞˇ',
+        'ㄅㄞˇ ㄋㄧㄢˊ ㄌㄧˋ ㄕˇ ˙ㄉㄜ ㄚ ㄌㄧˇ ㄕㄢ ㄏㄨㄥˊ ㄙㄜˋ ㄙㄣ ㄌㄧㄣˊ ㄒㄧㄠˇ ㄏㄨㄛˇ ㄔㄜ ㄏㄨㄟˋ ㄩㄥˋ ㄘㄨㄥ ㄇㄧㄥˊ ˙ㄉㄜ ㄓ ㄗˋ ㄒㄧㄥˊ ㄉㄠˋ ㄊㄨㄟˋ ㄆㄚˊ ㄕㄢ ㄉㄞˋ ㄌㄩˇ ㄖㄣˊ ㄔㄨㄢ ㄩㄝˋ ㄍㄨㄟˋ ㄇㄨˋ ㄌㄧㄣˊ ㄑㄩˋ ㄎㄢˋ ㄖˋ ㄔㄨ ㄩㄣˊ ㄏㄞˇ',
     },
   },
   {

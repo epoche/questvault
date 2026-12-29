@@ -1,5 +1,6 @@
 import type { DifficultyTier } from '../../core/types';
 import { EXPANSION_MATH_SETS } from './questSetsExpansion';
+import { EXPANSION2_MATH_SETS } from './questSetsExpansion2';
 import { PHASE2_MATH_SETS } from './questSetsPhase2';
 import { PHASE11_MATH_SETS } from './questSetsPhase11';
 import { GRADE6_MATH_SETS } from './questSetsGrade6';
@@ -1061,6 +1062,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
     ],
   },
   ...EXPANSION_MATH_SETS,
+  ...EXPANSION2_MATH_SETS,
   ...PHASE2_MATH_SETS,
   ...PHASE11_MATH_SETS,
   ...GRADE6_MATH_SETS,

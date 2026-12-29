@@ -1706,5 +1706,303 @@ export const MathVisual: React.FC<MathVisualProps> = ({
         </svg>
       );
     }
+
+    case 'circle-parts': {
+      const unit = spec.unit ?? 'cm';
+      const r = spec.radius;
+      const d = r * 2;
+      const showR = spec.hideMeasure !== 'radius' || revealed;
+      const showD = spec.hideMeasure !== 'diameter' || revealed;
+      const aria =
+        showR && showD
+          ? `Circle with radius ${r} ${unit} and diameter ${d} ${unit}`
+          : 'Circle geometry diagram';
+      return (
+        <svg
+          viewBox="0 0 320 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={aria}
+          data-math-visual="circle-parts"
+        >
+          <rect x="8" y="8" width="304" height="174" rx="16" fill="#EFF6FF" stroke="#BFDBFE" strokeWidth="1.8" />
+          <circle cx="160" cy="92" r="58" fill="#FFFFFF" stroke="#2563EB" strokeWidth="3" />
+          {/* Diameter line (horizontal) */}
+          {(spec.highlight === 'diameter' || spec.highlight === 'both') && (
+            <g>
+              <line x1="102" y1="92" x2="218" y2="92" stroke="#D97706" strokeWidth="3.2" strokeLinecap="round" />
+              <text x="160" y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill="#B45309">
+                {showD ? `d = ${d} ${unit} (直徑)` : '?'}
+              </text>
+            </g>
+          )}
+          {/* Radius line (center to upper-right) */}
+          {(spec.highlight === 'radius' || spec.highlight === 'both') && (
+            <g>
+              <line x1="160" y1="92" x2="201" y2="51" stroke="#DC2626" strokeWidth="3.2" strokeLinecap="round" />
+              <text x="214" y="48" textAnchor="start" fontSize="11" fontWeight="900" fill="#B91C1C">
+                {showR ? `r = ${r} ${unit}` : '?'}
+              </text>
+            </g>
+          )}
+          {/* Center point O */}
+          <circle cx="160" cy="92" r="4.5" fill="#1E3A8A" />
+          <text x="150" y="84" textAnchor="end" fontSize="10.5" fontWeight="900" fill="#1E3A8A">
+            O (圓心)
+          </text>
+          {spec.caption && (
+            <text x="160" y="170" textAnchor="middle" fontSize="11" fontWeight="800" fill="#1E40AF">
+              {spec.caption}
+            </text>
+          )}
+        </svg>
+      );
+    }
+
+    case 'quadrilateral-card': {
+      const showLabel = Boolean(spec.showName) || revealed;
+      const meta: Record<
+        'parallelogram' | 'rhombus' | 'trapezoid' | 'rectangle' | 'square',
+        { points: string; fill: string; stroke: string; name: string; trait: string }
+      > = {
+        parallelogram: {
+          points: '96,46 244,46 218,128 70,128',
+          fill: '#DBEAFE',
+          stroke: '#2563EB',
+          name: 'Parallelogram 平行四邊形',
+          trait: '2 pairs of parallel opposite sides',
+        },
+        rhombus: {
+          points: '160,34 236,88 160,142 84,88',
+          fill: '#FCE7F3',
+          stroke: '#DB2777',
+          name: 'Rhombus 菱形',
+          trait: '4 equal sides, opposite sides parallel',
+        },
+        trapezoid: {
+          points: '112,46 208,46 246,128 74,128',
+          fill: '#FEF3C7',
+          stroke: '#D97706',
+          name: 'Trapezoid 梯形',
+          trait: 'Exactly 1 pair of parallel sides',
+        },
+        rectangle: {
+          points: '84,48 236,48 236,128 84,128',
+          fill: '#DCFCE7',
+          stroke: '#16A34A',
+          name: 'Rectangle 長方形',
+          trait: '4 right angles, opposite sides equal',
+        },
+        square: {
+          points: '114,42 206,42 206,134 114,134',
+          fill: '#EDE9FE',
+          stroke: '#7C3AED',
+          name: 'Square 正方形',
+          trait: '4 equal sides + 4 right angles',
+        },
+      };
+      const m = meta[spec.shape];
+      return (
+        <svg
+          viewBox="0 0 320 185"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={showLabel ? m.name : 'Quadrilateral shape diagram'}
+          data-math-visual="quadrilateral-card"
+        >
+          <rect x="8" y="8" width="304" height="169" rx="16" fill="#FAF8F4" stroke="#E2E8F0" strokeWidth="1.8" />
+          <polygon points={m.points} fill={m.fill} stroke={m.stroke} strokeWidth="3.2" strokeLinejoin="round" />
+          {/* Right-angle markers for rectangle/square */}
+          {(spec.shape === 'rectangle' || spec.shape === 'square') && (
+            <path
+              d={spec.shape === 'rectangle' ? 'M 84 116 L 96 116 L 96 128' : 'M 114 122 L 126 122 L 126 134'}
+              fill="none"
+              stroke={m.stroke}
+              strokeWidth="2"
+            />
+          )}
+          {/* Equal-side tick marks for rhombus/square */}
+          {spec.shape === 'rhombus' && (
+            <g stroke="#9D174D" strokeWidth="2.4">
+              <line x1="118" y1="56" x2="126" y2="66" />
+              <line x1="194" y1="66" x2="202" y2="56" />
+              <line x1="194" y1="110" x2="202" y2="120" />
+              <line x1="118" y1="120" x2="126" y2="110" />
+            </g>
+          )}
+          {/* Parallel arrows on top & bottom for trapezoid / parallelogram */}
+          {(spec.shape === 'trapezoid' || spec.shape === 'parallelogram') && (
+            <g fill={m.stroke}>
+              <polygon points="164,46 155,41 155,51" />
+              <polygon points="164,128 155,123 155,133" />
+            </g>
+          )}
+          <text x="160" y="162" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1E293B">
+            {showLabel ? m.name : spec.caption ?? 'Which quadrilateral is this?'}
+          </text>
+        </svg>
+      );
+    }
+
+    case 'polygon-area': {
+      const unit = spec.unit ?? 'cm';
+      const showAns = Boolean(spec.showArea) || revealed;
+      const areaVal =
+        spec.shape === 'parallelogram'
+          ? spec.base * spec.height
+          : spec.shape === 'triangle'
+            ? (spec.base * spec.height) / 2
+            : (((spec.topBase ?? spec.base) + spec.base) * spec.height) / 2;
+      const polyPoints =
+        spec.shape === 'parallelogram'
+          ? '96,42 248,42 216,130 64,130'
+          : spec.shape === 'triangle'
+            ? '140,38 262,130 62,130'
+            : '112,42 208,42 246,130 74,130';
+      const hx = spec.shape === 'parallelogram' ? 96 : spec.shape === 'triangle' ? 140 : 112;
+      const hy = spec.shape === 'triangle' ? 106 : 90;
+      const hLabelX = spec.shape === 'triangle' ? hx + 10 : hx + 16;
+      return (
+        <svg
+          viewBox="0 0 320 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={`${spec.shape} with base ${spec.base} ${unit} and height ${spec.height} ${unit}`}
+          data-math-visual="polygon-area"
+        >
+          <rect x="8" y="8" width="304" height="174" rx="16" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.8" />
+          <polygon points={polyPoints} fill="#DBEAFE" stroke="#2563EB" strokeWidth="3" strokeLinejoin="round" />
+          {/* Dashed perpendicular height */}
+          <line x1={hx} y1={spec.shape === 'triangle' ? 38 : 42} x2={hx} y2="130" stroke="#DC2626" strokeWidth="2.4" strokeDasharray="5 4" />
+          <path d={`M ${hx} 118 L ${hx + 12} 118 L ${hx + 12} 130`} fill="none" stroke="#DC2626" strokeWidth="2" />
+          <text x={hLabelX} y={hy} textAnchor="start" fontSize="11.5" fontWeight="900" fill="#B91C1C">
+            h = {spec.height} {unit}
+          </text>
+          {spec.shape === 'trapezoid' && spec.topBase !== undefined && (
+            <text x="160" y="34" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1D4ED8">
+              top a = {spec.topBase} {unit}
+            </text>
+          )}
+          <text x="160" y="148" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1E3A8A">
+            base b = {spec.base} {unit}
+          </text>
+          <text x="160" y="170" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0F766E">
+            {showAns ? `Area = ${areaVal} sq ${unit}` : 'Area = ?'}
+          </text>
+        </svg>
+      );
+    }
+
+    case 'tw-en-place-value': {
+      const raw = String(Math.max(0, Math.floor(spec.value)));
+      const padded = raw.padStart(Math.max(8, raw.length), '0');
+      const yiPart = padded.slice(0, padded.length - 8).replace(/^0+/, '');
+      const wanPart = padded.slice(padded.length - 8, padded.length - 4);
+      const gePart = padded.slice(padded.length - 4);
+      const enFormatted = spec.value.toLocaleString('en-US');
+      return (
+        <svg
+          viewBox="0 0 340 185"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={`Taiwan 4-digit and English 3-digit grouping for ${enFormatted}`}
+          data-math-visual="tw-en-place-value"
+        >
+          <rect x="8" y="8" width="324" height="169" rx="16" fill="#FFFBEB" stroke="#FDE68A" strokeWidth="1.8" />
+          <text x="170" y="30" textAnchor="middle" fontSize="11" fontWeight="900" fill="#92400E">
+            台灣 4 位一節（億｜萬｜個）
+          </text>
+          {/* 3 Taiwanese 4-digit group boxes */}
+          <rect x="26" y="40" width="84" height="48" rx="10" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
+          <text x="68" y="60" textAnchor="middle" fontSize="15" fontWeight="900" fill="#B45309">
+            {yiPart || '0'}
+          </text>
+          <text x="68" y="79" textAnchor="middle" fontSize="10" fontWeight="900" fill="#92400E">億級 (10⁸)</text>
+
+          <rect x="128" y="40" width="84" height="48" rx="10" fill="#DBEAFE" stroke="#2563EB" strokeWidth="2" />
+          <text x="170" y="60" textAnchor="middle" fontSize="15" fontWeight="900" fill="#1D4ED8">
+            {wanPart}
+          </text>
+          <text x="170" y="79" textAnchor="middle" fontSize="10" fontWeight="900" fill="#1E40AF">萬級 (10⁴)</text>
+
+          <rect x="230" y="40" width="84" height="48" rx="10" fill="#DCFCE7" stroke="#16A34A" strokeWidth="2" />
+          <text x="272" y="60" textAnchor="middle" fontSize="15" fontWeight="900" fill="#15803D">
+            {gePart}
+          </text>
+          <text x="272" y="79" textAnchor="middle" fontSize="10" fontWeight="900" fill="#166534">個級 (1)</text>
+
+          {spec.mode === 'compare' && (
+            <g>
+              <rect x="34" y="102" width="272" height="42" rx="10" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.6" />
+              <text x="170" y="120" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#475569">
+                English 3-Digit Grouping (M / K / Ones)
+              </text>
+              <text x="170" y="137" textAnchor="middle" fontSize="14" fontWeight="900" fill="#0F172A">
+                {enFormatted}
+              </text>
+            </g>
+          )}
+          {spec.caption && (
+            <text x="170" y="164" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#78350F">
+              {spec.caption}
+            </text>
+          )}
+        </svg>
+      );
+    }
+
+    case 'pie-percent': {
+      const cx = 104;
+      const cy = 98;
+      const r = 64;
+      let acc = -90;
+      const paths = spec.slices.map((s, idx) => {
+        const angle = (s.pct / 100) * 360;
+        const startRad = (acc * Math.PI) / 180;
+        const endRad = ((acc + angle) * Math.PI) / 180;
+        acc += angle;
+        const x1 = cx + r * Math.cos(startRad);
+        const y1 = cy + r * Math.sin(startRad);
+        const x2 = cx + r * Math.cos(endRad);
+        const y2 = cy + r * Math.sin(endRad);
+        const largeArc = angle > 180 ? 1 : 0;
+        const d =
+          s.pct >= 100
+            ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+            : `M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+        return { d, slice: s, idx };
+      });
+      return (
+        <svg
+          viewBox="0 0 340 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={spec.title ?? 'Percent pie chart'}
+          data-math-visual="pie-percent"
+        >
+          <rect x="8" y="8" width="324" height="174" rx="16" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.8" />
+          {spec.title && (
+            <text x="170" y="27" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1E293B">
+              {spec.title} (Total = 100%)
+            </text>
+          )}
+          {paths.map((p) => (
+            <path key={p.idx} d={p.d} fill={p.slice.color} stroke="#FFFFFF" strokeWidth="2" />
+          ))}
+          {spec.slices.map((s, idx) => {
+            const hidden = spec.hidePctIndex === idx && !revealed;
+            const ly = 56 + idx * 28;
+            return (
+              <g key={idx}>
+                <rect x="190" y={ly - 10} width="14" height="14" rx="4" fill={s.color} />
+                <text x="212" y={ly + 1} textAnchor="start" fontSize="11.5" fontWeight="900" fill="#1E293B">
+                  {s.label}: {hidden ? '?%' : `${s.pct}%`}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      );
+    }
   }
 };
