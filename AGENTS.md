@@ -74,10 +74,10 @@
    - **台灣繁中字體純淨度**：全站繁中顯示字體（`--qv-font-display`）嚴禁將日文字型（如 `'Hiragino Maru Gothic ProN'`，於 iPadOS 僅有 Regular W4）排在 `'PingFang TC'` 之前，避免漢字混雜日系異體字與假粗體「勒索信感」；一律直通 `'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei'`。
    - **React 純函式更新、Hook 閉包與常駐彈窗零爆雷**：絕不在 `setState((prev) => ...)` updater callback 內觸發另一個 `setState`、ref 修改或 timer 副作用（防 `<React.StrictMode>` 雙重副作用）；會變動的 hook options 須 mirror 到 `ref`，絕不可放入 unmount cleanup 的 `useEffect` 依賴陣列；同 tick 連續呼叫的狀態 hook 採 `stateRef + pure transition` 防閉包漂移；常駐掛載於根節點的彈窗（如 `PackOpeningModal`）須以當前項目物件參考（`entry === activeEntry`）鍵值化內部揭曉狀態（並以 `resetKey={activeEntry}` 同步重設卡片翻面狀態），防止第二次開啟或連抽同卡時出現殘影；卡片外圍爆發粒子須採超橢圓外廓避開卡面，並置於 3D 翻卡層之後（`z-20`）避免被 perspective 遮擋。
 4. **繪本美術統一與分級 WebP 資產管線（ADR-0008）**
-   - **Style-Reference 鎖定與暖可可墨線**：新增小屋場景、去背擺飾、全幅繪本卡、去背公仔或卡包紋理時，生圖必以既有繪本小屋（如 `public/art/rooms/strawberry-cafe.webp`）作為風格參考（`ImagePaths`），並統一採用水彩筆觸＋暖可可深棕墨線（`#5C4033`／`#4A3426`），避免硬黑描邊（`#1C1917`）與平面卡通感造成風格割裂。
-   - **2D 角色融入 2.5D 小屋**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 80 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。
+   - **Style-Reference 鎖定、5–6 併發上限與動態找縫切割**：新增小屋場景、去背擺飾、全幅繪本卡、去背公仔或卡包紋理時，生圖必以既有繪本小屋（如 `public/art/rooms/strawberry-cafe.webp`）作為風格參考（`ImagePaths`），統一採用水彩筆觸＋暖可可深棕墨線（`#5C4033`／`#4A3426`）；單批次平行呼叫 `generate_image` 上限控制於 **5–6 張**防配額限流；2-up 橫幅公仔拼圖切圖時須以**垂直前景投影最小值自動偵測安全切縫**（不可寫死 `50%` 對半切，避免截斷鼻尖、翅膀或鬚尾）。
+   - **2D 角色融入 2.5D 小屋與雙館市集 12 包門檻**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 80 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。雙館市集預設館 `🎨 繪本典藏館` 目前 10 包、`MARKET_PAGE_SIZE = 12`，未來擴充超過 12 包時將自動啟用分頁，屆時可補上主題次分類膠囊（如台灣文化／世界地理／自然海洋／童話奇幻）。
    - **雙底色去背品管與 `800×450` 空間不重疊測試**：所有透明去背 WebP 擺飾與公仔絕不可只在白底檢查，須以「深靛夜色（`#1E1B4B`）＋暖木色」雙底色 QA 聯絡表驗證無殘邊光暈；8 間小屋的擺飾座標與接地陰影皆須通過 `tests/phase6B.test.ts` 的 `800×450` 邊界裁切（`<= 450`）與兩兩不重疊自動測試。
-   - **分包與 202 張分級 WebP 預算＋精確檔名 CI 守門**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫拉入首頁 entry）；202 張獨立 WebP 預算為 **8 間小屋 `public/art/rooms/*.webp` `< 250 kB`**、**16 件擺飾 `public/art/decor/*.webp` `< 50 kB`**、**18 款卡包 `public/art/packs/*.webp` `< 50 kB`**、**80 張全幅繪本卡 `public/art/cards/*.webp` `< 75 kB`**、**80 隻去背水彩公仔 `public/art/figurines/*.webp` `< 35 kB`**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；CI 與單元測試皆須以精確檔名清單逐一 `fs.existsSync` 驗證，不可只檢查檔案數量。
+   - **分包、202 張 WebP 二進位／Alpha／零孤兒守門與 CI 單一真相**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫拉入首頁 entry）；202 張獨立 WebP 預算為 **8 間小屋 `public/art/rooms/*.webp`（`1600×900`、`< 250 kB`）**、**16 件擺飾 `public/art/decor/*.webp`（強制帶 Alpha、長邊 `240px`、`< 50 kB`）**、**18 款卡包 `public/art/packs/*.webp`（經典 `360×480`／繪本 `480×720`、`< 50 kB`）**、**80 張全幅繪本卡 `public/art/cards/*.webp`（`540×720`、`< 75 kB`）**、**80 隻去背水彩公仔 `public/art/figurines/*.webp`（`288×288`、強制帶 Alpha、`< 35 kB`）**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；`tests/storybookPacks.test.ts` 永久守門所有 WebP 二進位檔頭尺寸與 Alpha 旗標、零孤兒廢圖，以及 `.github/workflows/deploy-pages.yml` 清單與程式碼目錄 100% 同步防漂移。
 5. **經濟防刷、零數據汙染、重入鎖與向下相容**
    - 所有作答按鈕、過關領獎、盲盒開盒與街機結算均須維持同步重入鎖（`answeringRef` / `completedRef` / `careLockRef`），防止單 tick 連點刷代幣。
    - **免考／先前已上過（`priorCompleted`／`skipped`）零數據汙染與寶箱防刷**：不寫偽造 `completedAt`（絕不汙染 `dailyLedger.ts`、近 8 週步調、週報本週堂數與歸檔紀錄）；當日任務寶箱（`canClaimChest`）必驗 **`realDoneTodayCount > 0`**，避免純由家長標記免考意外解鎖當日免費寶箱；批次標記絕不覆寫孩子真實完成（`completedAt`）與家長手動略過（`skipped`）的課。
@@ -123,7 +123,7 @@
 - **雙底色去背與 iPad 實機截圖目視檢查**：凡新增透明去背 WebP，必先以深靛夜色（`#1E1B4B`）＋暖木色雙底色 QA 聯絡表驗證無殘邊光暈；凡涉及 UI／視覺／SVG／美術資產改動，必於 Playwright iPad (`1024px @2x`) 擷取真實畫面（含小屋日／夜模式或展開抽屜後的捲動狀態）並以 `view_file` 目視確認無破版、無裁切、無重疊與視覺層次清晰。
 
 ### Step 4：推送部署與線上驗證
-- 提交語意化 commit 並 `git push origin main`。
+- 提交語意化 commit，推送前先 `git fetch origin`；若遠端 `main` 已有其他視窗的新提交，一律先 `git rebase origin/main` 並於變基後的完整程式庫重跑全量測試＋建置＋Playwright 煙霧測試，確認綠燈才 `git push origin main`。
 - 依精確 `headSha` 追蹤 `.github/workflows/deploy-pages.yml`（不盲信 `--limit 1`），確認 `build`（含 CI 內建之 `< 500 kB` JS、202 張 WebP 精確檔名與預算守門，以及 Python Playwright 多裝置 E2E 關卡）與 `deploy` 雙 Job 全數綠燈。
 - 以 `curl -sI https://epoche.github.io/questvault/ | head -n 5`（以及任何新增的 `/art/.../*.webp` 路徑）確認回應 **`HTTP/2 200`** 後，再以繁體中文向使用者回報完整成果與連結。
 

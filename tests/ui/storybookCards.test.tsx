@@ -443,5 +443,46 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     ).map((el) => el.textContent);
     expect(loreSpans).toContain('101');
     expect(loreSpans).toContain('660');
+
+    // Exact per-character (hanzi -> <rt>) alignment in heading right across inline "101"
+    const extractRubyPairs = (root: Element) =>
+      Array.from(root.querySelectorAll('ruby')).map((ruby) => {
+        const rt = ruby.querySelector('rt')?.textContent ?? '';
+        const base = (ruby.textContent ?? '').slice(0, (ruby.textContent ?? '').length - rt.length);
+        return [base, rt] as const;
+      });
+    expect(extractRubyPairs(heading)).toEqual([
+      ['台', 'ㄊㄞˊ'],
+      ['北', 'ㄅㄟˇ'],
+      ['煙', 'ㄧㄢ'],
+      ['火', 'ㄏㄨㄛˇ'],
+      ['貓', 'ㄇㄠ'],
+    ]);
+
+    cleanup();
+
+    // Verify Wave 3 Denali Aurora Caribou ("6190" atomic number + post-number MOE Zhuyin 馴鹿 ㄒㄩㄣˊ ㄌㄨˋ zero shift)
+    const denali = getCollectibleById('uspk-denali-caribou')!;
+    const { container: denaliContainer } = render(
+      <MotionConfig reducedMotion="always">
+        <CollectibleCardFrame
+          collectible={denali}
+          variant="hero"
+          flippable
+          showZhuyin
+          onToggleZhuyin={vi.fn()}
+        />
+      </MotionConfig>,
+    );
+    fireEvent.click(screen.getByTestId('storybook-card-flip-btn'));
+    const denaliLoreP = denaliContainer.querySelector('[data-testid="storybook-card-lore-back"] p')!;
+    const denaliSpans = Array.from(denaliLoreP.querySelectorAll('span')).map((el) => el.textContent);
+    expect(denaliSpans).toContain('6190');
+
+    const denaliPairs = extractRubyPairs(denaliLoreP);
+    expect(denaliPairs).toContainEqual(['公', 'ㄍㄨㄥ']);
+    expect(denaliPairs).toContainEqual(['尺', 'ㄔˇ']);
+    expect(denaliPairs).toContainEqual(['馴', 'ㄒㄩㄣˊ']);
+    expect(denaliPairs).toContainEqual(['鹿', 'ㄌㄨˋ']);
   });
 });

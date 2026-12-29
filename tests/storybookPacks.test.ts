@@ -26,10 +26,73 @@ import {
   STORYBOOK_PACKS,
 } from '../src/core/packsStorybook';
 import { exportPlayerStateJson, importPlayerStateJson } from '../src/core/repository';
-import { getPackCoverUrl, getPackFoilTier } from '../src/ui/artwork/packFoilDetails';
+import { CRITTER_ROOM_THEMES, ROOM_DECOR_ITEMS } from '../src/core/roomCatalog';
+import {
+  getPackCoverUrl,
+  getPackFoilTier,
+  VALID_PACK_TEXTURE_CATEGORIES,
+} from '../src/ui/artwork/packFoilDetails';
 
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
+
+interface WebpHeaderInfo {
+  chunk: 'VP8 ' | 'VP8L' | 'VP8X';
+  width: number;
+  height: number;
+  hasAlpha: boolean;
+}
+
+/** Pure-Node RIFF/WebP header parser (zero external deps) for dimensions + alpha flag verification. */
+function parseWebpHeader(buf: Buffer, label: string): WebpHeaderInfo {
+  if (buf.length < 30 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new Error(`Invalid RIFF/WEBP header in ${label}`);
+  }
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') {
+    const flags = buf.readUInt8(20);
+    const hasAlpha = (flags & 0x10) !== 0;
+    const width = 1 + (buf.readUInt8(24) | (buf.readUInt8(25) << 8) | (buf.readUInt8(26) << 16));
+    const height = 1 + (buf.readUInt8(27) | (buf.readUInt8(28) << 8) | (buf.readUInt8(29) << 16));
+    return { chunk, width, height, hasAlpha };
+  }
+  if (chunk === 'VP8L') {
+    if (buf.readUInt8(20) !== 0x2f) {
+      throw new Error(`Invalid VP8L signature byte in ${label}`);
+    }
+    const bits =
+      buf.readUInt8(21) |
+      (buf.readUInt8(22) << 8) |
+      (buf.readUInt8(23) << 16) |
+      (buf.readUInt8(24) << 24);
+    const width = (bits & 0x3fff) + 1;
+    const height = ((bits >> 14) & 0x3fff) + 1;
+    const hasAlpha = ((bits >> 28) & 1) === 1;
+    return { chunk, width, height, hasAlpha };
+  }
+  if (chunk === 'VP8 ') {
+    if (buf.readUInt8(23) !== 0x9d || buf.readUInt8(24) !== 0x01 || buf.readUInt8(25) !== 0x2a) {
+      throw new Error(`Invalid VP8 keyframe start code in ${label}`);
+    }
+    const width = buf.readUInt16LE(26) & 0x3fff;
+    const height = buf.readUInt16LE(28) & 0x3fff;
+    return { chunk, width, height, hasAlpha: false };
+  }
+  throw new Error(`Unsupported WebP chunk "${chunk}" in ${label}`);
+}
+
+/** Extract a JS string-literal array (`const <name> = [ ... ];`) from deploy-pages.yml. */
+function extractCiStringArray(ymlText: string, varName: string): string[] {
+  const match = ymlText.match(new RegExp(`const\\s+${varName}\\s*=\\s*\\[([\\s\\S]*?)\\];`));
+  if (!match) {
+    throw new Error(`Missing CI array "const ${varName} = [...]" in .github/workflows/deploy-pages.yml`);
+  }
+  const items: string[] = [];
+  for (const m of match[1].matchAll(/"([^"]+)"/g)) {
+    items.push(m[1]);
+  }
+  return items;
+}
 
 describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
   it('ships 10 deluxe Storybook packs (35 Tokens) with 80 unique collectibles & full rarity curves', () => {
@@ -128,30 +191,111 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(getCollectibleById('twfs-springroll-bunny')?.lore?.zhZhuyin).toContain('ㄍㄠ ㄌㄧˊ ㄘㄞˋ');
   });
 
-  it('verifies every Storybook pack cover, full-art card, and cutout figurine WebP exists on disk within budget', () => {
+  it('verifies all 202 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
     const publicArtDir = path.resolve(process.cwd(), 'public/art');
 
-    for (const packId of STORYBOOK_PACK_IDS) {
-      const coverPath = path.join(publicArtDir, 'packs', `${packId}.webp`);
-      expect(fs.existsSync(coverPath), `Missing pack cover: ${coverPath}`).toBe(true);
-      const sizeBytes = fs.statSync(coverPath).size;
-      expect(sizeBytes).toBeGreaterThan(1024);
-      expect(sizeBytes).toBeLessThan(50 * 1024);
+    // Guard against stray files or subdirectories directly under public/art/
+    const artEntries = fs.readdirSync(publicArtDir).sort();
+    expect(artEntries).toEqual(['cards', 'decor', 'figurines', 'packs', 'rooms']);
+
+    // 1. 8 Room dioramas: strictly 1600x900, < 250 kB, zero orphans
+    const expectedRoomFiles = CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort();
+    const actualRoomFiles = fs.readdirSync(path.join(publicArtDir, 'rooms')).sort();
+    expect(actualRoomFiles).toEqual(expectedRoomFiles);
+    for (const file of expectedRoomFiles) {
+      const full = path.join(publicArtDir, 'rooms', file);
+      const buf = fs.readFileSync(full);
+      expect(buf.length, `${file} too small`).toBeGreaterThan(10 * 1024);
+      expect(buf.length, `${file} exceeds 250 kB`).toBeLessThan(250 * 1024);
+      const hdr = parseWebpHeader(buf, `rooms/${file}`);
+      expect([hdr.width, hdr.height], `rooms/${file} must be 1600x900`).toEqual([1600, 900]);
     }
+
+    // 2. 16 Transparent watercolor room decors: mandatory alpha flag, longest edge 240px, < 50 kB, zero orphans
+    const expectedDecorFiles = ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort();
+    const actualDecorFiles = fs.readdirSync(path.join(publicArtDir, 'decor')).sort();
+    expect(actualDecorFiles).toEqual(expectedDecorFiles);
+    for (const file of expectedDecorFiles) {
+      const full = path.join(publicArtDir, 'decor', file);
+      const buf = fs.readFileSync(full);
+      expect(buf.length, `${file} too small`).toBeGreaterThan(1024);
+      expect(buf.length, `${file} exceeds 50 kB`).toBeLessThan(50 * 1024);
+      const hdr = parseWebpHeader(buf, `decor/${file}`);
+      expect(hdr.hasAlpha, `decor/${file} MUST carry WebP alpha transparency`).toBe(true);
+      expect(Math.max(hdr.width, hdr.height), `decor/${file} longest edge must be 240px`).toBe(240);
+    }
+
+    // 3. 18 Pack foil covers: 8 classic (360x480) + 10 Storybook (480x720), < 50 kB, zero orphans
+    const expectedPackFiles = [
+      ...VALID_PACK_TEXTURE_CATEGORIES.map((c) => `${c}.webp`),
+      ...STORYBOOK_PACK_IDS.map((id) => `${id}.webp`),
+    ].sort();
+    const actualPackFiles = fs.readdirSync(path.join(publicArtDir, 'packs')).sort();
+    expect(actualPackFiles).toEqual(expectedPackFiles);
+
+    for (const cat of VALID_PACK_TEXTURE_CATEGORIES) {
+      const full = path.join(publicArtDir, 'packs', `${cat}.webp`);
+      const buf = fs.readFileSync(full);
+      expect(buf.length, `packs/${cat}.webp exceeds 50 kB`).toBeLessThan(50 * 1024);
+      const hdr = parseWebpHeader(buf, `packs/${cat}.webp`);
+      expect([hdr.width, hdr.height], `packs/${cat}.webp must be 360x480`).toEqual([360, 480]);
+    }
+    for (const packId of STORYBOOK_PACK_IDS) {
+      const full = path.join(publicArtDir, 'packs', `${packId}.webp`);
+      const buf = fs.readFileSync(full);
+      expect(buf.length, `packs/${packId}.webp too small`).toBeGreaterThan(1024);
+      expect(buf.length, `packs/${packId}.webp exceeds 50 kB`).toBeLessThan(50 * 1024);
+      const hdr = parseWebpHeader(buf, `packs/${packId}.webp`);
+      expect([hdr.width, hdr.height], `packs/${packId}.webp must be 480x720`).toEqual([480, 720]);
+    }
+
+    // 4. 80 Full-art cards (540x720, < 75 kB) & 80 Transparent figurines (288x288, alpha=true, < 35 kB), zero orphans
+    const expectedStorybookFiles = STORYBOOK_COLLECTIBLES.map((item) => `${item.id}.webp`).sort();
+    const actualCardFiles = fs.readdirSync(path.join(publicArtDir, 'cards')).sort();
+    const actualFigFiles = fs.readdirSync(path.join(publicArtDir, 'figurines')).sort();
+    expect(actualCardFiles).toEqual(expectedStorybookFiles);
+    expect(actualFigFiles).toEqual(expectedStorybookFiles);
 
     for (const item of STORYBOOK_COLLECTIBLES) {
       const cardPath = path.join(publicArtDir, 'cards', `${item.id}.webp`);
-      expect(fs.existsSync(cardPath), `Missing card WebP: ${cardPath}`).toBe(true);
-      const cardBytes = fs.statSync(cardPath).size;
-      expect(cardBytes).toBeGreaterThan(5 * 1024);
-      expect(cardBytes).toBeLessThan(75 * 1024);
+      const cardBuf = fs.readFileSync(cardPath);
+      expect(cardBuf.length, `cards/${item.id}.webp too small`).toBeGreaterThan(5 * 1024);
+      expect(cardBuf.length, `cards/${item.id}.webp exceeds 75 kB`).toBeLessThan(75 * 1024);
+      const cardHdr = parseWebpHeader(cardBuf, `cards/${item.id}.webp`);
+      expect([cardHdr.width, cardHdr.height], `cards/${item.id}.webp must be 540x720`).toEqual([540, 720]);
 
       const figPath = path.join(publicArtDir, 'figurines', `${item.id}.webp`);
-      expect(fs.existsSync(figPath), `Missing figurine WebP: ${figPath}`).toBe(true);
-      const figBytes = fs.statSync(figPath).size;
-      expect(figBytes).toBeGreaterThan(1024);
-      expect(figBytes).toBeLessThan(35 * 1024);
+      const figBuf = fs.readFileSync(figPath);
+      expect(figBuf.length, `figurines/${item.id}.webp too small`).toBeGreaterThan(1024);
+      expect(figBuf.length, `figurines/${item.id}.webp exceeds 35 kB`).toBeLessThan(35 * 1024);
+      const figHdr = parseWebpHeader(figBuf, `figurines/${item.id}.webp`);
+      expect(figHdr.hasAlpha, `figurines/${item.id}.webp MUST carry WebP alpha transparency`).toBe(true);
+      expect([figHdr.width, figHdr.height], `figurines/${item.id}.webp must be 288x288`).toEqual([288, 288]);
     }
+  });
+
+  it('keeps .github/workflows/deploy-pages.yml 202-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
+    const ciPath = path.resolve(process.cwd(), '.github/workflows/deploy-pages.yml');
+    const yml = fs.readFileSync(ciPath, 'utf8');
+
+    const ciRooms = extractCiStringArray(yml, 'expectedRooms');
+    const ciDecors = extractCiStringArray(yml, 'expectedDecors');
+    const ciPacks = extractCiStringArray(yml, 'expectedPackCats');
+    const ciStorybookIds = extractCiStringArray(yml, 'expectedStorybookIds');
+
+    // Enforce zero duplicates in every CI array
+    expect(new Set(ciRooms).size).toBe(ciRooms.length);
+    expect(new Set(ciDecors).size).toBe(ciDecors.length);
+    expect(new Set(ciPacks).size).toBe(ciPacks.length);
+    expect(new Set(ciStorybookIds).size).toBe(ciStorybookIds.length);
+
+    // Exact 1:1 parity against live TypeScript single sources of truth
+    expect([...ciRooms].sort()).toEqual(CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort());
+    expect([...ciDecors].sort()).toEqual(ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort());
+    expect([...ciPacks].sort()).toEqual(
+      [...VALID_PACK_TEXTURE_CATEGORIES, ...STORYBOOK_PACK_IDS].sort(),
+    );
+    expect([...ciStorybookIds].sort()).toEqual(STORYBOOK_COLLECTIBLES.map((c) => c.id).sort());
   });
 
   it('supports opening, 5-pack bursts, set completion bonuses, shiny crafting, room housing & JSON backup roundtrip', () => {

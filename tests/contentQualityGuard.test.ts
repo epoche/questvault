@@ -122,9 +122,13 @@ function checkZhuyinAlignment(
     { word: '發酵', badZhuyin: 'ㄈㄚ ㄐㄧㄠˋ' },
     { word: '酵母', badZhuyin: 'ㄐㄧㄠˋ ㄇㄨˇ' },
     { word: '檜木', badZhuyin: 'ㄎㄨㄞˋ ㄇㄨˋ' },
+    { word: '高麗菜', badZhuyin: 'ㄍㄠ ㄌㄧˋ ㄘㄞˋ' },
+    { word: '馴鹿', badZhuyin: 'ㄒㄩㄣˋ ㄌㄨˋ' },
+    { word: '間歇', badZhuyin: 'ㄐㄧㄢ ㄒㄧㄝ' },
   ];
+  const paddedZhuyin = ` ${zhuyinText.trim()} `;
   for (const { word, badZhuyin } of pairs) {
-    if (zhText.includes(word) && zhuyinText.includes(badZhuyin)) {
+    if (zhText.includes(word) && paddedZhuyin.includes(` ${badZhuyin} `)) {
       errors.push(`[MOE Zhuyin] ${label}: "${word}" must not use "${badZhuyin}"`);
     }
   }

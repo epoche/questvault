@@ -51,10 +51,10 @@ export const SCIENCE_UNITS_EXPANSION: ExploreUnit[] = [
       },
       {
         title: '紫色高麗菜汁天然指示劑',
-        titleZhuyin: 'ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˋ ㄘㄞˋ ㄓ ㄊㄧㄢ ㄖㄢˊ ㄓˇ ㄕˋ ㄐㄧˋ',
+        titleZhuyin: 'ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˊ ㄘㄞˋ ㄓ ㄊㄧㄢ ㄖㄢˊ ㄓˇ ㄕˋ ㄐㄧˋ',
         englishTerm: 'Red Cabbage Natural Indicator',
         keyPoint: '紫色高麗菜汁遇酸偏紅粉、遇鹼偏藍綠，實驗時切記不可隨便品嘗。',
-        keyPointZhuyin: 'ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˋ ㄘㄞˋ ㄓ ㄩˋ ㄙㄨㄢ ㄆㄧㄢ ㄏㄨㄥˊ ㄈㄣˇ ㄩˋ ㄐㄧㄢˇ ㄆㄧㄢ ㄌㄢˊ ㄌㄩˋ ㄕˊ ㄧㄢˋ ㄕˊ ㄑㄧㄝˋ ㄐㄧˋ ㄅㄨˋ ㄎㄜˇ ㄙㄨㄟˊ ㄅㄧㄢˋ ㄆㄧㄣˇ ㄔㄤˊ',
+        keyPointZhuyin: 'ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˊ ㄘㄞˋ ㄓ ㄩˋ ㄙㄨㄢ ㄆㄧㄢ ㄏㄨㄥˊ ㄈㄣˇ ㄩˋ ㄐㄧㄢˇ ㄆㄧㄢ ㄌㄢˊ ㄌㄩˋ ㄕˊ ㄧㄢˋ ㄕˊ ㄑㄧㄝˋ ㄐㄧˋ ㄅㄨˋ ㄎㄜˇ ㄙㄨㄟˊ ㄅㄧㄢˋ ㄆㄧㄣˇ ㄔㄤˊ',
         visual: {
           kind: 'acid-base',
           mode: 'cabbage-indicator',
@@ -108,7 +108,7 @@ export const SCIENCE_UNITS_EXPANSION: ExploreUnit[] = [
         stage: 'sprint',
         conceptKey: 'cabbage-alkaline',
         prompt: '把小蘇打水滴進紫色高麗菜汁中，混合後的液體最可能偏向哪一種色系？',
-        promptZhuyin: 'ㄅㄚˇ ㄒㄧㄠˇ ㄙㄨ ㄉㄚˇ ㄕㄨㄟˇ ㄉㄧ ㄐㄧㄣˋ ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˋ ㄘㄞˋ ㄓ ㄓㄨㄥ ㄏㄨㄣˋ ㄏㄜˊ ㄏㄡˋ ˙ㄉㄜ ㄧㄝˋ ㄊㄧˇ ㄗㄨㄟˋ ㄎㄜˇ ㄋㄥˊ ㄆㄧㄢ ㄒㄧㄤˋ ㄋㄚˇ ㄧ ㄓㄨㄥˇ ㄙㄜˋ ㄒㄧˋ',
+        promptZhuyin: 'ㄅㄚˇ ㄒㄧㄠˇ ㄙㄨ ㄉㄚˇ ㄕㄨㄟˇ ㄉㄧ ㄐㄧㄣˋ ㄗˇ ㄙㄜˋ ㄍㄠ ㄌㄧˊ ㄘㄞˋ ㄓ ㄓㄨㄥ ㄏㄨㄣˋ ㄏㄜˊ ㄏㄡˋ ˙ㄉㄜ ㄧㄝˋ ㄊㄧˇ ㄗㄨㄟˋ ㄎㄜˇ ㄋㄥˊ ㄆㄧㄢ ㄒㄧㄤˋ ㄋㄚˇ ㄧ ㄓㄨㄥˇ ㄙㄜˋ ㄒㄧˋ',
         englishTerm: 'Alkaline Color Shift',
         choices: ['深黑色', '鮮紅色', '純白色', '藍綠色'],
         correctIndex: 3,
