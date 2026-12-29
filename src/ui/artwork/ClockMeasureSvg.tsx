@@ -90,11 +90,11 @@ const AnalogClockFace: React.FC<{
         cy={cy}
         r={radius + 5}
         fill={`url(#${gradId})`}
-        stroke="#1C1917"
+        stroke="#4A3426"
         strokeWidth="3"
       />
       {/* Crisp white clock face */}
-      <circle cx={cx} cy={cy} r={radius - 3} fill="#FFFFFF" stroke="#1C1917" strokeWidth="2" />
+      <circle cx={cx} cy={cy} r={radius - 3} fill="#FFFFFF" stroke="#4A3426" strokeWidth="2" />
 
       {/* Pedagogical Hour-Zone Wedge on Feedback (proves why 2:55 is still in the 2 zone!) */}
       {revealed && (
@@ -131,7 +131,7 @@ const AnalogClockFace: React.FC<{
             y1={y1}
             x2={x2}
             y2={y2}
-            stroke={isHourTick ? '#1C1917' : '#94A3B8'}
+            stroke={isHourTick ? '#4A3426' : '#94A3B8'}
             strokeWidth={isHourTick ? 2.6 : 1.2}
             strokeLinecap="round"
           />
@@ -198,7 +198,7 @@ const AnalogClockFace: React.FC<{
         strokeLinecap="round"
       />
       {/* Center Cap */}
-      <circle cx={cx} cy={cy} r="5.5" fill="#F59E0B" stroke="#1C1917" strokeWidth="2" />
+      <circle cx={cx} cy={cy} r="5.5" fill="#F59E0B" stroke="#4A3426" strokeWidth="2" />
 
       {/* AM / PM Sky Pill positioned cleanly outside outer :05 guide */}
       {meridiem && (
@@ -210,7 +210,7 @@ const AnalogClockFace: React.FC<{
             height="22"
             rx="11"
             fill={meridiem === 'AM' ? '#FEF3C7' : '#EDE9FE'}
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="2"
           />
           <text
@@ -328,7 +328,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
 
         {/* Center Elapsed Arrow */}
         <g transform="translate(280, 110)">
-          <line x1="-42" y1="0" x2="32" y2="0" stroke="#1C1917" strokeWidth="4" strokeLinecap="round" />
+          <line x1="-42" y1="0" x2="32" y2="0" stroke="#4A3426" strokeWidth="4" strokeLinecap="round" />
           <polygon points="44,0 28,-9 28,9" fill="#1C1917" />
           <rect
             x="-48"
@@ -337,7 +337,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
             height="24"
             rx="12"
             fill={revealed ? '#ECFDF5' : '#FEF3C7'}
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="2"
           />
           <text
@@ -421,7 +421,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
         {spec.objectShape === 'pencil' ? (
           <g>
             {/* Eraser + ferrule */}
-            <rect x={objX1} y={48} width={Math.min(18, objW * 0.14)} height={28} rx="4" fill="#FDA4AF" stroke="#1C1917" strokeWidth="2.2" />
+            <rect x={objX1} y={48} width={Math.min(18, objW * 0.14)} height={28} rx="4" fill="#FDA4AF" stroke="#4A3426" strokeWidth="2.2" />
             {/* Pencil body */}
             <rect
               x={objX1 + Math.min(14, objW * 0.12)}
@@ -429,14 +429,14 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
               width={Math.max(10, objW - Math.min(14, objW * 0.12) - Math.min(20, objW * 0.16))}
               height={28}
               fill={spec.objectColor}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.2"
             />
             {/* Sharpened wood tip */}
             <polygon
               points={`${objX2 - Math.min(20, objW * 0.16)},48 ${objX2},62 ${objX2 - Math.min(20, objW * 0.16)},76`}
               fill="#FDE68A"
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.2"
               strokeLinejoin="round"
             />
@@ -447,11 +447,11 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           </g>
         ) : spec.objectShape === 'crayon' ? (
           <g>
-            <rect x={objX1} y={48} width={Math.max(12, objW - 16)} height={28} rx="5" fill={spec.objectColor} stroke="#1C1917" strokeWidth="2.2" />
+            <rect x={objX1} y={48} width={Math.max(12, objW - 16)} height={28} rx="5" fill={spec.objectColor} stroke="#4A3426" strokeWidth="2.2" />
             <polygon
               points={`${objX2 - 16},49 ${objX2},57 ${objX2},67 ${objX2 - 16},75`}
               fill={spec.objectColor}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.2"
               strokeLinejoin="round"
             />
@@ -460,7 +460,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           </g>
         ) : (
           <g>
-            <rect x={objX1} y={48} width={objW} height={28} rx="8" fill={spec.objectColor} stroke="#1C1917" strokeWidth="2.4" />
+            <rect x={objX1} y={48} width={objW} height={28} rx="8" fill={spec.objectColor} stroke="#4A3426" strokeWidth="2.4" />
             <line x1={objX1 + 10} y1={56} x2={objX2 - 10} y2={56} stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.45" />
           </g>
         )}
@@ -493,7 +493,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           height={64}
           rx="10"
           fill="#FEF3C7"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="2.6"
         />
 
@@ -511,7 +511,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
                 y1={rulerTopY}
                 x2={tx}
                 y2={rulerTopY + tickH}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={isWhole ? 2.4 : isHalf ? 1.8 : 1.3}
               />
               {isWhole && (
@@ -584,14 +584,14 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           height={cupH}
           rx="14"
           fill="#F8FAFC"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3"
         />
         {/* Spout lip */}
         <path
           d={`M ${cupX - 10} ${cupY + 2} Q ${cupX - 2} ${cupY + 2} ${cupX} ${cupY + 14}`}
           fill="none"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3"
           strokeLinecap="round"
         />
@@ -611,7 +611,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
             y1={liquidY}
             x2={cupX + cupW - 4}
             y2={liquidY}
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="2.2"
           />
           {/* Feedback overlay for added liquid */}
@@ -645,7 +645,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
                 y1={ty}
                 x2={cupX + cupW}
                 y2={ty}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={isMajor ? 2.2 : 1.3}
               />
               {isMajor && (
@@ -694,15 +694,15 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
         <path
           d={`M ${cx - 56} 46 L ${cx + 56} 46 L ${cx + 44} 58 L ${cx - 44} 58 Z`}
           fill="#CBD5E1"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
-        <rect x={cx - 8} y={58} width="16" height="16" fill="#94A3B8" stroke="#1C1917" strokeWidth="2.2" />
+        <rect x={cx - 8} y={58} width="16" height="16" fill="#94A3B8" stroke="#4A3426" strokeWidth="2.2" />
 
         {/* Scale Housing */}
-        <rect x={54} y={74} width="172" height="148" rx="28" fill="#FDE68A" stroke="#1C1917" strokeWidth="3" />
-        <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
+        <rect x={54} y={74} width="172" height="148" rx="28" fill="#FDE68A" stroke="#4A3426" strokeWidth="3" />
+        <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.4" />
 
         {/* Dial Ticks */}
         {Array.from({ length: totalTicks }, (_, i) => {
@@ -714,7 +714,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           const [lx, ly] = polarToCartesian(cx, cy, r - 24, deg);
           return (
             <g key={i}>
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#1C1917" strokeWidth={isMajor ? 2.2 : 1.2} />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#4A3426" strokeWidth={isMajor ? 2.2 : 1.2} />
               {isMajor && (
                 <text
                   x={lx}
@@ -754,7 +754,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
         role="img"
         aria-label={`${spec.itemName} unit estimation card`}
       >
-        <rect x="8" y="8" width="404" height="139" rx="22" fill="#FFFDF8" stroke="#1C1917" strokeWidth="2.8" />
+        <rect x="8" y="8" width="404" height="139" rx="22" fill="#FFFDF8" stroke="#4A3426" strokeWidth="2.8" />
         <rect x="24" y="22" width="128" height="24" rx="12" fill={badgeColor.bg} stroke={badgeColor.border} strokeWidth="1.6" />
         <text x="88" y="38" textAnchor="middle" fontSize="11" fontWeight="900" fill={badgeColor.text}>
           {spec.system}
@@ -764,7 +764,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
           {spec.measureHint}
         </text>
 
-        <circle cx="96" cy="94" r="36" fill="#F3EFE7" stroke="#1C1917" strokeWidth="2.2" />
+        <circle cx="96" cy="94" r="36" fill="#F3EFE7" stroke="#4A3426" strokeWidth="2.2" />
         <text x="96" y="107" textAnchor="middle" fontSize="38">
           {spec.itemEmoji}
         </text>
@@ -894,7 +894,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
             height={cupH}
             rx="12"
             fill="#F8FAFC"
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="2.8"
           />
           <g clipPath={`url(#${uid}-${clipSuffix})`}>
@@ -941,7 +941,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
                   y1={ty}
                   x2={x + cupW - 4}
                   y2={ty}
-                  stroke="#1C1917"
+                  stroke="#4A3426"
                   strokeWidth={isMajor ? 2 : 1.1}
                 />
                 {isMajor && (
@@ -967,7 +967,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
             height="22"
             rx="11"
             fill={withObject ? '#EFF6FF' : '#F1F5F9'}
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="1.6"
           />
           <text
@@ -1021,7 +1021,7 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
             height="24"
             rx="12"
             fill={revealed ? '#FFE4E6' : '#FEF3C7'}
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="1.8"
           />
           <text
@@ -1053,14 +1053,14 @@ export const ClockMeasureSvg: React.FC<ClockMeasureSvgProps> = ({
       role="img"
       aria-label={`Unit conversion from ${spec.fromLabel} to ${spec.toUnit}`}
     >
-      <rect x="8" y="8" width="444" height="142" rx="22" fill="#FFFBEB" stroke="#1C1917" strokeWidth="2.6" />
+      <rect x="8" y="8" width="444" height="142" rx="22" fill="#FFFBEB" stroke="#4A3426" strokeWidth="2.6" />
       <rect x="22" y="20" width="122" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="1.5" />
       <text x="83" y="35" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#92400E">
         {spec.system}
       </text>
 
       {/* Left Starting Box */}
-      <rect x="24" y="56" width="156" height="54" rx="14" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
+      <rect x="24" y="56" width="156" height="54" rx="14" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.4" />
       <text
         x="102"
         y="89"

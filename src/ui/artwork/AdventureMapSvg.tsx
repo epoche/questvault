@@ -37,7 +37,8 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
       viewBox="0 0 720 205"
       role="img"
       aria-label={isZh ? '本週 7 天尋寶冒險島地圖' : 'Weekly 7-Day Treasure Adventure Map'}
-      className="w-full h-auto rounded-2xl border-2 border-[#1C1917] select-none"
+      data-scene-art="adventure-map"
+      className="w-full h-auto rounded-2xl border-2 border-[#5C4033] select-none shadow-xs"
     >
       <defs>
         <linearGradient id={seaGradId} x1="0" y1="0" x2="0" y2="1">
@@ -45,8 +46,8 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
           <stop offset="100%" stopColor="#7DD3FC" />
         </linearGradient>
         <linearGradient id={sandGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FEF3C7" />
-          <stop offset="100%" stopColor="#FDE68A" />
+          <stop offset="0%" stopColor="#FFFDF9" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#FAF3E6" stopOpacity="0.28" />
         </linearGradient>
         <linearGradient id={goldGradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FDE047" />
@@ -54,48 +55,36 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
         </linearGradient>
       </defs>
 
-      {/* Tropical Sea Backdrop */}
+      {/* Fallback Tropical Sea + Hand-Painted Watercolor Treasure Island WebP */}
       <rect x="0" y="0" width="720" height="205" fill={`url(#${seaGradId})`} />
-
-      {/* Gentle Ocean Waves */}
-      <path d="M 18 32 Q 34 25 50 32 T 82 32" fill="none" stroke="#E0F2FE" strokeWidth="3" strokeLinecap="round" />
-      <path d="M 604 28 Q 620 21 636 28 T 668 28" fill="none" stroke="#E0F2FE" strokeWidth="3" strokeLinecap="round" />
-      <path d="M 28 184 Q 44 177 60 184 T 92 184" fill="none" stroke="#E0F2FE" strokeWidth="3" strokeLinecap="round" />
-      <path d="M 594 182 Q 610 175 626 182 T 658 182" fill="none" stroke="#E0F2FE" strokeWidth="3" strokeLinecap="round" />
-
-      {/* Treasure Island Silhouette */}
-      <path
-        d="M 34 128 C 26 76, 98 34, 198 42 C 282 28, 378 26, 466 42 C 556 30, 686 52, 692 114 C 698 164, 622 184, 520 174 C 420 186, 304 186, 204 174 C 102 184, 40 166, 34 128 Z"
-        fill={`url(#${sandGradId})`}
-        stroke="#D97706"
-        strokeWidth="3"
+      <image
+        href="./art/scenes/adventure-map.webp"
+        x="0"
+        y="0"
+        width="720"
+        height="205"
+        preserveAspectRatio="xMidYMid slice"
       />
-      {/* Lush Green Meadow Patches */}
-      <ellipse cx="144" cy="112" rx="68" ry="34" fill="#BBF7D0" opacity="0.7" />
-      <ellipse cx="368" cy="108" rx="92" ry="40" fill="#BBF7D0" opacity="0.65" />
-      <ellipse cx="586" cy="112" rx="76" ry="36" fill="#BBF7D0" opacity="0.7" />
+      <rect x="0" y="0" width="720" height="205" fill={`url(#${sandGradId})`} />
 
-      {/* Decorative Palm Tree (left) & Starry Camp Flag (top center) */}
-      <g transform="translate(86, 54)">
-        <path d="M 0 26 Q -4 14 2 2" fill="none" stroke="#92400E" strokeWidth="4.5" strokeLinecap="round" />
-        <path d="M 2 3 Q -12 -6 -16 4 Q -6 2 2 3 Z" fill="#16A34A" />
-        <path d="M 2 3 Q 16 -6 18 5 Q 8 2 2 3 Z" fill="#15803D" />
-        <path d="M 2 3 Q 0 -13 10 -10 Q 6 -2 2 3 Z" fill="#22C55E" />
-      </g>
-      <g transform="translate(526, 44)">
-        <line x1="0" y1="0" x2="0" y2="24" stroke="#78350F" strokeWidth="2.5" strokeLinecap="round" />
-        <polygon points="0,1 16,6 0,12" fill="#EC4899" />
-      </g>
-
-      {/* Winding Treasure Trail */}
+      {/* Winding Warm-Cocoa Treasure Trail with crisp cream halo for contrast */}
       <path
         d={trailPath}
         fill="none"
-        stroke="#B45309"
-        strokeWidth="6"
+        stroke="#FFFDF9"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeDasharray="10 9"
-        opacity="0.45"
+        opacity="0.72"
+      />
+      <path
+        d={trailPath}
+        fill="none"
+        stroke="#5C4033"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeDasharray="10 9"
+        opacity="0.82"
       />
 
       {/* 7 Daily Checkpoints (Mon–Sun) */}
@@ -113,15 +102,15 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
             ? '#FEF3C7'
             : day.isToday
               ? '#EFF6FF'
-              : '#FFFFFF';
+              : '#FFFDF9';
 
         const strokeColor = day.stamped
-          ? '#1C1917'
+          ? '#4A3426'
           : canMakeupClick
             ? '#D97706'
             : day.isToday
               ? '#2563EB'
-              : '#A8A29E';
+              : '#7C5D4A';
 
         return (
           <g
@@ -193,7 +182,7 @@ export const AdventureMapSvg: React.FC<AdventureMapSvgProps> = ({
               height="19"
               rx="9"
               fill={day.isToday ? '#1D4ED8' : day.stamped ? '#047857' : '#FFFFFF'}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="1.2"
               opacity="0.96"
             />

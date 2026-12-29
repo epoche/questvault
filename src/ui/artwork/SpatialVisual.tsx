@@ -8,7 +8,7 @@ interface SpatialVisualProps {
 }
 
 function renderPatternTile(tile: PatternTile, cx: number, cy: number, r: number): React.ReactNode {
-  const stroke = '#1C1917';
+  const stroke = '#4A3426';
   const sw = r > 12 ? 2.4 : 1.8;
   switch (tile.shape) {
     case 'circle':
@@ -95,13 +95,13 @@ function renderHoleShape(hole: FoldHole, cx: number, cy: number, r: number): Rea
       <polygon
         points={`${cx},${cy - r * 1.1} ${cx + r * 0.95},${cy} ${cx},${cy + r * 1.1} ${cx - r * 0.95},${cy}`}
         fill="#FFFFFF"
-        stroke="#1C1917"
+        stroke="#4A3426"
         strokeWidth="2.2"
         strokeLinejoin="round"
       />
     );
   }
-  return <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.2" />;
+  return <circle cx={cx} cy={cy} r={r} fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.2" />;
 }
 
 export const SpatialVisual: React.FC<SpatialVisualProps> = ({
@@ -130,7 +130,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
           height={gridW + 8}
           rx="12"
           fill="#FFFDF9"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3"
         />
         {spec.cells.map((row, r) =>
@@ -245,7 +245,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
               <polygon
                 points={`${tx3},${ty3} ${tx2},${ty2} ${bx2},${by2} ${bx3},${by3}`}
                 fill={pal.left}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2.2"
                 strokeLinejoin="round"
               />
@@ -253,7 +253,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
               <polygon
                 points={`${tx1},${ty1} ${tx2},${ty2} ${bx2},${by2} ${bx1},${by1}`}
                 fill={pal.right}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2.2"
                 strokeLinejoin="round"
               />
@@ -261,7 +261,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
               <polygon
                 points={`${tx0},${ty0} ${tx1},${ty1} ${tx2},${ty2} ${tx3},${ty3}`}
                 fill={pal.top}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2.2"
                 strokeLinejoin="round"
               />
@@ -333,7 +333,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
           height={gridW + 6}
           rx="10"
           fill="#FFFDF9"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="2.8"
         />
         {spec.filled.map((row, r) =>
@@ -346,7 +346,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
               height={cell - 4}
               rx="6"
               fill={on ? '#14B8A6' : '#F1F5F9'}
-              stroke={on ? '#1C1917' : '#CBD5E1'}
+              stroke={on ? '#4A3426' : '#CBD5E1'}
               strokeWidth={on ? 2.2 : 1.4}
             />
           )),
@@ -395,7 +395,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
                 height={cell - 3}
                 rx="6"
                 fill={item.color ?? '#EDE9FE'}
-                stroke={isHighlight ? '#DB2777' : '#1C1917'}
+                stroke={isHighlight ? '#DB2777' : '#4A3426'}
                 strokeWidth={isHighlight ? 3.8 : 2.6}
               />
               {item.symbol && (
@@ -458,7 +458,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
         height={sheetW}
         rx="10"
         fill={spec.unfolded ? '#FBCFE8' : '#F8FAFC'}
-        stroke={spec.unfolded ? '#1C1917' : '#CBD5E1'}
+        stroke={spec.unfolded ? '#4A3426' : '#CBD5E1'}
         strokeWidth={spec.unfolded ? 3 : 2}
         strokeDasharray={spec.unfolded ? undefined : '6 4'}
       />
@@ -472,7 +472,7 @@ export const SpatialVisual: React.FC<SpatialVisualProps> = ({
           height={activeH}
           rx="8"
           fill="#F9A8D4"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3"
         />
       )}

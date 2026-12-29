@@ -227,11 +227,11 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
   switch (topper) {
     case 'pumpkin-stem':
       return (
-        <path d="M 46 30 Q 48 14 58 14 Q 56 24 54 30 Z" fill={accent} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
+        <path d="M 46 30 Q 48 14 58 14 Q 56 24 54 30 Z" fill={accent} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
       );
     case 'bat-wings':
       return (
-        <g fill={accent} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round">
+        <g fill={accent} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round">
           <path d="M 22 44 L 5 30 L 8 54 L 16 49 L 22 58 Z" />
           <path d="M 78 44 L 95 30 L 92 54 L 84 49 L 78 58 Z" />
           <polygon points="28,36 22,18 40,28" fill={body} />
@@ -241,31 +241,31 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'lion-crest':
       return (
         <g>
-          <circle cx="50" cy="24" r="14" fill={accent} stroke="#1C1917" strokeWidth="2.8" />
-          <circle cx="30" cy="30" r="9" fill={secondary} stroke="#1C1917" strokeWidth="2.6" />
-          <circle cx="70" cy="30" r="9" fill={secondary} stroke="#1C1917" strokeWidth="2.6" />
-          <circle cx="50" cy="22" r="6" fill="#DC2626" stroke="#1C1917" strokeWidth="2" />
+          <circle cx="50" cy="24" r="14" fill={accent} stroke="#4A3426" strokeWidth="2.8" />
+          <circle cx="30" cy="30" r="9" fill={secondary} stroke="#4A3426" strokeWidth="2.6" />
+          <circle cx="70" cy="30" r="9" fill={secondary} stroke="#4A3426" strokeWidth="2.6" />
+          <circle cx="50" cy="22" r="6" fill="#DC2626" stroke="#4A3426" strokeWidth="2" />
         </g>
       );
     case 'hongbao-flap':
       return (
         <g>
-          <rect x="28" y="9" width="12" height="24" rx="6" fill="#FAF7F2" stroke="#1C1917" strokeWidth="2.8" />
-          <rect x="60" y="9" width="12" height="24" rx="6" fill="#FAF7F2" stroke="#1C1917" strokeWidth="2.8" />
+          <rect x="28" y="9" width="12" height="24" rx="6" fill="#FAF7F2" stroke="#4A3426" strokeWidth="2.8" />
+          <rect x="60" y="9" width="12" height="24" rx="6" fill="#FAF7F2" stroke="#4A3426" strokeWidth="2.8" />
         </g>
       );
     case 'ingot-hat':
       return (
         <g>
-          <path d="M 26 30 Q 50 14 74 30 L 68 38 L 32 38 Z" fill={secondary} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
-          <ellipse cx="50" cy="23" rx="11" ry="7" fill="#FEF08A" stroke="#1C1917" strokeWidth="2.4" />
+          <path d="M 26 30 Q 50 14 74 30 L 68 38 L 32 38 Z" fill={secondary} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
+          <ellipse cx="50" cy="23" rx="11" ry="7" fill="#FEF08A" stroke="#4A3426" strokeWidth="2.4" />
         </g>
       );
     case 'snow-tophat':
       return (
         <g>
-          <rect x="33" y="10" width="34" height="22" rx="4" fill="#1E293B" stroke="#1C1917" strokeWidth="2.8" />
-          <rect x="24" y="29" width="52" height="7" rx="3.5" fill="#1E293B" stroke="#1C1917" strokeWidth="2.8" />
+          <rect x="33" y="10" width="34" height="22" rx="4" fill="#1E293B" stroke="#4A3426" strokeWidth="2.8" />
+          <rect x="24" y="29" width="52" height="7" rx="3.5" fill="#1E293B" stroke="#4A3426" strokeWidth="2.8" />
           <rect x="34" y="24" width="32" height="5" fill={accent} />
         </g>
       );
@@ -281,7 +281,7 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
         <path
           d="M 55 9 A 10 10 0 1 0 55 27 A 7.4 7.4 0 1 1 55 9 Z"
           fill="#FDE047"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
@@ -289,39 +289,39 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'bunny-ears':
       return (
         <g>
-          <rect x="27" y="8" width="13" height="28" rx="6.5" fill={body} stroke="#1C1917" strokeWidth="3" />
+          <rect x="27" y="8" width="13" height="28" rx="6.5" fill={body} stroke="#4A3426" strokeWidth="3" />
           <rect x="31" y="13" width="5" height="17" rx="2.5" fill="#FBCFE8" />
-          <rect x="60" y="8" width="13" height="28" rx="6.5" fill={body} stroke="#1C1917" strokeWidth="3" />
+          <rect x="60" y="8" width="13" height="28" rx="6.5" fill={body} stroke="#4A3426" strokeWidth="3" />
           <rect x="64" y="13" width="5" height="17" rx="2.5" fill="#FBCFE8" />
         </g>
       );
     case 'cat-ears':
       return (
         <g>
-          <polygon points="22,40 24,14 44,30" fill={body} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points="22,40 24,14 44,30" fill={body} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
           <polygon points="26,34 27,21 38,30" fill="#FBCFE8" />
-          <polygon points="78,40 76,14 56,30" fill={body} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points="78,40 76,14 56,30" fill={body} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
           <polygon points="74,34 73,21 62,30" fill="#FBCFE8" />
         </g>
       );
     case 'yuzu-top':
       return (
         <g>
-          <circle cx="50" cy="23" r="10.5" fill={accent} stroke="#1C1917" strokeWidth="2.6" />
-          <ellipse cx="56" cy="14" rx="5.5" ry="2.8" transform="rotate(-20 56 14)" fill="#22C55E" stroke="#1C1917" strokeWidth="1.8" />
+          <circle cx="50" cy="23" r="10.5" fill={accent} stroke="#4A3426" strokeWidth="2.6" />
+          <ellipse cx="56" cy="14" rx="5.5" ry="2.8" transform="rotate(-20 56 14)" fill="#22C55E" stroke="#4A3426" strokeWidth="1.8" />
         </g>
       );
     case 'towel-top':
       return (
         <g>
-          <rect x="31" y="21" width="38" height="12" rx="4" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.6" />
+          <rect x="31" y="21" width="38" height="12" rx="4" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.6" />
           <line x1="35" y1="27" x2="65" y2="27" stroke={accent} strokeWidth="2.4" />
         </g>
       );
     case 'ducky-top':
       return (
         <g>
-          <circle cx="50" cy="23" r="9.5" fill="#FDE047" stroke="#1C1917" strokeWidth="2.4" />
+          <circle cx="50" cy="23" r="9.5" fill="#FDE047" stroke="#4A3426" strokeWidth="2.4" />
           <circle cx="47" cy="22" r="1.4" fill="#1C1917" />
           <circle cx="53" cy="22" r="1.4" fill="#1C1917" />
           <polygon points="48,25 52,25 50,28" fill="#F97316" />
@@ -330,24 +330,24 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'bear-ears':
       return (
         <g>
-          <circle cx="27" cy="30" r="10" fill={body} stroke="#1C1917" strokeWidth="3" />
+          <circle cx="27" cy="30" r="10" fill={body} stroke="#4A3426" strokeWidth="3" />
           <circle cx="27" cy="30" r="5" fill={secondary} />
-          <circle cx="73" cy="30" r="10" fill={body} stroke="#1C1917" strokeWidth="3" />
+          <circle cx="73" cy="30" r="10" fill={body} stroke="#4A3426" strokeWidth="3" />
           <circle cx="73" cy="30" r="5" fill={secondary} />
         </g>
       );
     case 'fox-ears':
       return (
         <g>
-          <polygon points="20,40 19,12 44,29" fill={body} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points="20,40 19,12 44,29" fill={body} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
           <polygon points="24,34 24,19 37,29" fill="#FFFFFF" />
-          <polygon points="80,40 81,12 56,29" fill={body} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points="80,40 81,12 56,29" fill={body} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
           <polygon points="76,34 76,19 63,29" fill="#FFFFFF" />
         </g>
       );
     case 'owl-tufts':
       return (
-        <g fill={accent} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round">
+        <g fill={accent} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round">
           <polygon points="24,36 18,16 38,26" />
           <polygon points="76,36 82,16 62,26" />
         </g>
@@ -355,7 +355,7 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'strawberry-top':
       return (
         <g>
-          <path d="M 38 30 Q 50 10 62 30 Q 50 36 38 30 Z" fill="#E11D48" stroke="#1C1917" strokeWidth="2.6" />
+          <path d="M 38 30 Q 50 10 62 30 Q 50 36 38 30 Z" fill="#E11D48" stroke="#4A3426" strokeWidth="2.6" />
           <path d="M 42 29 L 50 33 L 58 29" fill="none" stroke="#16A34A" strokeWidth="3" strokeLinecap="round" />
         </g>
       );
@@ -364,7 +364,7 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
         <polygon
           points="30,32 34,14 43,23 50,10 57,23 66,14 70,32"
           fill="#FACC15"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="2.6"
           strokeLinejoin="round"
         />
@@ -372,13 +372,13 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'tiara':
       return (
         <g>
-          <path d="M 30 33 L 36 18 L 44 26 L 50 13 L 56 26 L 64 18 L 70 33 Z" fill="#FDE047" stroke="#1C1917" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M 30 33 L 36 18 L 44 26 L 50 13 L 56 26 L 64 18 L 70 33 Z" fill="#FDE047" stroke="#4A3426" strokeWidth="2.5" strokeLinejoin="round" />
           <circle cx="50" cy="24" r="3" fill={accent} />
         </g>
       );
     case 'fairy-wings':
       return (
-        <g fill="#E0F2FE" stroke="#1C1917" strokeWidth="2.4" opacity="0.92">
+        <g fill="#E0F2FE" stroke="#4A3426" strokeWidth="2.4" opacity="0.92">
           <ellipse cx="15" cy="46" rx="11" ry="15" transform="rotate(-22 15 46)" />
           <ellipse cx="85" cy="46" rx="11" ry="15" transform="rotate(22 85 46)" />
           <ellipse cx="18" cy="64" rx="8" ry="10" transform="rotate(15 18 64)" fill="#FBCFE8" />
@@ -388,16 +388,16 @@ function renderP2BackTopper(topper: P2Topper, body: string, secondary: string, a
     case 'unicorn-horn':
       return (
         <g>
-          <polygon points="44,32 50,8 56,32" fill="#FDE047" stroke="#1C1917" strokeWidth="2.6" strokeLinejoin="round" />
-          <circle cx="30" cy="30" r="7" fill={body} stroke="#1C1917" strokeWidth="2.6" />
-          <circle cx="70" cy="30" r="7" fill={body} stroke="#1C1917" strokeWidth="2.6" />
+          <polygon points="44,32 50,8 56,32" fill="#FDE047" stroke="#4A3426" strokeWidth="2.6" strokeLinejoin="round" />
+          <circle cx="30" cy="30" r="7" fill={body} stroke="#4A3426" strokeWidth="2.6" />
+          <circle cx="70" cy="30" r="7" fill={body} stroke="#4A3426" strokeWidth="2.6" />
         </g>
       );
     case 'dragon-horns':
       return (
         <g>
-          <path d="M 30 34 Q 20 14 34 12 Q 36 22 40 32" fill="#FACC15" stroke="#1C1917" strokeWidth="2.6" strokeLinejoin="round" />
-          <path d="M 70 34 Q 80 14 66 12 Q 64 22 60 32" fill="#FACC15" stroke="#1C1917" strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M 30 34 Q 20 14 34 12 Q 36 22 40 32" fill="#FACC15" stroke="#4A3426" strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M 70 34 Q 80 14 66 12 Q 64 22 60 32" fill="#FACC15" stroke="#4A3426" strokeWidth="2.6" strokeLinejoin="round" />
         </g>
       );
     case 'whale-spout':
@@ -418,9 +418,9 @@ function renderP2FrontTopper(topper: P2Topper, secondary: string, accent: string
     case 'witch-hat':
       return (
         <g>
-          <polygon points="50,5 25,35 75,35" fill={secondary} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
-          <ellipse cx="50" cy="35" rx="34" ry="7" fill={secondary} stroke="#1C1917" strokeWidth="3" />
-          <rect x="34" y="27" width="32" height="6" rx="2" fill={accent} stroke="#1C1917" strokeWidth="1.8" />
+          <polygon points="50,5 25,35 75,35" fill={secondary} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
+          <ellipse cx="50" cy="35" rx="34" ry="7" fill={secondary} stroke="#4A3426" strokeWidth="3" />
+          <rect x="34" y="27" width="32" height="6" rx="2" fill={accent} stroke="#4A3426" strokeWidth="1.8" />
         </g>
       );
     case 'hongbao-flap':
@@ -430,52 +430,52 @@ function renderP2FrontTopper(topper: P2Topper, secondary: string, accent: string
     case 'santa-hat':
       return (
         <g>
-          <path d="M 26 34 Q 44 6 76 22 L 70 34 Z" fill={accent} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
-          <rect x="23" y="30" width="54" height="9" rx="4.5" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.6" />
-          <circle cx="77" cy="22" r="6" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
+          <path d="M 26 34 Q 44 6 76 22 L 70 34 Z" fill={accent} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
+          <rect x="23" y="30" width="54" height="9" rx="4.5" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.6" />
+          <circle cx="77" cy="22" r="6" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.4" />
         </g>
       );
     case 'pomelo-hat':
       return (
         <g>
-          <path d="M 24 38 Q 50 10 76 38 Z" fill={accent} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
-          <ellipse cx="50" cy="18" rx="6" ry="3.5" fill="#BEF264" stroke="#1C1917" strokeWidth="2" />
+          <path d="M 24 38 Q 50 10 76 38 Z" fill={accent} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
+          <ellipse cx="50" cy="18" rx="6" ry="3.5" fill="#BEF264" stroke="#4A3426" strokeWidth="2" />
         </g>
       );
     case 'flower-crown':
       return (
         <g>
-          <circle cx="32" cy="30" r="7.5" fill={accent} stroke="#1C1917" strokeWidth="2.2" />
+          <circle cx="32" cy="30" r="7.5" fill={accent} stroke="#4A3426" strokeWidth="2.2" />
           <circle cx="32" cy="30" r="2.8" fill="#FEF08A" />
-          <circle cx="50" cy="26" r="8.5" fill="#F472B6" stroke="#1C1917" strokeWidth="2.2" />
+          <circle cx="50" cy="26" r="8.5" fill="#F472B6" stroke="#4A3426" strokeWidth="2.2" />
           <circle cx="50" cy="26" r="3.2" fill="#FEF08A" />
-          <circle cx="68" cy="30" r="7.5" fill="#A855F7" stroke="#1C1917" strokeWidth="2.2" />
+          <circle cx="68" cy="30" r="7.5" fill="#A855F7" stroke="#4A3426" strokeWidth="2.2" />
           <circle cx="68" cy="30" r="2.8" fill="#FEF08A" />
         </g>
       );
     case 'acorn-cap':
       return (
         <g>
-          <path d="M 22 36 Q 50 12 78 36 Z" fill="#92400E" stroke="#1C1917" strokeWidth="2.8" />
-          <line x1="50" y1="14" x2="50" y2="21" stroke="#1C1917" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M 22 36 Q 50 12 78 36 Z" fill="#92400E" stroke="#4A3426" strokeWidth="2.8" />
+          <line x1="50" y1="14" x2="50" y2="21" stroke="#4A3426" strokeWidth="3.2" strokeLinecap="round" />
         </g>
       );
     case 'pudding-cap':
       return (
-        <path d="M 24 44 Q 32 28 50 28 Q 68 28 76 44 Q 68 48 60 44 Q 50 49 40 44 Q 32 48 24 44 Z" fill={secondary} stroke="#1C1917" strokeWidth="2.8" />
+        <path d="M 24 44 Q 32 28 50 28 Q 68 28 76 44 Q 68 48 60 44 Q 50 49 40 44 Q 32 48 24 44 Z" fill={secondary} stroke="#4A3426" strokeWidth="2.8" />
       );
     case 'cherry-whip':
       return (
         <g>
-          <ellipse cx="50" cy="31" rx="18" ry="8" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.6" />
-          <circle cx="50" cy="19" r="7" fill="#E11D48" stroke="#1C1917" strokeWidth="2.4" />
+          <ellipse cx="50" cy="31" rx="18" ry="8" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.6" />
+          <circle cx="50" cy="19" r="7" fill="#E11D48" stroke="#4A3426" strokeWidth="2.4" />
           <circle cx="48" cy="17" r="2" fill="#FFFFFF" />
         </g>
       );
     case 'mushroom-cap':
       return (
         <g>
-          <path d="M 18 39 Q 50 6 82 39 Z" fill={secondary} stroke="#1C1917" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M 18 39 Q 50 6 82 39 Z" fill={secondary} stroke="#4A3426" strokeWidth="3" strokeLinejoin="round" />
           <circle cx="38" cy="26" r="4.2" fill="#FFFFFF" />
           <circle cx="58" cy="22" r="4.8" fill="#FFFFFF" />
           <circle cx="67" cy="33" r="3.4" fill="#FFFFFF" />
@@ -491,9 +491,9 @@ function renderP2Shape(shape: P2Shape, fillRef: string, secondary: string): Reac
     case 'pumpkin':
       return (
         <g>
-          <ellipse cx="32" cy="59" rx="18" ry="26" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
-          <ellipse cx="68" cy="59" rx="18" ry="26" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
-          <ellipse cx="50" cy="59" rx="22" ry="28" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+          <ellipse cx="32" cy="59" rx="18" ry="26" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
+          <ellipse cx="68" cy="59" rx="18" ry="26" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
+          <ellipse cx="50" cy="59" rx="22" ry="28" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
         </g>
       );
     case 'ghost':
@@ -501,7 +501,7 @@ function renderP2Shape(shape: P2Shape, fillRef: string, secondary: string): Reac
         <path
           d="M 22 52 Q 22 20 50 20 Q 78 20 78 52 L 78 82 Q 70 74 62 82 Q 54 74 50 82 Q 46 74 38 82 Q 30 74 22 82 Z"
           fill={fillRef}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3.2"
           strokeLinejoin="round"
         />
@@ -511,7 +511,7 @@ function renderP2Shape(shape: P2Shape, fillRef: string, secondary: string): Reac
         <path
           d="M 50 24 C 72 24 80 48 78 68 C 76 82 65 88 50 88 C 35 88 24 82 22 68 C 20 48 28 24 50 24 Z"
           fill={fillRef}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3.2"
         />
       );
@@ -520,7 +520,7 @@ function renderP2Shape(shape: P2Shape, fillRef: string, secondary: string): Reac
         <path
           d="M 20 66 Q 20 32 50 32 Q 80 32 80 66 Q 82 86 50 86 Q 18 86 20 66 Z"
           fill={fillRef}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3.2"
         />
       );
@@ -529,59 +529,59 @@ function renderP2Shape(shape: P2Shape, fillRef: string, secondary: string): Reac
         <path
           d="M 26 78 Q 14 76 16 62 Q 14 46 28 42 Q 34 26 50 28 Q 66 26 72 42 Q 86 46 84 62 Q 86 76 74 78 Q 64 86 50 84 Q 36 86 26 78 Z"
           fill={fillRef}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="3.2"
           strokeLinejoin="round"
         />
       );
     case 'pillow':
       return (
-        <rect x="16" y="32" width="68" height="54" rx="26" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+        <rect x="16" y="32" width="68" height="54" rx="26" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
       );
     case 'capy':
       return (
         <g>
-          <circle cx="24" cy="40" r="7" fill={fillRef} stroke="#1C1917" strokeWidth="2.8" />
-          <circle cx="76" cy="40" r="7" fill={fillRef} stroke="#1C1917" strokeWidth="2.8" />
-          <rect x="17" y="34" width="66" height="52" rx="22" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+          <circle cx="24" cy="40" r="7" fill={fillRef} stroke="#4A3426" strokeWidth="2.8" />
+          <circle cx="76" cy="40" r="7" fill={fillRef} stroke="#4A3426" strokeWidth="2.8" />
+          <rect x="17" y="34" width="66" height="52" rx="22" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
         </g>
       );
     case 'fish':
       return (
         <g>
-          <polygon points="18,58 6,44 10,72" fill={secondary} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
-          <polygon points="82,58 94,44 90,72" fill={secondary} stroke="#1C1917" strokeWidth="2.8" strokeLinejoin="round" />
-          <ellipse cx="50" cy="58" rx="32" ry="26" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+          <polygon points="18,58 6,44 10,72" fill={secondary} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
+          <polygon points="82,58 94,44 90,72" fill={secondary} stroke="#4A3426" strokeWidth="2.8" strokeLinejoin="round" />
+          <ellipse cx="50" cy="58" rx="32" ry="26" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
         </g>
       );
     case 'teacup':
       return (
         <g>
-          <path d="M 76 48 Q 92 48 90 62 Q 88 74 74 72" fill="none" stroke="#1C1917" strokeWidth="4.2" strokeLinecap="round" />
-          <path d="M 20 36 L 80 36 L 75 76 Q 73 86 50 86 Q 27 86 25 76 Z" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" strokeLinejoin="round" />
-          <ellipse cx="50" cy="36" rx="30" ry="6" fill={secondary} stroke="#1C1917" strokeWidth="2.8" />
+          <path d="M 76 48 Q 92 48 90 62 Q 88 74 74 72" fill="none" stroke="#4A3426" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M 20 36 L 80 36 L 75 76 Q 73 86 50 86 Q 27 86 25 76 Z" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" strokeLinejoin="round" />
+          <ellipse cx="50" cy="36" rx="30" ry="6" fill={secondary} stroke="#4A3426" strokeWidth="2.8" />
         </g>
       );
     case 'castle':
       return (
         <g>
-          <rect x="20" y="28" width="14" height="58" rx="4" fill={secondary} stroke="#1C1917" strokeWidth="3" />
-          <rect x="66" y="28" width="14" height="58" rx="4" fill={secondary} stroke="#1C1917" strokeWidth="3" />
-          <rect x="24" y="34" width="52" height="52" rx="14" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+          <rect x="20" y="28" width="14" height="58" rx="4" fill={secondary} stroke="#4A3426" strokeWidth="3" />
+          <rect x="66" y="28" width="14" height="58" rx="4" fill={secondary} stroke="#4A3426" strokeWidth="3" />
+          <rect x="24" y="34" width="52" height="52" rx="14" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
         </g>
       );
     case 'lantern':
       return (
         <g>
-          <rect x="36" y="26" width="28" height="8" rx="3" fill={secondary} stroke="#1C1917" strokeWidth="2.6" />
-          <rect x="36" y="82" width="28" height="7" rx="3" fill={secondary} stroke="#1C1917" strokeWidth="2.6" />
-          <ellipse cx="50" cy="58" rx="32" ry="26" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+          <rect x="36" y="26" width="28" height="8" rx="3" fill={secondary} stroke="#4A3426" strokeWidth="2.6" />
+          <rect x="36" y="82" width="28" height="7" rx="3" fill={secondary} stroke="#4A3426" strokeWidth="2.6" />
+          <ellipse cx="50" cy="58" rx="32" ry="26" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
         </g>
       );
     case 'square':
     default:
       return (
-        <rect x="19" y="32" width="62" height="54" rx="19" fill={fillRef} stroke="#1C1917" strokeWidth="3.2" />
+        <rect x="19" y="32" width="62" height="54" rx="19" fill={fillRef} stroke="#4A3426" strokeWidth="3.2" />
       );
   }
 }
@@ -596,7 +596,7 @@ function renderP2Detail(
   switch (detail) {
     case 'jack-ribs':
       return (
-        <g stroke="#1C1917" strokeWidth="1.6" opacity="0.22" fill="none">
+        <g stroke="#4A3426" strokeWidth="1.6" opacity="0.22" fill="none">
           <path d="M 36 33 Q 30 59 36 85" />
           <path d="M 64 33 Q 70 59 64 85" />
         </g>
@@ -611,14 +611,14 @@ function renderP2Detail(
     case 'vampire-cape':
       return (
         <g>
-          <polygon points="22,74 50,86 78,74 74,88 26,88" fill={secondary} stroke="#1C1917" strokeWidth="2.2" />
-          <circle cx="50" cy="77" r="4" fill={accent} stroke="#1C1917" strokeWidth="1.8" />
+          <polygon points="22,74 50,86 78,74 74,88 26,88" fill={secondary} stroke="#4A3426" strokeWidth="2.2" />
+          <circle cx="50" cy="77" r="4" fill={accent} stroke="#4A3426" strokeWidth="1.8" />
         </g>
       );
     case 'gold-fu':
       return (
         <g>
-          <polygon points="50,69 59,77 50,85 41,77" fill="#FACC15" stroke="#1C1917" strokeWidth="2" />
+          <polygon points="50,69 59,77 50,85 41,77" fill="#FACC15" stroke="#4A3426" strokeWidth="2" />
           <circle cx="50" cy="77" r="2.2" fill="#DC2626" />
         </g>
       );
@@ -631,14 +631,14 @@ function renderP2Detail(
     case 'icing-buttons':
       return (
         <g>
-          <circle cx="43" cy="76" r="3.4" fill={accent} stroke="#1C1917" strokeWidth="1.4" />
-          <circle cx="57" cy="76" r="3.4" fill="#16A34A" stroke="#1C1917" strokeWidth="1.4" />
+          <circle cx="43" cy="76" r="3.4" fill={accent} stroke="#4A3426" strokeWidth="1.4" />
+          <circle cx="57" cy="76" r="3.4" fill="#16A34A" stroke="#4A3426" strokeWidth="1.4" />
         </g>
       );
     case 'scarf':
       return (
         <g>
-          <rect x="20" y="73" width="60" height="10" rx="5" fill={accent} stroke="#1C1917" strokeWidth="2.4" />
+          <rect x="20" y="73" width="60" height="10" rx="5" fill={accent} stroke="#4A3426" strokeWidth="2.4" />
           <rect x="37" y="73" width="8" height="10" fill="#FFFFFF" />
         </g>
       );
@@ -668,7 +668,7 @@ function renderP2Detail(
       );
     case 'whiskers':
       return (
-        <g stroke={isDarkBody ? '#F8FAFC' : '#1C1917'} strokeWidth="2.1" strokeLinecap="round">
+        <g stroke={isDarkBody ? '#F8FAFC' : '#4A3426'} strokeWidth="2.1" strokeLinecap="round">
           <line x1="15" y1="60" x2="27" y2="62" />
           <line x1="15" y1="67" x2="27" y2="67" />
           <line x1="85" y1="60" x2="73" y2="62" />
@@ -688,7 +688,7 @@ function renderP2Detail(
       );
     case 'shell-hold':
       return (
-        <path d="M 41 78 Q 50 67 59 78 Q 50 85 41 78 Z" fill="#FDE68A" stroke="#1C1917" strokeWidth="2.2" />
+        <path d="M 41 78 Q 50 67 59 78 Q 50 85 41 78 Z" fill="#FDE68A" stroke="#4A3426" strokeWidth="2.2" />
       );
     case 'belly-patch':
       return <ellipse cx="50" cy="74" rx="17" ry="9" fill={secondary} opacity="0.85" />;
@@ -723,20 +723,20 @@ function renderP2Detail(
       );
     case 'macaron-seam':
       return (
-        <rect x="22" y="72" width="56" height="8" rx="4" fill={secondary} stroke="#1C1917" strokeWidth="2" />
+        <rect x="22" y="72" width="56" height="8" rx="4" fill={secondary} stroke="#4A3426" strokeWidth="2" />
       );
     case 'ribbon-bow':
       return (
         <g>
-          <polygon points="50,77 38,71 38,83" fill={accent} stroke="#1C1917" strokeWidth="2" />
-          <polygon points="50,77 62,71 62,83" fill={accent} stroke="#1C1917" strokeWidth="2" />
-          <circle cx="50" cy="77" r="3.2" fill="#FDE047" stroke="#1C1917" strokeWidth="1.6" />
+          <polygon points="50,77 38,71 38,83" fill={accent} stroke="#4A3426" strokeWidth="2" />
+          <polygon points="50,77 62,71 62,83" fill={accent} stroke="#4A3426" strokeWidth="2" />
+          <circle cx="50" cy="77" r="3.2" fill="#FDE047" stroke="#4A3426" strokeWidth="1.6" />
         </g>
       );
     case 'rose-emblem':
       return (
         <g>
-          <circle cx="50" cy="76" r="6.5" fill={accent} stroke="#1C1917" strokeWidth="2" />
+          <circle cx="50" cy="76" r="6.5" fill={accent} stroke="#4A3426" strokeWidth="2" />
           <path d="M 47 76 Q 50 72 53 76 Q 50 79 48 77" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
         </g>
       );
@@ -751,7 +751,7 @@ function renderP2Detail(
         <polygon
           points="50,68 52.8,74 59,74.6 54.2,78.6 55.6,84.8 50,81.5 44.4,84.8 45.8,78.6 41,74.6 47.2,74"
           fill="#FDE047"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
@@ -779,7 +779,7 @@ export function renderPhase2Collectible(id: string, uid = 'p2'): React.ReactNode
   const lum = hexLuminance(spec.body);
   const isDarkBody = !spec.chroma && lum < 0.28;
   const isLightBody = !spec.chroma && lum > 0.72;
-  const faceStroke = isDarkBody ? '#F8FAFC' : '#1C1917';
+  const faceStroke = isDarkBody ? '#F8FAFC' : '#4A3426';
   const eyeY = spec.shape === 'ghost' ? 49 : spec.shape === 'teacup' ? 56 : 55;
   const spread = 14;
   const mouthY = eyeY + 8;
@@ -817,10 +817,10 @@ export function renderPhase2Collectible(id: string, uid = 'p2'): React.ReactNode
       {(spec.eyes === 'round' || spec.eyes === 'starry') && (
         isDarkBody ? (
           <g>
-            <circle cx={50 - spread} cy={eyeY} r="5.5" fill="#FEF9C3" stroke="#1C1917" strokeWidth="1.2" />
+            <circle cx={50 - spread} cy={eyeY} r="5.5" fill="#FEF9C3" stroke="#4A3426" strokeWidth="1.2" />
             <circle cx={50 - spread} cy={eyeY} r="3.2" fill="#1C1917" />
             <circle cx={50 - spread + 1.4} cy={eyeY - 1.4} r="1.4" fill="#FFFFFF" />
-            <circle cx={50 + spread} cy={eyeY} r="5.5" fill="#FEF9C3" stroke="#1C1917" strokeWidth="1.2" />
+            <circle cx={50 + spread} cy={eyeY} r="5.5" fill="#FEF9C3" stroke="#4A3426" strokeWidth="1.2" />
             <circle cx={50 + spread} cy={eyeY} r="3.2" fill="#1C1917" />
             <circle cx={50 + spread + 1.4} cy={eyeY - 1.4} r="1.4" fill="#FFFFFF" />
           </g>
@@ -848,7 +848,7 @@ export function renderPhase2Collectible(id: string, uid = 'p2'): React.ReactNode
 
       {/* Mouth */}
       {spec.mouth === 'beak' && (
-        <polygon points={`45,${mouthY - 2} 55,${mouthY - 2} 50,${mouthY + 6}`} fill="#F59E0B" stroke="#1C1917" strokeWidth="2.2" strokeLinejoin="round" />
+        <polygon points={`45,${mouthY - 2} 55,${mouthY - 2} 50,${mouthY + 6}`} fill="#F59E0B" stroke="#4A3426" strokeWidth="2.2" strokeLinejoin="round" />
       )}
       {spec.mouth === 'cat' && (
         <path d={`M 44 ${mouthY} Q 47 ${mouthY + 4} 50 ${mouthY} Q 53 ${mouthY + 4} 56 ${mouthY}`} stroke={faceStroke} strokeWidth="2.6" strokeLinecap="round" fill="none" />

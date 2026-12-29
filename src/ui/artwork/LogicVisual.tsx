@@ -52,7 +52,7 @@ const BalanceScaleVisual: React.FC<{
               height={28}
               rx={8}
               fill="#FEF3C7"
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth={2.2}
             />
             <text
@@ -130,7 +130,7 @@ const BalanceScaleVisual: React.FC<{
               <polygon
                 points={`${midX},${beamY} ${midX - 15},${beamY + 22} ${midX + 15},${beamY + 22}`}
                 fill="#F59E0B"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={2}
                 strokeLinejoin="round"
               />
@@ -139,7 +139,7 @@ const BalanceScaleVisual: React.FC<{
                 y1={beamY + 22}
                 x2={midX + 24}
                 y2={beamY + 22}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={3}
                 strokeLinecap="round"
               />
@@ -150,7 +150,7 @@ const BalanceScaleVisual: React.FC<{
                 y1={beamY}
                 x2={rightX}
                 y2={beamY}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={3.5}
                 strokeLinecap="round"
               />
@@ -161,10 +161,10 @@ const BalanceScaleVisual: React.FC<{
               </text>
 
               {/* Left & right pans */}
-              <line x1={leftX - 54} y1={panY} x2={leftX + 54} y2={panY} stroke="#1C1917" strokeWidth={3} strokeLinecap="round" />
-              <line x1={leftX} y1={panY} x2={leftX} y2={beamY} stroke="#1C1917" strokeWidth={2.5} />
-              <line x1={rightX - 54} y1={panY} x2={rightX + 54} y2={panY} stroke="#1C1917" strokeWidth={3} strokeLinecap="round" />
-              <line x1={rightX} y1={panY} x2={rightX} y2={beamY} stroke="#1C1917" strokeWidth={2.5} />
+              <line x1={leftX - 54} y1={panY} x2={leftX + 54} y2={panY} stroke="#4A3426" strokeWidth={3} strokeLinecap="round" />
+              <line x1={leftX} y1={panY} x2={leftX} y2={beamY} stroke="#4A3426" strokeWidth={2.5} />
+              <line x1={rightX - 54} y1={panY} x2={rightX + 54} y2={panY} stroke="#4A3426" strokeWidth={3} strokeLinecap="round" />
+              <line x1={rightX} y1={panY} x2={rightX} y2={beamY} stroke="#4A3426" strokeWidth={2.5} />
 
               {renderPanItems(scale.left, leftX, panY - 2)}
               {renderPanItems(scale.right, rightX, panY - 2)}
@@ -221,7 +221,7 @@ const MatrixShapeGlyph: React.FC<{
       : cell.fill === 'outline'
         ? '#FFFFFF'
         : `url(#${stripeId})`;
-  const strokeVal = cell.fill === 'outline' ? cell.color : '#1C1917';
+  const strokeVal = cell.fill === 'outline' ? cell.color : '#4A3426';
   const strokeW = cell.fill === 'outline' ? 3 : 2;
 
   switch (cell.shape) {
@@ -353,7 +353,7 @@ const PatternMatrixVisual: React.FC<{
       role="img"
       aria-label={isZh ? '3×3 圖形矩陣規律題' : '3 by 3 pattern matrix'}
     >
-      <rect x={2} y={2} width={total - 4} height={total - 4} rx={18} fill="#FFFFFF" stroke="#1C1917" strokeWidth={2.5} />
+      <rect x={2} y={2} width={total - 4} height={total - 4} rx={18} fill="#FFFFFF" stroke="#4A3426" strokeWidth={2.5} />
       {cells.map((row, r) =>
         row.map((cell, c) => {
           const x = pad + c * (cellSize + gap);
@@ -687,7 +687,7 @@ const RobotGridVisual: React.FC<{
           height={boardPx - 4}
           rx={16}
           fill="#FFFFFF"
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth={2.5}
         />
 
@@ -761,7 +761,7 @@ const RobotGridVisual: React.FC<{
           const p = centerOf(fl.r, fl.c);
           return (
             <g key={fl.badge}>
-              <circle cx={p.x} cy={p.y} r={14} fill={fl.color} stroke="#1C1917" strokeWidth={2} />
+              <circle cx={p.x} cy={p.y} r={14} fill={fl.color} stroke="#4A3426" strokeWidth={2} />
               <text x={p.x} y={p.y + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill="#FFFFFF">
                 {fl.badge}
               </text>
@@ -775,17 +775,17 @@ const RobotGridVisual: React.FC<{
           <polygon
             points="0,-20 7,-11 -7,-11"
             fill="#F59E0B"
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth={1.6}
             strokeLinejoin="round"
           />
           {/* Robot body */}
-          <rect x={-11} y={-10} width={22} height={20} rx={6} fill="#38BDF8" stroke="#1C1917" strokeWidth={2} />
+          <rect x={-11} y={-10} width={22} height={20} rx={6} fill="#38BDF8" stroke="#4A3426" strokeWidth={2} />
           {/* Eyes facing forward (top) */}
           <circle cx={-4.5} cy={-3.5} r={2.3} fill="#1C1917" />
           <circle cx={4.5} cy={-3.5} r={2.3} fill="#1C1917" />
           {/* Cute smile */}
-          <line x1={-4} y1={4} x2={4} y2={4} stroke="#1C1917" strokeWidth={1.8} strokeLinecap="round" />
+          <line x1={-4} y1={4} x2={4} y2={4} stroke="#4A3426" strokeWidth={1.8} strokeLinecap="round" />
         </g>
       </svg>
 

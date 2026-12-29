@@ -32,6 +32,7 @@ import {
   getPackFoilTier,
   VALID_PACK_TEXTURE_CATEGORIES,
 } from '../src/ui/artwork/packFoilDetails';
+import { QV_STORYBOOK_SCENE_FILES } from '../src/ui/designTokens';
 
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
@@ -191,12 +192,12 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(getCollectibleById('twfs-springroll-bunny')?.lore?.zhZhuyin).toContain('ㄍㄠ ㄌㄧˊ ㄘㄞˋ');
   });
 
-  it('verifies all 202 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
+  it('verifies all 205 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
     const publicArtDir = path.resolve(process.cwd(), 'public/art');
 
     // Guard against stray files or subdirectories directly under public/art/
     const artEntries = fs.readdirSync(publicArtDir).sort();
-    expect(artEntries).toEqual(['cards', 'decor', 'figurines', 'packs', 'rooms']);
+    expect(artEntries).toEqual(['cards', 'decor', 'figurines', 'packs', 'rooms', 'scenes']);
 
     // 1. 8 Room dioramas: strictly 1600x900, < 250 kB, zero orphans
     const expectedRoomFiles = CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort();
@@ -209,6 +210,19 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect(buf.length, `${file} exceeds 250 kB`).toBeLessThan(250 * 1024);
       const hdr = parseWebpHeader(buf, `rooms/${file}`);
       expect([hdr.width, hdr.height], `rooms/${file} must be 1600x900`).toEqual([1600, 900]);
+    }
+
+    // 1b. 3 Flagship watercolor scene backdrops: strictly 1200x675, < 200 kB, zero orphans
+    const expectedSceneFiles = [...QV_STORYBOOK_SCENE_FILES].sort();
+    const actualSceneFiles = fs.readdirSync(path.join(publicArtDir, 'scenes')).sort();
+    expect(actualSceneFiles).toEqual(expectedSceneFiles);
+    for (const file of expectedSceneFiles) {
+      const full = path.join(publicArtDir, 'scenes', file);
+      const buf = fs.readFileSync(full);
+      expect(buf.length, `scenes/${file} too small`).toBeGreaterThan(10 * 1024);
+      expect(buf.length, `scenes/${file} exceeds 200 kB`).toBeLessThan(200 * 1024);
+      const hdr = parseWebpHeader(buf, `scenes/${file}`);
+      expect([hdr.width, hdr.height], `scenes/${file} must be 1200x675`).toEqual([1200, 675]);
     }
 
     // 2. 16 Transparent watercolor room decors: mandatory alpha flag, longest edge 240px, < 50 kB, zero orphans
@@ -274,23 +288,26 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     }
   });
 
-  it('keeps .github/workflows/deploy-pages.yml 202-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
+  it('keeps .github/workflows/deploy-pages.yml 205-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
     const ciPath = path.resolve(process.cwd(), '.github/workflows/deploy-pages.yml');
     const yml = fs.readFileSync(ciPath, 'utf8');
 
     const ciRooms = extractCiStringArray(yml, 'expectedRooms');
+    const ciScenes = extractCiStringArray(yml, 'expectedScenes');
     const ciDecors = extractCiStringArray(yml, 'expectedDecors');
     const ciPacks = extractCiStringArray(yml, 'expectedPackCats');
     const ciStorybookIds = extractCiStringArray(yml, 'expectedStorybookIds');
 
     // Enforce zero duplicates in every CI array
     expect(new Set(ciRooms).size).toBe(ciRooms.length);
+    expect(new Set(ciScenes).size).toBe(ciScenes.length);
     expect(new Set(ciDecors).size).toBe(ciDecors.length);
     expect(new Set(ciPacks).size).toBe(ciPacks.length);
     expect(new Set(ciStorybookIds).size).toBe(ciStorybookIds.length);
 
     // Exact 1:1 parity against live TypeScript single sources of truth
     expect([...ciRooms].sort()).toEqual(CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort());
+    expect([...ciScenes].sort()).toEqual([...QV_STORYBOOK_SCENE_FILES].sort());
     expect([...ciDecors].sort()).toEqual(ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort());
     expect([...ciPacks].sort()).toEqual(
       [...VALID_PACK_TEXTURE_CATEGORIES, ...STORYBOOK_PACK_IDS].sort(),

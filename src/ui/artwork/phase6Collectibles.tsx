@@ -1,6 +1,6 @@
 import React from 'react';
 
-const INK = '#1C1917';
+const INK = '#4A3426';
 
 type EyeStyle = 'round' | 'happy' | 'starry';
 type MouthStyle = 'smile' | 'cat' | 'snout' | 'beak' | 'happy';

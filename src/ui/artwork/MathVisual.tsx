@@ -40,7 +40,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 cy={padY + r * gap}
                 r={7}
                 fill={col}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth={1.6}
               />
             )),
@@ -85,7 +85,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             height={barH}
             rx="10"
             fill="#F3EFE7"
-            stroke="#1C1917"
+            stroke="#4A3426"
             strokeWidth="2"
           />
           {Array.from({ length: spec.denominator }).map((_, i) => (
@@ -97,7 +97,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               height={barH}
               rx={i === 0 || i === spec.denominator - 1 ? 4 : 0}
               fill={i < spec.numerator ? col : '#FFFFFF'}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="1.5"
             />
           ))}
@@ -142,7 +142,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               width={leftSeg}
               height="30"
               fill={i < spec.leftNum ? '#2563EB' : '#FFFFFF'}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="1.5"
             />
           ))}
@@ -163,7 +163,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               width={rightSeg}
               height="30"
               fill={i < spec.rightNum ? '#0D9488' : '#FFFFFF'}
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="1.5"
             />
           ))}
@@ -199,7 +199,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 width={segW}
                 height="36"
                 fill={fill}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="1.5"
               />
             );
@@ -260,7 +260,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               height={rectH}
               rx="6"
               fill="#DBEAFE"
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.5"
             />
             <text
@@ -313,7 +313,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 width={cell}
                 height={cell}
                 fill="#DBEAFE"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="1.3"
               />
             )),
@@ -345,7 +345,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 width={cell}
                 height={cell}
                 fill="#DBEAFE"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="1.2"
               />
             )),
@@ -363,7 +363,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 width={cell}
                 height={cell}
                 fill="#CCFBF1"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="1.2"
               />
             )),
@@ -387,7 +387,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           role="img"
           aria-label={`${spec.leftValue} ${spec.leftTag} vs ${spec.rightValue} ${spec.rightTag}`}
         >
-          <rect x="26" y="6" width="112" height="26" rx="13" fill="#059669" stroke="#1C1917" strokeWidth="1.8" />
+          <rect x="26" y="6" width="112" height="26" rx="13" fill="#059669" stroke="#4A3426" strokeWidth="1.8" />
           <text x="82" y="24" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#FFFFFF">
             {spec.leftValue} · {spec.leftTag}
           </text>
@@ -409,7 +409,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
 
           <line x1="170" y1="10" x2="170" y2={vbHeight - 10} stroke="#E5DFD3" strokeWidth="2" strokeDasharray="4 4" />
 
-          <rect x="200" y="6" width="112" height="26" rx="13" fill="#7C3AED" stroke="#1C1917" strokeWidth="1.8" />
+          <rect x="200" y="6" width="112" height="26" rx="13" fill="#7C3AED" stroke="#4A3426" strokeWidth="1.8" />
           <text x="256" y="24" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#FFFFFF">
             {spec.rightValue} · {spec.rightTag}
           </text>
@@ -503,7 +503,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           role="img"
           aria-label={`Factor pairs of ${spec.value}`}
         >
-          <rect x="130" y="6" width="60" height="28" rx="14" fill="#7C3AED" stroke="#1C1917" strokeWidth="2" />
+          <rect x="130" y="6" width="60" height="28" rx="14" fill="#7C3AED" stroke="#4A3426" strokeWidth="2" />
           <text x="160" y="25" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FFFFFF">
             {spec.value}
           </text>
@@ -558,8 +558,8 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <text x="36" y="64" textAnchor="end" fontSize="15" fontWeight="800" fill="#1C1917">
             × {spec.multiplier}
           </text>
-          <rect x={startX} y="26" width={tensW} height="62" rx="6" fill="#DBEAFE" stroke="#1C1917" strokeWidth="2" />
-          <rect x={startX + tensW} y="26" width={onesW} height="62" rx="6" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
+          <rect x={startX} y="26" width={tensW} height="62" rx="6" fill="#DBEAFE" stroke="#4A3426" strokeWidth="2" />
+          <rect x={startX + tensW} y="26" width={onesW} height="62" rx="6" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
           <text x={tensCx} y="62" textAnchor="middle" fontSize="14" fontWeight="800" fill="#1E3A8A">
             {spec.tens} × {spec.multiplier}
           </text>
@@ -630,7 +630,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                     width={segW}
                     height={barH}
                     fill={part.color}
-                    stroke="#1C1917"
+                    stroke="#4A3426"
                     strokeWidth="1.8"
                   />
                   <SvgMathLabel
@@ -672,7 +672,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                   width={cell}
                   height={cell}
                   fill={idx < spec.shaded ? '#F59E0B' : '#FFFFFF'}
-                  stroke="#1C1917"
+                  stroke="#4A3426"
                   strokeWidth="0.8"
                 />
               );
@@ -745,7 +745,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             />
           )}
           {/* Horizontal base ray */}
-          <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#1C1917" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1={vx} y1={vy} x2={vx + rayLen} y2={vy} stroke="#4A3426" strokeWidth="3.2" strokeLinecap="round" />
           {/* Second ray */}
           <line x1={vx} y1={vy} x2={x2} y2={y2} stroke={color} strokeWidth="3.4" strokeLinecap="round" />
           <circle cx={vx} cy={vy} r="4.5" fill="#1C1917" />
@@ -786,7 +786,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           )}
           {spec.relation === 'perpendicular' && (
             <g>
-              <line x1="56" y1="54" x2="224" y2="54" stroke="#1C1917" strokeWidth="3.4" strokeLinecap="round" />
+              <line x1="56" y1="54" x2="224" y2="54" stroke="#4A3426" strokeWidth="3.4" strokeLinecap="round" />
               <line x1="140" y1="14" x2="140" y2="90" stroke="#059669" strokeWidth="3.4" strokeLinecap="round" />
               <rect x="140" y="38" width="16" height="16" fill="#ECFDF5" stroke="#059669" strokeWidth="2.4" />
             </g>
@@ -863,9 +863,9 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               : `Number line from ${spec.low} to ${spec.high}`
           }
         >
-          <line x1={x1} y1="46" x2={x2} y2="46" stroke="#1C1917" strokeWidth="3" strokeLinecap="round" />
-          <line x1={x1} y1="38" x2={x1} y2="54" stroke="#1C1917" strokeWidth="2.5" />
-          <line x1={x2} y1="38" x2={x2} y2="54" stroke="#1C1917" strokeWidth="2.5" />
+          <line x1={x1} y1="46" x2={x2} y2="46" stroke="#4A3426" strokeWidth="3" strokeLinecap="round" />
+          <line x1={x1} y1="38" x2={x1} y2="54" stroke="#4A3426" strokeWidth="2.5" />
+          <line x1={x2} y1="38" x2={x2} y2="54" stroke="#4A3426" strokeWidth="2.5" />
           {spec.showMid !== false && (
             <g>
               <line x1={mx} y1="40" x2={mx} y2="52" stroke="#78716C" strokeWidth="2" />
@@ -880,7 +880,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <text x={x2} y="72" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1C1917">
             {spec.high.toLocaleString()}
           </text>
-          <circle cx={px} cy="46" r="6.5" fill="#2563EB" stroke="#1C1917" strokeWidth="2" />
+          <circle cx={px} cy="46" r="6.5" fill="#2563EB" stroke="#4A3426" strokeWidth="2" />
           <rect x={px - 28} y="10" width="56" height="22" rx="8" fill="#EFF6FF" stroke="#2563EB" strokeWidth="1.6" />
           <text x={px} y="25" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#1D4ED8">
             {spec.value.toLocaleString()}
@@ -952,7 +952,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           role="img"
           aria-label={`Time jumps starting at ${spec.startLabel}`}
         >
-          <line x1={xStart} y1="54" x2={xEnd} y2="54" stroke="#1C1917" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1={xStart} y1="54" x2={xEnd} y2="54" stroke="#4A3426" strokeWidth="2.8" strokeLinecap="round" />
           {spec.jumps.map((jmp, i) => {
             const a = xStart + i * step;
             const b = xStart + (i + 1) * step;
@@ -972,7 +972,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               </g>
             );
           })}
-          <circle cx={xEnd} cy="54" r="4.5" fill="#EA580C" stroke="#1C1917" strokeWidth="1.5" />
+          <circle cx={xEnd} cy="54" r="4.5" fill="#EA580C" stroke="#4A3426" strokeWidth="1.5" />
           <text x={xStart} y="76" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1C1917">
             {spec.startLabel}
           </text>
@@ -1001,13 +1001,13 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <text x="160" y="15" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1C1917">
             {spec.title}
           </text>
-          <line x1="22" y1={baseLineY} x2="298" y2={baseLineY} stroke="#1C1917" strokeWidth="2.6" strokeLinecap="round" />
+          <line x1="22" y1={baseLineY} x2="298" y2={baseLineY} stroke="#4A3426" strokeWidth="2.6" strokeLinecap="round" />
           {spec.marks.map((m, idx) => {
             const cx = n > 1 ? x1 + idx * step : 160;
             const markHasFrac = hasMathFraction(m.label);
             return (
               <g key={m.label}>
-                <line x1={cx} y1={baseLineY - 4} x2={cx} y2={baseLineY + 5} stroke="#1C1917" strokeWidth="2" />
+                <line x1={cx} y1={baseLineY - 4} x2={cx} y2={baseLineY + 5} stroke="#4A3426" strokeWidth="2" />
                 <SvgMathLabel
                   text={m.label}
                   cx={cx}
@@ -1217,10 +1217,10 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           </text>
 
           {/* 4 boxes */}
-          <rect x="54" y="30" width="146" height="52" fill="#EFF6FF" stroke="#1C1917" strokeWidth="2.4" />
-          <rect x="200" y="30" width="84" height="52" fill="#F0FDFA" stroke="#1C1917" strokeWidth="2.4" />
-          <rect x="54" y="82" width="146" height="46" fill="#FFFBEB" stroke="#1C1917" strokeWidth="2.4" />
-          <rect x="200" y="82" width="84" height="46" fill="#FAF5FF" stroke="#1C1917" strokeWidth="2.4" />
+          <rect x="54" y="30" width="146" height="52" fill="#EFF6FF" stroke="#4A3426" strokeWidth="2.4" />
+          <rect x="200" y="30" width="84" height="52" fill="#F0FDFA" stroke="#4A3426" strokeWidth="2.4" />
+          <rect x="54" y="82" width="146" height="46" fill="#FFFBEB" stroke="#4A3426" strokeWidth="2.4" />
+          <rect x="200" y="82" width="84" height="46" fill="#FAF5FF" stroke="#4A3426" strokeWidth="2.4" />
 
           <text x="127" y="61" textAnchor="middle" fontSize="14" fontWeight="800" fill="#1E3A8A">
             {hide ? `${spec.bTens}×${spec.aTens}` : p11.toLocaleString('en-US')}
@@ -1279,8 +1279,8 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           })}
 
           {/* Axes */}
-          <line x1={padLeft} y1={padTop + gridSize} x2={padLeft + gridSize + 8} y2={padTop + gridSize} stroke="#1C1917" strokeWidth="2.4" />
-          <line x1={padLeft} y1={padTop - 8} x2={padLeft} y2={padTop + gridSize} stroke="#1C1917" strokeWidth="2.4" />
+          <line x1={padLeft} y1={padTop + gridSize} x2={padLeft + gridSize + 8} y2={padTop + gridSize} stroke="#4A3426" strokeWidth="2.4" />
+          <line x1={padLeft} y1={padTop - 8} x2={padLeft} y2={padTop + gridSize} stroke="#4A3426" strokeWidth="2.4" />
           <text x={padLeft + gridSize + 14} y={padTop + gridSize + 4} fontSize="11" fontWeight="900" fill="#2563EB">
             x
           </text>
@@ -1302,7 +1302,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                   strokeWidth="2.2"
                   strokeDasharray="4 3"
                 />
-                <circle cx={toX(bx)} cy={toY(by)} r="6" fill="#0D9488" stroke="#1C1917" strokeWidth="2" />
+                <circle cx={toX(bx)} cy={toY(by)} r="6" fill="#0D9488" stroke="#4A3426" strokeWidth="2" />
                 <text
                   x={bLabelX}
                   y={Math.max(padTop + 12, toY(by) - 8)}
@@ -1318,7 +1318,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           })()}
 
           {/* Primary Point */}
-          <circle cx={toX(px)} cy={toY(py)} r="6.5" fill="#E11D48" stroke="#1C1917" strokeWidth="2" />
+          <circle cx={toX(px)} cy={toY(py)} r="6.5" fill="#E11D48" stroke="#4A3426" strokeWidth="2" />
           <text
             x={toX(px) > padLeft + gridSize - 42 ? toX(px) - 9 : toX(px) + 9}
             textAnchor={toX(px) > padLeft + gridSize - 42 ? 'end' : 'start'}

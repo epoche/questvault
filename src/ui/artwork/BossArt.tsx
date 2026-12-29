@@ -16,7 +16,7 @@ export const BossArt: React.FC<BossArtProps> = ({
   isDefeated = false,
   className = '',
 }) => {
-  const renderEyes = (cx1: number, cx2: number, cy: number, color = '#1C1917') => {
+  const renderEyes = (cx1: number, cx2: number, cy: number, color = '#4A3426') => {
     if (isDefeated) {
       return (
         <g stroke={color} strokeWidth="3.2" strokeLinecap="round" fill="none">

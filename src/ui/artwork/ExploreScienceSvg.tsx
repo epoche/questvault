@@ -79,18 +79,18 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               <stop offset="100%" stopColor="#FACC15" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <rect x="8" y="8" width="344" height="194" rx="18" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" />
+          <rect x="8" y="8" width="344" height="194" rx="18" fill="#FFFDF9" stroke="#E5DAC8" strokeWidth="2" />
 
           {/* Main wire loop */}
           {isParallel ? (
-            <g stroke="#334155" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <g stroke="#4A3426" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
               {/* Outer branch */}
               <path d="M 62 124 L 62 42 L 298 42 L 298 148 L 62 148 L 62 124" />
               {/* Middle parallel branch */}
-              <path d="M 118 42 L 118 96 L 246 96 L 246 42" />
+              <path d="M 118 42 L 118 98 L 246 98 L 246 42" />
             </g>
           ) : (
-            <g stroke="#334155" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <g stroke="#4A3426" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
               <path d="M 62 132 L 62 54 L 298 54 L 298 148 L 222 148" />
               <path d="M 150 148 L 62 148 L 62 132" />
               {/* Switch or test gap */}
@@ -104,13 +104,13 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {/* Battery on left */}
           <g transform="translate(36, 78)">
-            <rect x="0" y="0" width="52" height="50" rx="8" fill="#1E293B" stroke="#0F172A" strokeWidth="2" />
+            <rect x="0" y="0" width="52" height="50" rx="8" fill="#4A3426" stroke="#3B271B" strokeWidth="2" />
             <rect x="16" y="-7" width="20" height="7" rx="2" fill="#F59E0B" />
             <rect x="4" y="5" width="44" height="16" rx="4" fill="#F59E0B" />
-            <text x="26" y="17" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1E293B">
+            <text x="26" y="17" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1C1917">
               + 電池
             </text>
-            <text x="26" y="42" textAnchor="middle" fontSize="13" fontWeight="900" fill="#E2E8F0">
+            <text x="26" y="42" textAnchor="middle" fontSize="13" fontWeight="900" fill="#FEF3C7">
               −
             </text>
           </g>
@@ -132,33 +132,33 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                   cx="0"
                   cy="0"
                   r="17"
-                  fill={isLit ? (isDimSeries ? '#FEF08A' : '#FDE047') : '#E2E8F0'}
-                  stroke="#475569"
+                  fill={isLit ? (isDimSeries ? '#FEF08A' : '#FDE047') : '#F3EFE7'}
+                  stroke="#5C4033"
                   strokeWidth="2.2"
                 />
-                <path d="M -6 3 L -2 -5 L 2 3 L 6 -5" fill="none" stroke="#92400E" strokeWidth="2" />
-                <text x="0" y="31" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#334155">
+                <path d="M -6 3 L -2 -5 L 2 3 L 6 -5" fill="none" stroke="#92400E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <text x="0" y="31" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#4A3426">
                   {revealed ? `燈泡${idx + 1}` : `燈泡${idx + 1} ?`}
                 </text>
               </g>
             ))
           ) : isParallel ? (
             [
-              { x: 182, y: 42, label: '燈泡1' },
-              { x: 182, y: 96, label: '燈泡2' },
+              { x: 182, y: 42, label: '燈泡1', ly: -20 },
+              { x: 182, y: 98, label: '燈泡2', ly: 29 },
             ].map((b, idx) => (
               <g key={idx} transform={`translate(${b.x}, ${b.y})`}>
-                {isLit && <circle cx="0" cy="0" r="28" fill={`url(#${glowId})`} />}
+                {isLit && <circle cx="0" cy="0" r="26" fill={`url(#${glowId})`} />}
                 <circle
                   cx="0"
                   cy="0"
-                  r="16"
-                  fill={isLit ? '#FDE047' : '#E2E8F0'}
-                  stroke="#475569"
+                  r="15.5"
+                  fill={isLit ? '#FDE047' : '#F3EFE7'}
+                  stroke="#5C4033"
                   strokeWidth="2.2"
                 />
-                <path d="M -5 3 L -2 -4 L 2 3 L 5 -4" fill="none" stroke="#92400E" strokeWidth="2" />
-                <text x="40" y="4" textAnchor="start" fontSize="10.5" fontWeight="800" fill="#334155">
+                <path d="M -5 3 L -2 -4 L 2 3 L 5 -4" fill="none" stroke="#92400E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <text x="0" y={b.ly} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#4A3426">
                   {b.label}
                 </text>
               </g>
@@ -498,24 +498,26 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'siphon' && (
             <g>
-              {/* High tank */}
-              <rect x="52" y="42" width="84" height="62" rx="6" fill="#FFFFFF" stroke="#0369A1" strokeWidth="2.5" />
-              <rect x="55" y="64" width="78" height="37" rx="3" fill={`url(#${waterGrad})`} />
-              <text x="94" y="34" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0369A1">高水位魚缸</text>
+              {/* High tank shifted slightly down so label pill sits cleanly below/clear of tube */}
+              <rect x="34" y="54" width="84" height="58" rx="8" fill="#FFFDF9" stroke="#0369A1" strokeWidth="2.4" />
+              <rect x="37" y="74" width="78" height="35" rx="4" fill={`url(#${waterGrad})`} />
+              <rect x="26" y="118" width="100" height="20" rx="10" fill="#FFFDF9" stroke="#38BDF8" strokeWidth="1.3" />
+              <text x="76" y="132" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">高水位魚缸</text>
               {/* Low bucket */}
-              <rect x="224" y="104" width="84" height="58" rx="6" fill="#FFFFFF" stroke="#0369A1" strokeWidth="2.5" />
-              <rect x="227" y="138" width="78" height="21" rx="3" fill={`url(#${waterGrad})`} />
-              <text x="266" y="96" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0369A1">低位置水桶</text>
-              {/* Water-filled tube */}
+              <rect x="234" y="106" width="88" height="56" rx="8" fill="#FFFDF9" stroke="#0369A1" strokeWidth="2.4" />
+              <rect x="237" y="136" width="82" height="23" rx="4" fill={`url(#${waterGrad})`} />
+              <rect x="256" y="76" width="84" height="20" rx="10" fill="#FFFDF9" stroke="#38BDF8" strokeWidth="1.3" />
+              <text x="298" y="90" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">低位置水桶</text>
+              {/* Water-filled tube arched cleanly clear of both labels */}
               <path
-                d="M 108 82 L 108 32 Q 180 18 252 60 L 252 132"
+                d="M 94 92 L 94 34 Q 170 16 244 54 L 244 134"
                 fill="none"
                 stroke="#0284C7"
                 strokeWidth="9"
                 strokeLinecap="round"
               />
               <path
-                d="M 108 82 L 108 32 Q 180 18 252 60 L 252 132"
+                d="M 94 92 L 94 34 Q 170 16 244 54 L 244 134"
                 fill="none"
                 stroke="#BAE6FD"
                 strokeWidth="4"
@@ -523,11 +525,11 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                 strokeLinecap="round"
               />
               {revealed ? (
-                <text x="180" y="132" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#0369A1">
+                <text x="176" y="150" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">
                   高處 → 低處流出！
                 </text>
               ) : (
-                <text x="180" y="132" textAnchor="middle" fontSize="12" fontWeight="900" fill="#475569">
+                <text x="176" y="150" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#5C4033">
                   水流方向 = ?
                 </text>
               )}
@@ -597,28 +599,60 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'water-cycle' && (
             <g>
-              {/* Sun */}
-              <circle cx="62" cy="48" r="20" fill="#FACC15" />
-              {/* Cloud */}
-              <g transform="translate(216, 48)">
-                <circle cx="0" cy="0" r="16" fill="#CBD5E1" />
-                <circle cx="18" cy="-4" r="18" fill="#E2E8F0" />
-                <circle cx="38" cy="2" r="15" fill="#CBD5E1" />
-                <rect x="-4" y="4" width="46" height="14" rx="7" fill="#CBD5E1" />
+              {/* Warm sunlit storybook sun */}
+              <g transform="translate(56, 46)">
+                <circle cx="0" cy="0" r="24" fill="#FEF08A" opacity="0.45" />
+                <circle cx="0" cy="0" r="16" fill="#FBBF24" stroke="#D97706" strokeWidth="1.6" />
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                  <line key={deg} x1="0" y1="-20" x2="0" y2="-24" transform={`rotate(${deg})`} stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" />
+                ))}
               </g>
-              {/* Ocean */}
-              <rect x="44" y="132" width="142" height="32" rx="8" fill={`url(#${waterGrad})`} />
-              {/* Mountain */}
-              <polygon points="186,164 252,92 316,164" fill="#22C55E" />
-              {/* Arrows */}
-              <path d="M 110 124 L 110 74" stroke="#EA580C" strokeWidth="3" strokeDasharray="4 3" />
-              <polygon points="110,68 104,78 116,78" fill="#EA580C" />
-              <text x="110" y="62" textAnchor="middle" fontSize="11" fontWeight="900" fill="#EA580C">
+              {/* Fluffy layered storybook cloud */}
+              <g transform="translate(206, 46)">
+                <path
+                  d="M -6 14 C -16 14, -18 0, -6 -2 C -4 -14, 12 -18, 22 -10 C 32 -16, 48 -10, 48 2 C 56 4, 54 14, 44 14 Z"
+                  fill="#F1F5F9"
+                  stroke="#64748B"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+                <path d="M 2 4 Q 18 -6 36 2" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+              </g>
+              {/* Rippling turquoise sea */}
+              <path
+                d="M 24 134 Q 56 128 88 134 Q 120 140 154 134 Q 176 130 192 135 L 192 162 Q 192 168 184 168 L 32 168 Q 24 168 24 162 Z"
+                fill={`url(#${waterGrad})`}
+                stroke="#0369A1"
+                strokeWidth="1.5"
+              />
+              <path d="M 42 146 Q 58 142 74 146 M 112 152 Q 128 148 144 152" fill="none" stroke="#E0F2FE" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+              {/* Layered organic storybook hills & river stream */}
+              <path
+                d="M 164 168 C 184 136, 214 108, 246 98 C 276 89, 306 112, 336 144 L 336 162 Q 336 168 328 168 Z"
+                fill="#5EC47D"
+                stroke="#4A3426"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 218 168 C 240 134, 266 116, 294 110 C 312 106, 326 120, 336 138 L 336 162 Q 336 168 328 168 Z"
+                fill="#3D9A62"
+                opacity="0.55"
+              />
+              <path d="M 244 118 Q 220 136 196 142" fill="none" stroke="#7DD3FC" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
+              {/* Curved evaporation wave arrow */}
+              <path d="M 110 124 Q 104 104 112 88 Q 116 80 112 72" fill="none" stroke="#EA580C" strokeWidth="2.8" strokeDasharray="4 3" strokeLinecap="round" />
+              <polygon points="112,65 106,75 118,75" fill="#EA580C" />
+              <rect x="86" y="42" width="52" height="20" rx="10" fill="#FFF7ED" stroke="#FB923C" strokeWidth="1.3" />
+              <text x="112" y="56" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#C2410C">
                 {revealed ? '蒸發' : '?'}
               </text>
-              {/* Rain */}
-              <path d="M 226 72 L 222 88 M 242 72 L 238 88 M 258 72 L 254 88" stroke="#0284C7" strokeWidth="2.5" strokeLinecap="round" />
-              <text x="278" y="82" fontSize="11" fontWeight="900" fill="#0284C7">
+              {/* Delicate slanted raindrops */}
+              <g stroke="#0284C7" strokeWidth="2.3" strokeLinecap="round">
+                <path d="M 212 68 L 207 82 M 228 68 L 223 82 M 244 68 L 239 82" />
+              </g>
+              <rect x="266" y="64" width="66" height="20" rx="10" fill="#EFF6FF" stroke="#38BDF8" strokeWidth="1.3" />
+              <text x="299" y="78" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">
                 {revealed ? '凝結降雨' : '?'}
               </text>
             </g>
@@ -628,13 +662,15 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
             <g>
               {spec.mode === 'air-bubble' ? (
                 <>
-                  {/* Bubble wand & rainbow bubbles */}
-                  <line x1="88" y1="154" x2="132" y2="96" stroke="#7C3AED" strokeWidth="5" strokeLinecap="round" />
-                  <circle cx="144" cy="80" r="18" fill="none" stroke="#7C3AED" strokeWidth="4" />
-                  <circle cx="204" cy="68" r="24" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="2.5" opacity="0.9" />
-                  <circle cx="258" cy="96" r="18" fill="#FCE7F3" stroke="#F472B6" strokeWidth="2.5" opacity="0.9" />
-                  <circle cx="236" cy="50" r="12" fill="#FEF9C3" stroke="#FACC15" strokeWidth="2" opacity="0.9" />
-                  <text x="204" y="72" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">
+                  {/* Pastel storybook bubble wand & iridescent soap bubbles with clear inner label */}
+                  <line x1="78" y1="154" x2="122" y2="96" stroke="#7C3AED" strokeWidth="6" strokeLinecap="round" />
+                  <circle cx="134" cy="80" r="18" fill="#F5F3FF" stroke="#7C3AED" strokeWidth="3.8" />
+                  <circle cx="212" cy="74" r="32" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="2.4" opacity="0.92" />
+                  <path d="M 190 60 Q 198 48 212 48" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" opacity="0.85" />
+                  <circle cx="276" cy="104" r="20" fill="#FCE7F3" stroke="#F472B6" strokeWidth="2.2" opacity="0.9" />
+                  <path d="M 264 95 Q 270 88 278 90" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+                  <circle cx="262" cy="48" r="13" fill="#FEF9C3" stroke="#FACC15" strokeWidth="2" opacity="0.92" />
+                  <text x="212" y="78" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">
                     {revealed ? '裡面是空氣' : '?'}
                   </text>
                 </>
@@ -685,7 +721,15 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
     case 'plant-anatomy': {
       const soilId = `${uid}-soil`;
+      const skyId = `${uid}-plant-sky`;
+      const leafId = `${uid}-leaf-grad`;
+      const petalId = `${uid}-petal-grad`;
       const hl = spec.highlight;
+      const isLeafHl = hl === 'leaf' || hl === 'photosynthesis';
+      const isRootHl = hl === 'root';
+      const isStemHl = hl === 'stem';
+      const isFlowerHl = hl === 'flower';
+
       return (
         <svg
           viewBox="0 0 360 210"
@@ -694,12 +738,27 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
           className={`w-full h-auto max-h-[210px] select-none ${className}`}
         >
           <defs>
-            <linearGradient id={soilId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#92400E" />
-              <stop offset="100%" stopColor="#78350F" />
+            <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#F4FBF6" />
+              <stop offset="68%" stopColor="#FFFDF9" />
+              <stop offset="100%" stopColor="#FAF3E6" />
             </linearGradient>
+            <linearGradient id={soilId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#B8875B" />
+              <stop offset="35%" stopColor="#8C5E39" />
+              <stop offset="100%" stopColor="#654025" />
+            </linearGradient>
+            <linearGradient id={leafId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={isLeafHl ? '#4ADE80' : '#86EFAC'} />
+              <stop offset="100%" stopColor={isLeafHl ? '#15803D' : '#2E8B57'} />
+            </linearGradient>
+            <radialGradient id={petalId} cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stopColor={isFlowerHl ? '#FDA4AF' : '#FBCFE8'} />
+              <stop offset="70%" stopColor={isFlowerHl ? '#F43F5E' : '#F472B6'} />
+              <stop offset="100%" stopColor={isFlowerHl ? '#BE123C' : '#DB2777'} />
+            </radialGradient>
           </defs>
-          <rect x="8" y="8" width="344" height="194" rx="18" fill="#F0FDF4" stroke="#BBF7D0" strokeWidth="2" />
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${skyId})`} stroke="#D8E8D4" strokeWidth="2" />
 
           {hl === 'five-senses' ? (
             <g>
@@ -711,9 +770,9 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                 { x: 312, y: 82, icon: '👅', label: '舌・嘗' },
               ].map((item, i) => (
                 <g key={i}>
-                  <circle cx={item.x} cy={item.y} r="25" fill="#FFFFFF" stroke="#16A34A" strokeWidth="2.2" />
+                  <circle cx={item.x} cy={item.y} r="25" fill="#FFFDF9" stroke="#3D8B5F" strokeWidth="2.2" />
                   <text x={item.x} y={item.y + 6} textAnchor="middle" fontSize="20">{item.icon}</text>
-                  <text x={item.x} y={item.y + 44} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#166534">
+                  <text x={item.x} y={item.y + 44} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#4A3426">
                     {revealed ? item.label : '？'}
                   </text>
                 </g>
@@ -721,99 +780,243 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
             </g>
           ) : (
             <g>
-              {/* Soil */}
-              <rect x="18" y="132" width="324" height="36" rx="10" fill={`url(#${soilId})`} />
-              {/* Roots */}
+              {/* Soft sunlit meadow hill + curved storybook earth cross-section */}
               <path
-                d="M 180 132 L 180 158 M 180 140 L 154 156 M 180 142 L 206 156 M 166 149 L 158 162"
-                stroke={hl === 'root' ? '#FEF08A' : '#FDE68A'}
-                strokeWidth={hl === 'root' ? 4 : 2.8}
+                d="M 18 130 Q 100 120 180 127 Q 260 134 342 126 L 342 135 L 18 135 Z"
+                fill="#B7E4C7"
+                opacity="0.7"
+              />
+              <path
+                d="M 18 130 Q 105 123 180 128 Q 260 133 342 127 L 342 162 Q 342 170 332 170 L 28 170 Q 18 170 18 162 Z"
+                fill={`url(#${soilId})`}
+                stroke="#5C4033"
+                strokeWidth="1.6"
+              />
+              {/* Subtle soil strata & warm pebbles */}
+              <path
+                d="M 32 146 Q 110 142 190 148 Q 270 152 328 145"
+                fill="none"
+                stroke="#D6A97A"
+                strokeWidth="1.4"
+                strokeDasharray="6 6"
+                opacity="0.45"
+              />
+              <ellipse cx="56" cy="154" rx="7" ry="3.5" fill="#A6754B" opacity="0.65" />
+              <ellipse cx="108" cy="144" rx="5" ry="2.6" fill="#C99A6B" opacity="0.55" />
+              <ellipse cx="268" cy="156" rx="8" ry="3.8" fill="#A6754B" opacity="0.6" />
+              <ellipse cx="308" cy="143" rx="5" ry="2.6" fill="#C99A6B" opacity="0.5" />
+
+              {/* Organic branching root system with fine root hairs */}
+              {isRootHl && (
+                <ellipse cx="176" cy="149" rx="46" ry="18" fill="#FEF08A" opacity="0.28" />
+              )}
+              <g
+                fill="none"
+                stroke={isRootHl ? '#FEF08A' : '#F3D6A8'}
                 strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {/* Primary taproot */}
+                <path d="M 176 128 C 175 140, 178 152, 174 164" strokeWidth={isRootHl ? 4.2 : 3.2} />
+                {/* Left lateral roots */}
+                <path d="M 175 135 C 162 138, 150 146, 138 154" strokeWidth={isRootHl ? 3.2 : 2.4} />
+                <path d="M 157 143 C 150 150, 146 157, 141 163" strokeWidth={isRootHl ? 2.2 : 1.7} />
+                <path d="M 175 146 C 165 151, 159 158, 154 165" strokeWidth={isRootHl ? 2.3 : 1.8} />
+                {/* Right lateral roots */}
+                <path d="M 177 136 C 192 140, 204 147, 216 155" strokeWidth={isRootHl ? 3.2 : 2.4} />
+                <path d="M 196 144 C 202 151, 206 158, 210 164" strokeWidth={isRootHl ? 2.2 : 1.7} />
+                <path d="M 177 149 C 186 154, 193 159, 198 165" strokeWidth={isRootHl ? 2.2 : 1.7} />
+                {/* Fine root hairs */}
+                <path d="M 149 148 L 143 145 M 166 154 L 162 161 M 204 149 L 212 146 M 188 157 L 193 163" strokeWidth="1.2" opacity="0.85" />
+              </g>
+
+              {/* Sculpted gently curved botanical stem with vascular sheen */}
+              {isStemHl && (
+                <path
+                  d="M 176 129 C 174 106, 179 84, 176 58"
+                  fill="none"
+                  stroke="#FEF08A"
+                  strokeWidth="15"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                />
+              )}
+              <path
+                d="M 172 130 C 170 106, 175 84, 173 56 L 180 56 C 182 84, 178 106, 181 130 Z"
+                fill={isStemHl ? '#2D8A56' : '#4EA869'}
+                stroke="#4A3426"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
               />
-              {/* Stem */}
-              <rect
-                x="174"
-                y="62"
-                width="12"
-                height="72"
-                rx="4"
-                fill={hl === 'stem' ? '#15803D' : '#22C55E'}
-                stroke="#166534"
-                strokeWidth={hl === 'stem' ? 2.5 : 1.5}
+              <path
+                d="M 175.5 124 C 174 104, 177 84, 176 62"
+                fill="none"
+                stroke="#A7F3D0"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                opacity="0.7"
               />
-              {/* Leaves */}
-              <ellipse
-                cx="148"
-                cy="96"
-                rx="26"
-                ry="13"
-                transform="rotate(-18 148 96)"
-                fill={hl === 'leaf' || hl === 'photosynthesis' ? '#16A34A' : '#4ADE80'}
-                stroke="#166534"
-                strokeWidth="2"
+
+              {/* Left sculpted leaf with midrib & lateral veins */}
+              <g>
+                <path
+                  d="M 173 103 C 156 96, 134 86, 121 96 C 132 111, 155 113, 173 105 Z"
+                  fill={`url(#${leafId})`}
+                  stroke="#4A3426"
+                  strokeWidth={isLeafHl ? 2.1 : 1.6}
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 171 103 C 156 100, 141 97, 127 97 M 157 100 L 149 94 M 146 98 L 139 103"
+                  fill="none"
+                  stroke="#DCFCE7"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  opacity="0.9"
+                />
+              </g>
+
+              {/* Right sculpted leaf (slightly higher for natural phyllotaxis) */}
+              <g>
+                <path
+                  d="M 179 92 C 196 81, 219 75, 232 85 C 221 100, 198 102, 179 94 Z"
+                  fill={`url(#${leafId})`}
+                  stroke="#4A3426"
+                  strokeWidth={isLeafHl ? 2.1 : 1.6}
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 181 92 C 196 88, 211 86, 226 85 M 196 89 L 204 82 M 208 87 L 214 92"
+                  fill="none"
+                  stroke="#DCFCE7"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  opacity="0.9"
+                />
+              </g>
+
+              {/* Small sprouting side leaf near soil for organic fullness */}
+              <path
+                d="M 174 119 C 163 114, 152 114, 147 121 C 156 125, 166 124, 174 121 Z"
+                fill="#6EE7B7"
+                stroke="#4A3426"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
               />
-              <ellipse
-                cx="212"
-                cy="94"
-                rx="26"
-                ry="13"
-                transform="rotate(18 212 94)"
-                fill={hl === 'leaf' || hl === 'photosynthesis' ? '#16A34A' : '#4ADE80'}
-                stroke="#166534"
-                strokeWidth="2"
+
+              {/* Green calyx / sepals beneath flower */}
+              <path
+                d="M 166 57 Q 176 64 187 57 Q 181 51 176 54 Q 171 51 166 57 Z"
+                fill="#3D8B5F"
+                stroke="#4A3426"
+                strokeWidth="1.4"
               />
-              {/* Flower */}
-              <g transform="translate(180, 48)">
+
+              {/* Multi-layered 6-petal storybook blossom */}
+              <g transform="translate(176, 44)">
+                {isFlowerHl && <circle cx="0" cy="0" r="24" fill="#FDE68A" opacity="0.45" />}
                 {[0, 60, 120, 180, 240, 300].map((deg) => (
-                  <ellipse
+                  <path
                     key={deg}
-                    cx="0"
-                    cy="-14"
-                    rx="7"
-                    ry="11"
+                    d="M 0 -4 C -7 -8, -8 -21, 0 -22 C 8 -21, 7 -8, 0 -4 Z"
                     transform={`rotate(${deg})`}
-                    fill={hl === 'flower' ? '#F43F5E' : '#FB7185'}
+                    fill={`url(#${petalId})`}
+                    stroke="#5C4033"
+                    strokeWidth="1.25"
+                    strokeLinejoin="round"
                   />
                 ))}
-                <circle cx="0" cy="0" r="8" fill="#FACC15" />
+                {/* Golden pollen center with warm shading & highlight dots */}
+                <circle cx="0" cy="0" r="8.5" fill="#FBBF24" stroke="#5C4033" strokeWidth="1.4" />
+                <circle cx="-2.5" cy="-2.2" r="2.2" fill="#FEF9C3" opacity="0.85" />
+                <circle cx="2.5" cy="1.8" r="1.2" fill="#D97706" />
+                <circle cx="-2.2" cy="2.6" r="1.1" fill="#D97706" />
+                <circle cx="2.8" cy="-2" r="1.1" fill="#D97706" />
               </g>
-              {/* Photosynthesis arrows */}
-              {hl === 'photosynthesis' && (
+
+              {/* Photosynthesis sunbeams & curved exchange badges */}
+              {hl === 'photosynthesis' ? (
                 <g>
-                  <circle cx="56" cy="46" r="18" fill="#FACC15" />
-                  <path d="M 78 56 L 122 82" stroke="#EA580C" strokeWidth="3" strokeDasharray="4 3" />
-                  <text x="56" y="78" textAnchor="middle" fontSize="11" fontWeight="900" fill="#B45309">陽光</text>
-                  <text x="64" y="114" textAnchor="middle" fontSize="11" fontWeight="900" fill="#2563EB">二氧化碳 + 水</text>
-                  <text x="292" y="88" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#15803D">
-                    {revealed ? '→ 氧氣 + 養分' : '→ 產生 ?'}
+                  {/* Warm storybook sun */}
+                  <g transform="translate(56, 42)">
+                    <circle cx="0" cy="0" r="22" fill="#FEF08A" opacity="0.45" />
+                    <circle cx="0" cy="0" r="15" fill="#FBBF24" stroke="#B45309" strokeWidth="1.6" />
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                      <line
+                        key={deg}
+                        x1="0"
+                        y1="-19"
+                        x2="0"
+                        y2="-23"
+                        transform={`rotate(${deg})`}
+                        stroke="#EA580C"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    ))}
+                  </g>
+                  <path d="M 76 54 Q 100 66 122 82" fill="none" stroke="#EA580C" strokeWidth="2.4" strokeDasharray="4 3" strokeLinecap="round" />
+                  <polygon points="126,85 117,84 122,76" fill="#EA580C" />
+                  <rect x="34" y="65" width="44" height="18" rx="9" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.3" />
+                  <text x="56" y="78" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#92400E">陽光</text>
+
+                  <rect x="20" y="96" width="84" height="20" rx="10" fill="#EFF6FF" stroke="#60A5FA" strokeWidth="1.3" />
+                  <text x="62" y="110" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1D4ED8">二氧化碳 + 水</text>
+                  <path d="M 106 105 Q 115 104 122 102" fill="none" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" />
+
+                  <path d="M 232 82 Q 244 76 254 74" fill="none" stroke="#15803D" strokeWidth="2.2" strokeLinecap="round" />
+                  <polygon points="258,73 250,70 251,78" fill="#15803D" />
+                  <rect x="256" y="62" width="88" height="24" rx="12" fill="#ECFDF5" stroke="#34D399" strokeWidth="1.4" />
+                  <text x="300" y="78" textAnchor="middle" fontSize="11" fontWeight="900" fill="#166534">
+                    {revealed ? '氧氣 + 養分' : '產生 ?'}
                   </text>
                 </g>
-              )}
-              {hl !== 'photosynthesis' && (
-                <text x="276" y="74" textAnchor="middle" fontSize="12" fontWeight="900" fill="#166534">
-                  {revealed
-                    ? hl === 'root'
-                      ? '根：吸水固定'
-                      : hl === 'stem'
-                        ? '莖：輸送水分'
-                        : hl === 'leaf'
-                          ? '葉：製造養分'
-                          : hl === 'flower'
-                            ? '花：結果繁殖'
-                            : '種子：發芽成長'
-                    : '這個部位的功能 = ?'}
-                </text>
+              ) : (
+                <g>
+                  {/* Clean leader line pointing directly to highlighted organ */}
+                  <path
+                    d={
+                      isRootHl
+                        ? 'M 218 148 Q 258 134 274 74'
+                        : isStemHl
+                          ? 'M 183 84 Q 214 78 232 68'
+                          : isLeafHl
+                            ? 'M 228 84 Q 240 76 248 68'
+                            : 'M 198 44 Q 218 46 232 54'
+                    }
+                    fill="none"
+                    stroke="#7C5D4A"
+                    strokeWidth="1.8"
+                    strokeDasharray="3 3"
+                    strokeLinecap="round"
+                  />
+                  <rect x="228" y="46" width="114" height="26" rx="13" fill="#FFFDF9" stroke="#3D8B5F" strokeWidth="1.6" />
+                  <text x="285" y="63" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#166534">
+                    {revealed
+                      ? isRootHl
+                        ? '根：吸水固定'
+                        : isStemHl
+                          ? '莖：輸送水分'
+                          : isLeafHl
+                            ? '葉：製造養分'
+                            : isFlowerHl
+                              ? '花：結果繁殖'
+                              : '種子：發芽成長'
+                      : '這個部位的功能 = ?'}
+                  </text>
+                </g>
               )}
             </g>
           )}
 
-          <CaptionPill text={badgeText} y={188} bg="#FFFFFF" fg="#166534" />
+          <CaptionPill text={badgeText} y={188} bg="#FFFDF9" fg="#166534" />
         </svg>
       );
     }
 
     case 'insect-cycle': {
       const cardGrad = `${uid}-ins-bg`;
+      const bodyGrad = `${uid}-ins-body`;
       return (
         <svg
           viewBox="0 0 360 210"
@@ -825,6 +1028,10 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
             <linearGradient id={cardGrad} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#FEFCE8" />
               <stop offset="100%" stopColor="#ECFDF5" />
+            </linearGradient>
+            <linearGradient id={bodyGrad} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FBBF24" />
+              <stop offset="100%" stopColor="#B45309" />
             </linearGradient>
           </defs>
           <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${cardGrad})`} stroke="#A7F3D0" strokeWidth="2" />
@@ -853,7 +1060,7 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                       cx={st.x}
                       cy={st.y}
                       r="28"
-                      fill={isHl ? '#FEF08A' : '#FFFFFF'}
+                      fill={isHl ? '#FEF08A' : '#FFFDF9'}
                       stroke={isHl ? '#D97706' : '#059669'}
                       strokeWidth={isHl ? 3.5 : 2}
                     />
@@ -877,8 +1084,8 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                 { x: 284, emoji: '🦗', label: '成蟲' },
               ].map((st, idx) => (
                 <g key={idx}>
-                  {idx > 0 && <path d={`M ${st.x - 66} 90 L ${st.x - 38} 90`} stroke="#D97706" strokeWidth="3.5" />}
-                  <circle cx={st.x} cy="90" r="30" fill="#FFFFFF" stroke="#D97706" strokeWidth="2.5" />
+                  {idx > 0 && <path d={`M ${st.x - 66} 90 L ${st.x - 38} 90`} stroke="#D97706" strokeWidth="3.5" strokeLinecap="round" />}
+                  <circle cx={st.x} cy="90" r="30" fill="#FFFDF9" stroke="#D97706" strokeWidth="2.5" />
                   <text x={st.x} y="97" textAnchor="middle" fontSize="24">{st.emoji}</text>
                   <text x={st.x} y="138" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#92400E">
                     {st.label}
@@ -890,20 +1097,54 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'insect-body' && (
             <g>
-              {/* Stylized 3-part insect (head, thorax with 6 legs, abdomen) */}
-              <circle cx="114" cy="96" r="18" fill="#F59E0B" stroke="#78350F" strokeWidth="2.5" />
-              <ellipse cx="164" cy="96" rx="26" ry="20" fill="#D97706" stroke="#78350F" strokeWidth="2.5" />
-              <ellipse cx="234" cy="96" rx="38" ry="22" fill="#B45309" stroke="#78350F" strokeWidth="2.5" />
-              {/* Antennae */}
-              <path d="M 102 82 Q 86 64 78 68 M 106 80 Q 94 58 88 56" fill="none" stroke="#78350F" strokeWidth="2.5" />
-              {/* 6 legs attached to thorax */}
-              <path d="M 150 78 L 138 56 M 164 76 L 164 52 M 178 78 L 190 56" stroke="#78350F" strokeWidth="2.5" />
-              <path d="M 150 114 L 138 138 M 164 116 L 164 142 M 178 114 L 190 138" stroke="#78350F" strokeWidth="2.5" />
-              <text x="114" y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#78350F">頭</text>
-              <text x="164" y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#78350F">
+              {/* Soft ground shadow under storybook insect */}
+              <ellipse cx="182" cy="134" rx="92" ry="9" fill="#92400E" opacity="0.12" />
+
+              {/* 6 jointed legs strictly attached to the thorax (3 upper + 3 lower) */}
+              <g fill="none" stroke="#5C4033" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M 152 80 L 140 60 L 128 54" />
+                <path d="M 166 78 L 166 56 L 158 46" />
+                <path d="M 180 80 L 194 58 L 208 52" />
+                <path d="M 152 108 L 140 128 L 128 134" />
+                <path d="M 166 110 L 166 132 L 158 140" />
+                <path d="M 180 108 L 194 128 L 208 134" />
+              </g>
+
+              {/* Sculpted segmented abdomen with warm honey stripes */}
+              <path
+                d="M 190 94 C 194 74, 224 68, 256 76 C 276 81, 286 90, 284 96 C 282 104, 272 112, 254 115 C 224 120, 194 112, 190 94 Z"
+                fill={`url(#${bodyGrad})`}
+                stroke="#4A3426"
+                strokeWidth="2.2"
+              />
+              <path d="M 218 73 Q 214 94 218 115 M 242 74 Q 238 94 242 115 M 263 80 Q 260 95 262 111" fill="none" stroke="#78350F" strokeWidth="2" opacity="0.65" />
+              <ellipse cx="236" cy="83" rx="22" ry="5" fill="#FEF3C7" opacity="0.35" />
+
+              {/* Sculpted thorax (center) */}
+              <ellipse cx="166" cy="94" rx="26" ry="20" fill="#D97706" stroke="#4A3426" strokeWidth="2.2" />
+              <ellipse cx="164" cy="85" rx="14" ry="5" fill="#FDE68A" opacity="0.4" />
+
+              {/* Expressive storybook head with compound eye & curved segmented antennae */}
+              <circle cx="116" cy="94" r="20" fill="#F59E0B" stroke="#4A3426" strokeWidth="2.2" />
+              <ellipse cx="112" cy="84" rx="8" ry="4" fill="#FEF3C7" opacity="0.45" />
+              <circle cx="107" cy="90" r="5" fill="#4A3426" />
+              <circle cx="105.5" cy="88.5" r="1.8" fill="#FFFFFF" />
+              <path d="M 103 101 Q 108 105 113 102" fill="none" stroke="#4A3426" strokeWidth="1.8" strokeLinecap="round" />
+              {/* Curved antennae with tiny tips */}
+              <path d="M 103 78 Q 86 64 74 68" fill="none" stroke="#4A3426" strokeWidth="2.3" strokeLinecap="round" />
+              <circle cx="73" cy="68" r="2.6" fill="#4A3426" />
+              <path d="M 110 75 Q 98 56 88 54" fill="none" stroke="#4A3426" strokeWidth="2.3" strokeLinecap="round" />
+              <circle cx="87" cy="54" r="2.6" fill="#4A3426" />
+
+              {/* Clean callout pill labels */}
+              <rect x="96" y="146" width="38" height="20" rx="10" fill="#FFFDF9" stroke="#D97706" strokeWidth="1.4" />
+              <text x="115" y="160" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#78350F">頭</text>
+              <rect x="140" y="146" width="76" height="20" rx="10" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.6" />
+              <text x="178" y="160" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#78350F">
                 {revealed ? '胸（6隻腳）' : '胸（?隻腳）'}
               </text>
-              <text x="234" y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#78350F">腹</text>
+              <rect x="224" y="146" width="38" height="20" rx="10" fill="#FFFDF9" stroke="#D97706" strokeWidth="1.4" />
+              <text x="243" y="160" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#78350F">腹</text>
             </g>
           )}
 
@@ -915,7 +1156,7 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
                 { x: 286, icon: '🐇', label: '強壯後腳・跳躍' },
               ].map((a, idx) => (
                 <g key={idx}>
-                  <rect x={a.x - 44} y="46" width="88" height="92" rx="14" fill="#FFFFFF" stroke="#10B981" strokeWidth="2" />
+                  <rect x={a.x - 44} y="46" width="88" height="92" rx="14" fill="#FFFDF9" stroke="#10B981" strokeWidth="2" />
                   <text x={a.x} y="92" textAnchor="middle" fontSize="28">{a.icon}</text>
                   <text x={a.x} y="124" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">
                     {revealed ? a.label : '構造 = ?'}
@@ -925,13 +1166,14 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
             </g>
           )}
 
-          <CaptionPill text={badgeText} y={188} bg="#FFFFFF" fg="#065F46" />
+          <CaptionPill text={badgeText} y={188} bg="#FFFDF9" fg="#065F46" />
         </svg>
       );
     }
 
     case 'heat-fire': {
       const fireGrad = `${uid}-fire`;
+      const jarGrad = `${uid}-jar-glass`;
       return (
         <svg
           viewBox="0 0 360 210"
@@ -945,12 +1187,17 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               <stop offset="60%" stopColor="#F97316" />
               <stop offset="100%" stopColor="#FACC15" />
             </linearGradient>
+            <linearGradient id={jarGrad} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.65" />
+              <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.55" />
+            </linearGradient>
           </defs>
           <rect x="8" y="8" width="344" height="194" rx="18" fill="#FFF7ED" stroke="#FED7AA" strokeWidth="2" />
 
           {spec.mode === 'fire-triangle' && (
             <g>
-              <polygon points="180,34 116,152 244,152" fill="#FEF3C7" stroke="#EA580C" strokeWidth="4" />
+              <polygon points="180,34 116,152 244,152" fill="#FEF3C7" stroke="#EA580C" strokeWidth="4" strokeLinejoin="round" />
               <text x="180" y="114" textAnchor="middle" fontSize="28">🔥</text>
               <text x="180" y="25" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B45309">
                 {spec.missingSide === 'heat' && !revealed ? '？' : '達到燃點'}
@@ -966,36 +1213,83 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'candle-jar' && (
             <g>
-              {/* Glass jar inverted over candle */}
               {revealed && (
-                <text x="180" y="30" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#DC2626">
+                <text x="180" y="28" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#DC2626">
                   氧氣不足 → 燭火熄滅
                 </text>
               )}
-              <rect x="134" y="42" width="92" height="114" rx="12" fill="#E0F2FE" fillOpacity="0.45" stroke="#0284C7" strokeWidth="3" />
-              <rect x="170" y="106" width="20" height="46" rx="3" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
+              {/* Wooden tabletop & candle saucer */}
+              <rect x="76" y="154" width="208" height="8" rx="4" fill="#A6754B" stroke="#5C4033" strokeWidth="1.4" />
+              <ellipse cx="180" cy="153" rx="28" ry="5" fill="#FDE68A" stroke="#5C4033" strokeWidth="1.5" />
+              {/* Sculpted wax candle with drip & wick */}
+              <rect x="170" y="108" width="20" height="44" rx="4" fill="#FFFBEB" stroke="#B45309" strokeWidth="1.8" />
+              <path d="M 171 112 Q 175 120 179 113 Q 184 122 189 112" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.2" />
+              <line x1="180" y1="108" x2="180" y2="100" stroke="#4A3426" strokeWidth="2" strokeLinecap="round" />
               {!revealed ? (
-                <path d="M 180 78 Q 190 92 180 104 Q 170 92 180 78 Z" fill={`url(#${fireGrad})`} />
+                <g>
+                  <circle cx="180" cy="88" r="16" fill="#FEF08A" opacity="0.45" />
+                  <path d="M 180 72 Q 191 88 180 101 Q 169 88 180 72 Z" fill={`url(#${fireGrad})`} />
+                  <path d="M 180 83 Q 184 92 180 98 Q 176 92 180 83 Z" fill="#FEF9C3" />
+                </g>
               ) : (
-                <text x="180" y="92" textAnchor="middle" fontSize="13" fontWeight="900" fill="#64748B">
-                  💨 熄滅
-                </text>
+                <g>
+                  {/* Delicate wispy smoke curl */}
+                  <path d="M 180 98 C 174 88, 188 82, 178 70 C 173 63, 184 58, 182 52" fill="none" stroke="#94A3B8" strokeWidth="2.4" strokeLinecap="round" />
+                  <rect x="236" y="78" width="60" height="22" rx="11" fill="#FFFDF9" stroke="#64748B" strokeWidth="1.4" />
+                  <text x="266" y="93" textAnchor="middle" fontSize="11" fontWeight="900" fill="#475569">熄滅</text>
+                </g>
               )}
-              <line x1="90" y1="156" x2="270" y2="156" stroke="#78350F" strokeWidth="4" />
+              {/* Arched bell glass jar with knob & glossy specular highlight */}
+              <circle cx="180" cy="39" r="5" fill="#BAE6FD" stroke="#0284C7" strokeWidth="2" />
+              <path
+                d="M 134 154 L 134 78 C 134 52, 152 44, 180 44 C 208 44, 226 52, 226 78 L 226 154 Z"
+                fill={`url(#${jarGrad})`}
+                stroke="#0284C7"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              <path d="M 144 142 L 144 82 C 144 64, 154 56, 166 53" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" opacity="0.7" />
             </g>
           )}
 
           {spec.mode === 'rust-iron' && (
             <g>
-              {/* Iron nail + water + oxygen (hidden until revealed) */}
-              <rect x="74" y="78" width="108" height="22" rx="6" fill={revealed ? '#B45309' : '#94A3B8'} stroke="#475569" strokeWidth="2" />
-              <text x="128" y="93" textAnchor="middle" fontSize="11" fontWeight="900" fill="#FFFFFF">
+              {/* Genuine illustrated iron nail (flat head + tapered shaft + point + rust texture) */}
+              <g transform="translate(52, 68)">
+                {/* Flat nail head */}
+                <rect x="0" y="6" width="12" height="36" rx="4" fill={revealed ? '#9A3412' : '#64748B'} stroke="#4A3426" strokeWidth="1.8" />
+                {/* Tapered nail shaft + sharp tip */}
+                <path
+                  d="M 12 16 L 122 18 L 142 24 L 122 30 L 12 32 Z"
+                  fill={revealed ? '#B45309' : '#94A3B8'}
+                  stroke="#4A3426"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+                {/* Metallic sheen or rust spots */}
+                {revealed ? (
+                  <g fill="#EA580C" opacity="0.85">
+                    <circle cx="32" cy="21" r="4" />
+                    <circle cx="58" cy="26" r="4.5" />
+                    <circle cx="84" cy="21" r="3.8" />
+                    <circle cx="106" cy="25" r="3.5" />
+                    <circle cx="46" cy="22" r="2.5" fill="#7C2D12" />
+                    <circle cx="74" cy="26" r="2.8" fill="#7C2D12" />
+                  </g>
+                ) : (
+                  <line x1="20" y1="20" x2="112" y2="21" stroke="#E2E8F0" strokeWidth="2.5" strokeLinecap="round" />
+                )}
+              </g>
+              <rect x="74" y="114" width="84" height="22" rx="11" fill="#FFFDF9" stroke={revealed ? '#B45309' : '#64748B'} strokeWidth="1.5" />
+              <text x="116" y="129" textAnchor="middle" fontSize="11" fontWeight="900" fill={revealed ? '#9A3412' : '#475569'}>
                 {revealed ? '生鏽鐵釘' : '鐵釘'}
               </text>
-              <text x="216" y="76" fontSize="12" fontWeight="900" fill="#0284C7">
+              <rect x="216" y="58" width="96" height="26" rx="13" fill="#EFF6FF" stroke="#38BDF8" strokeWidth="1.5" />
+              <text x="264" y="75" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#0284C7">
                 {revealed ? '💧 水分' : '條件 1 = ?'}
               </text>
-              <text x="216" y="106" fontSize="12" fontWeight="900" fill="#059669">
+              <rect x="216" y="96" width="96" height="26" rx="13" fill="#ECFDF5" stroke="#34D399" strokeWidth="1.5" />
+              <text x="264" y="113" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#059669">
                 {revealed ? '🌬️ 氧氣' : '條件 2 = ?'}
               </text>
             </g>
@@ -1085,29 +1379,55 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'shadow-light' && (
             <g>
-              {/* Flashlight / Sun on left, tree in center; shadow hidden until revealed */}
-              <circle cx="64" cy="64" r="20" fill="#FACC15" />
-              <line x1="86" y1="74" x2="174" y2="108" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="5 4" />
-              <rect x="174" y="82" width="14" height="64" rx="4" fill="#16A34A" />
-              <circle cx="181" cy="76" r="18" fill="#22C55E" />
-              <line x1="36" y1="152" x2="324" y2="152" stroke="#94A3B8" strokeWidth="3" />
+              {/* Warm storybook meadow ground strip */}
+              <path d="M 24 150 Q 180 144 336 150 L 336 164 Q 336 170 328 170 L 32 170 Q 24 170 24 164 Z" fill="#DCFCE7" stroke="#A7F3D0" strokeWidth="1.2" />
+              {/* Glowing storybook sun on left + dashed sunbeam */}
+              <g transform="translate(60, 56)">
+                <circle cx="0" cy="0" r="24" fill="#FEF08A" opacity="0.45" />
+                <circle cx="0" cy="0" r="16" fill="#FBBF24" stroke="#D97706" strokeWidth="1.6" />
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                  <line key={deg} x1="0" y1="-20" x2="0" y2="-24" transform={`rotate(${deg})`} stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" />
+                ))}
+              </g>
+              <line x1="82" y1="68" x2="160" y2="102" stroke="#F59E0B" strokeWidth="2.4" strokeDasharray="5 4" strokeLinecap="round" />
+              <line x1="80" y1="78" x2="170" y2="136" stroke="#F59E0B" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.6" strokeLinecap="round" />
+
+              {/* Soft cast shadow on meadow right side (only when revealed) */}
               {revealed ? (
                 <>
-                  <ellipse cx="246" cy="146" rx="56" ry="8" fill="#475569" />
-                  <text x="252" y="132" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#334155">
+                  <ellipse cx="244" cy="151" rx="58" ry="8" fill="#4A3426" opacity="0.34" />
+                  <rect x="200" y="114" width="108" height="22" rx="11" fill="#FFFDF9" stroke="#7C5D4A" strokeWidth="1.4" />
+                  <text x="254" y="129" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#4A3426">
                     影子在光的反方向
                   </text>
                 </>
               ) : (
                 <>
-                  <text x="114" y="140" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#475569">
+                  <text x="110" y="138" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#5C4033">
                     ← 左邊？
                   </text>
-                  <text x="248" y="140" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#475569">
+                  <text x="252" y="138" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#5C4033">
                     右邊？ →
                   </text>
                 </>
               )}
+
+              {/* Sculpted storybook tree (curved brown trunk + layered cloud canopy) */}
+              <path
+                d="M 173 151 C 175 130, 174 114, 175 96 L 184 96 C 185 114, 185 130, 189 151 Z"
+                fill="#A6754B"
+                stroke="#4A3426"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M 156 96 C 148 90, 150 74, 162 72 C 166 58, 188 56, 196 70 C 208 72, 212 88, 202 96 C 192 103, 168 103, 156 96 Z"
+                fill="#4EA869"
+                stroke="#4A3426"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              <ellipse cx="172" cy="76" rx="12" ry="7" fill="#86EFAC" opacity="0.55" />
             </g>
           )}
 

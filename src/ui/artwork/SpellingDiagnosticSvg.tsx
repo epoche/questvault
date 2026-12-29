@@ -116,7 +116,7 @@ export const SpellingDiagnosticSvg: React.FC<SpellingDiagnosticSvgProps> = ({
         height="140"
         rx="20"
         fill={`url(#${bgGradId})`}
-        stroke="#1C1917"
+        stroke="#4A3426"
         strokeWidth="2.5"
       />
 

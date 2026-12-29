@@ -594,76 +594,89 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
 
       {/* ═══════════ READY SCREEN ═══════════ */}
       {phase === 'ready' && (
-        <section className="qv-surface rounded-3xl p-6 sm:p-8 text-center space-y-5 bg-gradient-to-b from-[#F0F9FF] to-white">
-          <div className="flex flex-col items-center gap-3">
-            <div className="flex items-center gap-3">
-              <CollectibleArt
-                id={equippedCollectibleId}
-                size={88}
-                shiny={isAvatarShiny}
-                className="border-2 border-[#1C1917] shadow-sm"
-              />
-              <FishingArt
-                speciesId="celestial-whale"
-                size={88}
-                className="border-2 border-[#1C1917] shadow-sm"
-              />
-            </div>
-
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              {isZh ? '🎣 星海釣魚大賽' : '🎣 Star Sea Fishing Frenzy!'}
-            </h1>
-            <p className="max-w-lg text-sm font-semibold text-[#57534E]">
-              {isZh
-                ? '答對題目後抓準金色區一鍵收竿拿 1.5× 大魚加乘！集滿 14 種星海生物收錄進專屬水族箱圖鑑吧！'
-                : 'Answer right, then tap in the Golden Zone for a 1.5× Perfect Reel catch! Collect all 14 Star Sea species in your permanent Aquarium!'}
-            </p>
+        <section className="qv-surface rounded-3xl overflow-hidden text-center bg-gradient-to-b from-[#F0F9FF] to-[#FFFDF9]">
+          {/* Storybook Watercolor Star Sea Pier Banner */}
+          <div className="relative h-40 sm:h-48 w-full overflow-hidden border-b border-[#BAE6FD] bg-[#E0F2FE]">
+            <img
+              src="./art/scenes/deep-fishing.webp"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#F7FCFF]" />
           </div>
 
-          <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-[#ECFEFF] border border-[#A5F3FC] p-3">
-              <div className="text-[11px] font-bold text-[#0E7490]">{isZh ? '水族箱圖鑑' : 'Aquarium'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {combinedCaughtSet.size}/{STAR_SEA_SPECIES.length}
+          <div className="px-6 pb-7 sm:px-8 sm:pb-8 -mt-14 relative z-10 space-y-5">
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center gap-3">
+                <CollectibleArt
+                  id={equippedCollectibleId}
+                  size={88}
+                  shiny={isAvatarShiny}
+                  className="border-2 border-[#5C4033] bg-[#FFFDF9] shadow-md"
+                />
+                <FishingArt
+                  speciesId="celestial-whale"
+                  size={88}
+                  className="border-2 border-[#5C4033] bg-[#FFFDF9] shadow-md rounded-2xl"
+                />
+              </div>
+
+              <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+                {isZh ? '🎣 星海釣魚大賽' : '🎣 Star Sea Fishing Frenzy!'}
+              </h1>
+              <p className="max-w-lg text-sm font-semibold text-[#57534E]">
+                {isZh
+                  ? '答對題目後抓準金色區一鍵收竿拿 1.5× 大魚加乘！集滿 14 種星海生物收錄進專屬水族箱圖鑑吧！'
+                  : 'Answer right, then tap in the Golden Zone for a 1.5× Perfect Reel catch! Collect all 14 Star Sea species in your permanent Aquarium!'}
+              </p>
+            </div>
+
+            <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-[#ECFEFF] border border-[#A5F3FC] p-3">
+                <div className="text-[11px] font-bold text-[#0E7490]">{isZh ? '水族箱圖鑑' : 'Aquarium'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  {combinedCaughtSet.size}/{STAR_SEA_SPECIES.length}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
+                <div className="text-[11px] font-bold text-[#92400E]">{isZh ? '最高總重' : 'Best Haul'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  {highScoreLbs.toLocaleString()} lbs
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
+                <div className="text-[11px] font-bold text-[#047857]">{isZh ? '今日街機額度' : 'Arcade Cap'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  {arcadeTokensEarnedToday}/{ARCADE_DAILY_TOKEN_CAP}
+                </div>
               </div>
             </div>
-            <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
-              <div className="text-[11px] font-bold text-[#92400E]">{isZh ? '最高總重' : 'Best Haul'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {highScoreLbs.toLocaleString()} lbs
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-              <div className="text-[11px] font-bold text-[#047857]">{isZh ? '今日街機額度' : 'Arcade Cap'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {arcadeTokensEarnedToday}/{ARCADE_DAILY_TOKEN_CAP}
-              </div>
-            </div>
+
+            {renderAquariumSection()}
+
+            {remainingCapBefore === 0 && (
+              <p className="text-xs font-bold text-[#B45309]">
+                {isZh
+                  ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以下竿解鎖水族箱新魚種喔！`
+                  : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still fish to unlock Aquarium species!`}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={startNewTrip}
+              className="qv-arcade-btn inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#4A3426] bg-[#0891B2] px-8 py-3 font-display text-lg font-extrabold text-white"
+              style={{ borderBottomColor: '#155E75' }}
+            >
+              <Fish className="h-5 w-5" />
+              <span>
+                {isZh
+                  ? `下竿出發！（${FISHING_TOTAL_CASTS} 竿）`
+                  : `Cast Line! (${FISHING_TOTAL_CASTS} Casts)`}
+              </span>
+            </button>
           </div>
-
-          {renderAquariumSection()}
-
-          {remainingCapBefore === 0 && (
-            <p className="text-xs font-bold text-[#B45309]">
-              {isZh
-                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以下竿解鎖水族箱新魚種喔！`
-                : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still fish to unlock Aquarium species!`}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={startNewTrip}
-            className="qv-arcade-btn inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#0891B2] px-8 py-3 font-display text-lg font-extrabold text-white"
-            style={{ borderBottomColor: '#155E75' }}
-          >
-            <Fish className="h-5 w-5" />
-            <span>
-              {isZh
-                ? `下竿出發！（${FISHING_TOTAL_CASTS} 竿）`
-                : `Cast Line! (${FISHING_TOTAL_CASTS} Casts)`}
-            </span>
-          </button>
         </section>
       )}
 

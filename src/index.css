@@ -3,9 +3,13 @@
 :root {
   --qv-canvas: #faf7f2;
   --qv-surface: #ffffff;
+  --qv-surface-warm: #fffdf9;
   --qv-surface-subtle: #f3efe7;
   --qv-ink: #1c1917;
   --qv-ink-muted: #57534e;
+  --qv-cocoa-deep: #4a3426;
+  --qv-cocoa-mid: #5c4033;
+  --qv-cocoa-soft: #7c5d4a;
   --qv-border: #e7e2d8;
   --qv-cobalt: #2563eb;
   --qv-gold: #f59e0b;

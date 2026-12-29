@@ -102,7 +102,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       </defs>
 
       {/* Theater Stage Frame */}
-      <rect x="4" y="4" width="352" height="144" rx="20" fill={`url(#${bgGradId})`} stroke="#1C1917" strokeWidth="2.5" />
+      <rect x="4" y="4" width="352" height="144" rx="20" fill={`url(#${bgGradId})`} stroke="#4A3426" strokeWidth="2.5" />
 
       {/* Left & Right Velvet Curtains */}
       <path d="M 6 20 Q 32 52 24 114 L 6 114 Z" fill="#991B1B" opacity="0.88" />
@@ -113,8 +113,8 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       {/* Dual Overhead Spotlights */}
       <polygon points="88,12 146,118 214,118 112,12" fill={`url(#${beamGradId})`} />
       <polygon points="272,12 214,118 146,118 248,12" fill={`url(#${beamGradId})`} />
-      <rect x="86" y="8" width="22" height="8" rx="4" fill="#FDE047" stroke="#1C1917" strokeWidth="1.4" />
-      <rect x="252" y="8" width="22" height="8" rx="4" fill="#FDE047" stroke="#1C1917" strokeWidth="1.4" />
+      <rect x="86" y="8" width="22" height="8" rx="4" fill="#FDE047" stroke="#4A3426" strokeWidth="1.4" />
+      <rect x="252" y="8" width="22" height="8" rx="4" fill="#FDE047" stroke="#4A3426" strokeWidth="1.4" />
 
       {/* Decorative Honeycomb Accent Dots */}
       <g opacity="0.22" fill="#FBBF24">
@@ -125,7 +125,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       </g>
 
       {/* Top Center Stage Banner */}
-      <rect x="114" y="12" width="132" height="22" rx="11" fill={bannerColor} stroke="#1C1917" strokeWidth="1.6" />
+      <rect x="114" y="12" width="132" height="22" rx="11" fill={bannerColor} stroke="#4A3426" strokeWidth="1.6" />
       <text
         x="180"
         y="26.5"
@@ -141,7 +141,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       {/* Optional Round Badge Top-Right */}
       {roundBadge && (
         <g>
-          <rect x="282" y="13" width="60" height="20" rx="10" fill="#FEF3C7" stroke="#1C1917" strokeWidth="1.3" />
+          <rect x="282" y="13" width="60" height="20" rx="10" fill="#FEF3C7" stroke="#4A3426" strokeWidth="1.3" />
           <text x="312" y="26.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#92400E">
             {roundBadge}
           </text>
@@ -154,7 +154,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
 
       {/* Left: Pronouncer Desk & Clue Lamp */}
       <g transform="translate(56, 78)">
-        <rect x="-30" y="14" width="60" height="20" rx="5" fill="#1E293B" stroke="#0F172A" strokeWidth="1.6" />
+        <rect x="-30" y="14" width="60" height="20" rx="5" fill="#1E293B" stroke="#4A3426" strokeWidth="1.6" />
         <rect x="-22" y="19" width="44" height="5.5" rx="2.75" fill="#FDE68A" />
         {/* Lamp dome */}
         <circle
@@ -162,7 +162,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
           cy="4"
           r="9"
           fill={status === 'listening' ? '#38BDF8' : status === 'vocab' ? '#C084FC' : '#FBBF24'}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="1.5"
         />
         <text x="0" y="7.5" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#1C1917">
@@ -194,7 +194,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
         )}
 
         {/* Mic Capsule */}
-        <rect x="-12" y="4" width="24" height="32" rx="12" fill={`url(#${micGradId})`} stroke="#1C1917" strokeWidth="2" />
+        <rect x="-12" y="4" width="24" height="32" rx="12" fill={`url(#${micGradId})`} stroke="#4A3426" strokeWidth="2" />
         {/* Grille slits */}
         <line x1="-8" y1="12" x2="8" y2="12" stroke="#475569" strokeWidth="1.6" strokeLinecap="round" />
         <line x1="-9" y1="17" x2="9" y2="17" stroke="#475569" strokeWidth="1.6" strokeLinecap="round" />
@@ -203,8 +203,8 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
 
         {/* U-Bracket & Stand */}
         <path d="M -16 22 Q -16 42 0 42 Q 16 42 16 22" fill="none" stroke="#94A3B8" strokeWidth="2.8" strokeLinecap="round" />
-        <rect x="-2.5" y="42" width="5" height="26" fill="#CBD5E1" stroke="#1C1917" strokeWidth="1.2" />
-        <ellipse cx="0" cy="69" rx="18" ry="4.5" fill="#1E293B" stroke="#0F172A" strokeWidth="1.5" />
+        <rect x="-2.5" y="42" width="5" height="26" fill="#CBD5E1" stroke="#4A3426" strokeWidth="1.2" />
+        <ellipse cx="0" cy="69" rx="18" ry="4.5" fill="#1E293B" stroke="#4A3426" strokeWidth="1.5" />
       </g>
 
       {/* Right: Head Judge Brass Bell (only bell dome tilts on ring; label remains crisp and horizontal) */}
@@ -219,10 +219,10 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
         <path
           d="M -15 13 C -15 -6, -8 -13, 0 -13 C 8 -13, 15 -6, 15 13 Z"
           fill={`url(#${bellGradId})`}
-          stroke="#1C1917"
+          stroke="#4A3426"
           strokeWidth="1.8"
         />
-        <circle cx="0" cy="-15" r="3" fill="#FDE047" stroke="#1C1917" strokeWidth="1.3" />
+        <circle cx="0" cy="-15" r="3" fill="#FDE047" stroke="#4A3426" strokeWidth="1.3" />
         <rect x="-18" y="13" width="36" height="5.5" rx="2.75" fill="#1C1917" />
       </g>
       <text x="304" y="108" textAnchor="middle" fontSize="6.4" fontWeight="800" fill="#FEF3C7">
@@ -230,7 +230,7 @@ export const SpellingStageSvg: React.FC<SpellingStageSvgProps> = ({
       </text>
 
       {/* Bottom Status Pill (widened cleanly to fit longest uppercase status text with margin) */}
-      <rect x="36" y="121" width="288" height="20" rx="10" fill={statusBg} stroke="#1C1917" strokeWidth="1.4" />
+      <rect x="36" y="121" width="288" height="20" rx="10" fill={statusBg} stroke="#4A3426" strokeWidth="1.4" />
       <text
         x="180"
         y="134.2"

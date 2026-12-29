@@ -66,79 +66,98 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
         >
           <defs>
             <linearGradient id={seaId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#E0F2FE" />
-              <stop offset="100%" stopColor="#BAE6FD" />
+              <stop offset="0%" stopColor="#E6F5FC" />
+              <stop offset="60%" stopColor="#CFEBF8" />
+              <stop offset="100%" stopColor="#B8E1F4" />
             </linearGradient>
-            <linearGradient id={landId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#86EFAC" />
-              <stop offset="100%" stopColor="#22C55E" />
+            <linearGradient id={landId} x1="0.2" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stopColor="#A7E8B5" />
+              <stop offset="52%" stopColor="#5EC47D" />
+              <stop offset="100%" stopColor="#359A62" />
             </linearGradient>
           </defs>
 
-          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${seaId})`} stroke="#7DD3FC" strokeWidth="2" />
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${seaId})`} stroke="#93C5FD" strokeWidth="2" />
 
-          {/* Mini Compass top-left */}
-          <g transform="translate(36, 36)">
-            <circle cx="0" cy="0" r="14" fill="#FFFFFF" stroke="#0369A1" strokeWidth="1.6" />
-            <polygon points="0,-10 3,0 -3,0" fill="#DC2626" />
-            <polygon points="0,10 3,0 -3,0" fill="#94A3B8" />
-            <text x="0" y="-16" textAnchor="middle" fontSize="9" fontWeight="900" fill="#0369A1">北 N</text>
+          {/* Subtle storybook ocean wave arcs */}
+          <g fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" opacity="0.55">
+            <path d="M 30 92 Q 38 88 46 92 Q 54 96 62 92" />
+            <path d="M 278 46 Q 286 42 294 46 Q 302 50 310 46" />
+            <path d="M 284 156 Q 292 152 300 156 Q 308 160 316 156" />
+            <path d="M 48 162 Q 56 158 64 162" />
           </g>
 
-          {/* Outer Islands (Kinmen, Matsu, Penghu, Green Island, Orchid Island) */}
+          {/* Mini Compass top-left */}
+          <g transform="translate(36, 38)">
+            <circle cx="0" cy="0" r="14" fill="#FFFDF9" stroke="#5C4033" strokeWidth="1.5" />
+            <polygon points="0,-10 3,0 -3,0" fill="#E11D48" />
+            <polygon points="0,10 3,0 -3,0" fill="#A89A8C" />
+            <text x="0" y="-16" textAnchor="middle" fontSize="9" fontWeight="900" fill="#4A3426">北 N</text>
+          </g>
+
+          {/* Outer Islands (Kinmen, Matsu, Penghu archipelago, Green Island, Orchid Island) */}
           <g>
             {/* Matsu */}
-            <circle cx="116" cy="36" r="4.5" fill={region === 'islands' ? '#F59E0B' : '#4ADE80'} stroke="#166534" strokeWidth="1.2" />
+            <path d="M 112 36 Q 116 32 120 35 Q 118 40 113 39 Z" fill={region === 'islands' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="1.1" />
             {/* Kinmen */}
-            <circle cx="94" cy="76" r="5" fill={region === 'islands' ? '#F59E0B' : '#4ADE80'} stroke="#166534" strokeWidth="1.2" />
-            {/* Penghu */}
-            <circle cx="122" cy="112" r="5.5" fill={region === 'islands' ? '#F59E0B' : '#4ADE80'} stroke="#166534" strokeWidth="1.2" />
+            <path d="M 88 76 Q 94 72 99 75 Q 98 81 91 80 Z" fill={region === 'islands' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="1.1" />
+            {/* Penghu archipelago */}
+            <circle cx="122" cy="111" r="4.2" fill={region === 'islands' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="1.1" />
+            <circle cx="117" cy="116" r="2.2" fill={region === 'islands' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="0.9" />
+            <circle cx="127" cy="117" r="2" fill={region === 'islands' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="0.9" />
             {/* Green Island & Orchid Island */}
-            <circle cx="236" cy="128" r="4" fill={region === 'islands' || region === 'east' ? '#F59E0B' : '#4ADE80'} stroke="#166534" strokeWidth="1.2" />
-            <circle cx="242" cy="150" r="4.5" fill={region === 'islands' || region === 'east' ? '#F59E0B' : '#4ADE80'} stroke="#166534" strokeWidth="1.2" />
+            <circle cx="232" cy="130" r="3.6" fill={region === 'islands' || region === 'east' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="1.1" />
+            <path d="M 237 149 Q 241 145 245 149 Q 243 155 238 153 Z" fill={region === 'islands' || region === 'east' ? '#F59E0B' : '#65C983'} stroke="#4A3426" strokeWidth="1.1" />
             {revealed && (
               <>
-                <text x="80" y="79" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">金門</text>
-                <text x="108" y="39" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">馬祖</text>
+                <text x="82" y="79" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">金門</text>
+                <text x="106" y="39" textAnchor="end" fontSize="9.5" fontWeight="800" fill="#0369A1">馬祖</text>
                 <text x="122" y="102" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0369A1">澎湖</text>
-                <text x="252" y="153" textAnchor="start" fontSize="9.5" fontWeight="800" fill="#0369A1">蘭嶼</text>
+                <text x="251" y="153" textAnchor="start" fontSize="9.5" fontWeight="800" fill="#0369A1">蘭嶼</text>
               </>
             )}
           </g>
 
-          {/* Taiwan Main Island (original clean sweet-potato silhouette) */}
+          {/* Soft coastal water halo & authentic sculpted Taiwan Main Island silhouette */}
           <path
-            d="M 192 28 C 206 34, 214 48, 215 68 C 216 90, 212 114, 202 138 C 194 155, 188 166, 183 168 C 176 164, 168 148, 158 130 C 149 112, 146 92, 152 72 C 158 52, 174 34, 192 28 Z"
+            d="M 192 25 C 200 26, 209 32, 214 39 C 216 43, 212 48, 214 55 C 217 64, 216 79, 213 94 C 210 109, 206 126, 198 142 C 194 150, 191 160, 188 168 C 185 170, 181 168, 179 162 C 175 152, 165 144, 158 133 C 151 122, 147 109, 149 95 C 151 82, 155 70, 162 57 C 169 44, 179 31, 192 25 Z"
+            fill="#FFFFFF"
+            opacity="0.45"
+            transform="scale(1.04) translate(-7, -3.5)"
+          />
+          <path
+            d="M 192 25 C 200 26, 209 32, 214 39 C 216 43, 212 48, 214 55 C 217 64, 216 79, 213 94 C 210 109, 206 126, 198 142 C 194 150, 191 160, 188 168 C 185 170, 181 168, 179 162 C 175 152, 165 144, 158 133 C 151 122, 147 109, 149 95 C 151 82, 155 70, 162 57 C 169 44, 179 31, 192 25 Z"
             fill={`url(#${landId})`}
-            stroke="#166534"
-            strokeWidth="2.4"
+            stroke="#4A3426"
+            strokeWidth="2.1"
+            strokeLinejoin="round"
+          />
+          {/* Subtle painted mountain shading along eastern-central spine */}
+          <path
+            d="M 197 44 C 203 64, 203 92, 195 124 C 192 135, 188 144, 185 150 C 184 134, 186 106, 189 80 C 191 64, 193 52, 197 44 Z"
+            fill="#2D6E49"
+            opacity="0.22"
           />
 
           {/* Regional highlight overlay */}
           {region === 'north' && (
-            <ellipse cx="188" cy="48" rx="18" ry="14" fill="#FDE047" fillOpacity="0.65" stroke="#CA8A04" strokeWidth="1.8" />
+            <ellipse cx="192" cy="44" rx="18" ry="13" fill="#FDE047" fillOpacity="0.62" stroke="#CA8A04" strokeWidth="1.6" />
           )}
           {region === 'central' && (
-            <ellipse cx="170" cy="86" rx="18" ry="18" fill="#FDE047" fillOpacity="0.65" stroke="#CA8A04" strokeWidth="1.8" />
+            <ellipse cx="171" cy="88" rx="18" ry="17" fill="#FDE047" fillOpacity="0.62" stroke="#CA8A04" strokeWidth="1.6" />
           )}
           {region === 'south' && (
-            <ellipse cx="174" cy="134" rx="18" ry="20" fill="#FDE047" fillOpacity="0.65" stroke="#CA8A04" strokeWidth="1.8" />
+            <ellipse cx="174" cy="134" rx="17" ry="19" fill="#FDE047" fillOpacity="0.62" stroke="#CA8A04" strokeWidth="1.6" />
           )}
           {region === 'east' && (
-            <ellipse cx="204" cy="96" rx="11" ry="34" fill="#FDE047" fillOpacity="0.65" stroke="#CA8A04" strokeWidth="1.8" />
+            <ellipse cx="204" cy="96" rx="10" ry="33" fill="#FDE047" fillOpacity="0.62" stroke="#CA8A04" strokeWidth="1.6" />
           )}
 
-          {/* Central Mountain Range ridge */}
+          {/* Central Mountain Range storybook peak chevrons */}
           {(overlay === 'landforms' || overlay === 'position' || overlay === 'monsoon') && (
-            <path
-              d="M 198 46 L 194 64 L 200 82 L 192 102 L 196 122 L 187 146"
-              fill="none"
-              stroke="#78350F"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="4 3"
-            />
+            <g fill="none" stroke="#6B4423" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M 192 56 L 197 48 L 202 56 M 189 76 L 195 66 L 201 76 M 187 98 L 193 88 L 199 98 M 184 120 L 190 110 L 196 120 M 181 140 L 186 132 L 191 140" />
+            </g>
           )}
 
           {/* Tropic of Cancer line */}
@@ -160,13 +179,11 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
           {/* Monsoon arrows (positioned cleanly below pinLabel y=18..40 & clear of arrow shafts) */}
           {overlay === 'monsoon' && (
             <g>
-              {/* Winter NE Monsoon */}
               <path d="M 272 56 L 230 78" stroke="#1D4ED8" strokeWidth="3.5" strokeLinecap="round" />
               <polygon points="224,81 235,81 230,71" fill="#1D4ED8" />
               <text x="276" y="64" textAnchor="start" fontSize="10" fontWeight="900" fill="#1D4ED8">
                 {revealed ? '冬：東北季風' : '冬季風向 ?'}
               </text>
-              {/* Summer SW Monsoon */}
               <path d="M 102 162 L 142 138" stroke="#EA580C" strokeWidth="3.5" strokeLinecap="round" />
               <polygon points="148,134 137,135 142,145" fill="#EA580C" />
               <text x="24" y="136" textAnchor="start" fontSize="10" fontWeight="900" fill="#EA580C">
@@ -175,16 +192,17 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
             </g>
           )}
 
-          {/* Historical Ports / Sites (labels placed cleanly to the left of main island away from top-right pinLabel) */}
+          {/* Historical Ports / Sites with clean leader lines so labels never collide with coast */}
           {overlay === 'ports' && (
             <g>
               {[
-                { x: 186, y: 38, name: '淡水・雞籠', lx: 174, ly: 42 },
-                { x: 158, y: 88, name: '鹿港', lx: 146, ly: 92 },
-                { x: 164, y: 132, name: '安平(台南)', lx: 152, ly: 136 },
+                { x: 189, y: 34, name: '淡水・雞籠', lx: 158, ly: 50 },
+                { x: 158, y: 88, name: '鹿港', lx: 144, ly: 92 },
+                { x: 162, y: 132, name: '安平(台南)', lx: 148, ly: 137 },
               ].map((pt, idx) => (
                 <g key={idx}>
-                  <circle cx={pt.x} cy={pt.y} r="4.5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+                  <line x1={pt.x} y1={pt.y} x2={pt.lx + 3} y2={pt.ly - 3} stroke="#991B1B" strokeWidth="1.2" strokeDasharray="2 2" />
+                  <circle cx={pt.x} cy={pt.y} r="4.2" fill="#DC2626" stroke="#FFFDF9" strokeWidth="1.5" />
                   <text
                     x={pt.lx}
                     y={pt.ly}
@@ -240,10 +258,10 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
           {overlay === 'prehistoric' && (
             <g data-social-visual="prehistoric-map">
               {[
-                { x: 180, y: 36, name: '十三行・大坌坑', lx: 158, ly: 58, anchor: 'end' as const, line: true },
-                { x: 192, y: 46, name: '圓山遺址（台北）', lx: 224, ly: 64, anchor: 'start' as const, line: true },
-                { x: 205, y: 112, name: '長濱文化（台東）', lx: 224, ly: 106, anchor: 'start' as const, line: false },
-                { x: 198, y: 136, name: '卑南遺址（台東）', lx: 252, ly: 134, anchor: 'start' as const, line: true },
+                { x: 184, y: 34, name: '十三行・大坌坑', lx: 152, ly: 56, anchor: 'end' as const, line: true },
+                { x: 193, y: 45, name: '圓山遺址（台北）', lx: 224, ly: 64, anchor: 'start' as const, line: true },
+                { x: 206, y: 112, name: '長濱文化（台東）', lx: 226, ly: 108, anchor: 'start' as const, line: false },
+                { x: 198, y: 136, name: '卑南遺址（台東）', lx: 248, ly: 136, anchor: 'start' as const, line: true },
               ].map((site, idx) => (
                 <g key={idx}>
                   {site.line && (

@@ -502,68 +502,81 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
 
       {/* ═══════════ READY SCREEN ═══════════ */}
       {phase === 'ready' && (
-        <section className="qv-surface rounded-3xl p-6 sm:p-8 text-center space-y-5">
-          <div className="flex flex-col items-center gap-3">
-            <div className="relative">
-              <CollectibleArt
-                id={equippedCollectibleId}
-                size={96}
-                shiny={isAvatarShiny}
-                className="border-2 border-[#1C1917] shadow-sm"
-              />
-              <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#1C1917] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
-                {isZh ? '店長出動！' : 'Café Chef!'}
-              </span>
-            </div>
-
-            <h1 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              {isZh ? '🧋 Boba Café 盲盒甜品小店' : '🧋 Boba Café Dash!'}
-            </h1>
-            <p className="max-w-lg text-sm font-semibold text-[#57534E]">
-              {isZh
-                ? '答題補貨、點選上菜！升級高價甜點與服務 VIP 貴賓可把營業額 $ 與 VIP 訂單直接轉換成額外代幣獎金（每局最多 20 題補貨）！'
-                : 'Restock boba & desserts by answering questions (up to 20/shift), serve Vault guests, and convert Café $ + VIP orders into bonus Tokens!'}
-            </p>
+        <section className="qv-surface rounded-3xl overflow-hidden text-center">
+          {/* Storybook Watercolor Boba Café Banner */}
+          <div className="relative h-40 sm:h-48 w-full overflow-hidden border-b border-[#EADBC8] bg-[#FFF5E9]">
+            <img
+              src="./art/scenes/boba-cafe.webp"
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#FFFDF9]" />
           </div>
 
-          <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-3">
-              <div className="text-[11px] font-bold text-[#92400E]">{isZh ? '營業時限' : 'Shift Time'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {formatClock(CAFE_DURATION_SEC)}
+          <div className="px-6 pb-7 sm:px-8 sm:pb-8 -mt-14 relative z-10 space-y-5">
+            <div className="flex flex-col items-center gap-3">
+              <div className="relative">
+                <CollectibleArt
+                  id={equippedCollectibleId}
+                  size={96}
+                  shiny={isAvatarShiny}
+                  className="border-2 border-[#5C4033] bg-[#FFFDF9] shadow-md"
+                />
+                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#5C4033] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E] shadow-xs">
+                  {isZh ? '店長出動！' : 'Café Chef!'}
+                </span>
+              </div>
+
+              <h1 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+                {isZh ? '🧋 Boba Café 盲盒甜品小店' : '🧋 Boba Café Dash!'}
+              </h1>
+              <p className="max-w-lg text-sm font-semibold text-[#57534E]">
+                {isZh
+                  ? '答題補貨、點選上菜！升級高價甜點與服務 VIP 貴賓可把營業額 $ 與 VIP 訂單直接轉換成額外代幣獎金（每局最多 20 題補貨）！'
+                  : 'Restock boba & desserts by answering questions (up to 20/shift), serve Vault guests, and convert Café $ + VIP orders into bonus Tokens!'}
+              </p>
+            </div>
+
+            <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-3">
+                <div className="text-[11px] font-bold text-[#92400E]">{isZh ? '營業時限' : 'Shift Time'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  {formatClock(CAFE_DURATION_SEC)}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#F5F3FF] border border-[#DDD6FE] p-3">
+                <div className="text-[11px] font-bold text-[#6D28D9]">{isZh ? '最高營業額' : 'Best Coins'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  ${highScore}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
+                <div className="text-[11px] font-bold text-[#047857]">{isZh ? '今日街機額度' : 'Arcade Cap'}</div>
+                <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
+                  {arcadeTokensEarnedToday}/{ARCADE_DAILY_TOKEN_CAP}
+                </div>
               </div>
             </div>
-            <div className="rounded-2xl bg-[#F5F3FF] border border-[#DDD6FE] p-3">
-              <div className="text-[11px] font-bold text-[#6D28D9]">{isZh ? '最高營業額' : 'Best Coins'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                ${highScore}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-              <div className="text-[11px] font-bold text-[#047857]">{isZh ? '今日街機額度' : 'Arcade Cap'}</div>
-              <div className="font-display text-lg font-extrabold text-[#1C1917] tabular-nums">
-                {arcadeTokensEarnedToday}/{ARCADE_DAILY_TOKEN_CAP}
-              </div>
-            </div>
+
+            {remainingCapBefore === 0 && (
+              <p className="text-xs font-bold text-[#B45309]">
+                {isZh
+                  ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續開店打破最高營業額喔！`
+                  : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still play to beat your High Score!`}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={startNewShift}
+              className="qv-arcade-btn inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#4A3426] bg-[#EA580C] px-8 py-3 font-display text-lg font-extrabold text-white"
+              style={{ borderBottomColor: '#9A3412' }}
+            >
+              <ChefHat className="h-5 w-5" />
+              <span>{isZh ? '開張營業！（2 分鐘）' : 'Open Café! (2 Min)'}</span>
+            </button>
           </div>
-
-          {remainingCapBefore === 0 && (
-            <p className="text-xs font-bold text-[#B45309]">
-              {isZh
-                ? `今日街機代幣額度（${ARCADE_DAILY_TOKEN_CAP}）已領滿！還是可以繼續開店打破最高營業額喔！`
-                : `Daily Arcade Token cap (${ARCADE_DAILY_TOKEN_CAP}) reached today — you can still play to beat your High Score!`}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={startNewShift}
-            className="qv-arcade-btn inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-8 py-3 font-display text-lg font-extrabold text-white"
-            style={{ borderBottomColor: '#9A3412' }}
-          >
-            <ChefHat className="h-5 w-5" />
-            <span>{isZh ? '開張營業！（2 分鐘）' : 'Open Café! (2 Min)'}</span>
-          </button>
         </section>
       )}
 
@@ -571,30 +584,41 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
       {phase === 'playing' && mode === 'counter' && (
         <div className="space-y-4">
           {counterToast && (
-            <div className="rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-4 py-2 text-center font-display text-sm font-extrabold text-[#92400E] shadow-xs">
+            <div className="rounded-2xl border-2 border-[#5C4033] bg-[#FEF3C7] px-4 py-2 text-center font-display text-sm font-extrabold text-[#92400E] shadow-xs">
               {counterToast}
             </div>
           )}
 
           {/* Customer Counter Stage (3 Collectible Guests) */}
-          <section className="qv-surface rounded-3xl p-4 sm:p-5 space-y-3 bg-gradient-to-b from-[#FFFDF9] to-[#FAF5EE]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CollectibleArt
-                  id={equippedCollectibleId}
-                  size={34}
-                  shiny={isAvatarShiny}
-                  className="border border-[#1C1917]"
-                />
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-                  {isZh ? '櫃檯點餐區（點選上菜！）' : 'Café Counter — Tap to Serve!'}
-                </h2>
+          <section className="qv-surface rounded-3xl overflow-hidden bg-gradient-to-b from-[#FFFDF9] to-[#FAF5EE]">
+            {/* Watercolor Café Awning Header */}
+            <div className="relative px-4 py-3 sm:px-5 border-b border-[#EADBC8] overflow-hidden">
+              <img
+                src="./art/scenes/boba-cafe.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-35"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FFFDF9]/85 via-[#FFFDF9]/70 to-[#FFFDF9]/85" />
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CollectibleArt
+                    id={equippedCollectibleId}
+                    size={34}
+                    shiny={isAvatarShiny}
+                    className="border border-[#5C4033] bg-[#FFFDF9]"
+                  />
+                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
+                    {isZh ? '櫃檯點餐區（點選上菜！）' : 'Café Counter — Tap to Serve!'}
+                  </h2>
+                </div>
+                <span className="rounded-full bg-[#FFFDF9]/95 border border-[#E5DFD3] px-3 py-1 text-xs font-extrabold text-[#5C4033] tabular-nums">
+                  {isZh ? `廚房存貨：${totalStock} 份` : `Kitchen Stock: ${totalStock}`}
+                </span>
               </div>
-              <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#57534E] tabular-nums">
-                {isZh ? `廚房存貨：${totalStock} 份` : `Kitchen Stock: ${totalStock}`}
-              </span>
             </div>
 
+            <div className="p-4 sm:p-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {cafe.customers.map((cust) => {
                 const patiencePct = Math.max(0, Math.min(100, Math.round((cust.patience / cust.maxPatience) * 100)));
@@ -674,6 +698,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                   </div>
                 );
               })}
+            </div>
             </div>
           </section>
 

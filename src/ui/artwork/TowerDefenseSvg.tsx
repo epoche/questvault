@@ -104,19 +104,19 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
 
         {/* Left Monster Portal */}
         <g transform="translate(30, 122)">
-          <ellipse cx="0" cy="0" rx="18" ry="28" fill="#4C1D95" stroke="#1C1917" strokeWidth="2.5" />
+          <ellipse cx="0" cy="0" rx="18" ry="28" fill="#4C1D95" stroke="#4A3426" strokeWidth="2.5" />
           <ellipse cx="0" cy="0" rx="10" ry="18" fill="#A855F7" opacity="0.85" />
           <circle cx="0" cy="0" r="4" fill="#FEF08A" />
         </g>
 
         {/* Right QuestVault Castle */}
         <g transform="translate(572, 68)">
-          <rect x="6" y="22" width="48" height="58" rx="6" fill="#FFFDF8" stroke="#1C1917" strokeWidth="2.5" />
-          <rect x="2" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
-          <rect x="22" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
-          <rect x="42" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
-          <path d="M 20 80 L 20 56 A 10 10 0 0 1 40 56 L 40 80 Z" fill="#92400E" stroke="#1C1917" strokeWidth="2" />
-          <polygon points="30,0 44,12 16,12" fill="#EF4444" stroke="#1C1917" strokeWidth="2" />
+          <rect x="6" y="22" width="48" height="58" rx="6" fill="#FFFDF8" stroke="#4A3426" strokeWidth="2.5" />
+          <rect x="2" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
+          <rect x="22" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
+          <rect x="42" y="12" width="16" height="16" rx="2" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
+          <path d="M 20 80 L 20 56 A 10 10 0 0 1 40 56 L 40 80 Z" fill="#92400E" stroke="#4A3426" strokeWidth="2" />
+          <polygon points="30,0 44,12 16,12" fill="#EF4444" stroke="#4A3426" strokeWidth="2" />
         </g>
 
         {/* Cute Vector Monsters Marching Along Path */}
@@ -127,14 +127,14 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
               <path
                 d="M -14 10 C -14 -10, 14 -10, 14 10 Z"
                 fill={currentWave.accentHex}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2"
               />
             ) : currentWave.monsterKind === 'cloud-boo' ? (
               <path
                 d="M -13 10 L -13 -4 A 13 13 0 0 1 13 -4 L 13 10 L 7 6 L 0 10 L -7 6 Z"
                 fill="#EEF2FF"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2"
               />
             ) : currentWave.monsterKind === 'cookie-bot' ? (
@@ -145,23 +145,23 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                 height="22"
                 rx="6"
                 fill="#FDBA74"
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2"
               />
             ) : currentWave.monsterKind === 'star-bat' ? (
               <g>
-                <path d="M -20 -4 L -10 2 L -12 -10 Z M 20 -4 L 10 2 L 12 -10 Z" fill="#A855F7" stroke="#1C1917" strokeWidth="1.5" />
-                <circle cx="0" cy="0" r="12" fill="#7C3AED" stroke="#1C1917" strokeWidth="2" />
+                <path d="M -20 -4 L -10 2 L -12 -10 Z M 20 -4 L 10 2 L 12 -10 Z" fill="#A855F7" stroke="#4A3426" strokeWidth="1.5" />
+                <circle cx="0" cy="0" r="12" fill="#7C3AED" stroke="#4A3426" strokeWidth="2" />
               </g>
             ) : (
               <g>
                 <path
                   d="M -15 11 C -15 -11, 15 -11, 15 11 Z"
                   fill="#F472B6"
-                  stroke="#1C1917"
+                  stroke="#4A3426"
                   strokeWidth="2"
                 />
-                <polygon points="-8,-7 -4,-15 0,-9 4,-15 8,-7" fill="#FACC15" stroke="#1C1917" strokeWidth="1.5" />
+                <polygon points="-8,-7 -4,-15 0,-9 4,-15 8,-7" fill="#FACC15" stroke="#4A3426" strokeWidth="1.5" />
               </g>
             )}
             {/* Cute Eyes */}
@@ -230,7 +230,7 @@ export const TowerDefenseSvg: React.FC<TowerDefenseSvgProps> = ({
                 cy="0"
                 r="24"
                 fill={slot.collectibleId ? '#FFFFFF' : 'rgba(255,255,255,0.88)'}
-                stroke={isSelected ? '#2563EB' : '#1C1917'}
+                stroke={isSelected ? '#2563EB' : '#4A3426'}
                 strokeWidth={isSelected ? 4 : 2.2}
               />
             </g>

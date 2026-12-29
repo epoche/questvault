@@ -56,7 +56,7 @@ export const BarModelSvg: React.FC<BarModelSvgProps> = ({ spec, revealed }) => {
                 rx={idx === 0 || idx === segments.length - 1 ? 8 : 2}
                 fill={seg.color}
                 fillOpacity={seg.hidden && !revealed ? 0.28 : 0.88}
-                stroke="#1C1917"
+                stroke="#4A3426"
                 strokeWidth="2.5"
               />
               <text
@@ -102,7 +102,7 @@ export const BarModelSvg: React.FC<BarModelSvgProps> = ({ spec, revealed }) => {
         {isComparison ? (
           <>
             {/* Top summary pill + right-side combined brace spanning BOTH rows */}
-            <rect x="175" y="6" width="250" height="24" rx="12" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
+            <rect x="175" y="6" width="250" height="24" rx="12" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
             <text
               x="300"
               y="22"
@@ -117,7 +117,7 @@ export const BarModelSvg: React.FC<BarModelSvgProps> = ({ spec, revealed }) => {
             <path
               d="M 530 46 L 544 46 L 544 170 L 530 170 M 544 108 L 556 108"
               fill="none"
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
@@ -139,11 +139,11 @@ export const BarModelSvg: React.FC<BarModelSvgProps> = ({ spec, revealed }) => {
             <path
               d="M 24 34 L 24 24 L 576 24 L 576 34"
               fill="none"
-              stroke="#1C1917"
+              stroke="#4A3426"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
-            <rect x="175" y="6" width="250" height="24" rx="12" fill="#FEF3C7" stroke="#1C1917" strokeWidth="2" />
+            <rect x="175" y="6" width="250" height="24" rx="12" fill="#FEF3C7" stroke="#4A3426" strokeWidth="2" />
             <text
               x="300"
               y="22"

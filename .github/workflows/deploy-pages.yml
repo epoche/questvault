@@ -89,6 +89,27 @@ jobs:
             }
             console.log(`Verified ${expectedRooms.length} room WebP dioramas, max=${maxArtFile} (${(maxArt / 1024).toFixed(1)} kB < 250 kB)`);
 
+            const expectedScenes = [
+              "adventure-map.webp",
+              "boba-cafe.webp",
+              "deep-fishing.webp",
+            ];
+            let maxScene = 0, maxSceneFile = "";
+            for (const f of expectedScenes) {
+              const full = "dist/art/scenes/" + f;
+              if (!fs.existsSync(full)) {
+                console.error("ERROR: Missing watercolor scene WebP:", full);
+                process.exit(1);
+              }
+              const sz = fs.statSync(full).size;
+              if (sz > maxScene) { maxScene = sz; maxSceneFile = f; }
+              if (sz >= 200 * 1024) {
+                console.error("ERROR: Scene WebP exceeds 200 kB budget:", f, sz);
+                process.exit(1);
+              }
+            }
+            console.log(`Verified ${expectedScenes.length} watercolor scene WebPs, max=${maxSceneFile} (${(maxScene / 1024).toFixed(1)} kB < 200 kB)`);
+
             const expectedDecors = [
               "decor-boba-lamp.webp",
               "decor-star-mobile.webp",
