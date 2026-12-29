@@ -1079,7 +1079,7 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         plainBridge: '複習以前學過的舊知識，進而領悟出新的理解與收穫',
         contextSentence: '考前重翻上個月的筆記本讓我___，意外發現前後兩個單元其實彼此相通。',
         sprintSentence: '再讀一次兩年前看過的故事書，居然讀懂了當時沒注意的細節，真是___！',
-        upgradeBefore: '每天花五分鐘複習錯題本，正是',
+        upgradeBefore: '每天花五分鐘複習錯題訂正本，正是',
         upgradePlainSpan: '複習舊知領悟新意',
         upgradeAfter: '的最佳學習法。',
       },

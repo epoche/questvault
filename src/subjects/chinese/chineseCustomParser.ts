@@ -182,8 +182,8 @@ export function customChineseRecordToWordSet(record: CustomWordSetRecord): Chine
       plainBridge: item.definition.length > 22 ? `${item.definition.slice(0, 22)}…` : item.definition,
       contextSentence: blanked,
       sprintSentence: blanked,
-      upgradeBefore: isUnmatched ? '請選出正確的學校生詞：' : '請選出代表「',
-      upgradePlainSpan: isUnmatched ? '目標生詞' : item.definition,
+      upgradeBefore: isUnmatched ? '請選出正確的學校生字語詞：' : '請選出代表「',
+      upgradePlainSpan: isUnmatched ? '目標生字語詞' : item.definition,
       upgradeAfter: isUnmatched ? '。' : '」的詞語。',
     };
   });

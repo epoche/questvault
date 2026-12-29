@@ -824,6 +824,20 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                     「{currentZhMeaning}」
                   </div>
                 )}
+                <div
+                  data-testid="diagnostic-zh-disambiguation"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-1 font-mono text-xs sm:text-sm font-extrabold text-[#92400E]"
+                >
+                  <span>
+                    {currentItem.word[0]?.toUpperCase()}{' '}
+                    {Array.from(currentItem.word.slice(1))
+                      .map((ch) => (ch === ' ' || ch === '-' ? ch : '_'))
+                      .join(' ')}
+                  </span>
+                  <span className="font-sans text-xs text-[#B45309]">
+                    ({currentItem.word.length} letters)
+                  </span>
+                </div>
                 <p className="text-xs font-bold text-[#57534E]">
                   {currentItem.definition} · <span className="text-[#065F46]">{posMeta.label}</span>
                 </p>

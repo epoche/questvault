@@ -214,10 +214,10 @@ const STORYBOOK_WAVE1_COLLECTIBLES: Collectible[] = [
       elementEmoji: '🍋',
       elementLabel: '山林甜品',
       originTag: '台灣特有愛玉子',
-      en: 'Aiyu figs grow uniquely in Taiwan’s mountains — gently rubbing the tiny seeds in cool water releases natural pectin that turns it into refreshing golden jelly!',
-      zh: '愛玉子是台灣山林特有的植物果實，只要把小小種子放進冷開水裡輕輕搓洗，就會神奇凝結成清涼果凍！',
+      en: 'Aiyu figs grow uniquely in Taiwan’s mountains — gently rubbing the tiny seeds in cool mineral-rich water releases natural pectin that turns it into refreshing golden jelly!',
+      zh: '愛玉子是台灣山林特有的植物果實，把種子放進含礦物質的冷開水輕輕搓洗，就會凝結成清涼果凍！',
       zhZhuyin:
-        'ㄞˋ ㄩˋ ㄗˇ ㄕˋ ㄊㄞˊ ㄨㄢ ㄕㄢ ㄌㄧㄣˊ ㄊㄜˋ ㄧㄡˇ ˙ㄉㄜ ㄓˊ ㄨˋ ㄍㄨㄛˇ ㄕˊ ㄓˇ ㄧㄠˋ ㄅㄚˇ ㄒㄧㄠˇ ㄒㄧㄠˇ ㄓㄨㄥˇ ˙ㄗ ㄈㄤˋ ㄐㄧㄣˋ ㄌㄥˇ ㄎㄞ ㄕㄨㄟˇ ㄌㄧˇ ㄑㄧㄥ ㄑㄧㄥ ㄘㄨㄛ ㄒㄧˇ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄕㄣˊ ㄑㄧˊ ㄋㄧㄥˊ ㄐㄧㄝˊ ㄔㄥˊ ㄑㄧㄥ ㄌㄧㄤˊ ㄍㄨㄛˇ ㄉㄨㄥˋ',
+        'ㄞˋ ㄩˋ ㄗˇ ㄕˋ ㄊㄞˊ ㄨㄢ ㄕㄢ ㄌㄧㄣˊ ㄊㄜˋ ㄧㄡˇ ˙ㄉㄜ ㄓˊ ㄨˋ ㄍㄨㄛˇ ㄕˊ ㄅㄚˇ ㄓㄨㄥˇ ˙ㄗ ㄈㄤˋ ㄐㄧㄣˋ ㄏㄢˊ ㄎㄨㄤˋ ㄨˋ ㄓˊ ˙ㄉㄜ ㄌㄥˇ ㄎㄞ ㄕㄨㄟˇ ㄑㄧㄥ ㄑㄧㄥ ㄘㄨㄛ ㄒㄧˇ ㄐㄧㄡˋ ㄏㄨㄟˋ ㄋㄧㄥˊ ㄐㄧㄝˊ ㄔㄥˊ ㄑㄧㄥ ㄌㄧㄤˊ ㄍㄨㄛˇ ㄉㄨㄥˋ',
     },
   },
   {

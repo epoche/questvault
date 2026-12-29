@@ -89,7 +89,7 @@ export const CustomWordSetDrawer: React.FC<CustomWordSetDrawerProps> = ({
             <p className="mt-1 text-sm text-[#57534E]">
               {isChinese ? (
                 <>
-                  直接貼中文生詞（如 <code className="bg-[#F3EFE7] px-1 rounded">觀察、勇敢、森林</code>）或每行{' '}
+                  直接貼中文生字語詞（如 <code className="bg-[#F3EFE7] px-1 rounded">觀察、勇敢、森林</code>）或每行{' '}
                   <code className="bg-[#F3EFE7] px-1 rounded">詞彙 - 解釋</code>。
                 </>
               ) : (
@@ -157,7 +157,7 @@ export const CustomWordSetDrawer: React.FC<CustomWordSetDrawerProps> = ({
             />
             <p className="mt-1.5 text-xs text-[#57534E]">
               {isChinese
-                ? '純貼生詞會自動比對內建詞庫補上解釋與注音；也能自行寫「詞彙 - 解釋」。'
+                ? '純貼生字語詞會自動比對內建詞庫補上解釋與注音；也能自行寫「詞彙 - 解釋」。'
                 : 'Plain words auto-fill meanings when known; add word - meaning anytime for custom clues.'}
             </p>
           </div>
@@ -167,7 +167,7 @@ export const CustomWordSetDrawer: React.FC<CustomWordSetDrawerProps> = ({
               <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-sm text-[#065F46]">
                 <span className="font-bold">{isChinese ? '準備好了！' : 'Ready!'}</span>{' '}
                 <span className="font-extrabold tabular-nums">{livePreview.record.words.length}</span>{' '}
-                {isChinese ? '個生詞：' : 'words: '}
+                {isChinese ? '個生字語詞：' : 'words: '}
                 <span className="font-semibold">
                   {livePreview.record.words.map((w) => w.word).join(isChinese ? '、' : ', ')}
                 </span>

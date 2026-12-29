@@ -351,7 +351,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
                   <div className="min-w-0">
                     <h3 className="font-display text-base font-extrabold truncate">{set.title}</h3>
                     <span className="text-xs font-bold text-[#0F766E] tabular-nums">
-                      {set.words.length} 個生詞
+                      {set.words.length} 個生字語詞
                     </span>
                   </div>
                 </div>

@@ -152,12 +152,12 @@ export const STORYBOOK_WAVE2_COLLECTIBLES: Collectible[] = [
       zhName: '日月潭螢火蟲兔',
       zhNameZhuyin: 'ㄖˋ ㄩㄝˋ ㄊㄢˊ ㄧㄥˊ ㄏㄨㄛˇ ㄔㄨㄥˊ ㄊㄨˋ',
       elementEmoji: '✨',
-      elementLabel: '高山湖泊',
+      elementLabel: '山間湖泊',
       originTag: '南投魚池・日月潭',
-      en: 'Taiwan’s largest alpine lake gets its name because one side curves round like the sun and the other curves like a crescent moon — lighting up with spring fireflies at dusk!',
-      zh: '南投日月潭是台灣最大的高山天然湖泊，因為湖面形狀一邊圓如太陽、一邊彎如新月而得名！',
+      en: 'Taiwan’s largest natural mountain lake gets its name because one side curves round like the sun and the other curves like a crescent moon — lighting up with spring fireflies at dusk!',
+      zh: '南投日月潭是台灣最大的天然湖泊，因為湖面形狀一邊圓如太陽、一邊彎如新月而得名！',
       zhZhuyin:
-        'ㄋㄢˊ ㄊㄡˊ ㄖˋ ㄩㄝˋ ㄊㄢˊ ㄕˋ ㄊㄞˊ ㄨㄢ ㄗㄨㄟˋ ㄉㄚˋ ˙ㄉㄜ ㄍㄠ ㄕㄢ ㄊㄧㄢ ㄖㄢˊ ㄏㄨˊ ㄅㄛˊ ㄧㄣ ㄨㄟˋ ㄏㄨˊ ㄇㄧㄢˋ ㄒㄧㄥˊ ㄓㄨㄤˋ ㄧ ㄅㄧㄢ ㄩㄢˊ ㄖㄨˊ ㄊㄞˋ ㄧㄤˊ ㄧ ㄅㄧㄢ ㄨㄢ ㄖㄨˊ ㄒㄧㄣ ㄩㄝˋ ㄦˊ ㄉㄜˊ ㄇㄧㄥˊ',
+        'ㄋㄢˊ ㄊㄡˊ ㄖˋ ㄩㄝˋ ㄊㄢˊ ㄕˋ ㄊㄞˊ ㄨㄢ ㄗㄨㄟˋ ㄉㄚˋ ˙ㄉㄜ ㄊㄧㄢ ㄖㄢˊ ㄏㄨˊ ㄅㄛˊ ㄧㄣ ㄨㄟˋ ㄏㄨˊ ㄇㄧㄢˋ ㄒㄧㄥˊ ㄓㄨㄤˋ ㄧ ㄅㄧㄢ ㄩㄢˊ ㄖㄨˊ ㄊㄞˋ ㄧㄤˊ ㄧ ㄅㄧㄢ ㄨㄢ ㄖㄨˊ ㄒㄧㄣ ㄩㄝˋ ㄦˊ ㄉㄜˊ ㄇㄧㄥˊ',
     },
   },
   {

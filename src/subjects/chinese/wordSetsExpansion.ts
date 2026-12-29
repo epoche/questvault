@@ -897,7 +897,7 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
     words: [
       {
         word: '聰明',
-        zhuyin: 'ㄘㄨㄥ ㄇㄧㄥˊ',
+        zhuyin: 'ㄘㄨㄥ ˙ㄇㄧㄥ',
         tier: 3,
         partOfSpeech: 'adjective',
         englishBridge: 'smart / clever',

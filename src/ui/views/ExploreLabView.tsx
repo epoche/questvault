@@ -747,18 +747,27 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
               }
 
               return (
-                <button
-                  key={origIdx}
-                  type="button"
-                  disabled={answered}
-                  onClick={() => handleSelectChoice(origIdx)}
-                  className={`qv-btn flex min-h-[60px] items-center gap-3 rounded-2xl border-b-4 px-4 py-3 text-left font-display text-sm sm:text-base font-extrabold transition-all ${btnStyle}`}
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-black">
-                    {palette.badge}
-                  </span>
-                  <span className="leading-snug">{currentQuestion.choices[origIdx]}</span>
-                </button>
+                <div key={origIdx} className="flex items-stretch gap-1.5">
+                  <button
+                    type="button"
+                    disabled={answered}
+                    onClick={() => handleSelectChoice(origIdx)}
+                    className={`qv-btn flex min-h-[60px] flex-1 items-center gap-3 rounded-2xl border-b-4 px-4 py-3 text-left font-display text-sm sm:text-base font-extrabold transition-all ${btnStyle}`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-black">
+                      {palette.badge}
+                    </span>
+                    <span className="leading-snug">{currentQuestion.choices[origIdx]}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`朗讀選項 ${palette.badge}`}
+                    onClick={() => audioService.speak(currentQuestion.choices[origIdx], 'zh-TW')}
+                    className="qv-btn inline-flex min-w-[44px] items-center justify-center rounded-2xl border-2 border-[#E7E2D8] bg-white px-2.5 text-[#2563EB] hover:bg-[#EFF6FF]"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                </div>
               );
             })}
           </div>

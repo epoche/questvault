@@ -176,8 +176,8 @@ export const SOCIAL_UNITS_EXPANSION: ExploreUnit[] = [
         },
       },
       {
-        title: '漢人、平埔族與高山族互動',
-        titleZhuyin: 'ㄏㄢˋ ㄖㄣˊ ㄆㄧㄥˊ ㄆㄨˇ ㄗㄨˊ ㄩˇ ㄍㄠ ㄕㄢ ㄗㄨˊ ㄏㄨˋ ㄉㄨㄥˋ',
+        title: '漢人、平埔與原住民族互動',
+        titleZhuyin: 'ㄏㄢˋ ㄖㄣˊ ㄆㄧㄥˊ ㄆㄨˇ ㄩˇ ㄩㄢˊ ㄓㄨˋ ㄇㄧㄣˊ ㄗㄨˊ ㄏㄨˋ ㄉㄨㄥˋ',
         englishTerm: 'Ethnic Interactions & Pacts',
         keyPoint: '渡台漢人與台灣原住民族既有土地衝突，也有簽訂契約合作與通婚交流。',
         keyPointZhuyin: 'ㄉㄨˋ ㄊㄞˊ ㄏㄢˋ ㄖㄣˊ ㄩˇ ㄊㄞˊ ㄨㄢ ㄩㄢˊ ㄓㄨˋ ㄇㄧㄣˊ ㄗㄨˊ ㄐㄧˋ ㄧㄡˇ ㄊㄨˇ ㄉㄧˋ ㄔㄨㄥ ㄊㄨˊ ㄧㄝˇ ㄧㄡˇ ㄑㄧㄢ ㄉㄧㄥˋ ㄑㄧˋ ㄩㄝ ㄏㄜˊ ㄗㄨㄛˋ ㄩˇ ㄊㄨㄥ ㄏㄨㄣ ㄐㄧㄠ ㄌㄧㄡˊ',

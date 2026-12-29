@@ -130,7 +130,7 @@ export function createInitialPlayerState(displayName = 'Player'): PlayerState {
     subjectBossRematchDate: {},
     streakDays: 0,
     blitzHighScores: {},
-    showZhuyin: false,
+    showZhuyin: true,
     muted: false,
   };
 }

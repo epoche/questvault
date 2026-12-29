@@ -72,7 +72,8 @@ export function recordWordOutcome(
   } else if (input.outcome === 'missed') {
     nextSrsLevel = 0;
     nextReviewAt = now;
-  } else {
+  } else if (prevSrs === 0 || isItemDueForReview(prev, now)) {
+    // Anti-cramming: only advance SRS interval on first mastery or when genuinely due for review
     nextSrsLevel = Math.min(SRS_INTERVAL_DAYS.length, prevSrs + 1);
     const intervalDays = SRS_INTERVAL_DAYS[Math.min(nextSrsLevel - 1, SRS_INTERVAL_DAYS.length - 1)];
     nextReviewAt = addDaysIso(now, intervalDays);

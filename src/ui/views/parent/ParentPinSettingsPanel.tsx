@@ -178,7 +178,7 @@ export const ParentPinSettingsPanel: React.FC<ParentPinSettingsPanelProps> = ({
               </span>
             </div>
             <p className="text-xs font-semibold text-[#57534E]">
-              為防盲盒重刷或誤覆蓋，備份還原與快照復原已統一收斂於家長檢視室內操作，並自動保留本機 PIN 與寄信設定。
+              為防盲盒反覆還原重抽或誤覆蓋，備份還原與快照復原已統一收斂於家長檢視室內操作，並自動保留本機 PIN 與寄信設定。
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
