@@ -10,15 +10,25 @@ import { buildChineseListeningSession } from '../src/subjects/chinese/listeningE
 import { BUILTIN_CHINESE_SETS } from '../src/subjects/chinese/wordSets';
 
 // Accepted standard Taiwan variants that must NEVER be treated as wrong distractors
-const FORBIDDEN_VALID_VARIANTS = new Set(['紀錄', '記錄', '須要', '清朗', '幽雅', '珮服']);
+const FORBIDDEN_VALID_VARIANTS = new Set([
+  '紀錄',
+  '記錄',
+  '須要',
+  '清朗',
+  '幽雅',
+  '珮服',
+  '璀燦',
+  '斬新',
+  '凜洌',
+]);
 
-describe('Chinese Confusable Proofreading & Listening Distractor Upgrades (11 sets / 55 words)', () => {
+describe('Chinese Confusable Proofreading & Listening Distractor Upgrades (12 sets / 60 words)', () => {
   const confusableSets = BUILTIN_CHINESE_SETS.filter((s) => s.shortTag === '易錯辨析');
 
-  it('covers every single 易錯辨析 set (11 sets, 55 words) with 3 unique same-length Traditional distractors', () => {
-    expect(confusableSets.length).toBe(11);
+  it('covers every single 易錯辨析 set (12 sets, 60 words) with 3 unique same-length Traditional distractors and exact-length typo spans', () => {
+    expect(confusableSets.length).toBe(12);
     const totalWords = confusableSets.reduce((sum, s) => sum + s.words.length, 0);
-    expect(totalWords).toBe(55);
+    expect(totalWords).toBe(60);
 
     const allValidMultiCharWords = new Set(
       BUILTIN_CHINESE_SETS.flatMap((s) => s.words.map((w) => w.word)).filter(
@@ -36,6 +46,20 @@ describe('Chinese Confusable Proofreading & Listening Distractor Upgrades (11 se
         expect(uniqueSet.size, `Duplicate distractors for ${entry.word}`).toBe(3);
 
         const targetLen = Array.from(entry.word).length;
+        // Every 易錯辨析 word must use a same-length typo span (never a plain-Chinese definition)
+        expect(
+          entry.upgradePlainSpan,
+          `Missing upgradePlainSpan for ${entry.word} (${set.id})`,
+        ).toBeTruthy();
+        expect(
+          Array.from(entry.upgradePlainSpan!.trim()).length,
+          `upgradePlainSpan length mismatch for ${entry.word}: "${entry.upgradePlainSpan}"`,
+        ).toBe(targetLen);
+        expect(
+          entry.upgradePlainSpan!.trim(),
+          `upgradePlainSpan must differ from target word ${entry.word}`,
+        ).not.toBe(entry.word);
+
         for (const d of curated) {
           expect(Array.from(d).length, `Length mismatch: ${entry.word} vs ${d}`).toBe(targetLen);
           expect(d, `Distractor equals target: ${entry.word}`).not.toBe(entry.word);
@@ -62,7 +86,7 @@ describe('Chinese Confusable Proofreading & Listening Distractor Upgrades (11 se
     }
   });
 
-  it('Stage 2 proofreading produces 4 high-similarity choices with hideChoiceZhuyin=true for all 11 易錯辨析 sets', () => {
+  it('Stage 2 proofreading produces 4 high-similarity choices with hideChoiceZhuyin=true for all 12 易錯辨析 sets', () => {
     for (const set of confusableSets) {
       const plan = buildChineseRun(set, () => 0.37);
       expect(plan.upgradeQuestions.length).toBeGreaterThanOrEqual(3);

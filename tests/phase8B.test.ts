@@ -18,9 +18,9 @@ function countCjk(text: string): number {
 describe('Phase 8B — Chinese Look-Alike Hanzi Lab (80 Qs) & English Figurative Language Lab (60 Qs)', () => {
   const validEmblems = new Set(COLLECTIBLES.map((c) => c.id));
 
-  it('ships 16 Chinese Look-Alike sets (4 per tier × 5 Qs = 80 Qs) with 100% MOE Zhuyin 1:1 alignment, 0 Simplified Chinese, and 0 answer leaks', () => {
-    expect(BUILTIN_LOOK_ALIKE_SETS).toHaveLength(16);
-    for (const tier of [1, 2, 3, 4] as const) {
+  it('ships 20 Chinese Look-Alike sets (4 per tier × 5 Qs = 100 Qs across Tiers 1-5) with 100% MOE Zhuyin 1:1 alignment, 0 Simplified Chinese, and 0 answer leaks', () => {
+    expect(BUILTIN_LOOK_ALIKE_SETS).toHaveLength(20);
+    for (const tier of [1, 2, 3, 4, 5] as const) {
       expect(getLookAlikeSetsByTier(tier)).toHaveLength(4);
     }
 
@@ -92,7 +92,7 @@ describe('Phase 8B — Chinese Look-Alike Hanzi Lab (80 Qs) & English Figurative
       }
     }
 
-    expect(totalQuestions).toBe(80);
+    expect(totalQuestions).toBe(100);
   });
 
   it('ships 12 English Figurative Language & Context Clues sets (3 per tier × 5 Qs = 60 Qs) with unique choices, valid highlights, and Traditional Chinese tips', () => {

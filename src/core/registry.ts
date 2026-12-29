@@ -23,7 +23,7 @@ export const SUBJECTS: SubjectDescriptor[] = [
     id: 'chinese',
     label: 'Chinese 中文',
     shortLabel: '中文',
-    gradeTag: '小二–小五',
+    gradeTag: '小二–小六',
     speechLang: 'zh-TW',
     status: 'active',
     description: '繁體中文認字、語音朗讀、詞語升級與短句寫作（可選注音）。',

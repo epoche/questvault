@@ -1038,7 +1038,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="p-4 sm:p-5 space-y-3.5 border-t-2 border-[#F3EFE7]">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {((activeSubjectId === 'math' || activeTier === 5
+                {((activeSubjectId === 'math' || activeSubjectId === 'chinese' || activeTier === 5
                   ? [1, 2, 3, 4, 5]
                   : [1, 2, 3, 4]) as DifficultyTier[]).map((t) => {
                   const meta = tierMeta[t];
@@ -1073,11 +1073,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
             </div>
 
-            {activeTier === 5 && activeSubjectId !== 'math' && (
+            {activeTier === 5 && activeSubjectId === 'english' && (
               <div className="rounded-2xl border-2 border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-xs font-extrabold text-[#9F1239]">
-                {isZh
-                  ? '🚀 國語小六（G6）專屬詞彙、閱讀、修辭與趣味文言寓言即將在 Wave 2 登場！目前可先挑戰「小五 G5」或點擊上方「自然與社會探索館」體驗小六自然社會單元。'
-                  : '🚀 Grade 6 English ELA sets are arriving in Wave 3! Meanwhile, Grade 6 Math Pre-Algebra and Grade 6 Science & Social Explore Lab are live right now!'}
+                🚀 Grade 6 English ELA sets are arriving in Wave 3! Meanwhile, Grade 6 Math Pre-Algebra, Grade 6 Traditional Chinese, and Grade 6 Science &amp; Social Explore Lab are live right now!
               </div>
             )}
 

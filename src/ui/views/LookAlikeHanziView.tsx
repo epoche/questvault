@@ -211,7 +211,9 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
                     ? '小三 (G3)'
                     : questSet.tier === 3
                       ? '小四 (G4)'
-                      : '小五 (G5)'}
+                      : questSet.tier === 4
+                        ? '小五 (G5)'
+                        : '小六 (G6)'}
               </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">

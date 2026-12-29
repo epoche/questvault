@@ -20,10 +20,10 @@ describe('Phase 11C — Traditional Chinese Grade 2 & Grade 5 Expansion (100 Set
     expect(PHASE11_CHINESE_SETS).toHaveLength(20);
     expect(PHASE11_CHINESE_SETS.filter((s) => s.tier === 1)).toHaveLength(10);
     expect(PHASE11_CHINESE_SETS.filter((s) => s.tier === 4)).toHaveLength(10);
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(100);
+    expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
 
     const totalWords = BUILTIN_CHINESE_SETS.reduce((acc, s) => acc + s.words.length, 0);
-    expect(totalWords).toBe(500);
+    expect(totalWords).toBe(560);
 
     const phase11Ids = new Set(PHASE11_CHINESE_SETS.map((s) => s.id));
     const priorWords = new Set<string>();
@@ -81,7 +81,7 @@ describe('Phase 11C — Traditional Chinese Grade 2 & Grade 5 Expansion (100 Set
 
   it('validates all 4 new Traditional Chinese tap-to-read Reading Quests (2 Grade 2 + 2 Grade 5) with exact 1-to-1 MOE sentencesZhuyin', () => {
     expect(PHASE11_CHINESE_READING_QUESTS).toHaveLength(4);
-    expect(CHINESE_READING_QUESTS).toHaveLength(12);
+    expect(CHINESE_READING_QUESTS).toHaveLength(16);
     expect(PHASE11_CHINESE_READING_QUESTS.filter((r) => r.tier === 1)).toHaveLength(2);
     expect(PHASE11_CHINESE_READING_QUESTS.filter((r) => r.tier === 4)).toHaveLength(2);
 

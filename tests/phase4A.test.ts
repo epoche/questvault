@@ -23,11 +23,11 @@ const VALID_ZHUYIN_SYL = /^˙?[ㄅ-ㄩ]{1,3}[ˊˇˋ]?$/;
 const STRICT_SIMPLIFIED_ONLY =
   /[国学发欢会时为这来进对动说点让给样觉题认谢车马鸟鱼龙风电书画写读问见长门关头义买东乐习亲亿仅从众传伤伦侦侧侨偿储兑兰兴养兽冈军农决况净减凑凤凭凯击凿刘则创删剂剑剥剧劝办务励劲劳势汇匮区医华协单卖卫却历压厌厕厢厦厨县参双变叙叶叹吓吗启响哑哗员呜咏咙团园围图圆场块坚坛坝坞坟坠垄垒垦垫堕壮声壳壶处备够夹夺奖妇妈娇婴婶孙孪宝实宠审宪宫宽宾寻导寿专将尔尝尧尽层届属屡岁岂岗岛峡峦崭]/;
 
-describe('Phase 4A Layer 1: Chinese Measure Words & Idiom Context (24 Sets / 120 Qs)', () => {
-  it('contains 12 Measure Word sets (60 Qs) and 12 Idiom/Confusable sets (60 Qs) balanced across Tiers 1-4', () => {
+describe('Phase 4A Layer 1: Chinese Measure Words & Idiom Context (27 Sets / 135 Qs)', () => {
+  it('contains 12 Measure Word sets (60 Qs) and 15 Idiom/Confusable sets (75 Qs) across Tiers 1-5', () => {
     expect(MEASURE_WORD_SETS).toHaveLength(12);
-    expect(IDIOM_CONTEXT_SETS).toHaveLength(12);
-    expect(BUILTIN_MEASURE_IDIOM_SETS).toHaveLength(24);
+    expect(IDIOM_CONTEXT_SETS).toHaveLength(15);
+    expect(BUILTIN_MEASURE_IDIOM_SETS).toHaveLength(27);
 
     for (const tier of [1, 2, 3, 4] as const) {
       const sets = getMeasureIdiomSetsByTier(tier);
@@ -35,9 +35,12 @@ describe('Phase 4A Layer 1: Chinese Measure Words & Idiom Context (24 Sets / 120
       expect(sets.filter((s) => s.kind === 'measure')).toHaveLength(3);
       expect(sets.filter((s) => s.kind === 'idiom')).toHaveLength(3);
     }
+    const tier5Sets = getMeasureIdiomSetsByTier(5);
+    expect(tier5Sets).toHaveLength(3);
+    expect(tier5Sets.every((s) => s.kind === 'idiom')).toBe(true);
   });
 
-  it('enforces zero simplified chars, valid Taiwan MOE Zhuyin, valid emblems, zero answer leak, and 4 unique choices across all 120 questions', () => {
+  it('enforces zero simplified chars, valid Taiwan MOE Zhuyin, valid emblems, zero answer leak, and 4 unique choices across all 135 questions', () => {
     const seenSetIds = new Set<string>();
     const seenQIds = new Set<string>();
 
@@ -87,7 +90,7 @@ describe('Phase 4A Layer 1: Chinese Measure Words & Idiom Context (24 Sets / 120
       }
     }
 
-    expect(seenQIds.size).toBe(120);
+    expect(seenQIds.size).toBe(135);
   });
 
   it('integrates Measure/Idiom sets with Plan A anti-farming reward policy', () => {

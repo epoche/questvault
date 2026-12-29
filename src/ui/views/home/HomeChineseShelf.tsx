@@ -123,9 +123,18 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
     };
   }, [player.wordMastery, bossDate]);
 
+  const effectiveMode: ChineseShelfMode =
+    (mode === 'radicals' && zhRadicalFamilies.length === 0) ||
+    (mode === 'patterns' && zhSentencePatterns.length === 0) ||
+    (mode === 'measures' && zhMeasureIdiomSets.length === 0) ||
+    (mode === 'lookAlike' && zhLookAlikeSets.length === 0) ||
+    (mode === 'stories' && zhReadingSets.length === 0)
+      ? 'words'
+      : mode;
+
   const tabClass = (target: ChineseShelfMode) =>
     `qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors shrink-0 ${
-      mode === target ? 'bg-white text-[#1C1917] shadow-xs' : 'text-[#57534E] hover:text-[#1C1917]'
+      effectiveMode === target ? 'bg-white text-[#1C1917] shadow-xs' : 'text-[#57534E] hover:text-[#1C1917]'
     }`;
 
   return (
@@ -194,46 +203,56 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
           <BookOpen className="h-4 w-4 text-[#2563EB]" />
           <span>詞彙關卡 ({zhSets.length})</span>
         </button>
-        <button
-          type="button"
-          onClick={() => onSelectMode('radicals')}
-          className={tabClass('radicals')}
-        >
-          <Puzzle className="h-4 w-4 text-[#0D9488]" />
-          <span>部首工廠 ({zhRadicalFamilies.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onSelectMode('measures')}
-          className={tabClass('measures')}
-        >
-          <Ruler className="h-4 w-4 text-[#4F46E5]" />
-          <span>量詞與成語 ({zhMeasureIdiomSets.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onSelectMode('patterns')}
-          className={tabClass('patterns')}
-        >
-          <Sparkles className="h-4 w-4 text-[#EA580C]" />
-          <span>句型魔方 ({zhSentencePatterns.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onSelectMode('lookAlike')}
-          className={tabClass('lookAlike')}
-        >
-          <Search className="h-4 w-4 text-[#DB2777]" />
-          <span>形近字館 ({zhLookAlikeSets.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onSelectMode('stories')}
-          className={tabClass('stories')}
-        >
-          <BookText className="h-4 w-4 text-[#DB2777]" />
-          <span>短篇閱讀 ({zhReadingSets.length})</span>
-        </button>
+        {zhRadicalFamilies.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelectMode('radicals')}
+            className={tabClass('radicals')}
+          >
+            <Puzzle className="h-4 w-4 text-[#0D9488]" />
+            <span>部首工廠 ({zhRadicalFamilies.length})</span>
+          </button>
+        )}
+        {zhMeasureIdiomSets.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelectMode('measures')}
+            className={tabClass('measures')}
+          >
+            <Ruler className="h-4 w-4 text-[#4F46E5]" />
+            <span>量詞與成語 ({zhMeasureIdiomSets.length})</span>
+          </button>
+        )}
+        {zhSentencePatterns.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelectMode('patterns')}
+            className={tabClass('patterns')}
+          >
+            <Sparkles className="h-4 w-4 text-[#EA580C]" />
+            <span>句型魔方 ({zhSentencePatterns.length})</span>
+          </button>
+        )}
+        {zhLookAlikeSets.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelectMode('lookAlike')}
+            className={tabClass('lookAlike')}
+          >
+            <Search className="h-4 w-4 text-[#DB2777]" />
+            <span>形近字館 ({zhLookAlikeSets.length})</span>
+          </button>
+        )}
+        {zhReadingSets.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onSelectMode('stories')}
+            className={tabClass('stories')}
+          >
+            <BookText className="h-4 w-4 text-[#DB2777]" />
+            <span>短篇閱讀 ({zhReadingSets.length})</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onSelectMode('chapters')}
@@ -245,7 +264,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       </div>
 
       {/* Saved Custom Chinese School Word Sets */}
-      {mode === 'words' && zhCustomSets.length > 0 && (
+      {effectiveMode === 'words' && zhCustomSets.length > 0 && (
         <div className="space-y-2.5">
           <h2 className="font-display text-base font-extrabold text-[#0F766E]">
             我的中文學校生字表 ({zhCustomSets.length})
@@ -293,7 +312,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Chapter Story Series Grid */}
-      {mode === 'chapters' && (
+      {effectiveMode === 'chapters' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {BUILTIN_CHAPTER_SERIES.map((series) => {
             const epDone = getSeriesCompletedCount(series, player.completedChapterEpisodeIds ?? []);
@@ -353,7 +372,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Radical Builder Grid */}
-      {mode === 'radicals' && (
+      {effectiveMode === 'radicals' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {zhRadicalFamilies.map((fam) => {
             const done = (player.completedRadicalIds ?? []).includes(fam.id);
@@ -406,7 +425,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Measure Words & Idiom Context Grid */}
-      {mode === 'measures' && (
+      {effectiveMode === 'measures' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {zhMeasureIdiomSets.map((ms) => {
             const done = (player.completedMeasureIds ?? []).includes(ms.id);
@@ -457,7 +476,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Sentence Pattern Lab Grid */}
-      {mode === 'patterns' && (
+      {effectiveMode === 'patterns' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {zhSentencePatterns.map((sp) => {
             const done = (player.completedSentencePatternIds ?? []).includes(sp.id);
@@ -495,7 +514,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Look-Alike Hanzi Lab Grid */}
-      {mode === 'lookAlike' && (
+      {effectiveMode === 'lookAlike' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {zhLookAlikeSets.map((la) => {
             const done = (player.completedLookAlikeIds ?? []).includes(la.id);
@@ -534,7 +553,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Story Quests Grid */}
-      {mode === 'stories' && (
+      {effectiveMode === 'stories' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {zhReadingSets.map((rq) => {
             const done = player.completedQuestSetIds.includes(rq.id);
@@ -580,7 +599,7 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
       )}
 
       {/* Chinese Word Quests Grid */}
-      {mode === 'words' && (
+      {effectiveMode === 'words' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {zhSets.map((ws) => {
             const done = player.completedQuestSetIds.includes(ws.id);

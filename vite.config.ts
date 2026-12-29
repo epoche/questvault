@@ -138,6 +138,14 @@ export default defineConfig({
                   return 'shared-core';
                 }
                 if (
+                  id.includes('/src/subjects/chinese/wordSetsGrade6') ||
+                  id.includes('/src/subjects/chinese/readingQuestsGrade6') ||
+                  id.includes('/src/subjects/chinese/lookAlikeSetsGrade6') ||
+                  id.includes('/src/subjects/chinese/idiomContextSetsGrade6')
+                ) {
+                  return 'subject-chinese-grade6';
+                }
+                if (
                   id.includes('/src/subjects/chinese/wordSetsPhase11') ||
                   id.includes('/src/subjects/chinese/readingQuestsPhase11')
                 ) {

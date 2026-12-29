@@ -1,6 +1,6 @@
 /**
  * Curated Taiwan MOE Traditional Chinese high-similarity confusable distractors
- * for all 11 `易錯辨析` sets (55 target words).
+ * for all 12 `易錯辨析` sets (60 target words).
  *
  * Design invariants (enforced by tests/chineseConfusableUpgrades.test.ts):
  * - Every word has exactly 3 unique Traditional Chinese distractors.
@@ -85,6 +85,13 @@ export const CONFUSABLE_DISTRACTORS: Readonly<Record<string, readonly [string, s
   川流不息: ['串流不息', '川留不息', '川流不惜'],
   一籌莫展: ['一綢莫展', '一疇莫展', '一籌莫斬'],
   墨守成規: ['陌守成規', '沒守成規', '墨手成規'],
+
+  // 12. zh-g6-typo-traps (Grade 6; distinct from prompt upgradePlainSpan 摧璨/蘊釀/籌躇/凜烈/暫新)
+  璀璨: ['催璨', '崔璨', '璀贊'],
+  醞釀: ['溫釀', '醞讓', '慍釀'],
+  躊躇: ['躊儲', '儔躇', '躊廚'],
+  凜冽: ['廩冽', '懍冽', '凜例'],
+  嶄新: ['巉新', '嶄辛', '漸新'],
 };
 
 /**
