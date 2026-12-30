@@ -666,6 +666,16 @@ def main() -> int:
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab lobby expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="自然科學實驗室 (25)").wait_for(timeout=5000)
+                    # Wave E4: Interactive Science Mini-Labs Sandbox
+                    page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
+                    page.wait_for_selector("[data-science-lab-panel='acid-base']", timeout=10000)
+                    page.locator("[data-lab-action='drop-litmus']").click()
+                    page.locator("[data-testid='sandbox-science-tab-circuits']").click()
+                    page.wait_for_selector("[data-science-lab-panel='circuits']", timeout=5000)
+                    page.locator("[data-lab-circuit-mode='parallel']").click()
+                    page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
+                    page.locator("[data-testid='explore-interactive-sandbox']").wait_for(state="detached", timeout=5000)
+
                     page.get_by_role("button", name="小四 G4").click()
                     page.get_by_role("button", name="注音：開").click()
                     page.get_by_role("button", name="注音：關").wait_for(timeout=5000)
@@ -678,6 +688,17 @@ def main() -> int:
                     page.get_by_role("button", name="朗讀圖卡").click()
                     page.get_by_role("button", name="探索館大廳").click()
                     page.get_by_role("button", name="台灣社會探索館 (24)").click()
+                    # Wave E4: Interactive Taiwan Map & History Timeline Sandbox
+                    page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
+                    page.wait_for_selector("[data-taiwan-map-root='true']", timeout=10000)
+                    page.locator("[data-taiwan-region='south']").click()
+                    page.locator("[data-taiwan-landmark='yushan']").click()
+                    page.locator("[data-testid='sandbox-social-tab-timeline']").click()
+                    page.wait_for_selector("[data-timeline-root='true']", timeout=5000)
+                    page.locator("[data-timeline-card='prehistoric']").click()
+                    page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
+                    page.locator("[data-testid='explore-interactive-sandbox']").wait_for(state="detached", timeout=5000)
+
                     page.get_by_role("button", name="小六 G6").click()
                     page.locator("main button", has_text="Constitution, Five Powers & Children Rights").first.click()
                     page.wait_for_selector("svg[role='img']", timeout=10000)

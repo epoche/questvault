@@ -297,6 +297,12 @@ export default defineConfig({
                   return 'artwork-math';
                 }
                 if (
+                  id.includes('/src/ui/artwork/InteractiveTaiwanMapSvg') ||
+                  id.includes('/src/ui/artwork/InteractiveScienceLabSvg')
+                ) {
+                  return 'artwork-explore-interactive';
+                }
+                if (
                   id.includes('/src/ui/artwork/BossArt') ||
                   id.includes('/src/ui/artwork/CritterRoomArt')
                 ) {

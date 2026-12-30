@@ -368,3 +368,75 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'soc-g5-qing-beliefs-society', domain: 'social', tier: 4, title: '清代拓墾、水利與多元信仰', englishTag: 'Qing Era Canals, Communities & Beliefs' },
   { id: 'soc-g6-constitution-crc', domain: 'social', tier: 5, title: '憲法、五權分立與兒童權利公約', englishTag: 'Constitution, Five Powers & Children Rights' },
 ];
+
+export type TaiwanRegionId = 'north' | 'central' | 'south' | 'east' | 'islands';
+
+export type ScienceMiniLabKind =
+  | 'acid-base'
+  | 'circuits'
+  | 'moon-phases'
+  | 'light-optics'
+  | 'magnet-electromagnet'
+  | 'lever-balance';
+
+export const SCIENCE_MINI_LAB_TABS: readonly {
+  id: ScienceMiniLabKind;
+  emoji: string;
+  label: string;
+  english: string;
+}[] = [
+  { id: 'acid-base', emoji: '🧪', label: '酸鹼試紙', english: 'Acids & Bases' },
+  { id: 'circuits', emoji: '💡', label: '串並聯電路', english: 'Circuits' },
+  { id: 'moon-phases', emoji: '🌙', label: '月相公轉', english: 'Moon Phases' },
+  { id: 'light-optics', emoji: '🔦', label: '光反射折射', english: 'Light Optics' },
+  { id: 'magnet-electromagnet', emoji: '🧲', label: '磁極電磁鐵', english: 'Magnets' },
+  { id: 'lever-balance', emoji: '⚖️', label: '槓桿平衡', english: 'Lever Balance' },
+];
+
+export function getScienceLabKindForUnit(unitId: string): ScienceMiniLabKind | null {
+  switch (unitId) {
+    case 'sci-g3-solutions-acids':
+      return 'acid-base';
+    case 'sci-g4-circuits':
+      return 'circuits';
+    case 'sci-g4-moon-sky':
+      return 'moon-phases';
+    case 'sci-g4-light-optics':
+    case 'sci-g2-light-shadow':
+      return 'light-optics';
+    case 'sci-g3-magnet-lab':
+    case 'sci-g6-electromagnet':
+      return 'magnet-electromagnet';
+    case 'sci-g6-simple-machines':
+    case 'sci-g5-force-plants':
+      return 'lever-balance';
+    default:
+      return null;
+  }
+}
+
+export function getSocialInteractiveForUnit(
+  unitId: string,
+): { mode: 'map' | 'timeline'; initialRegion?: TaiwanRegionId } | null {
+  switch (unitId) {
+    case 'soc-g4-taiwan-landforms':
+    case 'soc-g4-map-skills':
+    case 'soc-g5-taiwan-position':
+    case 'soc-g3-place-names':
+    case 'soc-g3-hometown-goods':
+      return { mode: 'map', initialRegion: 'central' };
+    case 'soc-g4-indigenous-culture':
+      return { mode: 'map', initialRegion: 'east' };
+    case 'soc-g4-prehistoric-taiwan':
+    case 'soc-g5-age-of-sail':
+    case 'soc-g5-qing-tea-sugar':
+    case 'soc-g5-qing-beliefs-society':
+    case 'soc-g6-japanese-era':
+    case 'soc-g5-modern-democracy':
+    case 'soc-g6-postwar-economy':
+      return { mode: 'timeline' };
+    default:
+      return null;
+  }
+}
+

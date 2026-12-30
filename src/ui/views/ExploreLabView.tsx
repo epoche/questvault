@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Compass,
   FlaskConical,
   Lightbulb,
+  Map as MapIcon,
   RotateCcw,
   Sparkles,
   Volume2,
@@ -23,11 +24,15 @@ import {
 import type { DifficultyTier, PlayerState } from '../../core/types';
 import {
   EXPLORE_GRADE_META,
+  getScienceLabKindForUnit,
+  getSocialInteractiveForUnit,
   isSocialExploreVisual,
+  SCIENCE_MINI_LAB_TABS,
   type ExploreDomain,
   type ExploreQuestion,
   type ExploreUnit,
   type ExploreVisualSpec,
+  type ScienceMiniLabKind,
 } from '../../subjects/explore/exploreTypes';
 import { SCIENCE_EXPLORE_UNITS } from '../../subjects/explore/scienceUnits';
 import { SOCIAL_EXPLORE_UNITS } from '../../subjects/explore/socialUnits';
@@ -37,6 +42,22 @@ import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RubySentence } from '../components/RubySentence';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
+
+const InteractiveTaiwanMapSvg = lazy(() =>
+  import('../artwork/InteractiveTaiwanMapSvg').then((m) => ({
+    default: m.InteractiveTaiwanMapSvg,
+  })),
+);
+const InteractiveTaiwanTimelineSvg = lazy(() =>
+  import('../artwork/InteractiveTaiwanMapSvg').then((m) => ({
+    default: m.InteractiveTaiwanTimelineSvg,
+  })),
+);
+const InteractiveScienceLabSvg = lazy(() =>
+  import('../artwork/InteractiveScienceLabSvg').then((m) => ({
+    default: m.InteractiveScienceLabSvg,
+  })),
+);
 
 const ALL_EXPLORE_UNITS: ExploreUnit[] = [...SCIENCE_EXPLORE_UNITS, ...SOCIAL_EXPLORE_UNITS];
 
@@ -141,6 +162,10 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
   const [domain, setDomain] = useState<ExploreDomain>(initialUnit?.domain ?? initialDomain);
   const [tier, setTier] = useState<DifficultyTier>(initialUnit?.tier ?? initialTier);
   const [activeUnit, setActiveUnit] = useState<ExploreUnit | null>(initialUnit);
+  const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [activeScienceLab, setActiveScienceLab] = useState<ScienceMiniLabKind>('acid-base');
+  const [activeSocialTool, setActiveSocialTool] = useState<'map' | 'timeline'>('map');
+  const [stage0LabOpen, setStage0LabOpen] = useState(false);
 
   // Runner state
   const [stage, setStage] = useState<RunnerStage>('cards');
@@ -224,6 +249,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
     setActiveUnit(null);
     setStage('cards');
     setCardIdx(0);
+    setStage0LabOpen(false);
     setSelectedOrigIdx(null);
     setIsCurrentCorrect(null);
     setRewardResult(null);
@@ -239,6 +265,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
     setActiveUnit(unit);
     setStage('cards');
     setCardIdx(0);
+    setStage0LabOpen(false);
     setSprintQueue(sprintQs);
     setSprintMasteredIds([]);
     setDetectiveIdx(0);
@@ -424,10 +451,13 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
           </div>
 
           {/* Domain Tabs */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setDomain('science')}
+              onClick={() => {
+                audioService.stopSpeech();
+                setDomain('science');
+              }}
               className={`qv-btn inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-2 px-4 py-2 font-display text-sm font-extrabold transition-colors ${
                 domain === 'science'
                   ? 'border-[#059669] bg-[#059669] text-white shadow-sm'
@@ -440,7 +470,10 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
 
             <button
               type="button"
-              onClick={() => setDomain('social')}
+              onClick={() => {
+                audioService.stopSpeech();
+                setDomain('social');
+              }}
               className={`qv-btn inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-2 px-4 py-2 font-display text-sm font-extrabold transition-colors ${
                 domain === 'social'
                   ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
@@ -450,10 +483,132 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
               <Compass className="h-4 w-4" />
               <span>台灣社會探索館 ({SOCIAL_EXPLORE_UNITS.length})</span>
             </button>
+
+            <button
+              type="button"
+              data-testid="explore-interactive-sandbox-toggle"
+              aria-expanded={sandboxOpen}
+              onClick={() => {
+                audioService.stopSpeech();
+                setSandboxOpen((v) => !v);
+              }}
+              className={`qv-btn sm:ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-2 px-4 py-2 font-display text-sm font-extrabold transition-colors ${
+                sandboxOpen
+                  ? 'border-[#4A3426] bg-[#FEF3C7] text-[#92400E]'
+                  : 'border-[#4A3426] bg-white text-[#4A3426] hover:bg-[#FFFBEB]'
+              }`}
+            >
+              {domain === 'science' ? (
+                <FlaskConical className="h-4 w-4 text-[#059669]" />
+              ) : (
+                <MapIcon className="h-4 w-4 text-[#2563EB]" />
+              )}
+              <span>
+                {sandboxOpen
+                  ? '收合互動實驗台'
+                  : domain === 'science'
+                    ? '🔬 6 大互動科學實驗台'
+                    : '🗺️ 互動台灣地圖＆時光軸'}
+              </span>
+            </button>
           </div>
         </section>
 
-        {/* Grade Selector (小二 ~ 小五) */}
+        {/* Wave E4: Interactive Science Mini-Labs / Taiwan Map & History Timeline Sandbox */}
+        {sandboxOpen && (
+          <section
+            data-testid="explore-interactive-sandbox"
+            className="space-y-3"
+          >
+            {domain === 'science' ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {SCIENCE_MINI_LAB_TABS.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      data-testid={`sandbox-science-tab-${tab.id}`}
+                      aria-pressed={activeScienceLab === tab.id}
+                      onClick={() => {
+                        audioService.stopSpeech();
+                        setActiveScienceLab(tab.id);
+                      }}
+                      className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold ${
+                        activeScienceLab === tab.id
+                          ? 'border-[#059669] bg-[#059669] text-white'
+                          : 'border-[#E7E2D8] bg-white text-[#44403C]'
+                      }`}
+                    >
+                      <span>{tab.emoji}</span>
+                      <span>{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <Suspense
+                  fallback={
+                    <div className="rounded-3xl border-2 border-[#E7E2D8] bg-white p-6 text-center text-sm font-bold text-[#78716C]">
+                      正在準備互動實驗台……
+                    </div>
+                  }
+                >
+                  <InteractiveScienceLabSvg kind={activeScienceLab} onSpeakZh={speakZh} />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="sandbox-social-tab-map"
+                    aria-pressed={activeSocialTool === 'map'}
+                    onClick={() => {
+                      audioService.stopSpeech();
+                      setActiveSocialTool('map');
+                    }}
+                    className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold ${
+                      activeSocialTool === 'map'
+                        ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                        : 'border-[#E7E2D8] bg-white text-[#44403C]'
+                    }`}
+                  >
+                    <span>🗺️ 互動台灣地圖＆山川古蹟</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sandbox-social-tab-timeline"
+                    aria-pressed={activeSocialTool === 'timeline'}
+                    onClick={() => {
+                      audioService.stopSpeech();
+                      setActiveSocialTool('timeline');
+                    }}
+                    className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold ${
+                      activeSocialTool === 'timeline'
+                        ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                        : 'border-[#E7E2D8] bg-white text-[#44403C]'
+                    }`}
+                  >
+                    <span>⏳ 台灣歷史時光軸排序挑戰</span>
+                  </button>
+                </div>
+                <Suspense
+                  fallback={
+                    <div className="rounded-3xl border-2 border-[#E7E2D8] bg-white p-6 text-center text-sm font-bold text-[#78716C]">
+                      正在載入互動地圖與時光軸……
+                    </div>
+                  }
+                >
+                  {activeSocialTool === 'map' ? (
+                    <InteractiveTaiwanMapSvg onSpeakZh={speakZh} />
+                  ) : (
+                    <InteractiveTaiwanTimelineSvg onSpeakZh={speakZh} />
+                  )}
+                </Suspense>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Grade Selector (小二 ~ 小六) */}
         <div className="flex flex-wrap items-center gap-2">
           {TIERS.map((t) => {
             const meta = EXPLORE_GRADE_META[t];
@@ -464,7 +619,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                 type="button"
                 onClick={() => setTier(t)}
                 aria-pressed={active}
-                className={`qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 px-4 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
+                className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 px-4 py-2 font-display text-xs sm:text-sm font-extrabold transition-all ${
                   active
                     ? 'border-[#1C1917] bg-[#1C1917] text-white shadow-sm'
                     : 'border-[#E7E2D8] bg-white text-[#44403C] hover:border-[#78716C]'
@@ -482,10 +637,13 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
           </span>
         </div>
 
-        {/* Unit Grid (Science 16 or Social 16) */}
+        {/* Unit Grid (Science 25 or Social 24) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {activeUnitsInTier.map((unit) => {
               const isCleared = completedSet.has(unit.id);
+              const hasHandsOn =
+                Boolean(getScienceLabKindForUnit(unit.id)) ||
+                Boolean(getSocialInteractiveForUnit(unit.id));
               return (
                 <button
                   key={unit.id}
@@ -512,6 +670,11 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                           <span className="rounded-full bg-[#F5F5F4] px-2 py-0.5 text-[11px] font-bold text-[#57534E]">
                             {unit.englishTag}
                           </span>
+                          {hasHandsOn && (
+                            <span className="rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                              {unit.domain === 'science' ? '🔬 含互動實驗' : '🗺️ 含互動探索'}
+                            </span>
+                          )}
                         </div>
                         <h2 className="font-display text-base sm:text-lg font-black text-[#1C1917] leading-snug pt-0.5">
                           <RubySentence
@@ -565,7 +728,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
         <button
           type="button"
           onClick={handleBackToLobby}
-          className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#E7E2D8] bg-white px-3 py-1.5 font-display text-sm font-extrabold text-[#44403C] hover:border-[#1C1917]"
+          className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#E7E2D8] bg-white px-3 py-1.5 font-display text-sm font-extrabold text-[#44403C] hover:border-[#1C1917]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>探索館大廳</span>
@@ -582,7 +745,7 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
             type="button"
             onClick={onToggleZhuyin}
             aria-pressed={showZhuyin}
-            className={`qv-btn inline-flex min-h-[38px] items-center rounded-xl border-2 px-3 py-1 font-display text-xs font-extrabold ${
+            className={`qv-btn inline-flex min-h-[44px] items-center rounded-xl border-2 px-3 py-1 font-display text-xs font-extrabold ${
               showZhuyin
                 ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
                 : 'border-[#E7E2D8] bg-white text-[#57534E]'
@@ -611,10 +774,13 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
         </span>
       </div>
 
-      {/* STAGE 0: 圖解小百科 (3 Cards) */}
+      {/* STAGE 0: 圖解小百科 (3 Cards + Optional Unit Interactive Lab / Taiwan Map) */}
       {stage === 'cards' && (() => {
         const card = activeUnit.cards[cardIdx];
         const isLastCard = cardIdx + 1 >= activeUnit.cards.length;
+        const unitSciLab = getScienceLabKindForUnit(activeUnit.id);
+        const unitSocTool = getSocialInteractiveForUnit(activeUnit.id);
+        const hasInteractive = Boolean(unitSciLab || unitSocTool);
         return (
           <section className="rounded-3xl border-2 border-[#E7E2D8] bg-white p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -622,15 +788,66 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>關鍵英文：{card.englishTerm}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => speakZh(`${card.title}。${card.keyPoint}`)}
-                className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-xs font-extrabold text-[#0369A1] hover:border-[#0284C7]"
-              >
-                <Volume2 className="h-4 w-4" />
-                <span>朗讀圖卡</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasInteractive && (
+                  <button
+                    type="button"
+                    data-testid="stage0-interactive-toggle"
+                    aria-expanded={stage0LabOpen}
+                    onClick={() => {
+                      audioService.stopSpeech();
+                      setStage0LabOpen((v) => !v);
+                    }}
+                    className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold ${
+                      stage0LabOpen
+                        ? 'border-[#4A3426] bg-[#FEF3C7] text-[#92400E]'
+                        : 'border-[#059669] bg-[#ECFDF5] text-[#047857]'
+                    }`}
+                  >
+                    <span>
+                      {stage0LabOpen
+                        ? '收合動手實驗'
+                        : unitSciLab
+                          ? '🔬 動手做實驗台'
+                          : unitSocTool?.mode === 'timeline'
+                            ? '⏳ 歷史時光軸挑戰'
+                            : '🗺️ 互動台灣地圖'}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => speakZh(`${card.title}。${card.keyPoint}`)}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-xs font-extrabold text-[#0369A1] hover:border-[#0284C7]"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  <span>朗讀圖卡</span>
+                </button>
+              </div>
             </div>
+
+            {stage0LabOpen && hasInteractive && (
+              <div data-testid="stage0-interactive-panel">
+                <Suspense
+                  fallback={
+                    <div className="rounded-2xl border border-[#E7E2D8] bg-[#FAF7F2] p-5 text-center text-xs font-bold text-[#78716C]">
+                      正在準備互動實驗台……
+                    </div>
+                  }
+                >
+                  {unitSciLab ? (
+                    <InteractiveScienceLabSvg kind={unitSciLab} onSpeakZh={speakZh} />
+                  ) : unitSocTool?.mode === 'timeline' ? (
+                    <InteractiveTaiwanTimelineSvg onSpeakZh={speakZh} />
+                  ) : unitSocTool ? (
+                    <InteractiveTaiwanMapSvg
+                      initialRegion={unitSocTool.initialRegion}
+                      onSpeakZh={speakZh}
+                    />
+                  ) : null}
+                </Suspense>
+              </div>
+            )}
 
             <div className="mx-auto max-w-md">
               <ExploreVisualRenderer spec={card.visual} revealed={true} />
@@ -674,6 +891,8 @@ export const ExploreLabView: React.FC<ExploreLabViewProps> = ({
                   if (!isLastCard) {
                     setCardIdx((i) => i + 1);
                   } else {
+                    // Close Stage 0 interactive panel before entering Stage 1 quiz (zero quiz spoiler!)
+                    setStage0LabOpen(false);
                     setStage('sprint');
                   }
                 }}
