@@ -251,5 +251,37 @@ describe('Wave E5 — Boutique Furniture Shop, Room Presets & Daily Critter Ques
     expect(p?.decorIds).toEqual(['decor-boba-lamp']); // locked boutique & fake stripped!
     expect(p?.slots).not.toBe(tamperedSlots); // deep-cloned!
     expect(p?.decorIds).not.toBe(tamperedDecors); // deep-cloned!
+
+    // Additional merge invariants: cap >3 presets per room, union legitimate Boutique unlocks, strip bogus IDs, and isolate post-merge mutations
+    const localWithUnlock: PlayerState = {
+      ...createInitialPlayerState('Mia'),
+      unlockedRoomDecorIds: ['decor-paper-umbrella-lamp'],
+    };
+    const fivePresets = Array.from({ length: 5 }, (_, idx) => ({
+      id: `preset-${idx + 1}`,
+      name: `Layout ${idx + 1}`,
+      slots: ['critter-sprout-bunny', null, null, null, null, null, null, null] as (string | null)[],
+      decorIds: ['decor-boba-lamp', 'decor-paper-umbrella-lamp'],
+      cozyLights: idx % 2 === 0,
+      savedAt: 1000 + idx * 100,
+    }));
+    const remoteWithMany: PlayerState = {
+      ...createInitialPlayerState('Mia'),
+      unlockedRoomDecorIds: ['decor-coral-jelly-lamp', 'decor-hacked-999'],
+      roomPresets: { 'strawberry-cafe': fivePresets },
+    };
+    const mergedCap = mergePlayerStates(localWithUnlock, remoteWithMany).merged;
+    expect(mergedCap.unlockedRoomDecorIds).toEqual(
+      expect.arrayContaining(['decor-paper-umbrella-lamp', 'decor-coral-jelly-lamp']),
+    );
+    expect(mergedCap.unlockedRoomDecorIds).not.toContain('decor-hacked-999');
+    const keptPresets = mergedCap.roomPresets?.['strawberry-cafe'] ?? [];
+    expect(keptPresets).toHaveLength(MAX_ROOM_PRESETS_PER_THEME);
+    expect(keptPresets.map((pr) => pr.id)).toEqual(['preset-5', 'preset-4', 'preset-3']);
+    // Mutating remote arrays after merge must never leak into merged state
+    fivePresets[4].slots[0] = null;
+    fivePresets[4].decorIds.push('decor-mutated');
+    expect(keptPresets.every((pr) => pr.slots[0] === 'critter-sprout-bunny')).toBe(true);
+    expect(keptPresets.every((pr) => !pr.decorIds.includes('decor-mutated'))).toBe(true);
   });
 });

@@ -21,8 +21,17 @@ import { isSocialExploreVisual } from '../src/subjects/explore/exploreTypes';
 import { SCIENCE_EXPLORE_UNITS } from '../src/subjects/explore/scienceUnits';
 import { SOCIAL_EXPLORE_UNITS } from '../src/subjects/explore/socialUnits';
 import { AdventureMapSvg } from '../src/ui/artwork/AdventureMapSvg';
+import { ROOM_DECOR_ART_META } from '../src/ui/artwork/CritterRoomArt';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
+import {
+  InteractiveScienceLabSvg,
+  SCIENCE_MINI_LAB_TABS,
+} from '../src/ui/artwork/InteractiveScienceLabSvg';
+import {
+  InteractiveTaiwanMapSvg,
+  InteractiveTaiwanTimelineSvg,
+} from '../src/ui/artwork/InteractiveTaiwanMapSvg';
 import { ALL_CLASSIC_PACK_TEXTURES } from '../src/ui/artwork/packFoilDetails';
 import {
   QV_ACCENT_COLORS,
@@ -37,6 +46,7 @@ const SRC_DIR = path.resolve(process.cwd(), 'src');
 const ARTWORK_DIR = path.resolve(process.cwd(), 'src/ui/artwork');
 const INDEX_CSS_PATH = path.resolve(process.cwd(), 'src/index.css');
 const DESIGN_MD_PATH = path.resolve(process.cwd(), 'DESIGN.md');
+const AGENTS_MD_PATH = path.resolve(process.cwd(), 'AGENTS.md');
 
 const FORBIDDEN_COLOR_TOKEN_RE =
   /(?:#000000|#000(?![0-9a-fA-F])|['"]black['"]|#1[cC]1917|#0[fF]172[aA])/;
@@ -235,6 +245,14 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     expect(designMd).toContain(`${CRITTER_ROOM_THEMES.length} Critter Rooms`);
     expect(designMd).toContain(`${QV_STORYBOOK_SCENE_FILES.length} Storybook Scene Backdrops`);
     expect(designMd).toContain(`${ROOM_DECOR_ITEMS.length} Transparent Decor Props`);
+
+    // AGENTS.md + ROOM_DECOR_ART_META 1:1 parity against live catalogs (anti-drift)
+    const agentsMd = fs.readFileSync(AGENTS_MD_PATH, 'utf8');
+    expect(agentsMd).toContain(`${totalWebpCount} 張獨立 WebP`);
+    expect(agentsMd).toContain(`${ROOM_DECOR_ITEMS.length} 件擺飾`);
+    expect(Object.keys(ROOM_DECOR_ART_META).sort()).toEqual(
+      ROOM_DECOR_ITEMS.map((d) => d.id).sort(),
+    );
   });
 
   it('exhaustively renders dual instances of EVERY live Science & Social catalog SVG with zero duplicate IDs, valid url(#...) refs, and strict anti-spoiler gating', () => {
@@ -423,5 +441,235 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     for (const img of images) {
       expect(img.getAttribute('href')).toBe('./art/scenes/adventure-map.webp');
     }
+  });
+
+  it('guards every axis-aligned SVG <line> using url(#linearGradient) across src/ui/artwork/ against zero-height objectBoundingBox invisibility', () => {
+    const files = fs
+      .readdirSync(ARTWORK_DIR)
+      .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
+      .sort();
+
+    const extractTagBlocks = (src: string, tagName: string): string[] => {
+      const blocks: string[] = [];
+      const openRe = new RegExp(`<${tagName}\\b`, 'g');
+      let match: RegExpExecArray | null;
+      while ((match = openRe.exec(src)) !== null) {
+        let idx = match.index + match[0].length;
+        let braceDepth = 0;
+        let quote: '"' | "'" | '`' | null = null;
+        while (idx < src.length) {
+          const ch = src[idx];
+          if (quote) {
+            if (ch === '\\') {
+              idx += 2;
+              continue;
+            }
+            if (ch === quote) quote = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+            else if (ch === '{') braceDepth += 1;
+            else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+            else if (ch === '>' && braceDepth === 0) {
+              blocks.push(src.slice(match.index, idx + 1));
+              break;
+            }
+          }
+          idx += 1;
+        }
+      }
+      return blocks;
+    };
+
+    // Balanced JSX attribute value reader (handles template literals `${uid}-suffix` without truncating at first `}` or matching `data-id=`)
+    const readAttrValue = (tag: string, attr: string): string | null => {
+      const re = new RegExp(`(?:^|\\s)${attr}\\s*=\\s*`);
+      const m = re.exec(tag);
+      if (!m) return null;
+      let idx = m.index + m[0].length;
+      const first = tag[idx];
+      if (first === '"' || first === "'") {
+        const end = tag.indexOf(first, idx + 1);
+        return end === -1 ? null : tag.slice(idx + 1, end).trim();
+      }
+      if (first === '{') {
+        let depth = 1;
+        let quote: '"' | "'" | '`' | null = null;
+        idx += 1;
+        const start = idx;
+        while (idx < tag.length && depth > 0) {
+          const ch = tag[idx];
+          if (quote) {
+            if (ch === '\\') {
+              idx += 2;
+              continue;
+            }
+            if (ch === quote) quote = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+            else if (ch === '{') depth += 1;
+            else if (ch === '}') {
+              depth -= 1;
+              if (depth === 0) return tag.slice(start, idx).trim();
+            }
+          }
+          idx += 1;
+        }
+      }
+      return null;
+    };
+
+    // Balanced url(#...) extractor supporting bare vars, suffixed templates, id('foo') / gid('bar') helpers, and ternaries
+    const extractUrlRefs = (strokeExpr: string): string[] => {
+      const refs: string[] = [];
+      let searchFrom = 0;
+      while (searchFrom < strokeExpr.length) {
+        const pos = strokeExpr.indexOf('url(#', searchFrom);
+        if (pos === -1) break;
+        let idx = pos + 'url(#'.length;
+        const start = idx;
+        let braceDepth = 0;
+        let parenDepth = 0;
+        let quote: '"' | "'" | '`' | null = null;
+        while (idx < strokeExpr.length) {
+          const ch = strokeExpr[idx];
+          if (quote) {
+            if (ch === '\\') {
+              idx += 2;
+              continue;
+            }
+            if (ch === quote) quote = null;
+          } else {
+            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+            else if (ch === '{') braceDepth += 1;
+            else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+            else if (ch === '(') parenDepth += 1;
+            else if (ch === ')') {
+              if (braceDepth === 0 && parenDepth === 0) {
+                refs.push(strokeExpr.slice(start, idx));
+                idx += 1;
+                break;
+              }
+              parenDepth = Math.max(0, parenDepth - 1);
+            }
+          }
+          idx += 1;
+        }
+        searchFrom = idx;
+      }
+      return refs;
+    };
+
+    // Normalize both bare variable (`riverGradId`), helper (`id('foo')`), and template literal (`` `${uid}-river` ``) into comparable keys
+    const normalizeIdExpr = (expr: string): string => {
+      const trimmed = expr.trim();
+      if (trimmed.startsWith('`') && trimmed.endsWith('`')) {
+        const inner = trimmed.slice(1, -1);
+        const bareTemplate = inner.match(/^\$\{([\s\S]+)\}$/);
+        if (bareTemplate && !bareTemplate[1].includes('${')) {
+          return bareTemplate[1].trim();
+        }
+        return inner.trim();
+      }
+      return trimmed;
+    };
+
+    // SVG <line> omitted coordinates default to 0; compare numerically when both sides are numeric literals
+    const coordsEqual = (aRaw: string | null, bRaw: string | null): boolean => {
+      const a = aRaw ?? '0';
+      const b = bRaw ?? '0';
+      if (a === b) return true;
+      const na = Number(a);
+      const nb = Number(b);
+      return Number.isFinite(na) && Number.isFinite(nb) && na === nb;
+    };
+
+    const violations: string[] = [];
+    let checkedStaticLines = 0;
+
+    for (const file of files) {
+      const src = fs.readFileSync(path.join(ARTWORK_DIR, file), 'utf8');
+      const lines = extractTagBlocks(src, 'line');
+      if (lines.length === 0) continue;
+      const linearGrads = extractTagBlocks(src, 'linearGradient');
+
+      for (const lineTag of lines) {
+        const strokeVal = readAttrValue(lineTag, 'stroke');
+        if (!strokeVal || !strokeVal.includes('url(#')) continue;
+
+        const isAxisAligned =
+          coordsEqual(readAttrValue(lineTag, 'x1'), readAttrValue(lineTag, 'x2')) ||
+          coordsEqual(readAttrValue(lineTag, 'y1'), readAttrValue(lineTag, 'y2'));
+        if (!isAxisAligned) continue;
+
+        const urlRefsInStroke = extractUrlRefs(strokeVal);
+        for (const rawRef of urlRefsInStroke) {
+          const refKey = normalizeIdExpr(`\`${rawRef}\``);
+          const matchingGrads = linearGrads.filter((g) => {
+            const gid = readAttrValue(g, 'id');
+            return gid !== null && normalizeIdExpr(gid) === refKey;
+          });
+          for (const grad of matchingGrads) {
+            checkedStaticLines += 1;
+            const units = readAttrValue(grad, 'gradientUnits');
+            if (units !== 'userSpaceOnUse' && units !== "'userSpaceOnUse'" && units !== '"userSpaceOnUse"') {
+              violations.push(
+                `${file}: axis-aligned <line> references <linearGradient id={${refKey}}> without gradientUnits="userSpaceOnUse"`,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(checkedStaticLines).toBeGreaterThanOrEqual(1);
+    expect(violations).toEqual([]);
+  });
+
+  it('mounts dual instances of Wave E4 interactive SVGs with zero duplicate IDs, valid url(#...) refs, and userSpaceOnUse on axis-aligned gradient lines', () => {
+    const { container } = render(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(InteractiveTaiwanMapSvg, { key: 'map-a', initialRegion: 'north' }),
+        React.createElement(InteractiveTaiwanMapSvg, { key: 'map-b', initialRegion: 'south' }),
+        React.createElement(InteractiveTaiwanTimelineSvg, { key: 'tl-a' }),
+        React.createElement(InteractiveTaiwanTimelineSvg, { key: 'tl-b' }),
+        ...SCIENCE_MINI_LAB_TABS.flatMap(({ id: kind }) => [
+          React.createElement(InteractiveScienceLabSvg, { key: `${kind}-a`, kind }),
+          React.createElement(InteractiveScienceLabSvg, { key: `${kind}-b`, kind }),
+        ]),
+      ),
+    );
+
+    const { ids, uniqueIds, urlRefs } = collectUniqueIdsAndRefs(container);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.length, 'duplicate SVG ID in Wave E4 interactive SVGs').toBe(uniqueIds.size);
+    for (const ref of urlRefs) {
+      expect(uniqueIds.has(ref), `broken url(#${ref}) in Wave E4 interactive SVGs`).toBe(true);
+    }
+
+    // Runtime DOM verification: any axis-aligned <line> (with omitted coords defaulting to 0) stroked by a <linearGradient> MUST use gradientUnits="userSpaceOnUse"
+    const domLines = Array.from(container.querySelectorAll('line'));
+    let checkedGradientLines = 0;
+    for (const line of domLines) {
+      const stroke = line.getAttribute('stroke') ?? '';
+      const urlMatch = stroke.match(/^url\(#([^)]+)\)$/);
+      if (!urlMatch) continue;
+      const x1 = Number(line.getAttribute('x1') ?? '0');
+      const y1 = Number(line.getAttribute('y1') ?? '0');
+      const x2 = Number(line.getAttribute('x2') ?? '0');
+      const y2 = Number(line.getAttribute('y2') ?? '0');
+      if (x1 === x2 || y1 === y2) {
+        const grad = container.querySelector(`linearGradient[id="${urlMatch[1]}"]`);
+        if (grad) {
+          checkedGradientLines += 1;
+          expect(
+            grad.getAttribute('gradientUnits'),
+            `axis-aligned <line> gradient #${urlMatch[1]} must use userSpaceOnUse`,
+          ).toBe('userSpaceOnUse');
+        }
+      }
+    }
+    expect(checkedGradientLines).toBeGreaterThanOrEqual(2);
   });
 });

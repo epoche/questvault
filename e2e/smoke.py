@@ -883,6 +883,33 @@ def main() -> int:
                     page.wait_for_selector("input[aria-label='Search Vault collectibles']", timeout=10000)
                     if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                         errors.append("[mobile] Horizontal overflow detected on VaultView")
+                    # Mobile 390px Critter Room 5.0: Daily Buddy Wish badge anti-squeeze + Boutique Workshop 12-card non-overflow
+                    page.get_by_role("button", name="Critter Room").click()
+                    page.wait_for_selector("[data-testid='room-daily-critter-quest']", timeout=10000)
+                    wish_geom = page.evaluate("""() => {
+                        const card = document.querySelector("[data-testid='room-daily-critter-quest']");
+                        if (!card) return { ok: false, msg: 'missing daily critter quest card' };
+                        const badge = Array.from(card.querySelectorAll('span')).find((el) =>
+                            (el.textContent || '').includes('Daily Buddy Wish') || (el.textContent || '').includes('今日小屋委託')
+                        );
+                        if (!badge) return { ok: false, msg: 'missing Daily Buddy Wish badge' };
+                        const r = badge.getBoundingClientRect();
+                        if (r.height > 28) {
+                            return { ok: false, msg: `Daily Buddy Wish badge wrapped vertically on 390px mobile (height=${r.height.toFixed(1)}px > 28px)` };
+                        }
+                        if (card.getBoundingClientRect().right > window.innerWidth + 1) {
+                            return { ok: false, msg: 'Daily Buddy Wish card clips 390px viewport right edge' };
+                        }
+                        return { ok: true };
+                    }""")
+                    if not wish_geom.get("ok"):
+                        errors.append(f"[mobile] {wish_geom.get('msg')}")
+                    page.locator("[data-testid='room-decor-tab-boutique']").click()
+                    page.wait_for_selector("[data-testid='room-boutique-shop-grid']", timeout=5000)
+                    if page.locator("[data-testid^='boutique-card-']").count() != 12:
+                        errors.append("[mobile] Expected 12 Boutique decor cards on 390px mobile")
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[mobile] Horizontal overflow detected on Critter Room 5.0 Boutique Workshop")
                     page.locator("nav button", has_text="Quests").last.click()
                     page.locator("h1", has_text="Hi, Player!").wait_for(timeout=10000)
                     page.locator("[data-testid='home-open-weekly-exam-btn']").click()
