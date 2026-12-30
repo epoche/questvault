@@ -51,6 +51,7 @@ import { TowerDefenseSvg } from '../artwork/TowerDefenseSvg';
 import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 import type { ArcadeWordOutcome } from './BossBattleView';
 
 export interface TowerDefenseCompletionPayload {
@@ -101,7 +102,9 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
-  const isZh = subjectId === 'chinese';
+  const ctxIsZh = useIsChildZh();
+  const isChineseSubject = subjectId === 'chinese';
+  const isZh = isChineseSubject || ctxIsZh;
   const rosterIds = useMemo(
     () => resolveAvailableTowerRoster(vault, favoriteCollectibleIds, shinyVault),
     [vault, favoriteCollectibleIds, shinyVault],
@@ -580,7 +583,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
         </button>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {isZh && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -844,7 +847,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
                       <MathText text={question.subHint} enabled={subjectId === 'math'} />
                     </p>
                   )}
-                  {isZh && question.englishPeek && (
+                  {isChineseSubject && question.englishPeek && (
                     <button
                       type="button"
                       onClick={() => setPeekEn((v) => !v)}
@@ -884,7 +887,7 @@ export const TowerDefenseView: React.FC<TowerDefenseViewProps> = ({
                       style={{ backgroundColor: st.bg, borderBottomColor: st.border }}
                     >
                       <span className="text-xs opacity-80">{st.shape}</span>
-                      {choice.zhuyin && isZh ? (
+                      {isChineseSubject && choice.zhuyin ? (
                         <RubyWord
                           word={choice.label}
                           zhuyin={choice.zhuyin}

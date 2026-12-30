@@ -45,6 +45,7 @@ import { MathVisual } from '../artwork/MathVisual';
 import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 export interface CafeCompletionPayload {
   subjectId: SubjectId;
@@ -104,7 +105,9 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
-  const isZh = subjectId === 'chinese';
+  const ctxIsZh = useIsChildZh();
+  const isChineseSubject = subjectId === 'chinese';
+  const isZh = isChineseSubject || ctxIsZh;
 
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [mode, setMode] = useState<'counter' | 'quiz'>('counter');
@@ -456,7 +459,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isZh && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -869,7 +872,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                   {cafe.streak}×
                 </span>
               )}
-              {isZh && question.englishPeek && (
+              {isChineseSubject && question.englishPeek && (
                 <button
                   type="button"
                   onClick={() => setPeekEn((v) => !v)}
@@ -954,7 +957,7 @@ export const CafeGameView: React.FC<CafeGameViewProps> = ({
                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-black/20 text-xs">
                       {style.shape}
                     </span>
-                    {isZh && ch.zhuyin ? (
+                    {isChineseSubject && ch.zhuyin ? (
                       <RubyWord
                         word={ch.label}
                         zhuyin={ch.zhuyin}

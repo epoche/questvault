@@ -25,6 +25,7 @@ import {
   type FactOperationMode,
 } from '../../subjects/math/factFluencyEngine';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useChildLabels } from '../i18n/ChildLangContext';
 
 export interface FactFluencyCompletionPayload {
   mode: FactOperationMode;
@@ -45,11 +46,51 @@ interface FactFluencyViewProps {
   onGoToMarket: () => void;
 }
 
-const MODE_OPTIONS: { id: FactOperationMode; label: string; badge: string; desc: string }[] = [
-  { id: 'multiplication', label: '× Times Tables', badge: '2–12 × 2–12', desc: 'Adaptive weak-spot focus' },
-  { id: 'division', label: '÷ Clean Division', badge: 'Inverse Facts', desc: 'Zero remainders' },
-  { id: 'addition', label: '+ Mental Add', badge: '2-Digit Carry', desc: 'Make-10 speed drills' },
-  { id: 'subtraction', label: '− Mental Sub', badge: 'Regrouping', desc: 'Fast difference checks' },
+const MODE_OPTIONS: {
+  id: FactOperationMode;
+  label: string;
+  zhLabel: string;
+  badge: string;
+  zhBadge: string;
+  desc: string;
+  zhDesc: string;
+}[] = [
+  {
+    id: 'multiplication',
+    label: '× Times Tables',
+    zhLabel: '× 九九與 12 乘法',
+    badge: '2–12 × 2–12',
+    zhBadge: '2–12 乘法表',
+    desc: 'Adaptive weak-spot focus',
+    zhDesc: '自動鎖定易錯格子加強',
+  },
+  {
+    id: 'division',
+    label: '÷ Clean Division',
+    zhLabel: '÷ 整除心算',
+    badge: 'Inverse Facts',
+    zhBadge: '乘法反推練習',
+    desc: 'Zero remainders',
+    zhDesc: '快速反應無餘數',
+  },
+  {
+    id: 'addition',
+    label: '+ Mental Add',
+    zhLabel: '+ 進位快算加法',
+    badge: '2-Digit Carry',
+    zhBadge: '兩位數進位',
+    desc: 'Make-10 speed drills',
+    zhDesc: '湊十秒算訓練',
+  },
+  {
+    id: 'subtraction',
+    label: '− Mental Sub',
+    zhLabel: '− 退位快算減法',
+    badge: 'Regrouping',
+    zhBadge: '借位快算',
+    desc: 'Fast difference checks',
+    zhDesc: '迅速算出兩數差',
+  },
 ];
 
 export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
@@ -59,6 +100,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { isZh, t } = useChildLabels();
   const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
   const [mode, setMode] = useState<FactOperationMode>('multiplication');
   const [showHeatmap, setShowHeatmap] = useState(true);
@@ -195,7 +237,9 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
       const nextStreak = streak + 1;
       setCorrectCount(nextCorrect);
       setStreak(nextStreak);
-      setCorrectFlash(`⚡ ${(elapsed / 1000).toFixed(1)}s · Correct!`);
+      setCorrectFlash(
+        t(`⚡ ${(elapsed / 1000).toFixed(1)}s · Correct!`, `⚡ ${(elapsed / 1000).toFixed(1)} 秒 · 答對了！`),
+      );
       audioService.playCorrect(nextStreak);
 
       timerRef.current = window.setTimeout(() => {
@@ -227,10 +271,12 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#57534E]"
           >
             <X className="h-4 w-4" />
-            <span>Back</span>
+            <span>{t('Back', '返回')}</span>
           </button>
           <span className="rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-3 py-1 text-xs font-extrabold text-[#047857] tabular-nums">
-            Daily Dojo Pool: {fluencyTokensToday} / {FACT_FLUENCY_DAILY_TOKEN_CAP} ({remainingCap} left)
+            {isZh
+              ? `今日道場額度：${fluencyTokensToday} / ${FACT_FLUENCY_DAILY_TOKEN_CAP}（還可領 ${remainingCap}）`
+              : `Daily Dojo Pool: ${fluencyTokensToday} / ${FACT_FLUENCY_DAILY_TOKEN_CAP} (${remainingCap} left)`}
           </span>
         </div>
 
@@ -238,13 +284,16 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
           <div className="text-center space-y-1">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
               <Zap className="h-3.5 w-3.5" />
-              Grade 4 Mental Math Speed & Fluency
+              {t('Grade 4 Mental Math Speed & Fluency', '國小快算流暢度與心算訓練')}
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              ⚡ Fact Fluency Dojo 心算閃電道場
+              {t('⚡ Fact Fluency Dojo 心算閃電道場', '⚡ 心算閃電道場')}
             </h1>
             <p className="text-sm font-semibold text-[#57534E]">
-              10 rapid-fire questions! Red & yellow spots on your 12×12 heatmap automatically appear more often until they turn bright green.
+              {t(
+                '10 rapid-fire questions! Red & yellow spots on your 12×12 heatmap automatically appear more often until they turn bright green.',
+                '每回 10 題極速心算！12×12 熱力圖上的紅、黃格會自動提高出現機率，幫你一格一格練到全綠精熟！',
+              )}
             </p>
           </div>
 
@@ -265,9 +314,15 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
                       : 'border-[#E5DFD3] bg-[#FAF8F4]'
                   }`}
                 >
-                  <p className="font-display text-sm font-extrabold text-[#1C1917]">{opt.label}</p>
-                  <p className="text-[11px] font-extrabold text-[#059669]">{opt.badge}</p>
-                  <p className="text-[10px] font-semibold text-[#78716C] mt-0.5">{opt.desc}</p>
+                  <p className="font-display text-sm font-extrabold text-[#1C1917]">
+                    {isZh ? opt.zhLabel : opt.label}
+                  </p>
+                  <p className="text-[11px] font-extrabold text-[#059669]">
+                    {isZh ? opt.zhBadge : opt.badge}
+                  </p>
+                  <p className="text-[10px] font-semibold text-[#78716C] mt-0.5">
+                    {isZh ? opt.zhDesc : opt.desc}
+                  </p>
                 </button>
               );
             })}
@@ -280,7 +335,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             style={{ borderBottomColor: '#065F46' }}
           >
             <Play className="h-5 w-5 fill-current" />
-            <span>Start 10-Fact Lightning Round!</span>
+            <span>{t('Start 10-Fact Lightning Round!', '開始 10 題閃電心算！')}</span>
           </button>
 
           {/* 12x12 Multiplication Heatmap */}
@@ -292,17 +347,21 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
                 className="inline-flex items-center gap-1.5 font-display text-sm font-extrabold text-[#1C1917]"
               >
                 <Grid3X3 className="h-4 w-4 text-[#059669]" />
-                <span>12×12 Multiplication Mastery Heatmap ({heatmapStats.mastered}/121 Mastered)</span>
+                <span>
+                  {isZh
+                    ? `12×12 乘法精熟熱力圖（已精熟 ${heatmapStats.mastered}/121 格）`
+                    : `12×12 Multiplication Mastery Heatmap (${heatmapStats.mastered}/121 Mastered)`}
+                </span>
               </button>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#57534E]">
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-3 w-3 rounded bg-[#10B981] inline-block" /> Mastered
+                  <span className="h-3 w-3 rounded bg-[#10B981] inline-block" /> {t('Mastered', '已精熟')}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-3 w-3 rounded bg-[#FBBF24] inline-block" /> Building
+                  <span className="h-3 w-3 rounded bg-[#FBBF24] inline-block" /> {t('Building', '練習中')}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-3 w-3 rounded bg-[#F87171] inline-block" /> Focus
+                  <span className="h-3 w-3 rounded bg-[#F87171] inline-block" /> {t('Focus', '待加強')}
                 </span>
               </div>
             </div>
@@ -366,29 +425,29 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 shadow-[0_6px_0_#1C1917] text-center space-y-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#10B981] px-3.5 py-1 text-xs font-extrabold text-[#047857]">
             <Trophy className="h-4 w-4" />
-            DOJO ROUND COMPLETE!
+            {t('DOJO ROUND COMPLETE!', '閃電道場回合完成！')}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            ⚡ Lightning Math Finished!
+            {t('⚡ Lightning Math Finished!', '⚡ 閃電心算挑戰完成！')}
           </h1>
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-              <p className="text-[11px] font-bold text-[#065F46]">Accuracy</p>
+              <p className="text-[11px] font-bold text-[#065F46]">{t('Accuracy', '正確率')}</p>
               <p className="font-display text-xl font-extrabold text-[#059669] tabular-nums">{acc}%</p>
             </div>
             <div className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-3">
-              <p className="text-[11px] font-bold text-[#1D4ED8]">Avg Speed</p>
+              <p className="text-[11px] font-bold text-[#1D4ED8]">{t('Avg Speed', '平均秒數')}</p>
               <p className="font-display text-xl font-extrabold text-[#2563EB] tabular-nums">
                 {avgSec}s
               </p>
             </div>
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
-              <p className="text-[11px] font-bold text-[#92400E]">Tokens</p>
+              <p className="text-[11px] font-bold text-[#92400E]">{t('Tokens', '獲得代幣')}</p>
               <p className="font-display text-xl font-extrabold text-[#D97706] tabular-nums inline-flex items-center gap-0.5">
                 <Coins className="h-4 w-4" />+{awardResult?.tokensAwarded ?? 0}
               </p>
               <p className="text-[10px] font-bold text-[#B45309]">
-                Cap left: {awardResult?.remainingDailyCap ?? 0}
+                {t('Cap left:', '今日剩餘額度：')} {awardResult?.remainingDailyCap ?? 0}
               </p>
             </div>
           </div>
@@ -400,7 +459,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#059669] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Play Again</span>
+              <span>{t('Play Again', '再玩一局')}</span>
             </button>
             <button
               type="button"
@@ -408,14 +467,14 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Open Packs</span>
+              <span>{t('Open Packs', '去抽盲盒')}</span>
             </button>
             <button
               type="button"
               onClick={() => setPhase('setup')}
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
             >
-              View Heatmap
+              {t('View Heatmap', '查看熱力圖')}
             </button>
           </div>
         </div>
@@ -440,16 +499,16 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
           className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
-          <span>Dojo</span>
+          <span>{t('Dojo', '回道場')}</span>
         </button>
 
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
             <Flame className="h-3.5 w-3.5" />
-            Streak {streak}
+            {t('Streak', '連擊')} {streak}
           </span>
           <span className="rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-3 py-1 text-xs font-extrabold text-[#047857] tabular-nums">
-            Q {qIdx + 1} / {questions.length}
+            {t('Q', '第')} {qIdx + 1} / {questions.length}
           </span>
         </div>
       </div>
@@ -502,7 +561,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
               onClick={handleGotItAfterWrong}
               className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2 text-sm font-extrabold text-white inline-flex items-center gap-1.5"
             >
-              <span>Got It, Next</span>
+              <span>{t('Got It, Next', '懂了，下一題')}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

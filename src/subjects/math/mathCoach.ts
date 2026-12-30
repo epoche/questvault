@@ -1,0 +1,464 @@
+import { getMathZhTerm } from './mathZhTerms';
+import type { MathSkillItem, MathStrand } from './types';
+
+export interface MathCoachPlan {
+  zhTerm: string;
+  clue1En: string;
+  clue1Zh: string;
+  clue2En: string;
+  clue2Zh: string;
+  glossaryPairs: Array<{ en: string; zh: string }>;
+}
+
+const STRAND_GUIDANCE: Record<
+  MathStrand,
+  {
+    en: string;
+    zh: string;
+    fallbackEn: string;
+    fallbackZh: string;
+    formulaEn: string;
+    formulaZh: string;
+    scratchpadTipEn: string;
+    scratchpadTipZh: string;
+  }
+> = {
+  multiply: {
+    en: 'Look for equal groups, rows × columns, or split big numbers into tens and ones.',
+    zh: '先找「每組有幾個、共有幾組」，遇到大數字可以拆成十位與個位分開算。',
+    fallbackEn: 'Multiplication & Division Strategy',
+    fallbackZh: '乘除與倍數策略',
+    formulaEn: 'Groups × Size = Total (or Total ÷ Groups = Size)',
+    formulaZh: '每組數量 × 組數 ＝ 總數（或 總數 ÷ 組數 ＝ 每組數量）',
+    scratchpadTipEn: 'Write the vertical stack or split tens & ones on the scratchpad below!',
+    scratchpadTipZh: '在下方計算紙列出直式，或把十位、個位拆開分步算！',
+  },
+  fractions: {
+    en: 'Check the denominator (bottom number) first — make sure both parts share the same size!',
+    zh: '先看分母（下面的數字）相不相同，確認每一份的大小一樣再加減或比較。',
+    fallbackEn: 'Fraction & Decimal Comparison',
+    fallbackZh: '分數與小數概念',
+    formulaEn: 'Match common denominator / place value first, then operate on parts',
+    formulaZh: '先通分（或對齊小數點位值），再針對分子計算並檢查約分',
+    scratchpadTipEn: 'Draw a fraction bar or align the decimal point on the scratchpad below!',
+    scratchpadTipZh: '在下方計算紙畫出分數條，或對齊小數點／分母再算算看！',
+  },
+  geometry: {
+    en: 'Check whether the question asks for Perimeter (outside border), Area (inside), Volume, Angles, or shape properties.',
+    zh: '先分清楚題目問的是周長（外框一圈）、面積（裡面大小）、體積、角度，還是圖形邊角特徵。',
+    fallbackEn: 'Geometry & Shape Properties',
+    fallbackZh: '幾何圖形與邊角性質',
+    formulaEn: 'Inspect sides, parallel pairs, corners, or substitute into Perimeter / Area / Volume formula',
+    formulaZh: '觀察邊長、平行邊對數、角的開合大小，或代入周長／面積／體積公式',
+    scratchpadTipEn: 'Sketch the figure, label its sides or corners, and calculate on the scratchpad below!',
+    scratchpadTipZh: '在下方計算紙畫出草圖、標上邊長或角度再一步步算！',
+  },
+  'word-problems': {
+    en: 'Circle the key numbers and units first, then decide which step happens before the final answer.',
+    zh: '先圈出題目裡的關鍵數字與單位，想一想「先算哪一步、再算哪一步」。',
+    fallbackEn: 'Multi-Step Word Problem',
+    fallbackZh: '兩步驟應用問題',
+    formulaEn: 'Step 1: Find the hidden middle total → Step 2: Solve for the target unit',
+    formulaZh: '第一步：先算出中間關鍵數量 → 第二步：再算出題目最後問的量',
+    scratchpadTipEn: 'Jot down Step 1 and Step 2 equations on the scratchpad below!',
+    scratchpadTipZh: '在下方計算紙分兩行寫出「第一步算式」與「第二步算式」！',
+  },
+  'place-value': {
+    en: 'Line up each digit by its place (ones, tens, hundreds, thousands) before comparing or rounding.',
+    zh: '先把個位、十位、百位、千位對齊，再比較大小、四捨五入或做進退位加減。',
+    fallbackEn: 'Place Value & Estimation',
+    fallbackZh: '位值對齊與概數估算',
+    formulaEn: 'Compare from the highest place value left to right, or check the digit right of the rounding place',
+    formulaZh: '從最高位往右逐位比較，或看目標位右邊一位決定捨去或進位',
+    scratchpadTipEn: 'Stack the numbers by place value on the scratchpad to compare digit by digit!',
+    scratchpadTipZh: '在下方計算紙把位值對齊排成直行，從最高位逐一比對！',
+  },
+  measurement: {
+    en: 'Check if both numbers use the same unit (cm/m, g/kg, min/hr) — convert units first if needed!',
+    zh: '先檢查單位一不一樣（公分／公尺、公克／公斤、分鐘／小時），不同單位要先換算。',
+    fallbackEn: 'Measurement & Unit Conversion',
+    fallbackZh: '度量衡與單位換算',
+    formulaEn: 'Convert both measurements to the same unit before adding, subtracting, or comparing',
+    formulaZh: '先將不同單位換算成相同單位，再進行加減或比較',
+    scratchpadTipEn: 'Convert units first on the scratchpad, then compute the final value!',
+    scratchpadTipZh: '先在下方計算紙把單位換算一致，再列出算式計算！',
+  },
+  data: {
+    en: 'Read the chart labels and scale carefully — see how much each dot, bar, or slice stands for.',
+    zh: '先看清楚圖表座標與每一格代表多少，再把題目問的項目對應起來算。',
+    fallbackEn: 'Charts, Graphs & Data',
+    fallbackZh: '統計圖表與資料判讀',
+    formulaEn: 'Read each category value using the chart scale, then compare or total',
+    formulaZh: '依圖表刻度讀出各項目數值，再求總和、差額或百分比',
+    scratchpadTipEn: 'List each chart category value on the scratchpad before totaling or finding the difference!',
+    scratchpadTipZh: '先把圖表各項目數值抄在下方計算紙，再相加或相減！',
+  },
+};
+
+const PROMPT_GLOSSARY: ReadonlyArray<readonly [RegExp, string, string]> = [
+  [/\bperimeter\b/i, 'Perimeter', '周長（外框總長）'],
+  [/\barea\b/i, 'Area', '面積（內部大小）'],
+  [/\bvolume\b/i, 'Volume', '體積（長×寬×高）'],
+  [/\bsurface area\b/i, 'Surface area', '表面積'],
+  [/\bremainder\b|\bleft over\b/i, 'Remainder', '餘數（剩下的）'],
+  [/\bquotient\b/i, 'Quotient', '商（除法結果）'],
+  [/\bproduct\b/i, 'Product', '積（乘法結果）'],
+  [/\bdifference\b/i, 'Difference', '差（兩數相減）'],
+  [/\bsum\b|\baltogether\b|\bin all\b|\btotal\b/i, 'Total / Sum', '總和（合起來）'],
+  [/\bequivalent\b/i, 'Equivalent', '等值（大小相等）'],
+  [/\bnumerator\b/i, 'Numerator', '分子（橫線上方）'],
+  [/\bdenominator\b/i, 'Denominator', '分母（橫線下方）'],
+  [/\bfactor(?:s)?\b/i, 'Factor', '因數'],
+  [/\bmultiple(?:s)?\b/i, 'Multiple', '倍數'],
+  [/\bprime\b/i, 'Prime', '質數'],
+  [/\bgreatest common factor\b|\bgcf\b/i, 'GCF', '最大公因數'],
+  [/\bleast common multiple\b|\blcm\b/i, 'LCM', '最小公倍數'],
+  [/\bdiscount\b|%\s*off\b/i, '% off / Discount', '折扣（如 20% off＝打八折）'],
+  [/\bradius\b/i, 'Radius', '半徑'],
+  [/\bdiameter\b/i, 'Diameter', '直徑（2×半徑）'],
+  [/\bcircumference\b/i, 'Circumference', '圓周長'],
+  [/\bparallel\b/i, 'Parallel', '平行（永不相交）'],
+  [/\bperpendicular\b/i, 'Perpendicular', '垂直（90° 直角）'],
+  [/\bsymmetry\b|\bsymmetric\b/i, 'Symmetry', '線對稱'],
+  [/\btrapezoid\b/i, 'Trapezoid', '梯形'],
+  [/\bparallelogram\b/i, 'Parallelogram', '平行四邊形'],
+  [/\brhombus\b/i, 'Rhombus', '菱形'],
+  [/\btriangle\b/i, 'Triangle', '三角形'],
+  [/\brectangle\b/i, 'Rectangle', '長方形'],
+  [/\bspeed\b|\bper hour\b|\bkm\/h\b|\bmph\b/i, 'Speed', '速率（距離 ÷ 時間）'],
+  [/\bratio\b|\bproportion\b/i, 'Ratio', '比與比值'],
+  [/\baverage\b|\bmean\b/i, 'Average', '平均數'],
+  [/\bround(?:ed|ing)?\b/i, 'Round', '四捨五入取概數'],
+  [/\bchange\b/i, 'Change', '找零'],
+  [/\bcoordinate\b/i, 'Coordinate', '座標 (x, y)'],
+];
+
+const STOP_WORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'also', 'every',
+]);
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+interface DecomposedAnswerTokens {
+  full: string;
+  /** Word/label/phrase tokens (outer label, qualifier, comma clauses, English/CJK parts, full answer) */
+  phraseTokens: string[];
+  /** CJK-only substrings (>= 2 chars) that must never appear inside Chinese clues */
+  cjkTokens: string[];
+  /** Numeric/fraction/mixed-number/currency cores (including single digits & inner decimals) */
+  numericCores: string[];
+  /** Spelled-out comparison words if answer is >, <, or = */
+  symbolWords: string[];
+  /** Meaningful content words for multi-word statement overlap detection */
+  contentWords: string[];
+}
+
+export function decomposeMathAnswer(correctAnswer: string): DecomposedAnswerTokens {
+  const full = correctAnswer.trim();
+  const phraseSet = new Set<string>();
+  const cjkSet = new Set<string>();
+  const numSet = new Set<string>();
+  const symbolWords: string[] = [];
+
+  if (!full) {
+    return { full: '', phraseTokens: [], cjkTokens: [], numericCores: [], symbolWords: [], contentWords: [] };
+  }
+
+  phraseSet.add(full);
+
+  // Comparison symbol answers -> block spelled-out words too
+  if (full === '>') symbolWords.push('greater', 'bigger', 'larger', 'more than');
+  if (full === '<') symbolWords.push('less', 'smaller', 'fewer');
+  if (full === '=') symbolWords.push('equal', 'equals', 'same as');
+
+  // Split parenthetical / bilingual forms: e.g. "Trapezoid (梯形)", "$0.75 (75/100)", "Frog A (0.5 m)", "Obtuse angle (> 90°)"
+  const parenMatch = full.match(/^([^()（）]+?)\s*[（(]([^()（）]+)[)）]\s*$/);
+  if (parenMatch) {
+    const outer = parenMatch[1].trim();
+    const inner = parenMatch[2].trim();
+    if (outer.length >= 2) phraseSet.add(outer);
+    if (inner.length >= 2) phraseSet.add(inner);
+  }
+
+  // Split comma-separated multi-part answers: e.g. "4 strips, 1 m left"
+  if (full.includes(',')) {
+    for (const part of full.split(',')) {
+      const trimmed = part.trim();
+      if (trimmed.length >= 2) phraseSet.add(trimmed);
+    }
+  }
+
+  // Extract geometry qualifiers: "<Word> angle" (Right/Acute/Obtuse/Straight) or "<Word> lines" (Parallel/Perpendicular/Intersecting)
+  const geoQual = full.match(/\b(right|acute|obtuse|straight|parallel|perpendicular|intersecting)\s+(?:angle|lines?)\b/i);
+  if (geoQual?.[1]) {
+    phraseSet.add(geoQual[1]);
+  }
+
+  // Extract CJK runs (>= 2 chars) from the answer (e.g. 梯形, 正方形, 半徑, 直徑, 銳角)
+  const cjkMatches = full.match(/[\u4e00-\u9fff]{2,}/g) ?? [];
+  for (const cjk of cjkMatches) {
+    cjkSet.add(cjk);
+  }
+
+  // Extract mixed numbers ("1 2/4"), fractions ("5/6"), currency ("$0.75"), decimals/comma numbers anywhere in answer (including inside parens)
+  const mixedMatches = full.match(/\b\d+\s+\d+\/\d+\b/g) ?? [];
+  for (const m of mixedMatches) {
+    numSet.add(m);
+    phraseSet.add(m);
+  }
+  const fracMatches = full.match(/\b\d+\/\d+\b/g) ?? [];
+  for (const f of fracMatches) {
+    numSet.add(f);
+    phraseSet.add(f);
+  }
+  const moneyMatches = full.match(/[$€£¥]\s*\d[\d,]*(?:\.\d+)?/g) ?? [];
+  for (const mon of moneyMatches) {
+    const compact = mon.replace(/\s+/g, '');
+    numSet.add(compact);
+    phraseSet.add(compact);
+    const centsMatch = compact.match(/^[$€£¥]0\.(\d{2})$/);
+    if (centsMatch) {
+      const cents = String(Number(centsMatch[1]));
+      phraseSet.add(`${cents} cents`);
+      numSet.add(cents);
+    }
+  }
+  // Extract all standalone numbers (decimals like 0.5, comma-formatted like 42,810, integers)
+  const allNums = full.match(/-?\d[\d,]*(?:\.\d+)?/g) ?? [];
+  for (const n of allNums) {
+    numSet.add(n);
+    if (n.includes(',')) numSet.add(n.replace(/,/g, ''));
+  }
+  const degMatches = full.match(/\b\d+°/g) ?? [];
+  for (const d of degMatches) {
+    phraseSet.add(d);
+    numSet.add(d.replace('°', ''));
+  }
+
+  const contentWords = (full.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !STOP_WORDS.has(w));
+  const sortDesc = (set: Set<string>) => Array.from(set).sort((a, b) => b.length - a.length);
+
+  return {
+    full,
+    phraseTokens: sortDesc(phraseSet),
+    cjkTokens: sortDesc(cjkSet),
+    numericCores: sortDesc(numSet),
+    symbolWords,
+    contentWords: Array.from(new Set(contentWords)),
+  };
+}
+
+/**
+ * Checks whether a candidate clue string leaks any form of the correct answer
+ * (verbatim, bilingual parenthetical outer/inner label, CJK term, geometry qualifier,
+ * comparison word, fraction/mixed number, numeric result, or high multi-word overlap).
+ */
+export function containsMathAnswerLeak(text: string, correctAnswer: string): boolean {
+  const clean = text.trim();
+  const { full, phraseTokens, cjkTokens, numericCores, symbolWords, contentWords } =
+    decomposeMathAnswer(correctAnswer);
+  if (!clean || !full) return false;
+
+  // 0. Garbled double-placeholder strings are never acceptable
+  if (/[?？]\s*[?？]/.test(clean) || /[?？]\s*[（(]\s*[?？]\s*[)）]/.test(clean)) {
+    return true;
+  }
+
+  // 1. CJK answer tokens (>= 2 chars) must never appear anywhere in a clue
+  for (const cjk of cjkTokens) {
+    if (clean.includes(cjk)) return true;
+  }
+
+  // 2. Spelled-out comparison words when answer is >, <, or =
+  for (const sw of symbolWords) {
+    const swRe = new RegExp(`\\b${escapeRegex(sw)}\\b`, 'i');
+    if (swRe.test(clean)) return true;
+  }
+
+  // 3. Non-pure-single-digit phrase tokens (labels, shapes, qualifiers, fractions, mixed numbers, currency)
+  for (const tok of phraseTokens) {
+    if (/^\d$/.test(tok)) continue;
+    const escaped = escapeRegex(tok);
+    const tokRe = new RegExp(`(^|[^a-zA-Z0-9_])${escaped}(?=$|[^a-zA-Z0-9_])`, 'i');
+    if (tokRe.test(clean)) return true;
+  }
+
+  // 4. Multi-word conceptual statement overlap (e.g. "Every square is also a rectangle and a rhombus")
+  if (contentWords.length >= 3) {
+    const lowerClean = clean.toLowerCase();
+    const hits = contentWords.filter((w) => new RegExp(`\\b${escapeRegex(w)}\\b`).test(lowerClean)).length;
+    if (hits >= Math.min(contentWords.length, 3)) return true;
+  }
+
+  // 5. Numeric cores (including single digits & inner decimals) in result-revealing contexts
+  for (const num of numericCores) {
+    const escaped = escapeRegex(num);
+    const resultRe = new RegExp(
+      `(?:[=→⇒]\\s*|\\b(?:is|to|has|only|gives|leaves|equals|remaining)\\s+|\\(\\$?)${escaped}(?=$|[\\s.,;:：!?…）)\\]a-zA-Z°%²³])`,
+      'i',
+    );
+    if (resultRe.test(clean)) return true;
+
+    const suffixRe = new RegExp(
+      `(^|[\\s(])${escaped}(?:…|\\.\\.\\.|\\s*(?:is\\b|left\\b|per\\b|more\\b|cents\\b|sides?\\b|ways?\\b|right\\b|°))`,
+      'i',
+    );
+    if (suffixRe.test(clean)) return true;
+
+    if (num.length >= 2) {
+      const endRe = new RegExp(`(^|[\\s(:：=→])${escaped}(?=$|[\\s.,;:：!?…）)\\]])`, 'i');
+      if (endRe.test(clean)) return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Masks any occurrence of the exact correct answer, its bilingual/parenthetical parts,
+ * and result-context numeric cores so Clue 1 and Clue 2 strictly NEVER spoil the final answer.
+ */
+export function maskMathAnswer(text: string, correctAnswer: string): string {
+  let out = text.trim();
+  const { full, phraseTokens, cjkTokens, numericCores } = decomposeMathAnswer(correctAnswer);
+  if (!out || !full) return out;
+
+  // 1. Mask `= <token>` / `→ <token>` for full & decomposed phrase tokens
+  for (const tok of phraseTokens) {
+    const escaped = escapeRegex(tok);
+    const eqTailRe = new RegExp(`([=→⇒])\\s*${escaped}(?=$|[\\s.,;:：!?…）)\\]])`, 'gi');
+    out = out.replace(eqTailRe, '$1 ?');
+  }
+
+  // 2. Mask standalone occurrences of non-single-digit phrase tokens longest-first (including before :, ：, …)
+  // Run BEFORE CJK substring replacement so "Trapezoid (梯形)" masks cleanly to "?" instead of "? (？)"
+  for (const tok of phraseTokens) {
+    if (/^\d$/.test(tok)) continue;
+    const escaped = escapeRegex(tok);
+    const standaloneRe = new RegExp(
+      `(^|[\\s(:：=→⇒])${escaped}(?=$|[\\s.,;:：!?…）)\\]])`,
+      'gi',
+    );
+    out = out.replace(standaloneRe, '$1?');
+  }
+
+  // 3. Mask any remaining embedded CJK answer tokens (>= 2 chars) inside Chinese prose
+  for (const cjk of cjkTokens) {
+    out = out.split(cjk).join('？');
+  }
+
+  // 4. Mask numeric cores (including single digits) after `=`, `→`, `⇒`, `to `, `is `, `has `, `leaves `, `($` or before `…`
+  for (const num of numericCores) {
+    const escaped = escapeRegex(num);
+    const eqNumRe = new RegExp(
+      `([=→⇒])\\s*${escaped}(?=$|[\\s.,;:：!?…）)\\]a-zA-Z°%²³])`,
+      'gi',
+    );
+    out = out.replace(eqNumRe, '$1 ?');
+
+    const wordResultRe = new RegExp(
+      `(\\b(?:is|to|has|gives|leaves|equals)\\s+)${escaped}(?=$|[\\s.,;:：!?…）)\\]°%²³])`,
+      'gi',
+    );
+    out = out.replace(wordResultRe, '$1?');
+
+    const ellipsisRe = new RegExp(`(^|[\\s,])${escaped}(?=…|\\.\\.\\.)`, 'gi');
+    out = out.replace(ellipsisRe, '$1?');
+  }
+
+  out = out.replace(/[?？]\s*[（(]\s*[?？]\s*[)）]/g, '?').replace(/[?？](?:\s+[?？])+/g, '?');
+  return out;
+}
+
+/**
+ * Extracts a clean Taiwan 108 glossary list relevant to the current math prompt.
+ */
+export function extractMathPromptGlossary(promptText: string): Array<{ en: string; zh: string }> {
+  const out: Array<{ en: string; zh: string }> = [];
+  const seen = new Set<string>();
+  for (const [re, en, zh] of PROMPT_GLOSSARY) {
+    if (re.test(promptText) && !seen.has(en)) {
+      seen.add(en);
+      out.push({ en, zh });
+      if (out.length >= 4) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Builds a deterministic, strictly anti-spoiler 2-step coaching hint ladder
+ * (Clue 1: Key Concept & Condition, Clue 2: Pre-Answer Formula Skeleton + Scratchpad Action).
+ * Never surfaces post-answer worked explanations verbatim, eliminating worked-solution spoilers.
+ */
+export function buildMathCoachPlan(params: {
+  setId: string;
+  setTitle: string;
+  item: MathSkillItem;
+  promptText: string;
+  correctAnswer: string;
+  rawExplanation?: string;
+}): MathCoachPlan {
+  const { setId, setTitle, item, promptText, correctAnswer } = params;
+  const strandMeta = STRAND_GUIDANCE[item.strand] ?? STRAND_GUIDANCE['word-problems'];
+
+  const rawZhTerm =
+    getMathZhTerm(setId, item.conceptTitle) ?? getMathZhTerm(setId, setTitle) ?? setTitle;
+  const maskedZhTerm = maskMathAnswer(rawZhTerm, correctAnswer);
+  const safeZhTerm =
+    containsMathAnswerLeak(maskedZhTerm, correctAnswer) || /[?？]/.test(maskedZhTerm)
+      ? strandMeta.fallbackZh
+      : maskedZhTerm;
+
+  const maskedConceptTitle = maskMathAnswer(item.conceptTitle, correctAnswer);
+  const safeConceptTitle =
+    containsMathAnswerLeak(maskedConceptTitle, correctAnswer) || /[?？]/.test(maskedConceptTitle)
+      ? strandMeta.fallbackEn
+      : maskedConceptTitle;
+
+  const maskedFormula = maskMathAnswer(item.conceptFormula, correctAnswer);
+  const formulaSpoiled =
+    containsMathAnswerLeak(maskedFormula, correctAnswer) ||
+    /[?？]\s*[?？]/.test(maskedFormula) ||
+    /^\s*[?？]/.test(maskedFormula);
+  const safeFormulaEn = formulaSpoiled ? strandMeta.formulaEn : maskedFormula;
+  const safeFormulaZh = formulaSpoiled ? strandMeta.formulaZh : maskedFormula;
+
+  const safeGuidanceEn = containsMathAnswerLeak(strandMeta.en, correctAnswer)
+    ? 'Check the numbers, units, and question goal carefully before computing.'
+    : strandMeta.en;
+  const safeGuidanceZh = containsMathAnswerLeak(strandMeta.zh, correctAnswer)
+    ? '先圈出題目裡的關鍵數字、單位與問題目標，再一步一步算！'
+    : strandMeta.zh;
+
+  const clue1En = `${safeConceptTitle} — ${safeGuidanceEn}`;
+  const clue1Zh = `核心概念「${safeZhTerm}」：${safeGuidanceZh}`;
+
+  const safeTipEn = containsMathAnswerLeak(strandMeta.scratchpadTipEn, correctAnswer)
+    ? 'Use the scratchpad below to work out the numbers step by step!'
+    : strandMeta.scratchpadTipEn;
+  const safeTipZh = containsMathAnswerLeak(strandMeta.scratchpadTipZh, correctAnswer)
+    ? '打開下方計算紙，一步一步列出算式算算看！'
+    : strandMeta.scratchpadTipZh;
+
+  const clue2En = `Formula: ${safeFormulaEn} — ${safeTipEn}`;
+  const clue2Zh = `算式骨架：${safeFormulaZh} — ${safeTipZh}`;
+
+  // Filter out any glossary pill whose English/Chinese label directly spoils the answer
+  const safeGlossary = extractMathPromptGlossary(promptText).filter(
+    (pair) =>
+      !containsMathAnswerLeak(pair.en, correctAnswer) &&
+      !containsMathAnswerLeak(pair.zh, correctAnswer),
+  );
+
+  return {
+    zhTerm: safeZhTerm,
+    clue1En,
+    clue1Zh,
+    clue2En,
+    clue2Zh,
+    glossaryPairs: safeGlossary,
+  };
+}

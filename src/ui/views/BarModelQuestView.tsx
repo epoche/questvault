@@ -23,6 +23,7 @@ import { MathText } from '../components/MathText';
 import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
+import { useChildLabels } from '../i18n/ChildLangContext';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface BarModelCompletionPayload {
@@ -56,6 +57,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { isZh, t, labels } = useChildLabels();
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
@@ -138,7 +140,10 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
       setFirstTryRight(nextFirstTry);
       setCompletedCount(nextCompleted);
       setCorrectFeedback(
-        `✅ Step 1: ${currentQ.step1Equation} → Step 2: ${currentQ.step2Equation}`,
+        t(
+          `✅ Step 1: ${currentQ.step1Equation} → Step 2: ${currentQ.step2Equation}`,
+          `✅ 第一步：${currentQ.step1Equation} → 第二步：${currentQ.step2Equation}`,
+        ),
       );
       audioService.playCorrect(nextCompleted);
 
@@ -177,26 +182,33 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 shadow-[0_6px_0_#1C1917] text-center space-y-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#10B981] px-3.5 py-1 text-xs font-extrabold text-[#047857]">
             <Trophy className="h-4 w-4" />
-            BAR MODEL LAB COMPLETE!
+            {t('BAR MODEL LAB COMPLETE!', '線段圖應用題挑戰完成！')}
           </span>
           <div className="flex flex-col items-center gap-2">
             <CollectibleArt id={equippedCollectibleId} size={86} shiny={isAvatarShiny} />
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              📊 {unit.title} Solved!
+              📊 {t(`${unit.title} Solved!`, `${unit.title} 破關成功！`)}
             </h1>
             <p className="text-sm font-semibold text-[#57534E]">
-              Every round creates fresh numbers—your two-step problem-solving skills are leveling up!
+              {t(
+                'Every round creates fresh numbers—your two-step problem-solving skills are leveling up!',
+                '每一回合都會出全新數字題組，你的兩步驟應用題解題力越來越強囉！',
+              )}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3.5">
-              <p className="text-xs font-bold text-[#065F46]">First-Try Accuracy</p>
+              <p className="text-xs font-bold text-[#065F46]">
+                {t('First-Try Accuracy', '第一遍答對率')}
+              </p>
               <p className="font-display text-2xl font-extrabold text-[#059669] tabular-nums">
                 {finalAccuracy}%
               </p>
             </div>
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3.5">
-              <p className="text-xs font-bold text-[#92400E]">Tokens Earned</p>
+              <p className="text-xs font-bold text-[#92400E]">
+                {t('Tokens Earned', '獲得代幣')}
+              </p>
               <p className="font-display text-2xl font-extrabold text-[#D97706] tabular-nums inline-flex items-center gap-1">
                 <Coins className="h-5 w-5" />+{finalAwardedTokens}
               </p>
@@ -209,14 +221,14 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Open Mystery Packs</span>
+              <span>{t('Open Mystery Packs', '去抽神秘盲盒')}</span>
             </button>
             <button
               type="button"
               onClick={onExit}
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
             >
-              Back to Math
+              {t('Back to Math', '回到數學館')}
             </button>
           </div>
         </div>
@@ -240,19 +252,19 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
           className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
-          <span>Exit</span>
+          <span>{labels.exit}</span>
         </button>
 
         <div className="flex items-center gap-2">
-          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
           <span
             className="rounded-full border px-3 py-1 text-xs font-extrabold"
             style={{ backgroundColor: unit.bgHex, borderColor: unit.accentHex, color: unit.accentHex }}
           >
-            📊 {unit.title} · Grade {unit.tier + 1}
+            📊 {unit.title} · {isZh ? `小${unit.tier + 1} (G${unit.tier + 1})` : `Grade ${unit.tier + 1}`}
           </span>
           <span className="rounded-full bg-[#F3EFE7] px-3 py-1 text-xs font-extrabold text-[#1C1917] tabular-nums">
-            {completedCount} / {BAR_MODEL_RUN_SIZE} Solved
+            {completedCount} / {BAR_MODEL_RUN_SIZE} {t('Solved', '已完成')}
           </span>
         </div>
       </div>
@@ -275,7 +287,11 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
               className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2563EB] hover:underline"
             >
               <Lightbulb className="h-3.5 w-3.5" />
-              <span>{showStep1Hint ? 'Hide Step 1 Strategy' : 'Need a Step 1 Strategy Hint?'}</span>
+              <span>
+                {showStep1Hint
+                  ? t('Hide Step 1 Strategy', '隱藏第一步提示')
+                  : t('Need a Step 1 Strategy Hint?', '需要第一步解題思路提示嗎？')}
+              </span>
             </button>
             {showStep1Hint && (
               <p className="mt-1.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2 text-xs font-bold text-[#1D4ED8]">
@@ -285,7 +301,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
           </div>
         )}
 
-        <MathScratchpadOverlay resetKey={`bm-${currentQ.id}`} language="en" />
+        <MathScratchpadOverlay resetKey={`bm-${currentQ.id}`} language={isZh ? 'zh' : 'en'} />
 
         <div className="grid grid-cols-2 gap-3">
           {currentQ.choices.map((choice, idx) => {
@@ -326,14 +342,14 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
           <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 space-y-3">
             <div className="space-y-1">
               <p className="font-display text-sm font-extrabold text-[#B45309]">
-                🧭 Two-Step Bar Model Solution:
+                {t('🧭 Two-Step Bar Model Solution:', '🧭 兩步驟線段圖詳解：')}
               </p>
               <p className="text-xs sm:text-sm font-bold text-[#1C1917]">
-                • Step 1:{' '}
+                • {t('Step 1:', '第一步：')}{' '}
                 <span className="font-extrabold">
                   <MathText text={currentQ.step1Equation} />
                 </span>
-                <br />• Step 2:{' '}
+                <br />• {t('Step 2:', '第二步：')}{' '}
                 <span className="font-extrabold">
                   <MathText text={currentQ.step2Equation} />
                 </span>
@@ -347,7 +363,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
               onClick={handleGotItAfterWrong}
               className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2 text-sm font-extrabold text-white inline-flex items-center gap-1.5"
             >
-              <span>Got It, Try Again Later</span>
+              <span>{t('Got It, Try Again Later', '懂了，待會再練一次')}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

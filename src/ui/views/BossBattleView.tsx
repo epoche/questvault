@@ -41,6 +41,7 @@ import { MathVisual } from '../artwork/MathVisual';
 import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 export interface ArcadeWordOutcome {
   word: string;
@@ -98,7 +99,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
-  const isZh = subjectId === 'chinese';
+  const ctxIsZh = useIsChildZh();
+  const isChineseSubject = subjectId === 'chinese';
+  const isZh = isChineseSubject || ctxIsZh;
   const ownedIds = useMemo(
     () => Object.entries(vault).filter(([id, count]) => count > 0 && Boolean(getCollectibleById(id))).map(([id]) => id),
     [vault],
@@ -373,13 +376,25 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
 
   const remainingCap = Math.max(0, ARCADE_DAILY_TOKEN_CAP - arcadeTokensEarnedToday);
   const subjectLabel =
-    subjectId === 'english' ? 'English ELA' : subjectId === 'math' ? 'Math' : '中文・繁體';
+    subjectId === 'english'
+      ? isZh
+        ? '英文 ELA'
+        : 'English ELA'
+      : subjectId === 'math'
+        ? isZh
+          ? '數學'
+          : 'Math'
+        : '中文・繁體';
   const hpPercent = Math.max(0, Math.min(100, Math.round((bossHp / activeBoss.maxHp) * 100)));
   const chargePips = combo % 3;
   const ultimateLabel = hitBanner?.isUltimate
-    ? 'MAX!'
+    ? isZh
+      ? '滿格大招！'
+      : 'MAX!'
     : chargePips === 2
-      ? '2/3 · READY!'
+      ? isZh
+        ? '2/3 · 就緒！'
+        : '2/3 · READY!'
       : `${chargePips}/3`;
   const totalBonusAtk = shinySquadCount * 4 + squadPower.totalExtraBonus;
 
@@ -394,10 +409,10 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 text-sm font-extrabold text-[#57534E]"
           >
             <X className="h-4 w-4" />
-            <span>Back</span>
+            <span>{isZh ? '離開' : 'Back'}</span>
           </button>
           <span className="rounded-full bg-[#FEF2F2] border border-[#FCA5A5] px-3 py-1 text-xs font-extrabold text-[#B91C1C]">
-            ⚔️ {subjectLabel} · Grade {activeTier + 1}
+            ⚔️ {subjectLabel} · {isZh ? `小${activeTier + 1}` : `Grade ${activeTier + 1}`}
           </span>
         </div>
 
@@ -405,13 +420,28 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="text-center space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
               <Swords className="h-3.5 w-3.5" />
-              Blooket-Style Squad Battle · {BOSS_PLAYER_MAX_HEARTS} Hearts
+              {isZh
+                ? `3 隻夥伴小隊討伐戰 · ${BOSS_PLAYER_MAX_HEARTS} 顆愛心`
+                : `Blooket-Style Squad Battle · ${BOSS_PLAYER_MAX_HEARTS} Hearts`}
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              ⚔️ Critter Boss Battle
+              {isZh ? '⚔️ 盲盒夥伴大戰 Boss' : '⚔️ Critter Boss Battle'}
             </h1>
             <p className="text-sm font-semibold text-[#57534E]">
-              Build a <strong className="text-[#D97706]">3× Combo</strong> to unleash a <strong className="text-[#DC2626]">2× Team Ultimate</strong>! Watch out — wrong answers let the Boss counter-attack your <strong className="text-[#E11D48]">{BOSS_PLAYER_MAX_HEARTS} Hearts</strong>!
+              {isZh ? (
+                <>
+                  累積 <strong className="text-[#D97706]">3 連擊</strong> 即可發動{' '}
+                  <strong className="text-[#DC2626]">2× 團隊必殺技</strong>！小心答錯會被 Boss 反擊扣除{' '}
+                  <strong className="text-[#E11D48]">{BOSS_PLAYER_MAX_HEARTS} 顆愛心</strong>！
+                </>
+              ) : (
+                <>
+                  Build a <strong className="text-[#D97706]">3× Combo</strong> to unleash a{' '}
+                  <strong className="text-[#DC2626]">2× Team Ultimate</strong>! Watch out — wrong
+                  answers let the Boss counter-attack your{' '}
+                  <strong className="text-[#E11D48]">{BOSS_PLAYER_MAX_HEARTS} Hearts</strong>!
+                </>
+              )}
             </p>
           </div>
 
@@ -419,10 +449,11 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-extrabold text-[#1C1917]">
-                1. Choose Your Boss
+                {isZh ? '1. 選擇要挑戰的 Boss' : '1. Choose Your Boss'}
               </h2>
               <span className="text-xs font-bold text-[#78716C]">
-                Best Score: <strong className="text-[#1C1917] tabular-nums">{highScore}</strong>
+                {isZh ? '最高紀錄：' : 'Best Score: '}
+                <strong className="text-[#1C1917] tabular-nums">{highScore}</strong>
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -462,17 +493,23 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-sm font-extrabold text-[#1C1917]">
-                2. Your 3-Critter Squad
+                {isZh ? '2. 你的 3 隻盲盒夥伴小隊' : '2. Your 3-Critter Squad'}
               </h2>
               {totalBonusAtk > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
                   <Sparkles className="h-3 w-3" />
-                  Squad Power: +{totalBonusAtk} ATK
+                  {isZh ? `小隊加成：+${totalBonusAtk} 攻擊` : `Squad Power: +${totalBonusAtk} ATK`}
                   {squadPower.friendshipBonus > 0 ? ` (❤️+${squadPower.friendshipBonus})` : ''}
                 </span>
               ) : (
                 <span className="text-[11px] font-bold text-[#78716C]">
-                  {ownedIds.length > 0 ? 'Tap a buddy to swap · Shiny & Lv.3–5 boost ATK!' : 'Guest buddies ready!'}
+                  {ownedIds.length > 0
+                    ? isZh
+                      ? '點選夥伴即可換角 · 閃卡與 Lv.3–5 親密加攻擊！'
+                      : 'Tap a buddy to swap · Shiny & Lv.3–5 boost ATK!'
+                    : isZh
+                      ? '體驗夥伴已就位！'
+                      : 'Guest buddies ready!'}
                 </span>
               )}
             </div>
@@ -515,7 +552,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                       {item?.name ?? id}
                     </p>
                     <p className="text-[10px] font-bold text-[#78716C]">
-                      {isOwned ? 'Tap to swap' : 'Guest Buddy'}
+                      {isOwned
+                        ? isZh
+                          ? '點選更換'
+                          : 'Tap to swap'
+                        : isZh
+                          ? '體驗夥伴'
+                          : 'Guest Buddy'}
                     </p>
                   </button>
                 );
@@ -526,14 +569,16 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               <div className="rounded-2xl border-2 border-[#C7D2FE] bg-[#EEF2FF] p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-[#3730A3]">
-                    Choose a Critter for Slot #{editingSquadSlot + 1}
+                    {isZh
+                      ? `為第 #${editingSquadSlot + 1} 格選擇夥伴`
+                      : `Choose a Critter for Slot #${editingSquadSlot + 1}`}
                   </span>
                   <button
                     type="button"
                     onClick={() => setEditingSquadSlot(null)}
                     className="text-xs font-extrabold text-[#4F46E5] underline"
                   >
-                    Close
+                    {isZh ? '關閉' : 'Close'}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
@@ -562,9 +607,10 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
 
           {/* Shared daily cap notice + Launch CTA */}
           <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#92400E]">
-            <span>Daily Arcade Token Pool</span>
+            <span>{isZh ? '今日街機代幣上限' : 'Daily Arcade Token Pool'}</span>
             <span className="font-extrabold tabular-nums">
-              {arcadeTokensEarnedToday} / {ARCADE_DAILY_TOKEN_CAP} ({remainingCap} left)
+              {arcadeTokensEarnedToday} / {ARCADE_DAILY_TOKEN_CAP}{' '}
+              {isZh ? `（還可拿 ${remainingCap}）` : `(${remainingCap} left)`}
             </span>
           </div>
 
@@ -574,7 +620,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             className="qv-btn w-full min-h-[54px] rounded-2xl border-3 border-[#1C1917] bg-[#EF4444] text-white font-display text-lg font-extrabold shadow-[0_5px_0_#1C1917] inline-flex items-center justify-center gap-2"
           >
             <Swords className="h-5 w-5" />
-            <span>Battle {isZh ? activeBoss.zhName : activeBoss.name}!</span>
+            <span>
+              {isZh ? `開始討伐 ${activeBoss.zhName}！` : `Battle ${activeBoss.name}!`}
+            </span>
           </button>
         </div>
       </div>
@@ -595,18 +643,36 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             }`}
           >
             {didWin ? <Trophy className="h-4 w-4" /> : <ShieldAlert className="h-4 w-4" />}
-            <span>{didWin ? 'BOSS DEFEATED!' : 'SQUAD RETREATED — TRY AGAIN!'}</span>
+            <span>
+              {didWin
+                ? isZh
+                  ? 'BOSS 討伐成功！'
+                  : 'BOSS DEFEATED!'
+                : isZh
+                  ? '小隊暫時撤退，再戰一次！'
+                  : 'SQUAD RETREATED — TRY AGAIN!'}
+            </span>
           </div>
 
           <div className="flex flex-col items-center gap-2">
             <BossArt bossId={activeBoss.id} size={118} isDefeated={didWin} />
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
               {didWin
-                ? `${isZh ? activeBoss.zhName : activeBoss.name} Defeated!`
-                : `Almost had ${isZh ? activeBoss.zhName : activeBoss.name}!`}
+                ? isZh
+                  ? `成功打倒 ${activeBoss.zhName}！`
+                  : `${activeBoss.name} Defeated!`
+                : isZh
+                  ? `差一點就打倒 ${activeBoss.zhName} 了！`
+                  : `Almost had ${activeBoss.name}!`}
             </h1>
             <p className="text-sm font-bold text-[#57534E] italic">
-              “{didWin ? activeBoss.defeatLine : `${bossHp} HP left — swap in a higher-friendship buddy and strike back!`}”
+              “
+              {didWin
+                ? activeBoss.defeatLine
+                : isZh
+                  ? `還剩 ${bossHp} HP — 換上高親密度夥伴就能反攻獲勝！`
+                  : `${bossHp} HP left — swap in a higher-friendship buddy and strike back!`}
+              ”
             </p>
           </div>
 
@@ -630,30 +696,33 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] p-3">
-              <p className="text-[11px] font-bold text-[#9A3412]">Score</p>
+              <p className="text-[11px] font-bold text-[#9A3412]">{isZh ? '總分' : 'Score'}</p>
               <p className="font-display text-xl font-extrabold text-[#EA580C] tabular-nums">
                 {awardResult?.score ?? totalDamage}
               </p>
               {awardResult?.isNewBest && (
-                <span className="text-[10px] font-extrabold text-[#D97706]">★ NEW BEST!</span>
+                <span className="text-[10px] font-extrabold text-[#D97706]">
+                  {isZh ? '★ 新紀錄！' : '★ NEW BEST!'}
+                </span>
               )}
             </div>
             <div className="rounded-2xl bg-[#ECFDF5] border border-[#A7F3D0] p-3">
-              <p className="text-[11px] font-bold text-[#065F46]">Accuracy</p>
+              <p className="text-[11px] font-bold text-[#065F46]">{isZh ? '正確率' : 'Accuracy'}</p>
               <p className="font-display text-xl font-extrabold text-[#059669] tabular-nums">
                 {accuracy}%
               </p>
               <p className="text-[10px] font-bold text-[#047857]">
-                {correctCount}/{attemptsCount} hits
+                {correctCount}/{attemptsCount} {isZh ? '命中' : 'hits'}
               </p>
             </div>
             <div className="rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] p-3">
-              <p className="text-[11px] font-bold text-[#92400E]">Tokens</p>
+              <p className="text-[11px] font-bold text-[#92400E]">{isZh ? '代幣' : 'Tokens'}</p>
               <p className="font-display text-xl font-extrabold text-[#D97706] tabular-nums">
                 +{awardResult?.tokensAwarded ?? 0}
               </p>
               <p className="text-[10px] font-bold text-[#B45309]">
-                Cap left: {awardResult?.remainingDailyCap ?? 0}
+                {isZh ? '今日餘額：' : 'Cap left: '}
+                {awardResult?.remainingDailyCap ?? 0}
               </p>
             </div>
           </div>
@@ -665,7 +734,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#EF4444] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>{didWin ? 'Play Again' : 'Rematch!'}</span>
+              <span>
+                {didWin ? (isZh ? '再戰一場' : 'Play Again') : isZh ? '重新挑戰！' : 'Rematch!'}
+              </span>
             </button>
             <button
               type="button"
@@ -673,14 +744,14 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span>Open Packs</span>
+              <span>{isZh ? '開盲盒' : 'Open Packs'}</span>
             </button>
             <button
               type="button"
               onClick={onExit}
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
             >
-              Back Home
+              {isZh ? '回首頁' : 'Back Home'}
             </button>
           </div>
         </div>
@@ -699,14 +770,18 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
-          <span>Exit</span>
+          <span>{isZh ? '離開' : 'Exit'}</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Player Hearts */}
           <span
             data-testid="boss-player-hearts"
-            aria-label={`${playerHearts}/${BOSS_PLAYER_MAX_HEARTS} Hearts`}
+            aria-label={
+              isZh
+                ? `愛心 ${playerHearts}/${BOSS_PLAYER_MAX_HEARTS}`
+                : `${playerHearts}/${BOSS_PLAYER_MAX_HEARTS} Hearts`
+            }
             className="inline-flex items-center gap-1 rounded-full bg-[#FFF1F2] border border-[#FDA4AF] px-3 py-1 text-xs font-extrabold text-[#BE123C] tabular-nums"
           >
             {Array.from({ length: BOSS_PLAYER_MAX_HEARTS }, (_, i) => (
@@ -722,13 +797,13 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
             <Flame className="h-3.5 w-3.5 text-[#EA580C]" />
-            Combo {combo}×
+            {isZh ? `連擊 ${combo}×` : `Combo ${combo}×`}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
             <Zap className="h-3.5 w-3.5" />
-            Ultimate: {ultimateLabel}
+            {isZh ? `必殺技：${ultimateLabel}` : `Ultimate: ${ultimateLabel}`}
           </span>
-          {isZh && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -803,18 +878,30 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 <span className="text-base sm:text-xl tabular-nums">-{hitBanner.damage} HP!</span>
                 <span className="text-[11px]">
                   {hitBanner.healedHeart
-                    ? '💖 Guard & Heal! +1 ❤️ Restored!'
+                    ? isZh
+                      ? '💖 守護回血！回復 +1 ❤️！'
+                      : '💖 Guard & Heal! +1 ❤️ Restored!'
                     : hitBanner.isUltimate
-                      ? '⚡ 2× TEAM ULTIMATE!'
+                      ? isZh
+                        ? '⚡ 2× 團隊必殺技！'
+                        : '⚡ 2× TEAM ULTIMATE!'
                       : hitBanner.shinyBonus + hitBanner.squadBonus > 0
-                        ? `✨ Direct Hit (+${hitBanner.shinyBonus + hitBanner.squadBonus} Squad)`
-                        : '💥 Direct Hit!'}
+                        ? isZh
+                          ? `✨ 精準命中（小隊 +${hitBanner.shinyBonus + hitBanner.squadBonus}）`
+                          : `✨ Direct Hit (+${hitBanner.shinyBonus + hitBanner.squadBonus} Squad)`
+                        : isZh
+                          ? '💥 精準命中！'
+                          : '💥 Direct Hit!'}
                 </span>
               </div>
             ) : wrongFeedback ? (
               <div className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#E11D48] bg-[#FFF1F2] px-3 py-1.5 text-xs font-extrabold text-[#BE123C]">
                 <ShieldAlert className="h-4 w-4 shrink-0" />
-                <span>Boss Counter-Attack! -1 ❤️ ({wrongFeedback.heartsAfter} left)</span>
+                <span>
+                  {isZh
+                    ? `Boss 反擊！-1 ❤️（剩餘 ${wrongFeedback.heartsAfter}）`
+                    : `Boss Counter-Attack! -1 ❤️ (${wrongFeedback.heartsAfter} left)`}
+                </span>
               </div>
             ) : (
               <p className="text-xs font-bold text-[#57534E] hidden sm:block">
@@ -840,7 +927,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                   <MathText text={question.subHint} enabled={subjectId === 'math'} />
                 </span>
               )}
-              {isZh && question.englishPeek && (
+              {isChineseSubject && question.englishPeek && (
                 <button
                   type="button"
                   onClick={() => setPeekEn((v) => !v)}
@@ -859,7 +946,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
             <button
               type="button"
               onClick={() => speakPrompt(question.speakText, question.speakLang)}
-              aria-label="Read question aloud"
+              aria-label={isZh ? '朗讀題目' : 'Read question aloud'}
               className="qv-btn shrink-0 inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917]"
             >
               <Volume2 className="h-5 w-5" />
@@ -880,7 +967,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E]'
             }`}
           >
-            <span>⚔️ Full Strike</span>
+            <span>{isZh ? '⚔️ 全力猛攻' : '⚔️ Full Strike'}</span>
           </button>
           <button
             type="button"
@@ -894,7 +981,9 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                 : 'border-[#E5DFD3] bg-[#FAF7F2] text-[#57534E]'
             }`}
           >
-            <span>🛡️ Guard & Heal (+1 ❤️ on correct)</span>
+            <span>
+              {isZh ? '🛡️ 守護回血（答對回 +1 ❤️）' : '🛡️ Guard & Heal (+1 ❤️ on correct)'}
+            </span>
           </button>
         </div>
 
@@ -936,7 +1025,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
                   {style.shape}
                 </span>
                 <span className="flex-1 leading-snug">
-                  {isZh && choice.zhuyin ? (
+                  {isChineseSubject && choice.zhuyin ? (
                     <RubyWord
                       word={choice.label}
                       zhuyin={choice.zhuyin}
@@ -958,7 +1047,7 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
           <div className="rounded-2xl border-2 border-[#E11D48] bg-[#FFF1F2] p-4 space-y-3">
             <div className="space-y-1">
               <p className="font-display text-sm font-extrabold text-[#BE123C]">
-                💥 Boss Counter-Attack (-1 ❤️)! Correct Answer:{' '}
+                {isZh ? '💥 Boss 反擊 (-1 ❤️)！正確答案：' : '💥 Boss Counter-Attack (-1 ❤️)! Correct Answer: '}
                 <span className="text-[#1C1917]">
                   <MathText text={question.correctAnswer} enabled={subjectId === 'math'} />
                 </span>
@@ -972,7 +1061,15 @@ export const BossBattleView: React.FC<BossBattleViewProps> = ({
               onClick={handleContinueAfterWrong}
               className="qv-btn w-full sm:w-auto min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2.5 text-sm font-extrabold text-white inline-flex items-center justify-center gap-1.5"
             >
-              <span>{wrongFeedback.heartsAfter <= 0 ? 'See Battle Summary' : 'Got It, Strike Back!'}</span>
+              <span>
+                {wrongFeedback.heartsAfter <= 0
+                  ? isZh
+                    ? '查看戰鬥結算'
+                    : 'See Battle Summary'
+                  : isZh
+                    ? '懂了，反擊！'
+                    : 'Got It, Strike Back!'}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

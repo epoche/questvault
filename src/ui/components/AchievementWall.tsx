@@ -8,6 +8,7 @@ import {
 } from '../../core/achievements';
 import type { PlayerState } from '../../core/types';
 import { useSafeTimers } from '../hooks/useSafeTimers';
+import { useChildLabels } from '../i18n/ChildLangContext';
 
 interface AchievementWallProps {
   player: PlayerState;
@@ -27,6 +28,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
   player,
   onClaimAchievement,
 }) => {
+  const { isZh, t } = useChildLabels(player.childUiLanguage);
   const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const [cat, setCat] = useState<'all' | AchievementCategory>('all');
   const [banner, setBanner] = useState<string | null>(null);
@@ -51,8 +53,8 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
     if (ok) {
       const rewardText =
         item.def.rewardType === 'tokens'
-          ? `+${item.def.rewardAmount} Tokens`
-          : `+${item.def.rewardAmount} 星塵 Star Dust`;
+          ? `+${item.def.rewardAmount} ${t('Tokens', '代幣')}`
+          : `+${item.def.rewardAmount} ${t('星塵 Star Dust', '星塵')}`;
       setBanner(`🎉 已領取「${item.def.zhTitle}」成就獎勵：${rewardText}！`);
     }
     scheduleTimeout(() => {
@@ -69,7 +71,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
           </div>
           <div>
             <h2 className="font-display text-xl font-extrabold text-[#1C1917]">
-              成就徽章牆 · Achievement Wall
+              {isZh ? '成就徽章牆' : '成就徽章牆 · Achievement Wall'}
             </h2>
             <p className="text-xs font-semibold text-[#57534E]">
               已達成 {unlockedCount} / {items.length} 個里程碑
@@ -79,18 +81,18 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_TABS.map((t) => (
+          {CATEGORY_TABS.map((tab) => (
             <button
-              key={t.id}
+              key={tab.id}
               type="button"
-              onClick={() => setCat(t.id)}
+              onClick={() => setCat(tab.id)}
               className={`qv-btn min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-extrabold border ${
-                cat === t.id
+                cat === tab.id
                   ? 'border-[#1C1917] bg-[#1C1917] text-white'
                   : 'border-[#E5DFD3] bg-white text-[#57534E]'
               }`}
             >
-              {t.label}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -140,7 +142,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
                       +{def.rewardAmount}
                     </span>
                   </div>
-                  <div className="text-[11px] font-bold text-[#78716C]">{def.title}</div>
+                  {!isZh && <div className="text-[11px] font-bold text-[#78716C]">{def.title}</div>}
                   <p className="mt-1 text-xs font-semibold text-[#57534E]">{def.description}</p>
                 </div>
               </div>
@@ -171,7 +173,7 @@ export const AchievementWall: React.FC<AchievementWallProps> = ({
                   >
                     <Gift className="h-4 w-4" />
                     <span>
-                      領取 +{def.rewardAmount} {isDust ? '星塵' : 'Tokens'}！
+                      領取 +{def.rewardAmount} {isDust ? '星塵' : t('Tokens', '代幣')}！
                     </span>
                   </button>
                 ) : item.claimed ? (

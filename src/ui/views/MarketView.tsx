@@ -37,6 +37,7 @@ import { getClassicPackZhAlias } from '../../core/packSearchAliases';
 import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { CollectibleArtWindow, getVaultCollectorCardStyle } from '../components/CollectibleCardFrame';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useChildLabels } from '../i18n/ChildLangContext';
 
 type MarketWing = 'storybook' | 'classic';
 type ClassicCategoryFilter = 'all' | Exclude<PackCategory, 'storybook'>;
@@ -102,6 +103,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
   onGoToQuests,
   onToggleWishlistPack,
 }) => {
+  const { isZh, t } = useChildLabels(player.childUiLanguage);
   const [showOdds, setShowOdds] = useState(false);
   const [wing, setWing] = useState<MarketWing>('storybook');
   const [classicCategory, setClassicCategory] = useState<ClassicCategoryFilter>('all');
@@ -354,7 +356,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
               className="qv-btn inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E7E2D8] bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
             >
               <Eye className="h-3 w-3" />
-              <span>Preview</span>
+              <span>{t('Preview', '預覽')}</span>
             </button>
             {onToggleWishlistPack && (
               <button
@@ -409,7 +411,10 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 const res = onClaimPackCompletion?.(pack.id);
                 if (res) {
                   setClaimBanner(
-                    `🎉 ${pack.name} Complete Bonus claimed! +${res.tokensAwarded} Tokens & +${res.starDustAwarded} Star Dust!`,
+                    t(
+                      `🎉 ${pack.name} Complete Bonus claimed! +${res.tokensAwarded} Tokens & +${res.starDustAwarded} Star Dust!`,
+                      `🎉 已領取「${pack.name}」集齊大獎！獲得 +${res.tokensAwarded} 代幣與 +${res.starDustAwarded} 星塵！`,
+                    ),
                   );
                 }
               }}
@@ -418,7 +423,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
             >
               <Gift className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Claim Set Bonus · +{setReward.tokens}🪙 +{setReward.starDust}✨
+                {t('Claim Set Bonus', '領取集齊大獎')} · +{setReward.tokens}🪙 +{setReward.starDust}✨
               </span>
             </button>
           )}
@@ -426,7 +431,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
           {isComplete && isClaimed && (
             <div className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#047857]">
               <Check className="h-3 w-3" />
-              <span>Set Bonus Claimed</span>
+              <span>{t('Set Bonus Claimed', '已領集齊大獎')}</span>
             </div>
           )}
 
@@ -447,7 +452,9 @@ export const MarketView: React.FC<MarketViewProps> = ({
               }
             >
               <Coins className="h-4 w-4" />
-              <span>Open · {pack.cost}</span>
+              <span>
+                {t('Open', '開盒')} · {pack.cost}
+              </span>
             </button>
 
             {onOpenPackMulti && (
@@ -456,7 +463,10 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 data-testid={`open-pack-multi-${pack.id}`}
                 disabled={!canAffordMulti}
                 onClick={() => onOpenPackMulti(pack.id)}
-                title={`Open ${PACK_MULTI_OPEN_COUNT} packs (${pack.cost * PACK_MULTI_OPEN_COUNT} Tokens)`}
+                title={t(
+                  `Open ${PACK_MULTI_OPEN_COUNT} packs (${pack.cost * PACK_MULTI_OPEN_COUNT} Tokens)`,
+                  `${PACK_MULTI_OPEN_COUNT} 連抽（${pack.cost * PACK_MULTI_OPEN_COUNT} 代幣）`,
+                )}
                 className={`qv-arcade-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 px-3 py-2.5 font-display text-sm font-extrabold tabular-nums ${
                   canAffordMulti
                     ? 'border-[#1C1917] bg-[#7C3AED] text-white'
@@ -479,7 +489,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
       <div className="rounded-3xl border-2 border-[#E7DEC9] bg-gradient-to-br from-[#FFFDF7] via-[#FFF9EC] to-[#FFF2D9] px-4 py-3 sm:px-5 sm:py-3.5 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
-            Pack Market · {MYSTERY_PACKS.length} Themes
+            {t(`Pack Market · ${MYSTERY_PACKS.length} Themes`, `盲盒市集 · ${MYSTERY_PACKS.length} 大主題`)}
           </h1>
           <div className="flex flex-wrap items-center gap-1.5">
             {completedPackCount > 0 && (
@@ -499,10 +509,16 @@ export const MarketView: React.FC<MarketViewProps> = ({
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {pityCount >= PACK_EPIC_PITY_THRESHOLD
-                  ? 'Next Pull: Guaranteed Epic+!'
+                  ? t('Next Pull: Guaranteed Epic+!', '下一抽：必出史詩 Epic+！')
                   : pityCount >= PACK_SOFT_PITY_START
-                    ? `2× Epic+ Boost Active (${pityCount}/${PACK_EPIC_PITY_THRESHOLD})`
-                    : `Lucky Boost: ${pityCount}/${PACK_EPIC_PITY_THRESHOLD} to Epic+`}
+                    ? t(
+                        `2× Epic+ Boost Active (${pityCount}/${PACK_EPIC_PITY_THRESHOLD})`,
+                        `2× 史詩機率加倍中 (${pityCount}/${PACK_EPIC_PITY_THRESHOLD})`,
+                      )
+                    : t(
+                        `Lucky Boost: ${pityCount}/${PACK_EPIC_PITY_THRESHOLD} to Epic+`,
+                        `幸運保底：${pityCount}/${PACK_EPIC_PITY_THRESHOLD} 必出 Epic+`,
+                      )}
               </span>
               <span
                 aria-hidden="true"
@@ -528,8 +544,11 @@ export const MarketView: React.FC<MarketViewProps> = ({
               <Crown className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
               <span>
                 {legendaryPityCount >= PACK_LEGENDARY_PITY_THRESHOLD
-                  ? 'Next Pull: Guaranteed Legendary+!'
-                  : `Legendary+: ${legendaryPityCount}/${PACK_LEGENDARY_PITY_THRESHOLD}`}
+                  ? t('Next Pull: Guaranteed Legendary+!', '下一抽：必出傳說 Legendary+！')
+                  : t(
+                      `Legendary+: ${legendaryPityCount}/${PACK_LEGENDARY_PITY_THRESHOLD}`,
+                      `傳說保底：${legendaryPityCount}/${PACK_LEGENDARY_PITY_THRESHOLD}`,
+                    )}
               </span>
               <span
                 aria-hidden="true"
@@ -555,7 +574,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
             className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DAC2] bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#57534E] shadow-[0_2px_0_rgba(28,25,23,0.05)]"
           >
             <Info className="h-3.5 w-3.5" />
-            <span>{showOdds ? 'Hide Odds' : 'Drop Rates'}</span>
+            <span>{showOdds ? t('Hide Odds', '收合機率') : t('Drop Rates', '查看機率')}</span>
           </button>
         </div>
       </div>
@@ -582,15 +601,17 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     {cfg.weight}%
                   </div>
                   <div className="text-[11px] font-semibold text-[#57534E] tabular-nums">
-                    Sell +{cfg.resaleTokens}
+                    {t('Sell', '換幣')} +{cfg.resaleTokens}
                   </div>
                 </div>
               );
             })}
           </div>
           <p className="text-xs font-semibold text-[#57534E] text-center">
-            ✨ Lucky Boost: 2× Epic+ odds after {PACK_SOFT_PITY_START} pulls · Guaranteed Epic+ at{' '}
-            {PACK_EPIC_PITY_THRESHOLD} pulls!
+            {t(
+              `✨ Lucky Boost: 2× Epic+ odds after ${PACK_SOFT_PITY_START} pulls · Guaranteed Epic+ at ${PACK_EPIC_PITY_THRESHOLD} pulls!`,
+              `✨ 幸運保底：滿 ${PACK_SOFT_PITY_START} 抽後 Epic+ 機率加倍，第 ${PACK_EPIC_PITY_THRESHOLD} 抽必出史詩 Epic+！`,
+            )}
           </p>
         </div>
       )}
@@ -600,7 +621,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
           <span>{claimBanner}</span>
           <button
             type="button"
-            aria-label="Dismiss reward message"
+            aria-label={t('Dismiss reward message', '關閉獎勵訊息')}
             onClick={() => setClaimBanner(null)}
             className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#047857]"
           >
@@ -625,7 +646,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#B45309]">
                     <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#D97706]" />
-                    <span>Wishlist Goal</span>
+                    <span>{t('Wishlist Goal', '願望卡包目標')}</span>
                   </div>
                   <div className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] truncate">
                     {pinnedPack.name}
@@ -639,8 +660,11 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     </div>
                     <span className="text-xs font-extrabold text-[#92400E] tabular-nums">
                       {ready
-                        ? '🎉 Ready to open!'
-                        : `${remaining} more Tokens (${player.tokens}/${pinnedPack.cost})`}
+                        ? t('🎉 Ready to open!', '🎉 代幣夠開盒囉！')
+                        : t(
+                            `${remaining} more Tokens (${player.tokens}/${pinnedPack.cost})`,
+                            `還差 ${remaining} 代幣 (${player.tokens}/${pinnedPack.cost})`,
+                          )}
                     </span>
                   </div>
                 </div>
@@ -654,7 +678,9 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     style={{ borderBottomColor: '#065F46' }}
                   >
                     <Sparkles className="h-4 w-4" />
-                    <span>Open Now · {pinnedPack.cost}</span>
+                    <span>
+                      {t('Open Now', '立即開盒')} · {pinnedPack.cost}
+                    </span>
                   </button>
                 ) : (
                   <button
@@ -663,13 +689,13 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-3.5 py-2 text-xs font-extrabold text-white"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
-                    <span>Earn Tokens</span>
+                    <span>{t('Earn Tokens', '去做任務賺幣')}</span>
                   </button>
                 )}
                 {onToggleWishlistPack && (
                   <button
                     type="button"
-                    aria-label="Unpin wishlist pack"
+                    aria-label={t('Unpin wishlist pack', '取消願望卡包')}
                     onClick={() => onToggleWishlistPack(pinnedPack.id)}
                     className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#FCD34D] bg-white text-[#92400E]"
                   >
@@ -790,21 +816,20 @@ export const MarketView: React.FC<MarketViewProps> = ({
             <input
               type="text"
               data-testid="market-search-input"
-              aria-label={player.childUiLanguage === 'zh-TW' ? '搜尋盲盒卡包或裡面的角色' : 'Search mystery packs or characters'}
+              aria-label={t('Search mystery packs or characters', '搜尋盲盒卡包或裡面的角色')}
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder={
-                player.childUiLanguage === 'zh-TW'
-                  ? '搜尋卡包或角色（例如：珍奶、貓、抹茶、獨角獸、Origami…）'
-                  : 'Search packs or critters (e.g., Boba, Cat, Matcha, Unicorn, 珍奶…)'
-              }
+              placeholder={t(
+                'Search packs or critters (e.g., Boba, Cat, Matcha, Unicorn, 珍奶…)',
+                '搜尋卡包或角色（例如：珍奶、貓、抹茶、獨角獸、Origami…）',
+              )}
               className="w-full min-h-[44px] rounded-xl border border-[#E2DACB] bg-white pl-9 pr-11 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#5C4033] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/25"
             />
             {searchQuery.length > 0 && (
               <button
                 type="button"
                 data-testid="market-search-clear"
-                aria-label={player.childUiLanguage === 'zh-TW' ? '清除搜尋' : 'Clear search'}
+                aria-label={t('Clear search', '清除搜尋')}
                 onClick={() => handleSearchChange('')}
                 className="qv-btn absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#78716C] hover:bg-[#F3EFE7] hover:text-[#1C1917]"
               >
@@ -826,7 +851,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
               }`}
             >
               <EyeOff className="h-3.5 w-3.5" />
-              <span>{player.childUiLanguage === 'zh-TW' ? '隱藏已集齊' : 'Hide Complete'}</span>
+              <span>{t('Hide Complete', '隱藏已集齊')}</span>
             </button>
 
             <button
@@ -841,7 +866,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
               }`}
             >
               <Coins className="h-3.5 w-3.5" />
-              <span>{player.childUiLanguage === 'zh-TW' ? '只看買得起' : 'Can Afford'}</span>
+              <span>{t('Can Afford', '只看買得起')}</span>
             </button>
           </div>
         </div>
@@ -861,7 +886,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                     : 'border-[#E7E2D8] bg-white text-[#57534E]'
                 }`}
               >
-                All {classicCategoryCounts.get('all') ?? CLASSIC_WING_PACKS.length}
+                {t('All', '全部')} {classicCategoryCounts.get('all') ?? CLASSIC_WING_PACKS.length}
               </button>
               {CLASSIC_CATEGORIES.map((cat) => {
                 const active = classicCategory === cat.id;
@@ -903,9 +928,9 @@ export const MarketView: React.FC<MarketViewProps> = ({
               </span>
             ) : (
               <span data-testid="market-pack-count">
-                Showing {displayedPacks.length}
-                {remainingCount > 0 ? ` / ${filteredPacks.length}` : ''}{' '}
-                {filteredPacks.length === 1 ? 'theme pack' : 'theme packs'}
+                {isZh
+                  ? `顯示 ${displayedPacks.length}${remainingCount > 0 ? ` / ${filteredPacks.length}` : ''} 包主題卡包`
+                  : `Showing ${displayedPacks.length}${remainingCount > 0 ? ` / ${filteredPacks.length}` : ''} ${filteredPacks.length === 1 ? 'theme pack' : 'theme packs'}`}
               </span>
             )}
             {hasActiveQuickFilter && (
@@ -923,13 +948,13 @@ export const MarketView: React.FC<MarketViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#78716C]">
               <ArrowUpDown className="h-3.5 w-3.5" />
-              <span>Sort:</span>
+              <span>{t('Sort:', '排序：')}</span>
             </span>
             {(
               [
-                { id: 'default', label: 'Default', testId: 'market-sort-default' },
-                { id: 'closest', label: 'Almost Complete', testId: 'market-sort-closest' },
-                { id: 'price', label: 'Price ↑', testId: 'market-sort-price' },
+                { id: 'default', label: t('Default', '預設'), testId: 'market-sort-default' },
+                { id: 'closest', label: t('Almost Complete', '快集齊優先'), testId: 'market-sort-closest' },
+                { id: 'price', label: t('Price ↑', '價格由低到高'), testId: 'market-sort-price' },
               ] as const
             ).map((opt) => (
               <button
@@ -955,7 +980,10 @@ export const MarketView: React.FC<MarketViewProps> = ({
       {!canAffordAny ? (
         <div className="rounded-3xl border-2 border-[#E7E2D8] bg-[#F3EFE7] p-4 flex flex-wrap items-center justify-between gap-3">
           <span className="font-display text-base font-extrabold tabular-nums">
-            Need {MIN_PACK_COST - player.tokens} more Tokens for a Mini Pack!
+            {t(
+              `Need ${MIN_PACK_COST - player.tokens} more Tokens for a Mini Pack!`,
+              `再存 ${MIN_PACK_COST - player.tokens} 代幣就能抽迷你盲盒囉！`,
+            )}
           </span>
           <button
             type="button"
@@ -963,7 +991,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
             className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 text-sm font-extrabold text-white"
           >
             <BookOpen className="h-4 w-4" />
-            <span>Play Quests</span>
+            <span>{t('Play Quests', '去做任務賺幣')}</span>
           </button>
         </div>
       ) : (
@@ -1147,7 +1175,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   {previewPack.name}
                 </h2>
                 <p className="text-xs font-semibold text-[#57534E]">
-                  {previewPack.subtitle} · Collected {previewOwnedCount}/{previewItems.length}
+                  {previewPack.subtitle} · {t('Collected', '已收集')} {previewOwnedCount}/{previewItems.length}
                 </p>
               </div>
             </div>
@@ -1219,7 +1247,7 @@ export const MarketView: React.FC<MarketViewProps> = ({
                 }
               >
                 <Coins className="h-4 w-4" />
-                <span>Open ×1 ({previewPack.cost})</span>
+                <span>{t(`Open ×1 (${previewPack.cost})`, `單抽 ×1 (${previewPack.cost})`)}</span>
               </button>
               {onOpenPackMulti && (
                 <button
@@ -1242,7 +1270,10 @@ export const MarketView: React.FC<MarketViewProps> = ({
                   }
                 >
                   <span>
-                    Open ×{PACK_MULTI_OPEN_COUNT} ({previewPack.cost * PACK_MULTI_OPEN_COUNT})
+                    {t(
+                      `Open ×${PACK_MULTI_OPEN_COUNT} (${previewPack.cost * PACK_MULTI_OPEN_COUNT})`,
+                      `${PACK_MULTI_OPEN_COUNT} 連抽 (${previewPack.cost * PACK_MULTI_OPEN_COUNT})`,
+                    )}
                   </span>
                 </button>
               )}

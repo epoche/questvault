@@ -712,6 +712,69 @@ def main() -> int:
                     )
                     if persisted_lang != "zh-TW":
                         errors.append(f"[ipad] childUiLanguage did not persist across reload (got {persisted_lang})")
+
+                    # Wave E2 E2E: verify full zh-TW immersion across Home, Market, Vault, Critter Room, and Math 3-Stage Coach
+                    page.wait_for_selector("text=7 天尋寶地圖", timeout=8000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-e2-zh] Horizontal overflow detected on HomeView")
+                    assert_header_geometry(page, "ipad-e2-zh", errors)
+
+                    # Market in zh-TW
+                    page.locator("header nav button").nth(1).click()
+                    page.wait_for_selector("text=盲盒市集", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-e2-zh] Horizontal overflow detected on MarketView")
+
+                    # Vault + Critter Room in zh-TW
+                    page.locator("header nav button").nth(2).click()
+                    page.wait_for_selector("text=收藏圖鑑 Vault", timeout=10000)
+                    page.wait_for_selector("[data-testid='vault-owned-only-toggle']", timeout=5000)
+                    if "只看已擁有" not in page.locator("[data-testid='vault-owned-only-toggle']").inner_text():
+                        errors.append("[ipad-e2-zh] VaultView Owned Only button not translated in zh-TW")
+                    page.get_by_role("button", name="盲盒小屋").click()
+                    page.wait_for_selector("text=我的盲盒小屋", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-e2-zh] Horizontal overflow detected on CritterRoomPanel")
+
+                    # MathRunView 3-Stage Coach + Auto-Open Scratchpad + Auto-Open Taiwan 108 Glossary in zh-TW
+                    page.locator("header nav button").nth(0).click()
+                    page.wait_for_selector("[data-testid='toggle-explore-library-btn']", timeout=10000)
+                    page.get_by_role("button", name="Math").first.click()
+                    lib_toggle = page.locator("[data-testid='toggle-explore-library-btn']")
+                    if lib_toggle.get_attribute("aria-expanded") != "true":
+                        lib_toggle.click()
+                    page.locator("[data-testid='math-quests-grid'] button").first.wait_for(timeout=10000)
+                    page.locator("[data-testid='math-quests-grid'] button").first.click()
+                    page.wait_for_selector("[data-testid='math-zh-bridge-banner']", timeout=10000)
+                    # Advance through Visual Concept cards into Sprint (waiting on DOM state, zero fixed sleep races)
+                    for step_idx in range(8):
+                        if page.locator("[data-testid='math-coach-hint-btn']").count() > 0:
+                            break
+                        next_concept = page.locator("main button", has_text="看懂了").or_(
+                            page.locator("main button", has_text="開始快答衝刺")
+                        )
+                        next_concept.first.wait_for(timeout=5000)
+                        prev_badge = page.locator("main span", has_text="圖像秘訣").first.inner_text()
+                        next_concept.first.click()
+                        page.wait_for_function(
+                            """(prevText) => {
+                                if (document.querySelector("[data-testid='math-coach-hint-btn']")) return true;
+                                const spans = Array.from(document.querySelectorAll('main span'));
+                                const badge = spans.find((s) => (s.textContent || '').includes('圖像秘訣'));
+                                return Boolean(badge && badge.textContent !== prevText);
+                            }""",
+                            arg=prev_badge,
+                            timeout=5000,
+                        )
+                    page.wait_for_selector("[data-testid='math-coach-hint-btn']", timeout=10000)
+                    page.locator("[data-testid='math-coach-hint-btn']").click()
+                    page.wait_for_selector("[data-testid='math-coach-clue-1']", timeout=5000)
+                    page.locator("[data-testid='math-coach-step2-btn']").click()
+                    page.wait_for_selector("[data-testid='math-coach-clue-2']", timeout=5000)
+                    page.wait_for_selector("[data-testid='math-scratchpad-panel']", timeout=5000)
+                    page.get_by_role("button", name="離開").first.click()
+                    page.wait_for_selector("[data-testid='toggle-explore-library-btn']", timeout=10000)
+
                     # Toggle back to EN-bilingual cleanly
                     page.locator("[data-testid='child-lang-toggle']").click()
                     page.wait_for_function(

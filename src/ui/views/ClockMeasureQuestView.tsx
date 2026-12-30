@@ -28,6 +28,7 @@ import { MathText } from '../components/MathText';
 import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
+import { useChildLabels } from '../i18n/ChildLangContext';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
 
 export interface ClockMeasureCompletionPayload {
@@ -61,6 +62,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
+  const { isZh, t, labels } = useChildLabels();
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
@@ -68,7 +70,10 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
   const [queue, setQueue] = useState<ClockMeasureQuestion[]>(() =>
     buildClockMeasureSession(unit.id, CLOCK_MEASURE_RUN_SIZE),
   );
-  const [showZhHint, setShowZhHint] = useState(false);
+  const [showZhHint, setShowZhHint] = useState(isZh);
+  useEffect(() => {
+    setShowZhHint(isZh);
+  }, [isZh]);
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
   const [correctFeedback, setCorrectFeedback] = useState<string | null>(null);
   const [missedIds, setMissedIds] = useState<Record<string, boolean>>({});
@@ -236,19 +241,19 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
         </div>
         <div className="space-y-1">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309]">
-            <Trophy className="h-3.5 w-3.5" /> Clock & Measure Master!
+            <Trophy className="h-3.5 w-3.5" /> {t('Clock & Measure Master!', '時鐘與度量衡大師！')}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            {unit.emoji} {unit.title}
+            {unit.emoji} {isZh ? unit.zhTitle : unit.title}
           </h1>
           <p className="text-sm font-bold text-[#57534E]">
-            {unit.zhTitle} · 第一遍答對率 {finalAccuracy}% ({firstTryRight}/{CLOCK_MEASURE_RUN_SIZE})
+            {isZh ? unit.title : unit.zhTitle} · 第一遍答對率 {finalAccuracy}% ({firstTryRight}/{CLOCK_MEASURE_RUN_SIZE})
           </p>
         </div>
 
         <div className="mx-auto inline-flex items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-5 py-2.5 font-display text-xl font-extrabold text-[#B45309] tabular-nums">
           <Coins className="h-5 w-5 text-[#D97706]" />
-          <span>+{finalAwardedTokens} Tokens</span>
+          <span>+{finalAwardedTokens} {labels.tokens}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -257,7 +262,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
             onClick={onExit}
             className="qv-btn min-h-[46px] rounded-2xl border-2 border-[#1C1917] bg-[#FAF7F2] px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
           >
-            Back to Clock & Measure
+            {t('Back to Clock & Measure', '回時鐘與度量衡')}
           </button>
           <button
             type="button"
@@ -266,7 +271,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
             style={{ borderBottomColor: '#B45309' }}
           >
             <ShoppingBag className="h-4 w-4" />
-            <span>Open Packs!</span>
+            <span>{labels.openPacks}</span>
           </button>
         </div>
       </div>
@@ -288,11 +293,11 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
           className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
-          <span>Exit</span>
+          <span>{labels.exit}</span>
         </button>
 
         <div className="flex items-center gap-2">
-          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+          <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
           <button
             type="button"
             onClick={() => setShowZhHint((v) => !v)}
@@ -332,14 +337,14 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
               style={{ backgroundColor: unit.bgHex, color: unit.accentHex }}
             >
               <span>{unit.emoji}</span>
-              <span>{unit.title}</span>
+              <span>{isZh ? unit.zhTitle : unit.title}</span>
             </span>
             <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
               <MathText text={currentQ.prompt} />
             </h1>
             <MathScratchpadOverlay
               resetKey={`cm-${currentQ.id}`}
-              language={showZhHint ? 'zh' : 'en'}
+              language={showZhHint || isZh ? 'zh' : 'en'}
             />
             {showZhHint && (
               <p className="inline-flex items-center gap-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-1.5 text-xs font-bold text-[#92400E]">
@@ -354,7 +359,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
           <button
             type="button"
             onClick={() => audioService.speak(currentQ.prompt, 'en-US')}
-            aria-label="Read question aloud"
+            aria-label={t('Read question aloud', '朗讀題目')}
             className="qv-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#E5DFD3] bg-[#FAF7F2] text-[#2563EB]"
           >
             <Volume2 className="h-4 w-4" />
@@ -390,7 +395,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                 onClick={() => adjustClock(-1, 0)}
                 className="qv-btn min-h-[42px] rounded-xl border-2 border-[#FDA4AF] bg-[#FFF1F2] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#BE123C] disabled:opacity-45"
               >
-                −1 hr
+                {t('−1 hr', '−1 時')}
               </button>
               <button
                 type="button"
@@ -398,7 +403,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                 onClick={() => adjustClock(1, 0)}
                 className="qv-btn min-h-[42px] rounded-xl border-2 border-[#E11D48] bg-[#FFE4E6] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#BE123C] disabled:opacity-45"
               >
-                +1 hr
+                {t('+1 hr', '+1 時')}
               </button>
               <button
                 type="button"
@@ -406,7 +411,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                 onClick={() => adjustClock(0, -5)}
                 className="qv-btn min-h-[42px] rounded-xl border-2 border-[#93C5FD] bg-[#EFF6FF] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#1D4ED8] disabled:opacity-45"
               >
-                −5 min
+                {t('−5 min', '−5 分')}
               </button>
               <button
                 type="button"
@@ -414,7 +419,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                 onClick={() => adjustClock(0, 5)}
                 className="qv-btn min-h-[42px] rounded-xl border-2 border-[#2563EB] bg-[#DBEAFE] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#1D4ED8] disabled:opacity-45"
               >
-                +5 min
+                {t('+5 min', '+5 分')}
               </button>
               <button
                 type="button"
@@ -422,7 +427,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                 onClick={() => adjustClock(0, 15)}
                 className="qv-btn min-h-[42px] rounded-xl border-2 border-[#6366F1] bg-[#EEF2FF] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#4338CA] disabled:opacity-45"
               >
-                +15 min
+                {t('+15 min', '+15 分')}
               </button>
               {currentQ.minuteStep === 1 && (
                 <>
@@ -432,7 +437,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                     onClick={() => adjustClock(0, -1)}
                     className="qv-btn min-h-[42px] rounded-xl border-2 border-[#6EE7B7] bg-[#ECFDF5] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#047857] disabled:opacity-45"
                   >
-                    −1 min
+                    {t('−1 min', '−1 分')}
                   </button>
                   <button
                     type="button"
@@ -440,7 +445,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                     onClick={() => adjustClock(0, 1)}
                     className="qv-btn min-h-[42px] rounded-xl border-2 border-[#059669] bg-[#D1FAE5] px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#047857] disabled:opacity-45"
                   >
-                    +1 min
+                    {t('+1 min', '+1 分')}
                   </button>
                 </>
               )}
@@ -455,7 +460,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
                   style={{ borderBottomColor: '#065F46' }}
                 >
                   <CheckCircle2 className="h-5 w-5" />
-                  <span>Check Clock! 核對指針</span>
+                  <span>{t('Check Clock! 核對指針', '核對時鐘指針！')}</span>
                 </button>
               </div>
             )}
@@ -500,7 +505,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
         {correctFeedback && (
           <div className="rounded-2xl border-2 border-[#10B981] bg-[#ECFDF5] p-3.5 space-y-1">
             <div className="font-display text-sm font-extrabold text-[#047857]">
-              🎉 Awesome! <MathText text={correctFeedback} />
+              🎉 {t('Awesome!', '答對了！')} <MathText text={correctFeedback} />
             </div>
             <p className="text-xs font-bold text-[#065F46]">
               <MathText text={currentQ.zhExplanation} />
@@ -513,11 +518,12 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
           <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 space-y-2.5">
             <div className="space-y-1">
               <p className="font-display text-sm sm:text-base font-extrabold text-[#92400E]">
-                💡 Good try! Answer:{' '}
+                💡 {t('Good try! Answer:', '差一點！正確答案：')}{' '}
                 <span className="text-[#047857]">
                   <MathText text={currentQ.correctChoice} />
                 </span>
-                {currentQ.inputKind === 'set-clock' && ` (You set ${wrongFeedback.chosen})`}
+                {currentQ.inputKind === 'set-clock' &&
+                  t(` (You set ${wrongFeedback.chosen})`, `（你撥到 ${wrongFeedback.chosen}）`)}
               </p>
               <p className="text-xs sm:text-sm font-bold text-[#44403C]">
                 <MathText text={currentQ.explanation} />
@@ -527,7 +533,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
               </p>
               {currentQ.conversionTip && (
                 <div className="inline-block rounded-lg bg-white border border-[#FCD34D] px-2.5 py-1 text-[11px] font-extrabold text-[#B45309]">
-                  📌 Quick Tip: <MathText text={currentQ.conversionTip} />
+                  📌 {t('Quick Tip:', '小祕訣：')} <MathText text={currentQ.conversionTip} />
                 </div>
               )}
             </div>
@@ -537,7 +543,7 @@ export const ClockMeasureQuestView: React.FC<ClockMeasureQuestViewProps> = ({
               className="qv-arcade-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2 font-display text-sm font-extrabold text-[#1C1917]"
               style={{ borderBottomColor: '#B45309' }}
             >
-              <span>Got It, Next</span>
+              <span>{t('Got It, Next', '懂了，下一題')}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

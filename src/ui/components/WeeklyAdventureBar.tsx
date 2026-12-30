@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronDown, ChevronUp, Coins, Gift, Map, Sparkles, Star 
 import { ADVENTURE_REWARD_DECOR_IDS, getAdventureMapSnapshot } from '../../core/adventureMap';
 import type { AdventureMilestoneDays, PlayerState } from '../../core/types';
 import { AdventureMapSvg } from '../artwork/AdventureMapSvg';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 export interface WeeklyAdventureBarProps {
   player: PlayerState;
@@ -17,10 +18,12 @@ export interface WeeklyAdventureBarProps {
 export const WeeklyAdventureBar: React.FC<WeeklyAdventureBarProps> = ({
   player,
   todayKey,
-  isZh,
+  isZh: isZhProp,
   onClaimMilestone,
   onApplyMakeup,
 }) => {
+  const ctxIsZh = useIsChildZh();
+  const isZh = isZhProp || ctxIsZh;
   const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const actionLockRef = useRef(false);

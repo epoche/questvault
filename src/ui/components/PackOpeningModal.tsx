@@ -14,6 +14,7 @@ import { PackEnvelopeArt } from '../artwork/CollectibleArt';
 import { CelebrationBurstLayer } from '../artwork/SparkleParticles';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useSafeTimers } from '../hooks/useSafeTimers';
+import { useChildLabels } from '../i18n/ChildLangContext';
 import { CollectibleCardFrame } from './CollectibleCardFrame';
 
 export interface PackPullViewData {
@@ -90,6 +91,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
   onCraftShiny,
   onMeltAllDupes,
 }) => {
+  const { t } = useChildLabels();
   const prefersReduced = Boolean(useReducedMotionConfig());
   const { clearAll, scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: true });
   const activeEntry: PackPullViewData | MultiPackPullViewData | null = pull ?? multiPull;
@@ -350,13 +352,13 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
 
                 <p className="mt-5 font-display text-xl font-extrabold text-[#1C1917]">
                   {isDramaticRarity
-                    ? '✨ Something ULTRA RARE is glowing...'
+                    ? t('✨ Something ULTRA RARE is glowing...', '✨ 耀眼金光閃現！超稀有大獎即將登場…')
                     : multiPull
-                      ? `Opening ${multiPull.pulls.length} Packs...`
-                      : 'Ripping open pack...'}
+                      ? t(`Opening ${multiPull.pulls.length} Packs...`, `正在拆開 ${multiPull.pulls.length} 包盲盒…`)
+                      : t('Ripping open pack...', '正在撕開神秘卡包…')}
                 </p>
                 <span className="mt-1 text-xs font-bold text-[#78716C]">
-                  Tap the pack to reveal right away
+                  {t('Tap the pack to reveal right away', '點一下卡包可立刻揭曉')}
                 </span>
               </div>
             ) : multiPull ? (
@@ -365,15 +367,22 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1917] px-3 py-1 text-xs font-extrabold text-white">
                     <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
-                    <span>{multiPull.pulls.length}-Pack Burst Reveal!</span>
+                    <span>
+                      {t(`${multiPull.pulls.length}-Pack Burst Reveal!`, `${multiPull.pulls.length} 連抽驚喜大開盒！`)}
+                    </span>
                   </div>
                   <h2 className="font-display text-2xl font-extrabold text-[#1C1917]">
-                    {getPackById(multiPull.packId)?.name ?? 'Mystery Pack'}
+                    {getPackById(multiPull.packId)?.name ?? t('Mystery Pack', '神秘盲盒')}
                   </h2>
                   {multiPull.packJustCompleted && (
                     <div className="mx-auto inline-flex items-center gap-1.5 rounded-full border-2 border-[#D97706] bg-[#FEF3C7] px-3.5 py-1 text-xs font-extrabold text-[#92400E]">
                       <Crown className="h-4 w-4 text-[#D97706]" />
-                      <span>Pack Complete! Claim your Set Bonus in the Market!</span>
+                      <span>
+                        {t(
+                          'Pack Complete! Claim your Set Bonus in the Market!',
+                          '整包集齊啦！快回盲盒市集領取集齊大獎！',
+                        )}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -472,8 +481,11 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                       <Wand2 className="h-4 w-4" />
                       <span>
                         {meltedAllMulti
-                          ? `Melted +${multiTotalMeltDust} Dust!`
-                          : `Melt ${multiDupeEntries.length} Dupes (+${multiTotalMeltDust} ✨)`}
+                          ? t(`Melted +${multiTotalMeltDust} Dust!`, `已分解 +${multiTotalMeltDust} 星塵！`)
+                          : t(
+                              `Melt ${multiDupeEntries.length} Dupes (+${multiTotalMeltDust} ✨)`,
+                              `一鍵分解 ${multiDupeEntries.length} 張重複 (+${multiTotalMeltDust} ✨)`,
+                            )}
                       </span>
                     </button>
                   )}
@@ -491,7 +503,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                       style={{ borderBottomColor: '#4C1D95' }}
                     >
                       <RefreshCw className="h-4 w-4" />
-                      <span>Open ×{PACK_MULTI_OPEN_COUNT} Again ({multiCost})</span>
+                      <span>
+                        {t(
+                          `Open ×${PACK_MULTI_OPEN_COUNT} Again (${multiCost})`,
+                          `再來 ${PACK_MULTI_OPEN_COUNT} 連抽 (${multiCost})`,
+                        )}
+                      </span>
                     </button>
                   )}
 
@@ -500,7 +517,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                     onClick={handleClose}
                     className="qv-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-5 py-2 font-display text-sm font-extrabold text-white"
                   >
-                    Done
+                    {t('Done', '收進圖鑑')}
                   </button>
                 </div>
               </div>
@@ -567,18 +584,18 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                   >
                     {pull.pityTriggered && (
                       <span className="inline-flex items-center rounded-full border border-[#D97706] bg-[#FEF08A] px-2.5 py-0.5 text-xs font-extrabold text-[#78350F]">
-                        ✨ LUCKY BOOST!
+                        {t('✨ LUCKY BOOST!', '✨ 幸運保底發動！')}
                       </span>
                     )}
 
                     {pull.isNew ? (
                       <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-extrabold text-[#047857]">
-                        NEW IN VAULT
+                        {t('NEW IN VAULT', '全新入庫！')}
                       </span>
                     ) : (
                       <>
                         <span className="inline-flex items-center rounded-full bg-[#F3EFE7] px-3 py-0.5 text-xs font-bold text-[#57534E] tabular-nums">
-                          Owned ×
+                          {t('Owned ×', '已擁有 ×')}
                           {dupAction === 'sold' || dupAction === 'melted'
                             ? Math.max(1, pull.newCount - 1)
                             : dupAction === 'crafted'
@@ -590,14 +607,20 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                             data-testid="pack-already-shiny-badge"
                             className="inline-flex items-center rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]"
                           >
-                            ✨ {dupAction === 'crafted' ? 'Shiny Foil Crafted!' : 'Already Shiny!'}
+                            ✨{' '}
+                            {dupAction === 'crafted'
+                              ? t('Shiny Foil Crafted!', '閃卡合成成功！')
+                              : t('Already Shiny!', '已升級閃卡！')}
                           </span>
                         ) : (
                           dupAction === 'none' && (
                             <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309] tabular-nums">
                               {pull.newCount >= SHINY_CRAFT_COPIES_REQUIRED
-                                ? '✨ Ready for Shiny!'
-                                : `${pull.newCount}/${SHINY_CRAFT_COPIES_REQUIRED} toward ✨ Shiny`}
+                                ? t('✨ Ready for Shiny!', '✨ 可 3→1 合成閃卡！')
+                                : t(
+                                    `${pull.newCount}/${SHINY_CRAFT_COPIES_REQUIRED} toward ✨ Shiny`,
+                                    `${pull.newCount}/${SHINY_CRAFT_COPIES_REQUIRED} 張合成閃卡`,
+                                  )}
                             </span>
                           )
                         )}
@@ -608,7 +631,12 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                   {pull.packJustCompleted && (
                     <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-[#D97706] bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]">
                       <Crown className="h-3.5 w-3.5 text-[#D97706]" />
-                      <span>Pack Complete! Claim Set Bonus in Market!</span>
+                      <span>
+                        {t(
+                          'Pack Complete! Claim Set Bonus in Market!',
+                          '整包集齊！快回市集領取集齊大獎！',
+                        )}
+                      </span>
                     </div>
                   )}
 
@@ -632,7 +660,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         style={{ borderBottomColor: '#B45309' }}
                       >
                         <Sparkles className="h-4 w-4 text-[#B45309]" />
-                        <span>Craft ✨ Shiny Foil Now (3→1)!</span>
+                        <span>{t('Craft ✨ Shiny Foil Now (3→1)!', '立即 3→1 合成閃卡！')}</span>
                       </button>
                     )}
 
@@ -651,7 +679,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                             className="qv-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F5F3FF] px-3 py-2 text-sm font-extrabold text-[#6D28D9] tabular-nums"
                           >
                             <Wand2 className="h-4 w-4 text-[#7C3AED]" />
-                            <span>Melt +{singleMeltDust} ✨</span>
+                            <span>{t(`Melt +${singleMeltDust} ✨`, `分解 +${singleMeltDust} ✨`)}</span>
                           </button>
                         )}
 
@@ -667,7 +695,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           className="qv-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FEF3C7] px-3 py-2 text-sm font-extrabold text-[#1C1917] tabular-nums"
                         >
                           <Coins className="h-4 w-4 text-[#D97706]" />
-                          <span>Sell +{rarityInfo.resaleTokens}</span>
+                          <span>{t(`Sell +${rarityInfo.resaleTokens}`, `換幣 +${rarityInfo.resaleTokens}`)}</span>
                         </button>
 
                         <button
@@ -681,7 +709,9 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           } ${!onMeltDuplicate ? 'col-span-2' : ''}`}
                         >
                           {isEquipped ? <Check className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                          <span>{isEquipped ? 'Equipped' : 'Set Avatar'}</span>
+                          <span>
+                            {isEquipped ? t('Equipped', '目前頭像') : t('Set Avatar', '設為頭像')}
+                          </span>
                         </button>
 
                         <button
@@ -689,7 +719,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           onClick={handleClose}
                           className="qv-btn inline-flex min-h-[42px] items-center justify-center rounded-2xl border border-[#E5DFD3] bg-white px-3 py-2 text-xs font-bold text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917]"
                         >
-                          Keep &amp; Done
+                          {t('Keep & Done', '收進圖鑑')}
                         </button>
                       </div>
                     ) : (
@@ -705,7 +735,9 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           }`}
                         >
                           {isEquipped ? <Check className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                          <span>{isEquipped ? 'Equipped' : 'Set Avatar'}</span>
+                          <span>
+                            {isEquipped ? t('Equipped', '目前頭像') : t('Set Avatar', '設為頭像')}
+                          </span>
                         </button>
 
                         <button
@@ -713,7 +745,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           onClick={handleClose}
                           className="qv-btn inline-flex min-h-[44px] items-center justify-center rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-2 text-sm font-bold text-[#57534E]"
                         >
-                          Done
+                          {t('Done', '收進圖鑑')}
                         </button>
                       </div>
                     )}
@@ -731,7 +763,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                           className="qv-btn flex-1 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2.5 font-display text-sm sm:text-base font-extrabold text-white tabular-nums"
                         >
                           <RefreshCw className="h-4 w-4" />
-                          <span>Open Again ({packCost})</span>
+                          <span>{t(`Open Again (${packCost})`, `再開一包 (${packCost})`)}</span>
                         </button>
                         {onOpenMulti && tokensRemaining >= multiCost && (
                           <button
@@ -754,7 +786,7 @@ export const PackOpeningModal: React.FC<PackOpeningModalProps> = ({
                         onClick={handleClose}
                         className="qv-btn w-full min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2.5 font-display text-base font-extrabold text-white"
                       >
-                        Back to Market
+                        {t('Back to Market', '回到盲盒市集')}
                       </button>
                     )}
                   </div>

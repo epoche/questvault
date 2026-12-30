@@ -78,6 +78,7 @@ import { useDialogA11y } from './ui/hooks/useDialogA11y';
 import { useEconomyHandlers } from './ui/hooks/useEconomyHandlers';
 import { useExternalCourseHandlers } from './ui/hooks/useExternalCourseHandlers';
 import { useParentHandlers } from './ui/hooks/useParentHandlers';
+import { ChildLangProvider } from './ui/i18n/ChildLangContext';
 import {
   SessionRouter,
   type ActiveSession,
@@ -1744,7 +1745,8 @@ export const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[100dvh] flex flex-col bg-[#FAF7F2] text-[#1C1917]">
+      <ChildLangProvider value={player.childUiLanguage ?? 'en-bilingual'}>
+        <div className="min-h-[100dvh] flex flex-col bg-[#FAF7F2] text-[#1C1917]">
         <TopBar
           player={player}
           activeTab={activeTab}
@@ -2096,6 +2098,7 @@ export const App: React.FC = () => {
           </div>
         )}
       </div>
+      </ChildLangProvider>
     </MotionConfig>
   );
 };

@@ -58,6 +58,7 @@ import {
 } from '../components/CollectibleCardFrame';
 import { CritterRoomPanel } from '../components/CritterRoomPanel';
 import { StorybookCardInspectModal } from '../components/StorybookCardInspectModal';
+import { useChildLabels } from '../i18n/ChildLangContext';
 
 interface VaultViewProps {
   player: PlayerState;
@@ -123,6 +124,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
 }) => {
+  const { isZh, t } = useChildLabels(player.childUiLanguage);
   const [vaultSection, setVaultSection] = useState<'collection' | 'room' | 'achievements'>('collection');
   const [categoryFilter, setCategoryFilter] = useState<'all' | PackCategory>('all');
   const [filter, setFilter] = useState<PackFilter>('all');
@@ -291,8 +293,14 @@ export const VaultView: React.FC<VaultViewProps> = ({
     setStudioOpen(true);
     setStudioBanner(
       res.isNew
-        ? `🎉 Fused 5→1! NEW ${rarityLabel} unlocked: ${res.awarded.name}!`
-        : `🎉 Fused 5→1! Received ${rarityLabel}: ${res.awarded.name}!`,
+        ? t(
+            `🎉 Fused 5→1! NEW ${rarityLabel} unlocked: ${res.awarded.name}!`,
+            `🎉 5→1 進階融合成功！解鎖全新 ${rarityLabel}：${res.awarded.lore?.zhName ?? res.awarded.name}！`,
+          )
+        : t(
+            `🎉 Fused 5→1! Received ${rarityLabel}: ${res.awarded.name}!`,
+            `🎉 5→1 進階融合成功！獲得 ${rarityLabel}：${res.awarded.lore?.zhName ?? res.awarded.name}！`,
+          ),
     );
   };
 
@@ -300,7 +308,12 @@ export const VaultView: React.FC<VaultViewProps> = ({
     const ok = onWishUnlock(item.id);
     if (!ok) return;
     setStudioOpen(true);
-    setStudioBanner(`✨ Star Dust Wish granted! Unlocked ${item.name} (${RARITY_CONFIGS[item.rarity].label})!`);
+    setStudioBanner(
+      t(
+        `✨ Star Dust Wish granted! Unlocked ${item.name} (${RARITY_CONFIGS[item.rarity].label})!`,
+        `✨ 星塵許願成功！已解鎖 ${item.lore?.zhName ?? item.name}（${RARITY_CONFIGS[item.rarity].label}）！`,
+      ),
+    );
   };
 
   return (
@@ -309,18 +322,18 @@ export const VaultView: React.FC<VaultViewProps> = ({
       <div className="rounded-3xl border-2 border-[#E5D9C3] bg-gradient-to-r from-[#FFFDF8] via-[#FAF4E8] to-[#FFFDF8] px-4 py-3 shadow-[0_3px_0_rgba(28,25,23,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            Vault
+            {t('Vault', '收藏圖鑑 Vault')}
           </h1>
           <span className="rounded-full border border-[#E5D9C3] bg-white px-3 py-1 text-sm font-extrabold text-[#57534E] tabular-nums">
             {totalDiscovered} / {COLLECTIBLES.length}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-3 py-1 text-xs font-extrabold text-[#B45309] tabular-nums">
             <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-            {totalShiny} Shiny
+            {totalShiny} {t('Shiny', '閃卡')}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] border border-[#8B5CF6] px-3 py-1 text-xs font-extrabold text-[#6D28D9] tabular-nums">
             <Wand2 className="h-3.5 w-3.5 text-[#7C3AED]" />
-            {starDust} Star Dust
+            {starDust} {t('Star Dust', '星塵')}
           </span>
         </div>
 
@@ -335,7 +348,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            <span>Collection</span>
+            <span>{t('Collection', '圖鑑收藏')}</span>
           </button>
           <button
             type="button"
@@ -347,7 +360,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
             }`}
           >
             <Home className="h-4 w-4" />
-            <span>Critter Room</span>
+            <span>{t('Critter Room', '盲盒小屋')}</span>
           </button>
           <button
             type="button"
@@ -359,7 +372,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
             }`}
           >
             <Trophy className="h-4 w-4" />
-            <span>Achievements</span>
+            <span>{t('Achievements', '成就牆')}</span>
             {claimableAchievements > 0 && (
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E11D48] px-1.5 text-[11px] font-extrabold text-white tabular-nums">
                 {claimableAchievements}
@@ -397,14 +410,17 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search Vault collectibles"
-                placeholder="Search critters, themes, or rarity (e.g. Fox, 恐龍, 甜點, Chroma)..."
+                aria-label={t('Search Vault collectibles', '搜尋圖鑑中的盲盒角色')}
+                placeholder={t(
+                  'Search critters, themes, or rarity (e.g. Fox, 恐龍, 甜點, Chroma)...',
+                  '搜尋角色、主題或稀有度（例如：珍奶、恐龍、甜點、Chroma）…',
+                )}
                 className="w-full min-h-[44px] rounded-2xl border-2 border-[#E5DFD3] bg-white pl-10 pr-11 py-2 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#1C1917] focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
-                  aria-label="Clear Vault search"
+                  aria-label={t('Clear Vault search', '清除圖鑑搜尋')}
                   onClick={() => setSearchQuery('')}
                   className="qv-btn absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3EFE7] text-[#57534E]"
                 >
@@ -431,7 +447,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Check className="h-4 w-4 stroke-[3]" />
-                <span>Owned Only ({totalDiscovered})</span>
+                <span>{t(`Owned Only (${totalDiscovered})`, `只看已擁有 (${totalDiscovered})`)}</span>
               </button>
 
               <button
@@ -446,7 +462,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Dices className="h-4 w-4" />
-                <span>Fuse Studio</span>
+                <span>{t('Fuse Studio', '融合工坊')}</span>
                 {readyFuseCount > 0 && (
                   <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1C1917] tabular-nums">
                     {readyFuseCount}
@@ -503,7 +519,12 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Wand2 className="h-3.5 w-3.5" />
-                <span>Wish List ({COLLECTIBLES.length - totalDiscovered})</span>
+                <span>
+                  {t(
+                    `Wish List (${COLLECTIBLES.length - totalDiscovered})`,
+                    `星塵許願池 (${COLLECTIBLES.length - totalDiscovered})`,
+                  )}
+                </span>
               </button>
               <button
                 type="button"
@@ -515,7 +536,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Shiny ({totalShiny})</span>
+                <span>{t(`Shiny (${totalShiny})`, `閃卡 (${totalShiny})`)}</span>
               </button>
               <button
                 type="button"
@@ -527,7 +548,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Star className="h-3.5 w-3.5" />
-                <span>Favorites ({favoriteItems.length})</span>
+                <span>{t(`Favorites (${favoriteItems.length})`, `我的最愛 (${favoriteItems.length})`)}</span>
               </button>
               <button
                 type="button"
@@ -539,7 +560,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Craft 3→1 ({craftableCount})</span>
+                <span>{t(`Craft 3→1 (${craftableCount})`, `合成閃卡 3→1 (${craftableCount})`)}</span>
               </button>
             </div>
             <div
@@ -551,7 +572,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
           {/* Compact Multi-Select Colored Rarity Filter Pills + Sort Switcher (fits 1 single row at 1024px iPad) */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 rounded-2xl border border-[#E5D9C3] bg-[#FFFDF9] px-2.5 py-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
             <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">Rarity:</span>
+              <span className="text-[11px] font-extrabold text-[#78716C] mr-0.5">
+                {t('Rarity:', '稀有度：')}
+              </span>
               {RARITY_ORDER.map((r) => {
                 const cfg = RARITY_CONFIGS[r];
                 const isSelected = selectedRarities.includes(r);
@@ -594,7 +617,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#D6D3D1] bg-[#F5F5F4] px-2 py-0.5 text-[11px] font-extrabold text-[#57534E] whitespace-nowrap"
                 >
                   <X className="h-3 w-3" />
-                  <span>Clear</span>
+                  <span>{t('Clear', '清除')}</span>
                 </button>
               )}
             </div>
@@ -602,13 +625,13 @@ export const VaultView: React.FC<VaultViewProps> = ({
             <div className="flex flex-wrap items-center gap-1 shrink-0">
               <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#78716C]">
                 <ArrowUpDown className="h-3 w-3" />
-                <span>Sort:</span>
+                <span>{t('Sort:', '排序：')}</span>
               </span>
               {(
                 [
-                  { id: 'default', label: 'Default', testId: 'vault-sort-default' },
-                  { id: 'rarity-desc', label: 'Rarity ↓', testId: 'vault-sort-rarity' },
-                  { id: 'count-desc', label: 'Count ↓', testId: 'vault-sort-count' },
+                  { id: 'default', label: t('Default', '預設'), testId: 'vault-sort-default' },
+                  { id: 'rarity-desc', label: t('Rarity ↓', '稀有度↓'), testId: 'vault-sort-rarity' },
+                  { id: 'count-desc', label: t('Count ↓', '數量↓'), testId: 'vault-sort-count' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -634,9 +657,17 @@ export const VaultView: React.FC<VaultViewProps> = ({
             <div className="rounded-2xl border-2 border-[#E5D9C3] bg-gradient-to-r from-[#FFFDF9] via-[#FAF4E8] to-[#FFFDF9] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-[0_2px_0_rgba(28,25,23,0.04)]">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#57534E]">
                 <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B] shrink-0" />
-                <span>My Favorite Shelf (0/{MAX_FAVORITE_COLLECTIBLES})</span>
+                <span>
+                  {t(
+                    `My Favorite Shelf (0/${MAX_FAVORITE_COLLECTIBLES})`,
+                    `我的最愛展示架 (0/${MAX_FAVORITE_COLLECTIBLES})`,
+                  )}
+                </span>
                 <span className="text-[#78716C] font-semibold">
-                  — Tap ★ on any owned card to showcase your Top 6!
+                  {t(
+                    '— Tap ★ on any owned card to showcase your Top 6!',
+                    '— 點選已擁有卡片右上角的 ★ 釘選你的前 6 名最愛！',
+                  )}
                 </span>
               </div>
             </div>
@@ -646,14 +677,14 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Star className="h-4 w-4 text-[#F59E0B] fill-[#F59E0B]" />
                   <h2 className="font-display text-base font-extrabold text-[#1C1917]">
-                    My Favorite Shelf
+                    {t('My Favorite Shelf', '我的最愛展示架')}
                   </h2>
                   <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B]/40 px-2.5 py-0.5 text-xs font-extrabold text-[#92400E] tabular-nums">
                     {favoriteItems.length} / {MAX_FAVORITE_COLLECTIBLES}
                   </span>
                 </div>
                 <p className="text-xs font-semibold text-[#78716C]">
-                  Tap a buddy to equip avatar, or × to unpin.
+                  {t('Tap a buddy to equip avatar, or × to unpin.', '點選角色設為頭像，或點 × 取消釘選。')}
                 </p>
               </div>
 
@@ -667,7 +698,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DDD1BC] bg-[#FFFDF8]/75 py-3 px-2 text-center min-h-[96px]"
                       >
                         <Star className="h-4 w-4 text-[#D6C8B0]" />
-                        <span className="mt-1 text-[11px] font-bold text-[#A8A29E]">Slot {idx + 1}</span>
+                        <span className="mt-1 text-[11px] font-bold text-[#A8A29E]">
+                          {t(`Slot ${idx + 1}`, `展示位 ${idx + 1}`)}
+                        </span>
                       </div>
                     );
                   }
@@ -724,17 +757,25 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Dices className="h-5 w-5 text-[#7C3AED]" />
                   <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917]">
-                    Duplicate Studio · 5→1 Fuse &amp; Star Dust Wish
+                    {t('Duplicate Studio · 5→1 Fuse & Star Dust Wish', '重複卡工坊 · 5→1 進階融合＆星塵許願')}
                   </h2>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#7C3AED] px-3 py-1 text-xs font-extrabold text-white tabular-nums">
                   <Wand2 className="h-3.5 w-3.5" />
-                  {starDust} Star Dust
+                  {starDust} {t('Star Dust', '星塵')}
                 </span>
               </div>
 
               <p className="text-xs font-semibold text-[#57534E]">
-                Fuse <strong>5 extra duplicates</strong> of the same rarity into 1 higher-rarity card, or melt duplicates into <strong>Star Dust</strong> to unlock ANY unowned card (even Chroma)!
+                {isZh ? (
+                  <>
+                    收集 <strong>5 張同稀有度多餘重複卡</strong>即可 5→1 融合升級為更高一階角色，或將重複卡分解成<strong>星塵</strong>，直接許願解鎖任何還沒抽到的卡片（連 Chroma 也能許願！）。
+                  </>
+                ) : (
+                  <>
+                    Fuse <strong>5 extra duplicates</strong> of the same rarity into 1 higher-rarity card, or melt duplicates into <strong>Star Dust</strong> to unlock ANY unowned card (even Chroma)!
+                  </>
+                )}
               </p>
 
               {studioBanner && (
@@ -743,7 +784,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setStudioBanner(null)}
-                    aria-label="Dismiss banner"
+                    aria-label={t('Dismiss banner', '關閉訊息')}
                     className="qv-btn inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#7C3AED]"
                   >
                     <X className="h-4 w-4" />
@@ -757,14 +798,17 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#D97706] bg-[#FEF3C7] px-3.5 py-2.5 text-xs font-extrabold text-[#92400E]"
                 >
                   <span>
-                    ⚠️ You already own every {RARITY_CONFIGS[FUSE_NEXT_RARITY[pendingFuseWarning]!].label} critter! Fusing will only yield a duplicate — melting for Star Dust gives better value. Tap the button again to fuse anyway.
+                    {t(
+                      `⚠️ You already own every ${RARITY_CONFIGS[FUSE_NEXT_RARITY[pendingFuseWarning]!].label} critter! Fusing will only yield a duplicate — melting for Star Dust gives better value. Tap the button again to fuse anyway.`,
+                      `⚠️ 你已經集齊所有 ${RARITY_CONFIGS[FUSE_NEXT_RARITY[pendingFuseWarning]!].label} 角色了！融合只會得到重複卡，分解換星塵更划算喔。若仍要融合，請再點一次按鈕。`,
+                    )}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingFuseWarning(null)}
                     className="qv-btn inline-flex min-h-[34px] items-center rounded-xl border border-[#D97706] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#92400E]"
                   >
-                    Cancel
+                    {t('Cancel', '取消')}
                   </button>
                 </div>
               )}
@@ -808,12 +852,12 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         }`}
                       >
                         {isArmed
-                          ? 'Tap Again to Confirm'
+                          ? t('Tap Again to Confirm', '再點一次確認融合')
                           : ready
                             ? targetFull
-                              ? `All Owned (${extras})`
-                              : `Fuse Now! (${extras})`
-                            : `${extras}/${FUSE_COPIES_REQUIRED} extras`}
+                              ? t(`All Owned (${extras})`, `已全擁有 (${extras})`)
+                              : t(`Fuse Now! (${extras})`, `立即融合！(${extras})`)
+                            : t(`${extras}/${FUSE_COPIES_REQUIRED} extras`, `${extras}/${FUSE_COPIES_REQUIRED} 張多餘`)}
                       </span>
                     </button>
                   );
@@ -834,7 +878,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     : 'border-[#E5DFD3] bg-white text-[#57534E]'
                 }`}
               >
-                All Shown
+                {t('All Shown', '全部顯示')}
               </button>
               {categoryPacks.map((pack) => {
                 const packItems = getCollectiblesByPack(pack.id);
@@ -865,37 +909,55 @@ export const VaultView: React.FC<VaultViewProps> = ({
               <Sparkles className="mx-auto h-8 w-8 text-[#D97706]" />
               <h2 className="font-display text-lg font-extrabold text-[#1C1917]">
                 {selectedRarities.length > 0 && searchedItems.length > 0
-                  ? 'No critters match these rarity filters yet!'
+                  ? t('No critters match these rarity filters yet!', '目前沒有符合這些稀有度條件的角色喔！')
                   : trimmedQuery
-                    ? `No critters found for "${searchQuery.trim()}"`
+                    ? t(`No critters found for "${searchQuery.trim()}"`, `找不到符合「${searchQuery.trim()}」的角色`)
                     : filter === 'unowned'
-                      ? 'Amazing! You collected every single character!'
+                      ? t('Amazing! You collected every single character!', '太強了！全圖鑑角色你都集齊了！')
                       : filter === 'favorites'
-                        ? 'No Favorite Critters Pinned Yet!'
+                        ? t('No Favorite Critters Pinned Yet!', '還沒有釘選最愛角色喔！')
                         : filter === 'craftable'
-                          ? 'No 3→1 Shiny Crafts Ready Yet'
+                          ? t('No 3→1 Shiny Crafts Ready Yet', '目前沒有可以 3→1 合成閃卡的角色')
                           : filter === 'shiny'
-                            ? 'No Shiny Foils Crafted Yet!'
+                            ? t('No Shiny Foils Crafted Yet!', '還沒有合成過閃卡喔！')
                             : ownedOnly || filter === 'owned'
-                              ? 'No owned critters in this category yet!'
-                              : 'No matching critters found'}
+                              ? t('No owned critters in this category yet!', '這個分類還沒有已擁有的角色喔！')
+                              : t('No matching critters found', '找不到符合條件的角色')}
               </h2>
               <p className="text-sm font-medium text-[#57534E]">
                 {selectedRarities.length > 0 && searchedItems.length > 0
-                  ? 'Try clearing a rarity pill or resetting your filters to browse all critters.'
+                  ? t(
+                      'Try clearing a rarity pill or resetting your filters to browse all critters.',
+                      '試著取消幾個稀有度篩選，或重設篩選來瀏覽全部圖鑑。',
+                    )
                   : trimmedQuery
-                    ? 'Try another keyword or reset your search to see the full Vault.'
+                    ? t(
+                        'Try another keyword or reset your search to see the full Vault.',
+                        '換個關鍵字試試看，或重設搜尋瀏覽完整圖鑑。',
+                      )
                     : filter === 'unowned'
-                      ? 'Your entire QuestVault collection is 100% complete!'
+                      ? t('Your entire QuestVault collection is 100% complete!', '你的 QuestVault 全系列收藏已達 100%！')
                       : filter === 'favorites'
-                        ? 'Tap the ★ star on any owned card to pin it to your Favorite Shelf.'
+                        ? t(
+                            'Tap the ★ star on any owned card to pin it to your Favorite Shelf.',
+                            '點選已擁有卡片上的 ★ 星星，就能釘選到最愛展示架喔！',
+                          )
                         : filter === 'craftable'
-                          ? 'Collect 3 copies of the same critter to craft a gleaming Shiny Foil (3 → 1)!'
+                          ? t(
+                              'Collect 3 copies of the same critter to craft a gleaming Shiny Foil (3 → 1)!',
+                              '集滿 3 張相同角色就能 3 → 1 合成閃亮亮的閃卡！',
+                            )
                           : filter === 'shiny'
-                            ? 'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).'
+                            ? t(
+                                'Collect 3 copies of any character to craft its gleaming Shiny Foil edition (3 → 1).',
+                                '任一角色集滿 3 張即可合成專屬閃卡版本（3 → 1）。',
+                              )
                             : ownedOnly || filter === 'owned'
-                              ? 'Turn off "Owned Only" to view the full catalog, or open Packs in the Market!'
-                              : 'Reset filters to browse your entire Vault collection.'}
+                              ? t(
+                                  'Turn off "Owned Only" to view the full catalog, or open Packs in the Market!',
+                                  '關閉「只看已擁有」可瀏覽完整目錄，或去盲盒市集開新卡包！',
+                                )
+                              : t('Reset filters to browse your entire Vault collection.', '重設篩選即可瀏覽所有收藏角色。')}
               </p>
               {(trimmedQuery || isSpecialFilter || ownedOnly || selectedRarities.length > 0) && (
                 <button
@@ -909,7 +971,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
                   }}
                   className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-xs font-extrabold text-[#1C1917]"
                 >
-                  <span>Show All {COLLECTIBLES.length} Critters</span>
+                  <span>
+                    {t(`Show All ${COLLECTIBLES.length} Critters`, `顯示全部 ${COLLECTIBLES.length} 隻角色`)}
+                  </span>
                 </button>
               )}
             </div>
@@ -964,10 +1028,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
                               aria-label={isFavorite ? `Unpin ${item.name} from favorites` : `Pin ${item.name} to favorites`}
                               title={
                                 isFavorite
-                                  ? 'Pinned on Favorite Shelf'
+                                  ? t('Pinned on Favorite Shelf', '已釘選在最愛展示架')
                                   : canPinMore
-                                    ? 'Pin to Favorite Shelf'
-                                    : 'Favorite Shelf full (6/6)'
+                                    ? t('Pin to Favorite Shelf', '釘選到最愛展示架')
+                                    : t('Favorite Shelf full (6/6)', '最愛展示架已滿 (6/6)')
                               }
                               className={`qv-btn inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
                                 isFavorite
@@ -1047,7 +1111,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                             >
                               <Home className="h-2.5 w-2.5 shrink-0" />
                               <span className="truncate">
-                                {residentTheme.emoji} {residentTheme.name}
+                                {residentTheme.emoji} {isZh ? residentTheme.zhName : residentTheme.name}
                               </span>
                             </span>
                           </div>
@@ -1055,7 +1119,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
                         <p className="text-xs text-[#57534E] leading-snug min-h-[2rem]">
                           {owned
                             ? item.tagline
-                            : `Found in ${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}`}
+                            : t(
+                                `Found in ${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}`,
+                                `出沒於「${MYSTERY_PACKS.find((p) => p.id === item.packId)?.name}」`,
+                              )}
                         </p>
                       </div>
 
@@ -1084,7 +1151,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
                             }`}
                           >
                             {equipped ? <Check className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
-                            <span>{equipped ? 'Equipped' : 'Equip Avatar'}</span>
+                            <span>
+                              {equipped ? t('Equipped', '目前頭像') : t('Equip Avatar', '設為頭像')}
+                            </span>
                           </button>
 
                           {canCraftShiny && (
@@ -1094,7 +1163,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                               className="qv-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1 rounded-xl border-2 border-[#D97706] bg-gradient-to-r from-[#FEF08A] to-[#FDE047] px-3 py-1.5 text-xs font-extrabold text-[#78350F]"
                             >
                               <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                              <span>Craft Shiny (3→1)</span>
+                              <span>{t('Craft Shiny (3→1)', '合成閃卡 (3→1)')}</span>
                             </button>
                           )}
 
@@ -1114,7 +1183,9 @@ export const VaultView: React.FC<VaultViewProps> = ({
                                 className="qv-btn inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#8B5CF6] bg-[#F5F3FF] px-2 py-1.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums"
                               >
                                 <Wand2 className="h-3 w-3 text-[#7C3AED] shrink-0" />
-                                <span>+{meltDust} Dust</span>
+                                <span>
+                                  +{meltDust} {t('Dust', '星塵')}
+                                </span>
                               </button>
                             </div>
                           )}
@@ -1131,7 +1202,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
                           }`}
                         >
                           <Wand2 className="h-3.5 w-3.5 shrink-0" />
-                          <span>{canWish ? `Wish · ${wishCost} Dust` : `Wish (${wishCost} Dust)`}</span>
+                          <span>
+                            {canWish
+                              ? t(`Wish · ${wishCost} Dust`, `許願解鎖 · ${wishCost} 星塵`)
+                              : t(`Wish (${wishCost} Dust)`, `許願 (${wishCost} 星塵)`)}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -1149,7 +1224,10 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     style={{ borderBottomColor: '#1E3A8A' }}
                   >
                     <span>
-                      Show More (+{Math.min(VAULT_PAGE_SIZE, remainingCount)} of {remainingCount} left)
+                      {t(
+                        `Show More (+${Math.min(VAULT_PAGE_SIZE, remainingCount)} of ${remainingCount} left)`,
+                        `顯示更多 (+${Math.min(VAULT_PAGE_SIZE, remainingCount)}，還有 ${remainingCount} 隻)`,
+                      )}
                     </span>
                   </button>
                   <button
@@ -1158,7 +1236,7 @@ export const VaultView: React.FC<VaultViewProps> = ({
                     onClick={() => setVisibleLimit(visibleItems.length)}
                     className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-4 py-2 text-xs font-extrabold text-[#57534E]"
                   >
-                    <span>Show All ({visibleItems.length})</span>
+                    <span>{t(`Show All (${visibleItems.length})`, `展開全部 (${visibleItems.length})`)}</span>
                   </button>
                 </div>
               )}

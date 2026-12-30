@@ -267,7 +267,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [nextZh, setNextZh] = useState<ChineseWordSet | null>(null);
   const heroLaunchSeqRef = useRef(0);
 
-  const isZh = activeSubjectId === 'chinese';
+  const isChineseSubject = activeSubjectId === 'chinese';
+  const isZhUi = player.childUiLanguage === 'zh-TW';
+  const isZh = isChineseSubject || isZhUi;
   const todayKey = todayKeyProp ?? getLocalDateKey();
 
   const weeklyGoalProgress = useMemo(() => computeWeeklyGoalProgress(player), [player]);
@@ -513,9 +515,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ? focusRec.ctaTitleZh
         : focusRec.ctaTitleEn
       : activeSubjectId === 'english'
-        ? `Play ${nextEn?.title ?? 'Next English Quest'}`
+        ? isZh
+          ? `開始 ${nextEn?.title ?? '英文單字關卡'}`
+          : `Play ${nextEn?.title ?? 'Next English Quest'}`
         : activeSubjectId === 'math'
-          ? `Play ${activeNextMath?.title ?? 'Next Math Quest'}`
+          ? isZh
+            ? `開始 ${activeNextMath?.title ?? '數學單元關卡'}`
+            : `Play ${activeNextMath?.title ?? 'Next Math Quest'}`
           : `開始 ${activeNextZh?.title ?? '中文詞彙關卡'}`;
 
   const heroFocusBadge =
@@ -707,7 +713,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </span>
           )}
 
-          {isZh && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -791,7 +797,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           const examCfg = resolveWeeklyExamConfig(player);
           const hasCrown = Boolean(examRec?.crownAt);
           const hasPassed = Boolean(examRec?.passedAt);
-          const isZhUi = player.childUiLanguage === 'zh-TW';
           const dow = new Date().getDay();
           const isExamWindow = dow === 0 || dow === 5 || dow === 6 || hasPassed;
           return (
@@ -1188,7 +1193,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#0D9488] bg-[#F0FDFA] px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#0F766E]"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{isZh ? '匯入中文生字表' : 'Import School Words'}</span>
+                  <span>
+                    {isChineseSubject
+                      ? '匯入中文生字表'
+                      : isZh
+                        ? '匯入學校英文單字表'
+                        : 'Import School Words'}
+                  </span>
                 </button>
               )}
             </div>
@@ -1224,15 +1235,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <div>
                         <div className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-0.5 text-xs font-extrabold text-white">
                           <Brain className="h-3.5 w-3.5" />
-                          DAILY MEMORY REVIEW
+                          {isZh ? '今日記憶循環複習' : 'DAILY MEMORY REVIEW'}
                         </div>
                         <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
-                          {dueEnSrsCount} Words Due for Memory Review Today!
+                          {isZh
+                            ? `今天有 ${dueEnSrsCount} 個單字到期複習！`
+                            : `${dueEnSrsCount} Words Due for Memory Review Today!`}
                         </h2>
                       </div>
                     </div>
                     <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#0284C7] px-4 py-2 font-display text-sm font-extrabold text-white">
-                      Review →
+                      {isZh ? '開始複習 →' : 'Review →'}
                     </span>
                   </button>
                 )}
@@ -1253,15 +1266,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <div>
                         <div className="inline-flex items-center gap-1 rounded-full bg-[#E11D48] px-2.5 py-0.5 text-xs font-extrabold text-white">
                           <Flame className="h-3.5 w-3.5 fill-current" />
-                          1.5× DAILY BOSS REMATCH
+                          {isZh ? '1.5× 每日常錯魔王復仇戰' : '1.5× DAILY BOSS REMATCH'}
                         </div>
                         <h2 className="mt-1 font-display text-lg sm:text-xl font-extrabold text-[#1C1917] tabular-nums">
-                          Beat Your {trickyEnCount} Tricky Words!
+                          {isZh
+                            ? `擊敗你的 ${trickyEnCount} 個容易忘單字！`
+                            : `Beat Your ${trickyEnCount} Tricky Words!`}
                         </h2>
                       </div>
                     </div>
                     <span className="shrink-0 rounded-2xl border-2 border-[#1C1917] bg-[#E11D48] px-4 py-2 font-display text-sm font-extrabold text-white">
-                      Battle →
+                      {isZh ? '開戰 →' : 'Battle →'}
                     </span>
                   </button>
                 )}
@@ -1270,27 +1285,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">
                   <button type="button" onClick={() => setQuestMode('words')} className={modeTabClass('words')}>
                     <BookOpen className="h-4 w-4 text-[#2563EB]" />
-                    <span>Word Quests ({enSets.length})</span>
+                    <span>{isZh ? `單字關卡 (${enSets.length})` : `Word Quests (${enSets.length})`}</span>
                   </button>
                   <button type="button" onClick={() => setQuestMode('stories')} className={modeTabClass('stories')}>
                     <BookText className="h-4 w-4 text-[#DB2777]" />
-                    <span>Story Quests</span>
+                    <span>{isZh ? '閱讀理解' : 'Story Quests'}</span>
                   </button>
                   <button type="button" onClick={() => setQuestMode('roots')} className={modeTabClass('roots')}>
                     <Dna className="h-4 w-4 text-[#2563EB]" />
-                    <span>Word Roots</span>
+                    <span>{isZh ? '字根探險' : 'Word Roots'}</span>
                   </button>
                   <button type="button" onClick={() => setQuestMode('grammar')} className={modeTabClass('grammar')}>
                     <Wrench className="h-4 w-4 text-[#EA580C]" />
-                    <span>Grammar Lab</span>
+                    <span>{isZh ? '文法修補室' : 'Grammar Lab'}</span>
                   </button>
                   <button type="button" onClick={() => setQuestMode('figurative')} className={modeTabClass('figurative')}>
                     <MessageSquareQuote className="h-4 w-4 text-[#0D9488]" />
-                    <span>Figurative Lab</span>
+                    <span>{isZh ? '修辭實驗室' : 'Figurative Lab'}</span>
                   </button>
                   <button type="button" onClick={() => setQuestMode('enChapters')} className={modeTabClass('enChapters')}>
                     <BookMarked className="h-4 w-4 text-[#7C3AED]" />
-                    <span>Chapter Books</span>
+                    <span>{isZh ? '章節小說' : 'Chapter Books'}</span>
                   </button>
                 </div>
 
@@ -1299,7 +1314,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {enCustomSets.length > 0 && (
                       <div className="space-y-2.5">
                         <h2 className="font-display text-base font-extrabold text-[#0F766E]">
-                          My School Word Sets ({enCustomSets.length})
+                          {isZh
+                            ? `我的學校單字表 (${enCustomSets.length})`
+                            : `My School Word Sets (${enCustomSets.length})`}
                         </h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           {enCustomSets.map((set) => (
@@ -1318,7 +1335,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                     {set.title}
                                   </h3>
                                   <span className="text-xs font-bold text-[#0F766E] tabular-nums">
-                                    {set.words.length} words
+                                    {isZh ? `${set.words.length} 個單字` : `${set.words.length} words`}
                                   </span>
                                 </div>
                               </div>
@@ -1328,7 +1345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   onClick={() => onStartEnglishRun(set)}
                                   className="qv-btn min-h-[42px] rounded-xl border-2 border-[#1C1917] bg-[#0D9488] px-3.5 py-2 text-xs font-extrabold text-white"
                                 >
-                                  Play
+                                  {isZh ? '開始' : 'Play'}
                                 </button>
                                 <button
                                   type="button"
@@ -1366,7 +1383,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             tag={ws.shortTag}
                             done={done}
                             policy={policy}
-                            doneDefaultLabel="Cleared"
+                            doneDefaultLabel={isZh ? '已過關' : 'Cleared'}
                             rewardRange="+55–75"
                             title={ws.title}
                             titleSize="xl"

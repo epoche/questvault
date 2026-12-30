@@ -28,6 +28,7 @@ import { buildSpatialSession } from '../../subjects/logic/spatialEngine';
 import { LogicVisual } from '../artwork/LogicVisual';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 import type { LogicCompletionMeta } from '../../core/playerActions';
 
@@ -48,16 +49,22 @@ interface LogicLabViewProps {
 
 export const LogicLabView: React.FC<LogicLabViewProps> = ({
   player,
-  initialLang = 'en',
+  initialLang,
   initialModuleId,
   onCompleteModule,
   onExit,
   onGoToMarket,
   onActiveRunChange,
 }) => {
+  const globalIsZh = useIsChildZh(player.childUiLanguage);
   const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
     useGuidedTelemetry();
-  const [lang, setLang] = useState<'zh' | 'en'>(initialLang);
+  const [lang, setLang] = useState<'zh' | 'en'>(initialLang ?? (globalIsZh ? 'zh' : 'en'));
+  useEffect(() => {
+    if (!initialLang) {
+      setLang(globalIsZh ? 'zh' : 'en');
+    }
+  }, [globalIsZh, initialLang]);
   const [activeModule, setActiveModule] = useState<LogicModuleMeta | null>(null);
   const [questions, setQuestions] = useState<LogicQuestion[]>([]);
   const [qIndex, setQIndex] = useState(0);

@@ -19,6 +19,7 @@ import {
 import type { WordOutcomeInput } from '../../core/mastery';
 import { PACK_COST } from '../../core/packs';
 import type { RunSummary } from '../../core/types';
+import { buildMathCoachPlan } from '../../subjects/math/mathCoach';
 import { buildMathRun } from '../../subjects/math/mathEngine';
 import { getMathZhTerm } from '../../subjects/math/mathZhTerms';
 import type {
@@ -34,6 +35,8 @@ import { MathText } from '../components/MathText';
 import { MathScratchpadOverlay } from '../components/MathScratchpadOverlay';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
+import { useSafeTimers } from '../hooks/useSafeTimers';
+import { useChildLabels } from '../i18n/ChildLangContext';
 
 type MathStage = 'concept' | 'sprint' | 'challenge' | 'complete';
 
@@ -73,7 +76,9 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   onGoToMarket,
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
+  const { isZh, t } = useChildLabels();
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
+  const { scheduleTimeout, clearAll: clearAllTimers, unmountedRef: isUnmountedRef } = useSafeTimers();
   const plan = useMemo(() => buildMathRun(questSet), [questSet]);
   const multiplier = questSet.tokenMultiplier ?? 1;
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
@@ -81,32 +86,16 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   const [stage, setStage] = useState<MathStage>('concept');
   const [conceptIdx, setConceptIdx] = useState(0);
-  const [showZhTermBridge, setShowZhTermBridge] = useState(false);
+  const [showZhTermBridge, setShowZhTermBridge] = useState<boolean>(isZh);
   const awardedConceptRef = useRef<Set<number>>(new Set());
   const partialSavedRef = useRef(false);
   const completedRef = useRef(false);
   const answeringRef = useRef(false);
-  const timersRef = useRef<number[]>([]);
-  const unmountedRef = useRef(false);
 
-  const scheduleTimeout = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== id);
-      if (unmountedRef.current) return;
-      fn();
-    }, ms);
-    timersRef.current.push(id);
-  };
-
+  // Auto-open Taiwan textbook glossary bridge when child switches to zh-TW immersion mode
   useEffect(() => {
-    unmountedRef.current = false;
-    return () => {
-      unmountedRef.current = true;
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-      timersRef.current = [];
-      audioService.stopSpeech();
-    };
-  }, []);
+    if (isZh) setShowZhTermBridge(true);
+  }, [isZh]);
 
   const [sprintQueue, setSprintQueue] = useState<
     { question: MathSprintQuestion; requeued: boolean }[]
@@ -122,8 +111,14 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   const [cleanCount, setCleanCount] = useState(0);
   const [attemptCount, setAttemptCount] = useState(0);
   const [outcomes, setOutcomes] = useState<WordOutcomeInput[]>([]);
-  const [showHint, setShowHint] = useState(false);
   const [chestTokens, setChestTokens] = useState(0);
+
+  // Wave E2: 3-Stage Anti-Spoiler Step-by-Step Coach Ladder
+  const [coachStep, setCoachStep] = useState<0 | 1 | 2>(0);
+  const [eliminatedChoices, setEliminatedChoices] = useState<string[]>([]);
+  const [missedCurrentOnce, setMissedCurrentOnce] = useState(false);
+  const [scratchpadOpenSignal, setScratchpadOpenSignal] = useState(0);
+  const [questionTurn, setQuestionTurn] = useState(0);
 
   const [feedback, setFeedback] = useState<{
     kind: 'correct' | 'requeue';
@@ -139,9 +134,84 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   const currentSprint = sprintQueue[0];
   const currentChallenge = challengeQueue[0];
 
+  const resetCoachForNextQuestion = () => {
+    setCoachStep(0);
+    setEliminatedChoices([]);
+    setMissedCurrentOnce(false);
+    setScratchpadOpenSignal(0);
+    setQuestionTurn((n) => n + 1);
+  };
+
+  const activeCoachPlan = useMemo(() => {
+    if (stage === 'sprint' && currentSprint) {
+      return buildMathCoachPlan({
+        setId: questSet.id,
+        setTitle: questSet.title,
+        item: currentSprint.question.item,
+        promptText: currentSprint.question.promptText,
+        correctAnswer: currentSprint.question.correctAnswer,
+        rawExplanation: currentSprint.question.explanation,
+      });
+    }
+    if (stage === 'challenge' && currentChallenge) {
+      return buildMathCoachPlan({
+        setId: questSet.id,
+        setTitle: questSet.title,
+        item: currentChallenge.question.item,
+        promptText: currentChallenge.question.promptText,
+        correctAnswer: currentChallenge.question.correctAnswer,
+        rawExplanation: currentChallenge.question.stepHint,
+      });
+    }
+    return null;
+  }, [stage, currentSprint, currentChallenge, questSet.id, questSet.title]);
+
+  const handleRequestNextClue = () => {
+    if (feedback) return;
+    if (coachStep === 0) {
+      setCoachStep(1);
+    } else if (coachStep === 1) {
+      setCoachStep(2);
+      setScratchpadOpenSignal((n) => n + 1);
+    }
+  };
+
+  const handleCoachRevealSolution = (stageKind: 'sprint' | 'challenge') => {
+    if (feedback || answeringRef.current) return;
+    const q = stageKind === 'sprint' ? currentSprint?.question : currentChallenge?.question;
+    if (!q) return;
+    answeringRef.current = true;
+    setCombo(0);
+    if (!missedCurrentOnce) {
+      setMissedCurrentOnce(true);
+      setAttemptCount((n) => n + 1);
+      setOutcomes((prev) => [
+        ...prev,
+        {
+          word: q.item.skillLabel,
+          subjectId: 'math',
+          tier: q.item.tier,
+          outcome: 'missed',
+        },
+      ]);
+    }
+    audioService.playNudge();
+    setFeedback({
+      kind: 'requeue',
+      stageKind,
+      answer: q.correctAnswer,
+      explanation: stageKind === 'sprint' ? (q as MathSprintQuestion).explanation : (q as MathChallengeQuestion).stepHint,
+      visual: q.visual,
+      gain: 0,
+      canContinue: false,
+    });
+    scheduleTimeout(() => {
+      setFeedback((cur) => (cur ? { ...cur, canContinue: true } : null));
+    }, 550);
+  };
+
   const handleExitWithMastery = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
+    clearAllTimers();
     audioService.stopSpeech();
     if (stage !== 'complete' && outcomes.length > 0 && !partialSavedRef.current) {
       partialSavedRef.current = true;
@@ -160,7 +230,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     finalAttempts: number,
     finalOutcomes: WordOutcomeInput[],
   ) => {
-    if (completedRef.current || unmountedRef.current) return;
+    if (completedRef.current || isUnmountedRef.current) return;
     completedRef.current = true;
     partialSavedRef.current = true;
     const bonus = Math.round(25 * multiplier);
@@ -201,10 +271,11 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     if (awardedConceptRef.current.has(idx)) return;
     awardedConceptRef.current.add(idx);
     audioService.playToken();
-    setTokensEarned((t) => t + Math.round(1 * multiplier));
+    setTokensEarned((tVal) => tVal + Math.round(1 * multiplier));
     if (idx + 1 < plan.conceptItems.length) {
       setConceptIdx(idx + 1);
     } else {
+      resetCoachForNextQuestion();
       setStage('sprint');
     }
   };
@@ -214,7 +285,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
     const stageKind = feedback.stageKind;
     answeringRef.current = false;
     setFeedback(null);
-    setShowHint(false);
+    resetCoachForNextQuestion();
     if (stageKind === 'sprint') {
       setSprintQueue((prev) => {
         const [head, ...rest] = prev;
@@ -232,19 +303,21 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   const handleSprintPick = (choice: string) => {
     if (!currentSprint || feedback || answeringRef.current) return;
-    answeringRef.current = true;
+    if (eliminatedChoices.includes(choice)) return;
     const { question, requeued } = currentSprint;
     const isCorrect = choice === question.correctAnswer;
     const nextAttempts = attemptCount + 1;
     setAttemptCount(nextAttempts);
 
     if (isCorrect) {
-      const nextCombo = requeued ? 0 : combo + 1;
-      const gain = Math.round(calculateQuestionTokens(requeued ? 2 : 5, nextCombo) * multiplier);
+      answeringRef.current = true;
+      const hadPriorMiss = requeued || missedCurrentOnce;
+      const nextCombo = hadPriorMiss ? 0 : combo + 1;
+      const gain = Math.round(calculateQuestionTokens(hadPriorMiss ? 2 : 5, nextCombo) * multiplier);
       setCombo(nextCombo);
       setMaxCombo((m) => Math.max(m, nextCombo));
-      setTokensEarned((t) => t + gain);
-      if (!requeued) {
+      setTokensEarned((tVal) => tVal + gain);
+      if (!hadPriorMiss) {
         setCleanCount((n) => n + 1);
         setOutcomes((prev) => [
           ...prev,
@@ -270,21 +343,41 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
       scheduleTimeout(() => {
         answeringRef.current = false;
         setFeedback(null);
+        resetCoachForNextQuestion();
         setSprintQueue((prev) => prev.slice(1));
         if (isLastSprint) setStage('challenge');
       }, 720);
     } else {
       setCombo(0);
-      setOutcomes((prev) => [
-        ...prev,
-        {
-          word: question.item.skillLabel,
-          subjectId: 'math',
-          tier: question.item.tier,
-          outcome: 'missed',
-        },
-      ]);
+      if (!missedCurrentOnce) {
+        setMissedCurrentOnce(true);
+        setOutcomes((prev) => [
+          ...prev,
+          {
+            word: question.item.skillLabel,
+            subjectId: 'math',
+            tier: question.item.tier,
+            outcome: 'missed',
+          },
+        ]);
+      }
       audioService.playNudge();
+
+      // Wave E2 Coach Ladder: 1st/2nd miss offers non-spoiler clue & lets child retry while >=2 choices remain
+      const remainingChoicesAfterMiss =
+        question.choices.length - (eliminatedChoices.includes(choice) ? eliminatedChoices.length : eliminatedChoices.length + 1);
+      if (coachStep < 2 && remainingChoicesAfterMiss >= 2) {
+        const nextStep: 1 | 2 = coachStep === 0 ? 1 : 2;
+        setEliminatedChoices((prev) => (prev.includes(choice) ? prev : [...prev, choice]));
+        setCoachStep(nextStep);
+        if (nextStep === 2) {
+          setScratchpadOpenSignal((n) => n + 1);
+        }
+        return;
+      }
+
+      // Already saw Clue 2 -> reveal full solution and re-queue for mastery
+      answeringRef.current = true;
       setFeedback({
         kind: 'requeue',
         stageKind: 'sprint',
@@ -303,19 +396,21 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   const handleChallengePick = (choice: string) => {
     if (!currentChallenge || feedback || answeringRef.current) return;
-    answeringRef.current = true;
+    if (eliminatedChoices.includes(choice)) return;
     const { question, requeued } = currentChallenge;
     const isCorrect = choice === question.correctAnswer;
     const nextAttempts = attemptCount + 1;
     setAttemptCount(nextAttempts);
 
     if (isCorrect) {
-      const nextCombo = requeued ? 0 : combo + 1;
+      answeringRef.current = true;
+      const hadPriorMiss = requeued || missedCurrentOnce;
+      const nextCombo = hadPriorMiss ? 0 : combo + 1;
       const nextMaxCombo = Math.max(maxCombo, nextCombo);
-      const gain = Math.round(calculateQuestionTokens(requeued ? 3 : 6, nextCombo) * multiplier);
+      const gain = Math.round(calculateQuestionTokens(hadPriorMiss ? 3 : 6, nextCombo) * multiplier);
       const nextTokens = tokensEarned + gain;
-      const nextClean = requeued ? cleanCount : cleanCount + 1;
-      const nextOutcomes: WordOutcomeInput[] = requeued
+      const nextClean = hadPriorMiss ? cleanCount : cleanCount + 1;
+      const nextOutcomes: WordOutcomeInput[] = hadPriorMiss
         ? outcomes
         : [
             ...outcomes,
@@ -344,10 +439,10 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
       const isLast = challengeQueue.length <= 1;
       scheduleTimeout(() => {
-        if (unmountedRef.current) return;
+        if (isUnmountedRef.current) return;
         answeringRef.current = false;
         setFeedback(null);
-        setShowHint(false);
+        resetCoachForNextQuestion();
         if (isLast) {
           setChallengeQueue([]);
           finishMathRun(nextTokens, nextMaxCombo, nextClean, nextAttempts, nextOutcomes);
@@ -357,16 +452,34 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
       }, 800);
     } else {
       setCombo(0);
-      setOutcomes((prev) => [
-        ...prev,
-        {
-          word: question.item.skillLabel,
-          subjectId: 'math',
-          tier: question.item.tier,
-          outcome: 'missed',
-        },
-      ]);
+      if (!missedCurrentOnce) {
+        setMissedCurrentOnce(true);
+        setOutcomes((prev) => [
+          ...prev,
+          {
+            word: question.item.skillLabel,
+            subjectId: 'math',
+            tier: question.item.tier,
+            outcome: 'missed',
+          },
+        ]);
+      }
       audioService.playNudge();
+
+      // Wave E2 Coach Ladder: step through Clue 1 -> Clue 2 + Scratchpad while >=2 choices remain
+      const remainingChoicesAfterMiss =
+        question.choices.length - (eliminatedChoices.includes(choice) ? eliminatedChoices.length : eliminatedChoices.length + 1);
+      if (coachStep < 2 && remainingChoicesAfterMiss >= 2) {
+        const nextStep: 1 | 2 = coachStep === 0 ? 1 : 2;
+        setEliminatedChoices((prev) => (prev.includes(choice) ? prev : [...prev, choice]));
+        setCoachStep(nextStep);
+        if (nextStep === 2) {
+          setScratchpadOpenSignal((n) => n + 1);
+        }
+        return;
+      }
+
+      answeringRef.current = true;
       setFeedback({
         kind: 'requeue',
         stageKind: 'challenge',
@@ -423,6 +536,73 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   const stageStep = stage === 'concept' ? 0 : stage === 'sprint' ? 1 : stage === 'challenge' ? 2 : 3;
 
+  const renderCoachCard = (stageKind: 'sprint' | 'challenge') => {
+    if (coachStep === 0 || feedback || !activeCoachPlan) return null;
+    return (
+      <div
+        data-testid="math-coach-card"
+        className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-3.5 sm:p-4 space-y-2.5 text-left"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#92400E]">
+            <Lightbulb className="h-4 w-4 text-[#D97706]" />
+            <span>
+              {isZh
+                ? coachStep === 1
+                  ? '解題教練 · 線索 1（先抓關鍵條件）'
+                  : '解題教練 · 線索 2（算式骨架＋計算紙已開啟）'
+                : coachStep === 1
+                  ? 'Math Coach · Clue 1 (Key Idea)'
+                  : 'Math Coach · Clue 2 (Formula Skeleton + Scratchpad)'}
+            </span>
+          </div>
+          {eliminatedChoices.length > 0 && (
+            <span className="rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309]">
+              {t('Try another choice!', '排除錯選項，再試一次！')}
+            </span>
+          )}
+        </div>
+
+        <p
+          data-testid="math-coach-clue-1"
+          className="text-xs sm:text-sm font-bold text-[#78350F] leading-relaxed"
+        >
+          💡 <MathText text={isZh ? activeCoachPlan.clue1Zh : activeCoachPlan.clue1En} />
+        </p>
+
+        {coachStep >= 2 && (
+          <p
+            data-testid="math-coach-clue-2"
+            className="rounded-xl border border-[#FDE68A] bg-white px-3 py-2 text-xs sm:text-sm font-extrabold text-[#92400E] leading-relaxed"
+          >
+            📐 <MathText text={isZh ? activeCoachPlan.clue2Zh : activeCoachPlan.clue2En} />
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {coachStep === 1 && (
+            <button
+              type="button"
+              data-testid="math-coach-step2-btn"
+              onClick={handleRequestNextClue}
+              className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#F59E0B] px-3 py-1.5 text-xs font-extrabold text-[#1C1917]"
+            >
+              <span>{t('Clue 2: Formula + Scratchpad', '看線索 2：算式骨架＋開計算紙')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="math-coach-reveal-btn"
+            onClick={() => handleCoachRevealSolution(stageKind)}
+            className="qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#57534E]"
+          >
+            <span>{t('Show Full Solution', '直接看完整解析')}</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       {/* Compact Arcade HUD */}
@@ -434,10 +614,10 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Exit</span>
+            <span>{t('Exit', '離開')}</span>
           </button>
           {stage !== 'complete' && (
-            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang="en" />
+            <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
           )}
           {stage !== 'complete' && (
             <button
@@ -458,9 +638,9 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
         <div className="flex items-center gap-1 text-xs font-extrabold">
           {[
-            { num: 0, label: 'Visuals' },
-            { num: 1, label: 'Sprint' },
-            { num: 2, label: 'Word Probs' },
+            { num: 0, label: t('Visuals', '圖像概念') },
+            { num: 1, label: t('Sprint', '快答衝刺') },
+            { num: 2, label: t('Word Probs', '應用挑戰') },
           ].map((s) => (
             <span
               key={s.num}
@@ -504,18 +684,32 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
       {showZhTermBridge && stage !== 'complete' && (
         <div
           data-testid="math-zh-bridge-banner"
-          className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2 text-xs sm:text-sm font-bold text-[#1E40AF] flex flex-wrap items-center justify-between gap-2"
+          className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1E40AF] space-y-1.5"
         >
-          <span>
-            📘 台灣 108 課本對照：{getMathZhTerm(questSet.id, questSet.title) ?? questSet.title}
-          </span>
-          <span className="text-[11px] font-semibold text-[#1D4ED8]">
-            提示：20% off＝打八折（付 80%）、Perimeter＝周長、Area＝面積
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              📘 台灣 108 課本對照：{getMathZhTerm(questSet.id, questSet.title) ?? questSet.title}
+            </span>
+            <span className="text-[11px] font-semibold text-[#1D4ED8]">
+              20% off＝打八折 · Perimeter＝周長 · Area＝面積
+            </span>
+          </div>
+          {activeCoachPlan && activeCoachPlan.glossaryPairs.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {activeCoachPlan.glossaryPairs.map((pair) => (
+                <span
+                  key={pair.en}
+                  className="rounded-full border border-[#93C5FD] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]"
+                >
+                  {pair.en} ＝ {pair.zh}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      <RewardPolicyBanner policy={lockedPolicy} lang="en" />
+      <RewardPolicyBanner policy={lockedPolicy} lang={isZh ? 'zh' : 'en'} />
 
       <AnimatePresence mode="wait">
         {/* STAGE 0: VISUAL CONCEPT CARD (TEACH FIRST) */}
@@ -530,10 +724,10 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
           >
             <div className="flex items-center justify-between text-xs font-extrabold text-[#57534E] tabular-nums">
               <span className="rounded-full bg-[#EFF6FF] px-3 py-1 text-[#1D4ED8]">
-                Visual Trick · {conceptIdx + 1}/{plan.conceptItems.length}
+                {t('Visual Trick', '圖像秘訣')} · {conceptIdx + 1}/{plan.conceptItems.length}
               </span>
               <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-[#B45309]">
-                +{Math.round(1 * multiplier)} Token
+                +{Math.round(1 * multiplier)} {t('Token', '代幣')}
               </span>
             </div>
 
@@ -572,7 +766,9 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               style={{ borderBottomColor: '#065F46' }}
             >
               <span>
-                {conceptIdx + 1 < plan.conceptItems.length ? 'Got It! Next Trick' : 'Ready! Start Sprint!'}
+                {conceptIdx + 1 < plan.conceptItems.length
+                  ? t('Got It! Next Trick', '看懂了！下一個秘訣')
+                  : t('Ready! Start Sprint!', '準備好了！開始快答衝刺')}
               </span>
               <ArrowRight className="h-5 w-5" />
             </button>
@@ -582,7 +778,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
         {/* STAGE 1: MATH SPRINT */}
         {stage === 'sprint' && currentSprint && (
           <motion.section
-            key={`${currentSprint.question.id}-${sprintQueue.length}-${currentSprint.requeued}`}
+            key={`${currentSprint.question.id}-${sprintQueue.length}-${currentSprint.requeued}-${questionTurn}`}
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -10 }}
@@ -600,28 +796,47 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="font-display text-lg font-extrabold">Math Sprint</h1>
+                    <h1 className="font-display text-lg font-extrabold">
+                      {t('Math Sprint', '數學快答衝刺')}
+                    </h1>
                     {currentSprint.requeued && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
                         <RotateCcw className="h-3 w-3" />
-                        Retry
+                        {t('Retry', '再戰一題')}
                       </span>
                     )}
                   </div>
                   <div className="text-xs font-bold text-[#57534E] tabular-nums">
-                    {sprintQueue.length} left
+                    {isZh ? `剩餘 ${sprintQueue.length} 題` : `${sprintQueue.length} left`}
                   </div>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => audioService.speak(currentSprint.question.promptText, 'en-US')}
-                aria-label="Read math problem aloud"
-                className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#E7E2D8] bg-[#FAF7F2] text-[#2563EB]"
-              >
-                <Volume2 className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                {coachStep < 2 && !feedback && (
+                  <button
+                    type="button"
+                    data-testid="math-coach-hint-btn"
+                    onClick={handleRequestNextClue}
+                    className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309]"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    <span>
+                      {coachStep === 0
+                        ? t('Clue 1', '提示線索 1')
+                        : t('Clue 2', '提示線索 2')}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => audioService.speak(currentSprint.question.promptText, 'en-US')}
+                  aria-label="Read math problem aloud"
+                  className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#E7E2D8] bg-[#FAF7F2] text-[#2563EB]"
+                >
+                  <Volume2 className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="rounded-2xl bg-[#FAF7F2] border-2 border-[#E7E2D8] p-5 space-y-4">
@@ -643,9 +858,12 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 );
               })()}
 
+              {renderCoachCard('sprint')}
+
               <MathScratchpadOverlay
-                resetKey={`sprint-${currentSprint.question.id}`}
-                language="en"
+                resetKey={`sprint-${currentSprint.question.id}-${questionTurn}`}
+                language={isZh ? 'zh' : 'en'}
+                openSignal={scratchpadOpenSignal}
               />
 
               {feedback && (
@@ -658,7 +876,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                     }`}
                   >
                     {feedback.kind === 'correct' ? (
-                      `+${feedback.gain} Tokens!`
+                      isZh ? `+${feedback.gain} 代幣！` : `+${feedback.gain} Tokens!`
                     ) : (
                       <MathText text={`${feedback.answer} · ${feedback.explanation}`} />
                     )}
@@ -671,7 +889,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                       onClick={handleAdvanceAfterMiss}
                       className="qv-arcade-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2 text-sm font-extrabold text-white disabled:opacity-45"
                     >
-                      <span>Got It, Next</span>
+                      <span>{t('Got It, Next', '看懂了，下一題')}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   )}
@@ -683,20 +901,25 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               {currentSprint.question.choices.map((choice, idx) => {
                 const theme = ARCADE_TILES[idx % ARCADE_TILES.length];
                 const isAnswer = feedback && choice === currentSprint.question.correctAnswer;
+                const isEliminated = !feedback && eliminatedChoices.includes(choice);
                 return (
                   <button
                     key={choice}
                     type="button"
-                    disabled={Boolean(feedback)}
+                    disabled={Boolean(feedback) || isEliminated}
                     onClick={() => handleSprintPick(choice)}
                     className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-3.5 text-left font-display text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
                     style={{
-                      backgroundColor: isAnswer ? '#059669' : theme.bg,
-                      borderBottomColor: isAnswer ? '#065F46' : theme.border,
-                      opacity: feedback && !isAnswer ? 0.45 : 1,
+                      backgroundColor: isAnswer ? '#059669' : isEliminated ? '#94A3B8' : theme.bg,
+                      borderBottomColor: isAnswer
+                        ? '#065F46'
+                        : isEliminated
+                          ? '#64748B'
+                          : theme.border,
+                      opacity: (feedback && !isAnswer) || isEliminated ? 0.42 : 1,
                     }}
                   >
-                    <span>
+                    <span className={isEliminated ? 'line-through' : ''}>
                       <MathText text={choice} />
                     </span>
                     <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
@@ -712,7 +935,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
         {/* STAGE 2: WORD PROBLEM CHALLENGE */}
         {stage === 'challenge' && currentChallenge && (
           <motion.section
-            key={`${currentChallenge.question.id}-${challengeQueue.length}-${currentChallenge.requeued}`}
+            key={`${currentChallenge.question.id}-${challengeQueue.length}-${currentChallenge.requeued}-${questionTurn}`}
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -16 }}
@@ -730,29 +953,40 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="font-display text-lg font-extrabold">Word Problem Boss!</h1>
+                    <h1 className="font-display text-lg font-extrabold">
+                      {t('Word Problem Boss!', '應用題大魔王！')}
+                    </h1>
                     {currentChallenge.requeued && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
                         <RotateCcw className="h-3 w-3" />
-                        Retry
+                        {t('Retry', '再戰一題')}
                       </span>
                     )}
                   </div>
                   <div className="text-xs font-bold text-[#57534E] tabular-nums">
-                    {challengeQueue.length} left · +{Math.round(25 * multiplier)} Chest ahead
+                    {isZh
+                      ? `剩餘 ${challengeQueue.length} 題 · 過關寶箱 +${Math.round(25 * multiplier)}`
+                      : `${challengeQueue.length} left · +${Math.round(25 * multiplier)} Chest ahead`}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowHint((v) => !v)}
-                  className="qv-btn inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309]"
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>Hint</span>
-                </button>
+                {coachStep < 2 && !feedback && (
+                  <button
+                    type="button"
+                    data-testid="math-coach-hint-btn"
+                    onClick={handleRequestNextClue}
+                    className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#B45309]"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" />
+                    <span>
+                      {coachStep === 0
+                        ? t('Clue 1', '提示線索 1')
+                        : t('Clue 2', '提示線索 2')}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => audioService.speak(currentChallenge.question.promptText, 'en-US')}
@@ -769,20 +1003,17 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 <MathText text={currentChallenge.question.promptText} />
               </p>
 
+              {renderCoachCard('challenge')}
+
               <MathScratchpadOverlay
-                resetKey={`boss-${currentChallenge.question.id}`}
-                language="en"
+                resetKey={`boss-${currentChallenge.question.id}-${questionTurn}`}
+                language={isZh ? 'zh' : 'en'}
+                openSignal={scratchpadOpenSignal}
               />
 
               {currentChallenge.question.visual && (
                 <div className="rounded-xl bg-white border border-[#BFDBFE] p-3">
                   <MathVisual spec={currentChallenge.question.visual} revealed={Boolean(feedback)} />
-                </div>
-              )}
-
-              {showHint && !feedback && (
-                <div className="rounded-xl bg-[#FFFBEB] border border-[#FCD34D] px-3.5 py-2 text-xs font-bold text-[#92400E]">
-                  Step Hint: <MathText text={currentChallenge.question.stepHint} />
                 </div>
               )}
 
@@ -796,7 +1027,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                     }`}
                   >
                     {feedback.kind === 'correct' ? (
-                      `Solved! +${feedback.gain} Tokens`
+                      isZh ? `解出來了！+${feedback.gain} 代幣` : `Solved! +${feedback.gain} Tokens`
                     ) : (
                       <MathText text={`${feedback.answer} · ${feedback.explanation}`} />
                     )}
@@ -809,7 +1040,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                       onClick={handleAdvanceAfterMiss}
                       className="qv-arcade-btn inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#1C1917] px-4 py-2 text-sm font-extrabold text-white disabled:opacity-45"
                     >
-                      <span>Got It, Next</span>
+                      <span>{t('Got It, Next', '看懂了，下一題')}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   )}
@@ -821,20 +1052,25 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               {currentChallenge.question.choices.map((choice, idx) => {
                 const theme = ARCADE_TILES[idx % ARCADE_TILES.length];
                 const isAnswer = feedback && choice === currentChallenge.question.correctAnswer;
+                const isEliminated = !feedback && eliminatedChoices.includes(choice);
                 return (
                   <button
                     key={choice}
                     type="button"
-                    disabled={Boolean(feedback)}
+                    disabled={Boolean(feedback) || isEliminated}
                     onClick={() => handleChallengePick(choice)}
                     className="qv-arcade-btn flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-5 py-3.5 text-left font-display text-lg sm:text-xl font-extrabold text-white tabular-nums disabled:cursor-default"
                     style={{
-                      backgroundColor: isAnswer ? '#059669' : theme.bg,
-                      borderBottomColor: isAnswer ? '#065F46' : theme.border,
-                      opacity: feedback && !isAnswer ? 0.45 : 1,
+                      backgroundColor: isAnswer ? '#059669' : isEliminated ? '#94A3B8' : theme.bg,
+                      borderBottomColor: isAnswer
+                        ? '#065F46'
+                        : isEliminated
+                          ? '#64748B'
+                          : theme.border,
+                      opacity: (feedback && !isAnswer) || isEliminated ? 0.42 : 1,
                     }}
                   >
-                    <span>
+                    <span className={isEliminated ? 'line-through' : ''}>
                       <MathText text={choice} />
                     </span>
                     <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
@@ -862,25 +1098,29 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             </div>
 
             <div>
-              <h1 className="font-display text-3xl font-extrabold">Math Quest Complete!</h1>
+              <h1 className="font-display text-3xl font-extrabold">
+                {t('Math Quest Complete!', '數學關卡挑戰成功！')}
+              </h1>
               <p className="mt-1 text-base font-bold text-[#D97706] tabular-nums">
-                +{chestTokens} Chest Bonus · +{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)} Total Tokens!
+                {isZh
+                  ? `+${chestTokens} 寶箱加成 · 共獲得 +${applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)} 代幣！`
+                  : `+${chestTokens} Chest Bonus · +${applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)} Total Tokens!`}
               </p>
             </div>
 
             <div className="mx-auto grid max-w-md grid-cols-3 gap-3 tabular-nums">
               <div className="rounded-2xl bg-[#FEF3C7] p-3">
-                <div className="text-xs font-bold text-[#92400E]">Tokens</div>
+                <div className="text-xs font-bold text-[#92400E]">{t('Tokens', '獲得代幣')}</div>
                 <div className="font-display text-2xl font-extrabold">
                   +{applyQuestRewardMultiplier(tokensEarned, policyMult, lockedPolicy?.maxTokensCap)}
                 </div>
               </div>
               <div className="rounded-2xl bg-[#FFF7ED] p-3">
-                <div className="text-xs font-bold text-[#9A3412]">Max Combo</div>
+                <div className="text-xs font-bold text-[#9A3412]">{t('Max Combo', '最高連擊')}</div>
                 <div className="font-display text-2xl font-extrabold">{maxCombo}×</div>
               </div>
               <div className="rounded-2xl bg-[#ECFDF5] p-3">
-                <div className="text-xs font-bold text-[#065F46]">Packs Ready</div>
+                <div className="text-xs font-bold text-[#065F46]">{t('Packs Ready', '可抽包數')}</div>
                 <div className="font-display text-2xl font-extrabold">
                   {Math.floor(currentTotalTokens / PACK_COST)}
                 </div>
@@ -895,14 +1135,14 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 style={{ borderBottomColor: '#1E3A8A' }}
               >
                 <ShoppingBag className="h-5 w-5" />
-                <span>Open Packs!</span>
+                <span>{t('Open Packs!', '去抽盲盒！')}</span>
               </button>
               <button
                 type="button"
                 onClick={onExit}
                 className="qv-btn w-full sm:w-auto rounded-2xl border-2 border-[#E7E2D8] bg-white px-5 py-3.5 text-sm font-extrabold text-[#57534E]"
               >
-                Back to Quests
+                {t('Back to Quests', '回任務主頁')}
               </button>
             </div>
           </motion.section>

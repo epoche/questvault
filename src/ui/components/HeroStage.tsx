@@ -82,7 +82,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
   onStartFactFluency,
   onStartChineseListening,
 }) => {
-  const isZh = activeSubjectId === 'chinese';
+  const isZh = activeSubjectId === 'chinese' || player.childUiLanguage === 'zh-TW';
 
   const arcadeGames: {
     id: string;
@@ -332,7 +332,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
               className="qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#A7F3D0] bg-white px-3 py-1.5 font-display text-xs sm:text-sm font-extrabold text-[#047857] hover:border-[#059669]"
             >
               <Zap className="h-4 w-4 fill-current" />
-              <span>Fact Fluency Dojo</span>
+              <span>{isZh ? '心算流暢道場' : 'Fact Fluency Dojo'}</span>
             </button>
           )}
 

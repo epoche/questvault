@@ -22,6 +22,7 @@ import { MathVisual } from '../artwork/MathVisual';
 import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 export interface BlitzCompletionPayload {
   subjectId: SubjectId;
@@ -255,7 +256,9 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
     }
   };
 
-  const isChinese = subjectId === 'chinese';
+  const ctxIsZh = useIsChildZh();
+  const isChineseSubject = subjectId === 'chinese';
+  const isChinese = isChineseSubject || ctxIsZh;
   const remainingBlitzCap = Math.max(0, BLITZ_DAILY_TOKEN_CAP - dailyTokensEarnedSoFar);
   const remainingArcadeCap = Math.max(0, ARCADE_DAILY_TOKEN_CAP - effectiveArcadeEarned);
   const remainingCapBefore = Math.min(remainingBlitzCap, remainingArcadeCap);
@@ -278,7 +281,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             <span>{isChinese ? '返回首頁' : 'Back'}</span>
           </button>
 
-          {isChinese && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -489,7 +492,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
             <span>{isChinese ? '結束' : 'Finish'}</span>
           </button>
 
-          {isChinese && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -560,7 +563,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {isChinese && question.englishPeek && (
+            {isChineseSubject && question.englishPeek && (
               <button
                 type="button"
                 onClick={() => setPeekEn((v) => !v)}
@@ -621,7 +624,7 @@ export const BlitzView: React.FC<BlitzViewProps> = ({
                   {st.shape}
                 </span>
                 <span className="leading-tight">
-                  {choice.zhuyin ? (
+                  {isChineseSubject && choice.zhuyin ? (
                     <RubyWord
                       word={choice.label}
                       zhuyin={choice.zhuyin}

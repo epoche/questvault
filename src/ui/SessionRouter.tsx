@@ -622,7 +622,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
         <LogicLabView
           key={key}
           player={player}
-          initialLang={activeSubjectId === 'chinese' ? 'zh' : 'en'}
+          initialLang={activeSubjectId === 'chinese' ? 'zh' : undefined}
           initialModuleId={active.initialModuleId}
           onCompleteModule={handlers.onCompleteLogicModule}
           onExit={handlers.clearActiveSession}

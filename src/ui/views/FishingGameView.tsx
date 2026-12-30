@@ -39,6 +39,7 @@ import { MathVisual } from '../artwork/MathVisual';
 import { MathText } from '../components/MathText';
 import { RubyWord } from '../components/RubyWord';
 import { BLOOKET_CHOICE_PALETTE as CHOICE_STYLES } from '../theme/choicePalette';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 export interface FishingCompletionPayload {
   subjectId: SubjectId;
@@ -94,7 +95,9 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
   onExit,
   onGoToMarket,
 }) => {
-  const isZh = subjectId === 'chinese';
+  const ctxIsZh = useIsChildZh();
+  const isChineseSubject = subjectId === 'chinese';
+  const isZh = isChineseSubject || ctxIsZh;
 
   const [phase, setPhase] = useState<'ready' | 'playing' | 'summary'>('ready');
   const [game, setGame] = useState<FishingGameState>(() => createInitialFishingState());
@@ -555,7 +558,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isZh && (
+          {isChineseSubject && (
             <button
               type="button"
               onClick={onToggleZhuyin}
@@ -848,7 +851,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                     )}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {isZh && question.englishPeek && (
+                    {isChineseSubject && question.englishPeek && (
                       <button
                         type="button"
                         onClick={() => setPeekEn((v) => !v)}
@@ -910,7 +913,7 @@ export const FishingGameView: React.FC<FishingGameViewProps> = ({
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xs font-extrabold">
                           {style.shape}
                         </span>
-                        {isZh && ch.zhuyin ? (
+                        {isChineseSubject && ch.zhuyin ? (
                           <RubyWord
                             word={ch.label}
                             zhuyin={ch.zhuyin}

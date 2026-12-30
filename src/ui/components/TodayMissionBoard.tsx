@@ -24,6 +24,8 @@ import {
   type TodayMissionSnapshot,
 } from '../../core/weeklySchedule';
 
+import { useIsChildZh } from '../i18n/ChildLangContext';
+
 interface TodayMissionBoardProps {
   snapshot: TodayMissionSnapshot;
   isZh: boolean;
@@ -49,7 +51,7 @@ const SUBJECT_BADGE: Record<
 
 export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
   snapshot,
-  isZh,
+  isZh: isZhProp,
   onLaunchMission,
   onOpenTestOut,
   supportsTestOutIds,
@@ -60,6 +62,8 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
   pendingParentVerifiedBonus,
   onDismissParentVerifiedBonus,
 }) => {
+  const ctxIsZh = useIsChildZh();
+  const isZh = isZhProp || ctxIsZh;
   const claimingRef = useRef(false);
 
   const handleClaimChest = () => {

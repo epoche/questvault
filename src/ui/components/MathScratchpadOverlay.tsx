@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Eraser, Hand, PenTool, RotateCcw, Trash2, X } from 'lucide-react';
+import { useIsChildZh } from '../i18n/ChildLangContext';
 
 interface Point {
   x: number;
@@ -16,8 +17,10 @@ interface Stroke {
 interface MathScratchpadOverlayProps {
   /** Changes whenever the student moves to a new problem; auto-clears when resetKey changes */
   resetKey: string;
-  /** Optional bilingual label mode */
+  /** Optional bilingual label mode (defaults to ChildLangContext) */
   language?: 'en' | 'zh';
+  /** Monotonic signal incremented when the Math Step Coach opens the scratchpad automatically */
+  openSignal?: number;
   /** Compact toggle button styling */
   className?: string;
 }
@@ -36,9 +39,12 @@ const PEN_SIZES = [
 
 export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
   resetKey,
-  language = 'en',
+  language,
+  openSignal = 0,
   className = '',
 }) => {
+  const ctxIsZh = useIsChildZh();
+  const effectiveLang: 'en' | 'zh' = language ?? (ctxIsZh ? 'zh' : 'en');
   const [open, setOpen] = useState(false);
   const [color, setColor] = useState<string>(INK_COLORS[0].hex);
   const [penWidth, setPenWidth] = useState<number>(PEN_SIZES[1].width);
@@ -56,6 +62,16 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
     drawingRef.current = null;
     activePointerIdRef.current = null;
   }, [resetKey]);
+
+  const prevOpenSignalRef = useRef(openSignal);
+
+  // Auto-open scratchpad only when openSignal strictly increments on the active question
+  useEffect(() => {
+    if (openSignal > prevOpenSignalRef.current) {
+      setOpen(true);
+    }
+    prevOpenSignalRef.current = openSignal;
+  }, [openSignal]);
 
   const redrawCanvas = (allStrokes: Stroke[], liveStroke: Stroke | null) => {
     const canvas = canvasRef.current;
@@ -198,7 +214,7 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
     redrawCanvas(strokes, null);
   };
 
-  const isZh = language === 'zh';
+  const isZh = effectiveLang === 'zh';
 
   return (
     <div className={className}>
