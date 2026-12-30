@@ -594,6 +594,9 @@ export interface PlayerState {
   completedClockMeasureIds?: string[];
   completedSentencePatternIds?: string[];
   completedLookAlikeIds?: string[];
+  completedTypoPunctuationIds?: string[];
+  completedChineseRhetoricIds?: string[];
+  completedShortEssayIds?: string[];
   completedFigurativeIds?: string[];
   completedLogicModuleIds?: string[];
   logicDailyTokens?: BlitzDailyTokens;

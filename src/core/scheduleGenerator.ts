@@ -1,9 +1,12 @@
 import { BUILTIN_CHAPTER_SERIES } from '../subjects/chinese/chapterStories';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
 import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
@@ -92,6 +95,9 @@ export function listAllSchedulableQuests(player: PlayerState): SchedulableQuestO
   const doneLogic = new Set(player.completedLogicModuleIds ?? []);
   const doneZhChap = new Set(player.completedChapterEpisodeIds ?? []);
   const doneLook = new Set(player.completedLookAlikeIds ?? []);
+  const doneTypo = new Set(player.completedTypoPunctuationIds ?? []);
+  const doneRhetoric = new Set(player.completedChineseRhetoricIds ?? []);
+  const doneEssay = new Set(player.completedShortEssayIds ?? []);
   const doneMeas = new Set(player.completedMeasureIds ?? []);
   const doneRad = new Set(player.completedRadicalIds ?? []);
   const donePat = new Set(player.completedSentencePatternIds ?? []);
@@ -271,6 +277,39 @@ export function listAllSchedulableQuests(player: PlayerState): SchedulableQuestO
       categoryZh: `${GRADE_LABEL[l.tier]} 形近字／改錯字`,
       tier: l.tier,
       completed: doneLook.has(l.id),
+      supportsTestOut: false,
+    });
+  }
+  for (const tp of BUILTIN_TYPO_PUNCTUATION_SETS) {
+    options.push({
+      questSetId: tp.id,
+      subjectId: 'chinese',
+      title: `✏️ ${tp.title}`,
+      categoryZh: `${GRADE_LABEL[tp.tier]} 改錯與標點診所`,
+      tier: tp.tier,
+      completed: doneTypo.has(tp.id),
+      supportsTestOut: false,
+    });
+  }
+  for (const rh of BUILTIN_CHINESE_RHETORIC_SETS) {
+    options.push({
+      questSetId: rh.id,
+      subjectId: 'chinese',
+      title: `🎨 ${rh.title}`,
+      categoryZh: `${GRADE_LABEL[rh.tier]} 中文修辭實驗室`,
+      tier: rh.tier,
+      completed: doneRhetoric.has(rh.id),
+      supportsTestOut: false,
+    });
+  }
+  for (const ep of BUILTIN_SHORT_ESSAY_PROMPTS) {
+    options.push({
+      questSetId: ep.id,
+      subjectId: 'chinese',
+      title: `📝 ${ep.title}`,
+      categoryZh: `${GRADE_LABEL[ep.tier]} 三段式小短文`,
+      tier: ep.tier,
+      completed: doneEssay.has(ep.id),
       supportsTestOut: false,
     });
   }
@@ -469,6 +508,8 @@ function buildSubjectSpiralQueue(
           o.subjectId === 'chinese' &&
           o.tier === tier &&
           (o.categoryZh.includes('改錯字') ||
+            o.categoryZh.includes('改錯與標點') ||
+            o.categoryZh.includes('修辭') ||
             o.categoryZh.includes('部首') ||
             o.categoryZh.includes('量詞') ||
             o.categoryZh.includes('句型')),
@@ -478,7 +519,9 @@ function buildSubjectSpiralQueue(
           !o.completed &&
           o.subjectId === 'chinese' &&
           o.tier === tier &&
-          (o.categoryZh.includes('閱讀') || o.categoryZh.includes('故事')),
+          (o.categoryZh.includes('閱讀') ||
+            o.categoryZh.includes('故事') ||
+            o.categoryZh.includes('小短文')),
       );
       const explore = allOptions.filter(
         (o) =>

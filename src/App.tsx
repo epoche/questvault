@@ -92,7 +92,10 @@ import type { BossBattleCompletionPayload } from './ui/views/BossBattleView';
 import type { CafeCompletionPayload } from './ui/views/CafeGameView';
 import type { ChapterEpisodeCompletionPayload } from './ui/views/ChapterSeriesView';
 import type { ChineseListeningCompletionPayload } from './ui/views/ChineseListeningView';
+import type { ChineseRhetoricCompletionPayload } from './ui/views/ChineseRhetoricView';
 import type { ChineseCompletionPayload } from './ui/views/ChineseRunView';
+import type { ShortEssayCompletionPayload } from './ui/views/ChineseShortEssayView';
+import type { TypoPunctuationCompletionPayload } from './ui/views/ChineseTypoPunctuationView';
 import type { ClockMeasureCompletionPayload } from './ui/views/ClockMeasureQuestView';
 import type { EnglishChapterEpisodeCompletionPayload } from './ui/views/EnglishChapterSeriesView';
 import type { EnglishRootCompletionPayload } from './ui/views/EnglishRootQuestView';
@@ -1518,6 +1521,89 @@ export const App: React.FC = () => {
     );
   };
 
+  const handleCompleteTypoPunctuation = (payload: TypoPunctuationCompletionPayload) => {
+    commitPlayer(
+      (prev) =>
+        completeQuestRun(prev, {
+          subjectId: 'chinese',
+          questSetId: payload.setId,
+          questSetTitle: `改錯標點：${payload.setTitle}`,
+          completionField: 'completedTypoPunctuationIds',
+          rawTokensEarned: payload.rawTokensEarned,
+          accuracyPct: payload.accuracyPct,
+          maxCombo: payload.maxCombo,
+          todayKey: getLocalDateKey(),
+          runIdPrefix: 'zh-tp',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
+          wordsInSet: payload.wordOutcomes.map((w) => w.word),
+          wordOutcomes: payload.wordOutcomes.map((out) => ({ ...out, subjectId: 'chinese' })),
+        }).state,
+    );
+  };
+
+  const handleCompleteChineseRhetoric = (payload: ChineseRhetoricCompletionPayload) => {
+    commitPlayer(
+      (prev) =>
+        completeQuestRun(prev, {
+          subjectId: 'chinese',
+          questSetId: payload.setId,
+          questSetTitle: `中文修辭：${payload.setTitle}`,
+          completionField: 'completedChineseRhetoricIds',
+          rawTokensEarned: payload.rawTokensEarned,
+          accuracyPct: payload.accuracyPct,
+          maxCombo: payload.maxCombo,
+          todayKey: getLocalDateKey(),
+          runIdPrefix: 'zh-rh',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
+          wordsInSet: payload.wordOutcomes.map((w) => w.word),
+          wordOutcomes: payload.wordOutcomes.map((out) => ({ ...out, subjectId: 'chinese' })),
+        }).state,
+    );
+  };
+
+  const handleCompleteShortEssay = (payload: ShortEssayCompletionPayload) => {
+    const nowIso = new Date().toISOString();
+    commitPlayer(
+      (prev) =>
+        completeQuestRun(prev, {
+          subjectId: 'chinese',
+          questSetId: payload.promptId,
+          questSetTitle: `短文工坊：${payload.title}`,
+          completionField: 'completedShortEssayIds',
+          rawTokensEarned: payload.rawTokensEarned,
+          accuracyPct: 100,
+          maxCombo: 3,
+          todayKey: getLocalDateKey(),
+          runIdPrefix: 'zh-essay',
+          assisted: payload.assisted,
+          tier: payload.tier,
+          durationSec: payload.durationSec,
+          zhuyinOn: payload.zhuyinOn,
+          writingEntry: {
+            id: `zh-essay-${payload.promptId}-${Date.now().toString(36)}`,
+            subjectId: 'chinese',
+            questSetId: payload.promptId,
+            questSetTitle: `📝 短文工坊：${payload.title}`,
+            targetWords: [],
+            sentence: payload.essayText,
+            ...(payload.voiceMemoId
+              ? {
+                  voiceMemoId: payload.voiceMemoId,
+                  voiceDurationSec: payload.voiceDurationSec,
+                }
+              : {}),
+            createdAt: nowIso,
+          },
+        }).state,
+    );
+  };
+
   const handleCompleteFigurative = (payload: FigurativeCompletionPayload) => {
     commitPlayer(
       (prev) =>
@@ -1588,6 +1674,15 @@ export const App: React.FC = () => {
             return;
           case 'look-alike':
             setSession({ kind: 'look-alike', set: action.set });
+            return;
+          case 'typo-punctuation':
+            setSession({ kind: 'typo-punctuation', set: action.set });
+            return;
+          case 'chinese-rhetoric':
+            setSession({ kind: 'chinese-rhetoric', set: action.set });
+            return;
+          case 'short-essay':
+            setSession({ kind: 'short-essay', prompt: action.prompt });
             return;
           case 'measure-idiom':
             setSession({ kind: 'measure', set: action.set });
@@ -1739,6 +1834,9 @@ export const App: React.FC = () => {
     onCompleteClockMeasure: handleCompleteClockMeasure,
     onCompleteSentencePattern: handleCompleteSentencePattern,
     onCompleteLookAlike: handleCompleteLookAlike,
+    onCompleteTypoPunctuation: handleCompleteTypoPunctuation,
+    onCompleteChineseRhetoric: handleCompleteChineseRhetoric,
+    onCompleteShortEssay: handleCompleteShortEssay,
     onCompleteFigurative: handleCompleteFigurative,
     onCompleteChineseListening: handleCompleteChineseListening,
   };
@@ -1886,6 +1984,15 @@ export const App: React.FC = () => {
                   setSession({ kind: 'sentence-pattern', set })
                 }
                 onStartLookAlikeSet={(set) => setSession({ kind: 'look-alike', set })}
+                onStartTypoPunctuationSet={(set) =>
+                  setSession({ kind: 'typo-punctuation', set })
+                }
+                onStartChineseRhetoricSet={(set) =>
+                  setSession({ kind: 'chinese-rhetoric', set })
+                }
+                onStartShortEssayPrompt={(prompt) =>
+                  setSession({ kind: 'short-essay', prompt })
+                }
                 onStartChapterSeries={(series) => setSession({ kind: 'zh-chapter', series })}
                 onStartReadingRun={(set) => setSession({ kind: 'reading', set })}
                 onOpenCustomImporter={(subj) => setImporterSubject(subj)}

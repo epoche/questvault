@@ -59,7 +59,7 @@ describe('Wave 1 Safety, Persistence, Math Fuzz & MOE Content Regressions', () =
         {
           id: 'w-long',
           word: 'adventure',
-          sentence: 'S'.repeat(800),
+          sentence: 'S'.repeat(2500),
           createdAt: '2026-12-27T00:00:00.000Z',
         },
       ],
@@ -97,7 +97,7 @@ describe('Wave 1 Safety, Persistence, Math Fuzz & MOE Content Regressions', () =
     if (!imported.ok) return;
 
     expect(imported.state.displayName.length).toBe(32);
-    expect(imported.state.writingLog[0].sentence.length).toBe(400);
+    expect(imported.state.writingLog[0].sentence.length).toBe(2000);
     expect(imported.state.customWordSets).toHaveLength(2);
     expect(imported.state.customWordSets[0].words).toHaveLength(1);
     expect(imported.state.customWordSets[0].words[0].word).toBe('brave');

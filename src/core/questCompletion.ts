@@ -43,6 +43,9 @@ export type QuestCompletionListField =
   | 'completedClockMeasureIds'
   | 'completedSentencePatternIds'
   | 'completedLookAlikeIds'
+  | 'completedTypoPunctuationIds'
+  | 'completedChineseRhetoricIds'
+  | 'completedShortEssayIds'
   | 'completedFigurativeIds'
   | 'completedChapterEpisodeIds';
 

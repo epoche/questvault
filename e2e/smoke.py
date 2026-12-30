@@ -606,7 +606,45 @@ def main() -> int:
                     page.locator("[data-testid='chinese-handwriting-modal']").wait_for(state="detached", timeout=5000)
                     page.get_by_role("button", name="返回首頁").first.click()
                     page.locator("h1").first.wait_for(timeout=10000)
+
+                    # Wave E3 E2E: Typo & Punctuation Clinic, Chinese Rhetoric Lab, and 3-Step Short Essay Workshop
                     page.locator("[data-testid='toggle-explore-library-btn']").click()
+                    page.locator("main button", has_text="小四").first.click()
+                    page.locator("[data-testid='zh-tab-typo-punct']").click()
+                    page.locator("[data-testid='zh-grid-typo-punct'] button").first.click()
+                    page.wait_for_selector("[data-testid='typo-punctuation-view']", timeout=10000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] ChineseTypoPunctuationView expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="離開").first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
+                    page.locator("[data-testid='zh-tab-rhetoric']").click()
+                    page.locator("[data-testid='zh-grid-rhetoric'] button").first.click()
+                    page.wait_for_selector("[data-testid='chinese-rhetoric-view']", timeout=10000)
+                    page.locator("[data-testid='rhetoric-start-quiz-btn']").click()
+                    page.wait_for_selector("[data-testid='rh-choice-0']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] ChineseRhetoricView expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="離開").first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
+                    page.locator("[data-testid='zh-tab-short-essay']").click()
+                    page.locator("[data-testid='zh-grid-short-essay'] button").first.click()
+                    page.wait_for_selector("[data-testid='short-essay-view']", timeout=10000)
+                    for step_i in range(3):
+                        page.locator(f"[data-testid='essay-chip-{step_i}-0']").click()
+                        page.locator(f"[data-testid='essay-step-input-{step_i}']").fill("這是一段我親手完成的台灣國語三段式短文內容，用來驗證作品集閉環。")
+                    page.locator("[data-testid='essay-submit-btn']").click()
+                    page.wait_for_selector("[data-testid='short-essay-summary']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad] ChineseShortEssayView summary expected 1 h1, got {page.locator('h1').count()}")
+                    page.get_by_role("button", name="回首頁").or_(page.get_by_role("button", name="離開")).first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
+                    page.locator("main button", has_text="小二").first.click()
                     page.get_by_role("button", name="短篇閱讀").first.click()
                     page.wait_for_selector("text=30%", timeout=5000)
                     page.locator("main button", has_text="短文 1：").first.click()

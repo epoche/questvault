@@ -7,9 +7,12 @@ import {
   CheckCircle2,
   Flame,
   Gift,
+  Palette,
+  PenLine,
   PenTool,
   Puzzle,
   Ruler,
+  ScanSearch,
   Search,
   Sparkles,
   Trash2,
@@ -29,6 +32,7 @@ import {
   buildChineseSrsReviewSet,
   buildChineseTrickyRematchSet,
 } from '../../../subjects/chinese/chineseEngine';
+import { getChineseRhetoricSetsByTier } from '../../../subjects/chinese/chineseRhetoricSets';
 import {
   getLookAlikeSetsByTier,
   type LookAlikeHanziSet,
@@ -46,7 +50,14 @@ import {
   getSentencePatternSetsByTier,
   type SentencePatternSet,
 } from '../../../subjects/chinese/sentencePatternSets';
+import { getShortEssayPromptsByTier } from '../../../subjects/chinese/shortEssayPrompts';
+import type {
+  ChineseRhetoricSet,
+  ShortEssayPrompt,
+  TypoPunctuationSet,
+} from '../../../subjects/chinese/twPracticalTypes';
 import type { ChineseWordSet } from '../../../subjects/chinese/types';
+import { getTypoPunctuationSetsByTier } from '../../../subjects/chinese/typoPunctuationSets';
 import {
   BUILTIN_CHINESE_SETS,
   CHINESE_TIER_META,
@@ -66,6 +77,9 @@ export type ChineseShelfMode =
   | 'measures'
   | 'patterns'
   | 'lookAlike'
+  | 'typoPunct'
+  | 'zhRhetoric'
+  | 'shortEssay'
   | 'stories'
   | 'chapters';
 
@@ -82,6 +96,9 @@ interface HomeChineseShelfProps {
   onStartMeasureIdiomSet: (set: MeasureIdiomSet) => void;
   onStartSentencePatternSet?: (set: SentencePatternSet) => void;
   onStartLookAlikeSet?: (set: LookAlikeHanziSet) => void;
+  onStartTypoPunctuationSet?: (set: TypoPunctuationSet) => void;
+  onStartChineseRhetoricSet?: (set: ChineseRhetoricSet) => void;
+  onStartShortEssayPrompt?: (prompt: ShortEssayPrompt) => void;
   onStartChapterSeries: (series: ChapterSeries) => void;
   onStartReadingRun: (questSet: ReadingQuestSet) => void;
   onSaveHandwritingRecord?: (record: import('../../../core/types').HandwritingRecord) => void;
@@ -100,6 +117,9 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
   onStartMeasureIdiomSet,
   onStartSentencePatternSet,
   onStartLookAlikeSet,
+  onStartTypoPunctuationSet,
+  onStartChineseRhetoricSet,
+  onStartShortEssayPrompt,
   onStartChapterSeries,
   onStartReadingRun,
   onSaveHandwritingRecord,
@@ -110,6 +130,21 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
   const zhMeasureIdiomSets = useMemo(() => getMeasureIdiomSetsByTier(activeTier), [activeTier]);
   const zhSentencePatterns = useMemo(() => getSentencePatternSetsByTier(activeTier), [activeTier]);
   const zhLookAlikeSets = useMemo(() => getLookAlikeSetsByTier(activeTier), [activeTier]);
+  const zhTypoPunctSets = useMemo(() => {
+    const exact = getTypoPunctuationSetsByTier(activeTier);
+    return exact.length > 0 ? exact : getTypoPunctuationSetsByTier(2);
+  }, [activeTier]);
+  const zhTypoPunctIsPreview = activeTier < 2;
+  const zhRhetoricSets = useMemo(() => {
+    const exact = getChineseRhetoricSetsByTier(activeTier);
+    return exact.length > 0 ? exact : getChineseRhetoricSetsByTier(3);
+  }, [activeTier]);
+  const zhRhetoricIsPreview = activeTier < 3;
+  const zhShortEssayPrompts = useMemo(() => {
+    const exact = getShortEssayPromptsByTier(activeTier);
+    return exact.length > 0 ? exact : getShortEssayPromptsByTier(3);
+  }, [activeTier]);
+  const zhShortEssayIsPreview = activeTier < 3;
   const zhReadingSets = useMemo(() => getChineseReadingByTier(activeTier), [activeTier]);
 
   const zhCustomSets = useMemo(
@@ -136,6 +171,9 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
     (mode === 'patterns' && zhSentencePatterns.length === 0) ||
     (mode === 'measures' && zhMeasureIdiomSets.length === 0) ||
     (mode === 'lookAlike' && zhLookAlikeSets.length === 0) ||
+    (mode === 'typoPunct' && zhTypoPunctSets.length === 0) ||
+    (mode === 'zhRhetoric' && zhRhetoricSets.length === 0) ||
+    (mode === 'shortEssay' && zhShortEssayPrompts.length === 0) ||
     (mode === 'stories' && zhReadingSets.length === 0)
       ? 'words'
       : mode;
@@ -346,6 +384,39 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
           >
             <Search className="h-4 w-4 text-[#DB2777]" />
             <span>形近字館 ({zhLookAlikeSets.length})</span>
+          </button>
+        )}
+        {zhTypoPunctSets.length > 0 && (
+          <button
+            type="button"
+            data-testid="zh-tab-typo-punct"
+            onClick={() => onSelectMode('typoPunct')}
+            className={tabClass('typoPunct')}
+          >
+            <ScanSearch className="h-4 w-4 text-[#D97706]" />
+            <span>改錯標點 ({zhTypoPunctSets.length})</span>
+          </button>
+        )}
+        {zhRhetoricSets.length > 0 && (
+          <button
+            type="button"
+            data-testid="zh-tab-rhetoric"
+            onClick={() => onSelectMode('zhRhetoric')}
+            className={tabClass('zhRhetoric')}
+          >
+            <Palette className="h-4 w-4 text-[#7C3AED]" />
+            <span>中文修辭 ({zhRhetoricSets.length})</span>
+          </button>
+        )}
+        {zhShortEssayPrompts.length > 0 && (
+          <button
+            type="button"
+            data-testid="zh-tab-short-essay"
+            onClick={() => onSelectMode('shortEssay')}
+            className={tabClass('shortEssay')}
+          >
+            <PenLine className="h-4 w-4 text-[#059669]" />
+            <span>短文工坊 ({zhShortEssayPrompts.length})</span>
           </button>
         )}
         {zhReadingSets.length > 0 && (
@@ -654,6 +725,156 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
               </QuestCard>
             );
           })}
+        </div>
+      )}
+
+      {/* Chinese Typo & Punctuation Clinic Grid */}
+      {effectiveMode === 'typoPunct' && (
+        <div className="space-y-3" data-testid="zh-grid-typo-punct">
+          {zhTypoPunctIsPreview && (
+            <p className="rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2 text-xs font-extrabold text-[#92400E]">
+              ✨ 改錯字與標點診所為小三～小六實戰專訓，以下為小三搶先看關卡！
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {zhTypoPunctSets.map((tp) => {
+              const done = (player.completedTypoPunctuationIds ?? []).includes(tp.id);
+              const policy = getQuestRewardPolicy(player, {
+                questSetId: tp.id,
+                kind: 'static',
+                subjectId: 'chinese',
+                todayKey,
+                questTier: tp.tier,
+                completedIds: player.completedTypoPunctuationIds ?? [],
+                words: tp.items.map((it) => it.focusWord),
+              });
+              return (
+                <QuestCard
+                  key={tp.id}
+                  emblemCollectibleId={tp.emblemCollectibleId}
+                  bgHex={tp.bgHex}
+                  accentHex={tp.accentHex}
+                  tag={`🔎 ${CHINESE_TIER_META[tp.tier].shortLabel} · ${tp.shortTag}`}
+                  done={done}
+                  policy={policy}
+                  isZh
+                  doneDefaultLabel="已過關"
+                  rewardRange="+28–38"
+                  title={tp.title}
+                  subtitle={
+                    tp.modeKind === 'typo'
+                      ? '火眼金睛找錯別字並選對正字'
+                      : tp.modeKind === 'punctuation'
+                        ? '標點符號空位定位診所'
+                        : '改錯字＋標點符號綜合實戰'
+                  }
+                  onClick={() => onStartTypoPunctuationSet?.(tp)}
+                >
+                  <p className="text-[11px] font-extrabold text-[#B45309]">
+                    🔍 點出錯別字或標點空位立即修正（{tp.items.length} 題實戰）
+                  </p>
+                </QuestCard>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Chinese Rhetoric Lab Grid */}
+      {effectiveMode === 'zhRhetoric' && (
+        <div className="space-y-3" data-testid="zh-grid-rhetoric">
+          {zhRhetoricIsPreview && (
+            <p className="rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-3.5 py-2 text-xs font-extrabold text-[#6D28D9]">
+              🎨 中文修辭實驗室為小四～小六月考必考專訓，以下為小四搶先看關卡！
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {zhRhetoricSets.map((rh) => {
+              const done = (player.completedChineseRhetoricIds ?? []).includes(rh.id);
+              const policy = getQuestRewardPolicy(player, {
+                questSetId: rh.id,
+                kind: 'static',
+                subjectId: 'chinese',
+                todayKey,
+                questTier: rh.tier,
+                completedIds: player.completedChineseRhetoricIds ?? [],
+                words: rh.items.map((it) => it.focusKey),
+              });
+              return (
+                <QuestCard
+                  key={rh.id}
+                  emblemCollectibleId={rh.emblemCollectibleId}
+                  bgHex={rh.bgHex}
+                  accentHex={rh.accentHex}
+                  tag={`🎨 ${CHINESE_TIER_META[rh.tier].shortLabel} · ${rh.shortTag}`}
+                  done={done}
+                  policy={policy}
+                  isZh
+                  doneDefaultLabel="已過關"
+                  rewardRange="+28–38"
+                  title={rh.title}
+                  subtitle={rh.guides.map((g) => g.name).join('・') + '修辭辨析'}
+                  onClick={() => onStartChineseRhetoricSet?.(rh)}
+                >
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {rh.guides.map((g) => (
+                      <span
+                        key={g.name}
+                        className="rounded-lg bg-[#F3EFE7] px-2 py-0.5 text-[11px] font-extrabold text-[#5B21B6]"
+                      >
+                        ✨ {g.name}
+                      </span>
+                    ))}
+                  </div>
+                </QuestCard>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Chinese 3-Step Short Essay Workshop Grid */}
+      {effectiveMode === 'shortEssay' && (
+        <div className="space-y-3" data-testid="zh-grid-short-essay">
+          {zhShortEssayIsPreview && (
+            <p className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#047857]">
+              ✍️ 三段式小短文工作坊為小四～小六寫作專訓，以下為小四暖身題目，歡迎搶先體驗！
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {zhShortEssayPrompts.map((ep) => {
+              const done = (player.completedShortEssayIds ?? []).includes(ep.id);
+              const policy = getQuestRewardPolicy(player, {
+                questSetId: ep.id,
+                kind: 'static',
+                subjectId: 'chinese',
+                todayKey,
+                questTier: ep.tier,
+                completedIds: player.completedShortEssayIds ?? [],
+              });
+              return (
+                <QuestCard
+                  key={ep.id}
+                  emblemCollectibleId={ep.emblemCollectibleId}
+                  bgHex={ep.bgHex}
+                  accentHex={ep.accentHex}
+                  tag={`✍️ ${CHINESE_TIER_META[ep.tier].shortLabel} · ${ep.genreTag}`}
+                  done={done}
+                  policy={policy}
+                  isZh
+                  doneDefaultLabel="已成篇"
+                  rewardRange="+32"
+                  title={ep.title}
+                  subtitle={ep.scenarioPrompt}
+                  onClick={() => onStartShortEssayPrompt?.(ep)}
+                >
+                  <p className="text-[11px] font-extrabold text-[#047857]">
+                    🎤 語音先說 → 🧩 起・承轉・合三段卡片 → 💾 收入作品集
+                  </p>
+                </QuestCard>
+              );
+            })}
+          </div>
         </div>
       )}
 

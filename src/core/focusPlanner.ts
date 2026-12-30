@@ -9,6 +9,7 @@ import {
 import { BUILTIN_CHAPTER_SERIES } from '../subjects/chinese/chapterStories';
 import type { ChapterSeries } from '../subjects/chinese/chapterTypes';
 import { customChineseRecordToWordSet } from '../subjects/chinese/chineseCustomParser';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS, type LookAlikeHanziSet } from '../subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS, type MeasureIdiomSet } from '../subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES, type RadicalFamily } from '../subjects/chinese/radicalFamilies';
@@ -17,6 +18,13 @@ import {
   BUILTIN_SENTENCE_PATTERN_SETS,
   type SentencePatternSet,
 } from '../subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../subjects/chinese/shortEssayPrompts';
+import type {
+  ChineseRhetoricSet,
+  ShortEssayPrompt,
+  TypoPunctuationSet,
+} from '../subjects/chinese/twPracticalTypes';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import type { ChineseWordSet } from '../subjects/chinese/types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { customRecordToWordSet } from '../subjects/english/customParser';
@@ -82,6 +90,9 @@ export type FocusRecommendationAction =
   | { kind: 'chinese-word'; set: ChineseWordSet }
   | { kind: 'math-core'; set: MathQuestSet }
   | { kind: 'look-alike'; set: LookAlikeHanziSet }
+  | { kind: 'typo-punctuation'; set: TypoPunctuationSet }
+  | { kind: 'chinese-rhetoric'; set: ChineseRhetoricSet }
+  | { kind: 'short-essay'; prompt: ShortEssayPrompt }
   | { kind: 'measure-idiom'; set: MeasureIdiomSet }
   | { kind: 'radical'; family: RadicalFamily }
   | { kind: 'sentence-pattern'; set: SentencePatternSet }
@@ -147,6 +158,15 @@ export function resolveQuestLaunchAction(
 
   const zhLook = BUILTIN_LOOK_ALIKE_SETS.find((s) => s.id === questSetId);
   if (zhLook) return { kind: 'look-alike', set: zhLook };
+
+  const zhTypo = BUILTIN_TYPO_PUNCTUATION_SETS.find((s) => s.id === questSetId);
+  if (zhTypo) return { kind: 'typo-punctuation', set: zhTypo };
+
+  const zhRhetoric = BUILTIN_CHINESE_RHETORIC_SETS.find((s) => s.id === questSetId);
+  if (zhRhetoric) return { kind: 'chinese-rhetoric', set: zhRhetoric };
+
+  const zhEssay = BUILTIN_SHORT_ESSAY_PROMPTS.find((p) => p.id === questSetId);
+  if (zhEssay) return { kind: 'short-essay', prompt: zhEssay };
 
   const zhMeasure = BUILTIN_MEASURE_IDIOM_SETS.find((s) => s.id === questSetId);
   if (zhMeasure) return { kind: 'measure-idiom', set: zhMeasure };

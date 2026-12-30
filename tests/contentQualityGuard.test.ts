@@ -14,11 +14,14 @@ import { getClassicPackZhAlias } from '../src/core/packSearchAliases';
 import { COLLECTIBLES, MYSTERY_PACKS } from '../src/core/packs';
 import { listAllSchedulableQuests } from '../src/core/scheduleGenerator';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../src/subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../src/subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../src/subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../src/subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../src/subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../src/subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../src/subjects/chinese/typoPunctuationSets';
 import { BUILTIN_CHINESE_SETS } from '../src/subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../src/subjects/english/englishChapterStories';
 import { BUILTIN_FIGURATIVE_SETS } from '../src/subjects/english/figurativeSets';
@@ -285,6 +288,45 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
           `zh-sp:${set.id}:${item.id}:reorder`,
           item.reorderTarget,
           item.reorderTargetZhuyin,
+          errors,
+        );
+      }
+    }
+
+    for (const set of BUILTIN_TYPO_PUNCTUATION_SETS) {
+      for (const item of set.items) {
+        checkZhuyinAlignment(
+          `zh-tp:${set.id}:${item.id}:corrected`,
+          item.correctedSentence,
+          item.sentenceZhuyin,
+          errors,
+        );
+        checkZhuyinAlignment(
+          `zh-tp:${set.id}:${item.id}:focus`,
+          item.focusWord,
+          item.focusZhuyin,
+          errors,
+        );
+      }
+    }
+
+    for (const set of BUILTIN_CHINESE_RHETORIC_SETS) {
+      for (const guide of set.guides) {
+        checkZhuyinAlignment(
+          `zh-rh:${set.id}:guide:${guide.name}`,
+          guide.name,
+          guide.zhuyin,
+          errors,
+        );
+      }
+    }
+
+    for (const prompt of BUILTIN_SHORT_ESSAY_PROMPTS) {
+      for (const v of prompt.vocabBank) {
+        checkZhuyinAlignment(
+          `zh-essay:${prompt.id}:vocab:${v.word}`,
+          v.word,
+          v.zhuyin,
           errors,
         );
       }

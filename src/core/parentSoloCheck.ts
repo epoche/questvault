@@ -1,9 +1,12 @@
 import { BUILTIN_CHAPTER_SERIES } from '../subjects/chinese/chapterStories';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
 import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
@@ -46,6 +49,9 @@ export type AnyCompletionListField =
   | 'completedClockMeasureIds'
   | 'completedSentencePatternIds'
   | 'completedLookAlikeIds'
+  | 'completedTypoPunctuationIds'
+  | 'completedChineseRhetoricIds'
+  | 'completedShortEssayIds'
   | 'completedFigurativeIds'
   | 'completedChapterEpisodeIds'
   | 'completedExploreUnitIds'
@@ -268,6 +274,41 @@ export function resolveQuestCatalogMeta(
       tier: zhLookAlike.tier,
       title: zhLookAlike.title,
       words: zhLookAlike.questions.map((q) => q.targetChar),
+    };
+  }
+  const zhTypo = BUILTIN_TYPO_PUNCTUATION_SETS.find((s) => s.id === questSetId);
+  if (zhTypo) {
+    return {
+      questSetId,
+      completionId: zhTypo.id,
+      completionField: 'completedTypoPunctuationIds',
+      subjectId: 'chinese',
+      tier: zhTypo.tier,
+      title: zhTypo.title,
+      words: zhTypo.items.map((it) => it.focusWord),
+    };
+  }
+  const zhRhetoric = BUILTIN_CHINESE_RHETORIC_SETS.find((s) => s.id === questSetId);
+  if (zhRhetoric) {
+    return {
+      questSetId,
+      completionId: zhRhetoric.id,
+      completionField: 'completedChineseRhetoricIds',
+      subjectId: 'chinese',
+      tier: zhRhetoric.tier,
+      title: zhRhetoric.title,
+      words: zhRhetoric.items.map((it) => it.focusKey),
+    };
+  }
+  const zhEssay = BUILTIN_SHORT_ESSAY_PROMPTS.find((p) => p.id === questSetId);
+  if (zhEssay) {
+    return {
+      questSetId,
+      completionId: zhEssay.id,
+      completionField: 'completedShortEssayIds',
+      subjectId: 'chinese',
+      tier: zhEssay.tier,
+      title: zhEssay.title,
     };
   }
   for (const series of BUILTIN_CHAPTER_SERIES) {

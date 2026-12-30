@@ -191,6 +191,14 @@ export default defineConfig({
                   return 'subject-chinese-phase11';
                 }
                 if (
+                  id.includes('/src/subjects/chinese/typoPunctuationSets') ||
+                  id.includes('/src/subjects/chinese/chineseRhetoricSets') ||
+                  id.includes('/src/subjects/chinese/shortEssayPrompts') ||
+                  id.includes('/src/subjects/chinese/twPracticalTypes')
+                ) {
+                  return 'subject-chinese-tw-practical';
+                }
+                if (
                   id.includes('/src/subjects/chinese/lookAlike')
                 ) {
                   return 'subject-chinese-phase8';

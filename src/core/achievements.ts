@@ -131,6 +131,9 @@ export function countTotalCompletedQuests(state: PlayerState): number {
     (state.completedClockMeasureIds?.length ?? 0) +
     (state.completedSentencePatternIds?.length ?? 0) +
     (state.completedLookAlikeIds?.length ?? 0) +
+    (state.completedTypoPunctuationIds?.length ?? 0) +
+    (state.completedChineseRhetoricIds?.length ?? 0) +
+    (state.completedShortEssayIds?.length ?? 0) +
     (state.completedFigurativeIds?.length ?? 0) +
     (state.completedChapterEpisodeIds?.length ?? 0) +
     (state.completedExploreUnitIds?.length ?? 0) +

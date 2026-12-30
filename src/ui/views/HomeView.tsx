@@ -61,6 +61,11 @@ import type { LookAlikeHanziSet } from '../../subjects/chinese/lookAlikeSets';
 import type { MeasureIdiomSet } from '../../subjects/chinese/measureIdiomSets';
 import type { RadicalFamily } from '../../subjects/chinese/radicalFamilies';
 import type { SentencePatternSet } from '../../subjects/chinese/sentencePatternSets';
+import type {
+  ChineseRhetoricSet,
+  ShortEssayPrompt,
+  TypoPunctuationSet,
+} from '../../subjects/chinese/twPracticalTypes';
 import type { ChineseWordSet } from '../../subjects/chinese/types';
 import { customRecordToWordSet } from '../../subjects/english/customParser';
 import type { EnglishChapterSeries } from '../../subjects/english/englishChapterStories';
@@ -142,6 +147,9 @@ interface HomeViewProps {
   onStartMeasureIdiomSet: (set: MeasureIdiomSet) => void;
   onStartSentencePatternSet?: (set: SentencePatternSet) => void;
   onStartLookAlikeSet?: (set: LookAlikeHanziSet) => void;
+  onStartTypoPunctuationSet?: (set: TypoPunctuationSet) => void;
+  onStartChineseRhetoricSet?: (set: ChineseRhetoricSet) => void;
+  onStartShortEssayPrompt?: (prompt: ShortEssayPrompt) => void;
   onStartChapterSeries: (series: ChapterSeries) => void;
   onStartReadingRun: (questSet: ReadingQuestSet) => void;
   onOpenCustomImporter: (subjectId: 'english' | 'chinese') => void;
@@ -240,6 +248,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onStartMeasureIdiomSet,
   onStartSentencePatternSet,
   onStartLookAlikeSet,
+  onStartTypoPunctuationSet,
+  onStartChineseRhetoricSet,
+  onStartShortEssayPrompt,
   onStartChapterSeries,
   onStartReadingRun,
   onOpenCustomImporter,
@@ -431,6 +442,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               questMode === 'measures' ||
               questMode === 'patterns' ||
               questMode === 'lookAlike' ||
+              questMode === 'typoPunct' ||
+              questMode === 'zhRhetoric' ||
+              questMode === 'shortEssay' ||
               questMode === 'chapters' ||
               questMode === 'barModels' ||
               questMode === 'clockMeasure')
@@ -497,6 +511,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       focusRec.action.kind === 'chinese-word' ||
       focusRec.action.kind === 'math-core' ||
       (focusRec.action.kind === 'look-alike' && Boolean(onStartLookAlikeSet)) ||
+      (focusRec.action.kind === 'typo-punctuation' && Boolean(onStartTypoPunctuationSet)) ||
+      (focusRec.action.kind === 'chinese-rhetoric' && Boolean(onStartChineseRhetoricSet)) ||
+      (focusRec.action.kind === 'short-essay' && Boolean(onStartShortEssayPrompt)) ||
       focusRec.action.kind === 'measure-idiom' ||
       focusRec.action.kind === 'radical' ||
       (focusRec.action.kind === 'sentence-pattern' && Boolean(onStartSentencePatternSet)) ||
@@ -551,6 +568,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           return;
         case 'look-alike':
           onStartLookAlikeSet?.(focusRec.action.set);
+          return;
+        case 'typo-punctuation':
+          onStartTypoPunctuationSet?.(focusRec.action.set);
+          return;
+        case 'chinese-rhetoric':
+          onStartChineseRhetoricSet?.(focusRec.action.set);
+          return;
+        case 'short-essay':
+          onStartShortEssayPrompt?.(focusRec.action.prompt);
           return;
         case 'measure-idiom':
           onStartMeasureIdiomSet(focusRec.action.set);
@@ -1453,6 +1479,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     effectiveQuestMode === 'measures' ||
                     effectiveQuestMode === 'patterns' ||
                     effectiveQuestMode === 'lookAlike' ||
+                    effectiveQuestMode === 'typoPunct' ||
+                    effectiveQuestMode === 'zhRhetoric' ||
+                    effectiveQuestMode === 'shortEssay' ||
                     effectiveQuestMode === 'stories' ||
                     effectiveQuestMode === 'chapters'
                       ? effectiveQuestMode
@@ -1465,6 +1494,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   onStartMeasureIdiomSet={onStartMeasureIdiomSet}
                   onStartSentencePatternSet={onStartSentencePatternSet}
                   onStartLookAlikeSet={onStartLookAlikeSet}
+                  onStartTypoPunctuationSet={onStartTypoPunctuationSet}
+                  onStartChineseRhetoricSet={onStartChineseRhetoricSet}
+                  onStartShortEssayPrompt={onStartShortEssayPrompt}
                   onStartChapterSeries={onStartChapterSeries}
                   onStartReadingRun={onStartReadingRun}
                   onSaveHandwritingRecord={onSaveHandwritingRecord}

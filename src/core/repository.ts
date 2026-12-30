@@ -598,6 +598,27 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           ),
         )
       : [],
+    completedTypoPunctuationIds: Array.isArray(obj.completedTypoPunctuationIds)
+      ? Array.from(
+          new Set(
+            obj.completedTypoPunctuationIds.filter((id): id is string => typeof id === 'string'),
+          ),
+        )
+      : [],
+    completedChineseRhetoricIds: Array.isArray(obj.completedChineseRhetoricIds)
+      ? Array.from(
+          new Set(
+            obj.completedChineseRhetoricIds.filter((id): id is string => typeof id === 'string'),
+          ),
+        )
+      : [],
+    completedShortEssayIds: Array.isArray(obj.completedShortEssayIds)
+      ? Array.from(
+          new Set(
+            obj.completedShortEssayIds.filter((id): id is string => typeof id === 'string'),
+          ),
+        )
+      : [],
     completedFigurativeIds: Array.isArray(obj.completedFigurativeIds)
       ? Array.from(
           new Set(
@@ -777,7 +798,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             targetWords: Array.isArray(w.targetWords)
               ? w.targetWords.filter((tw: unknown): tw is string => typeof tw === 'string')
               : [],
-            sentence: (w.sentence as string).slice(0, 400),
+            sentence: (w.sentence as string).slice(0, 2000),
             ...(typeof w.voiceMemoId === 'string' && w.voiceMemoId.trim()
               ? { voiceMemoId: w.voiceMemoId.trim().slice(0, 120) }
               : {}),

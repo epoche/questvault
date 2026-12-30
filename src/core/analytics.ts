@@ -5,11 +5,14 @@ import type {
   WordMasteryRecord,
 } from './types';
 import { BUILTIN_CHAPTER_SERIES, isSeriesFullyCompleted } from '../subjects/chinese/chapterStories';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import type { ChineseTargetWord, ChineseWordSet } from '../subjects/chinese/types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
@@ -70,6 +73,9 @@ const VALID_RADICAL_IDS = new Set<string>(BUILTIN_RADICAL_FAMILIES.map((r) => r.
 const VALID_MEASURE_IDIOM_IDS = new Set<string>(BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id));
 const VALID_SENTENCE_PATTERN_IDS = new Set<string>(BUILTIN_SENTENCE_PATTERN_SETS.map((s) => s.id));
 const VALID_LOOK_ALIKE_IDS = new Set<string>(BUILTIN_LOOK_ALIKE_SETS.map((s) => s.id));
+const VALID_TYPO_PUNCT_IDS = new Set<string>(BUILTIN_TYPO_PUNCTUATION_SETS.map((s) => s.id));
+const VALID_CHINESE_RHETORIC_IDS = new Set<string>(BUILTIN_CHINESE_RHETORIC_SETS.map((s) => s.id));
+const VALID_SHORT_ESSAY_IDS = new Set<string>(BUILTIN_SHORT_ESSAY_PROMPTS.map((p) => p.id));
 const VALID_ZH_CHAPTER_EP_IDS = new Set<string>(
   BUILTIN_CHAPTER_SERIES.flatMap((sr) => sr.episodes.map((ep) => ep.id)),
 );
@@ -880,6 +886,9 @@ export function compute14DayTrend(
     countUniqueIds(player.completedMeasureIds, VALID_MEASURE_IDIOM_IDS) +
     countUniqueIds(player.completedSentencePatternIds, VALID_SENTENCE_PATTERN_IDS) +
     countUniqueIds(player.completedLookAlikeIds, VALID_LOOK_ALIKE_IDS) +
+    countUniqueIds(player.completedTypoPunctuationIds, VALID_TYPO_PUNCT_IDS) +
+    countUniqueIds(player.completedChineseRhetoricIds, VALID_CHINESE_RHETORIC_IDS) +
+    countUniqueIds(player.completedShortEssayIds, VALID_SHORT_ESSAY_IDS) +
     countUniqueIds(player.completedChapterEpisodeIds, VALID_ZH_CHAPTER_EP_IDS);
   // Fully dynamic Chinese total derived from live catalogs
   const zhTotal = Math.max(
@@ -889,6 +898,9 @@ export function compute14DayTrend(
       VALID_MEASURE_IDIOM_IDS.size +
       VALID_SENTENCE_PATTERN_IDS.size +
       VALID_LOOK_ALIKE_IDS.size +
+      VALID_TYPO_PUNCT_IDS.size +
+      VALID_CHINESE_RHETORIC_IDS.size +
+      VALID_SHORT_ESSAY_IDS.size +
       VALID_ZH_CHAPTER_EP_IDS.size,
   );
 

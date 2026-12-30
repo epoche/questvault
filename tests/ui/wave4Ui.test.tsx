@@ -18,11 +18,14 @@ import {
 } from '../../src/core/playerActions';
 import { STORAGE_KEY } from '../../src/core/repository';
 import { BUILTIN_CHAPTER_SERIES } from '../../src/subjects/chinese/chapterStories';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../../src/subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../../src/subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../../src/subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../../src/subjects/chinese/radicalFamilies';
 import { CHINESE_READING_QUESTS } from '../../src/subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../../src/subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../../src/subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../../src/subjects/chinese/typoPunctuationSets';
 import { BUILTIN_CHINESE_SETS } from '../../src/subjects/chinese/wordSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../../src/subjects/english/englishChapterStories';
 import { BUILTIN_FIGURATIVE_SETS } from '../../src/subjects/english/figurativeSets';
@@ -207,6 +210,9 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       BUILTIN_MEASURE_IDIOM_SETS.length +
       BUILTIN_SENTENCE_PATTERN_SETS.length +
       BUILTIN_LOOK_ALIKE_SETS.length +
+      BUILTIN_TYPO_PUNCTUATION_SETS.length +
+      BUILTIN_CHINESE_RHETORIC_SETS.length +
+      BUILTIN_SHORT_ESSAY_PROMPTS.length +
       BUILTIN_CHAPTER_SERIES.reduce((s, sr) => s + sr.episodes.length, 0);
 
     expect(trend.labCoverage.find((l) => l.id === 'english')?.total).toBe(expectedEn);

@@ -53,10 +53,12 @@ import {
   formatWeeklyReportHtmlEmail,
   formatWeeklyReportPlainText,
 } from '../src/core/weeklyReport';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../src/subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../src/subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../src/subjects/chinese/radicalFamilies';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../src/subjects/chinese/sentencePatternSets';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../src/subjects/chinese/typoPunctuationSets';
 import { BUILTIN_FIGURATIVE_SETS } from '../src/subjects/english/figurativeSets';
 import { ENGLISH_GRAMMAR_SETS } from '../src/subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../src/subjects/english/readingQuests';
@@ -264,9 +266,9 @@ function makeMidWeekPlayer(now: Date): { player: PlayerState; weekKey: string; n
   return { player, weekKey, nowIso };
 }
 
-describe('Weekly Gatekeeper Exam — 370 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
-  it('ships exactly 370 held-out questions covering 100% of all 185 static units with Pool A + Pool B pairs', () => {
-    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(370);
+describe('Weekly Gatekeeper Exam — 426 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
+  it('ships exactly 426 held-out questions covering 100% of all 213 static units with Pool A + Pool B pairs', () => {
+    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(426);
 
     const expectedUnitIds = [
       ...SCIENCE_EXPLORE_UNITS.map((u) => u.id),
@@ -277,8 +279,10 @@ describe('Weekly Gatekeeper Exam — 370 Held-Out Bank Structural & Anti-Spoiler
       ...BUILTIN_SENTENCE_PATTERN_SETS.map((s) => s.id),
       ...BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id),
       ...BUILTIN_LOOK_ALIKE_SETS.map((s) => s.id),
+      ...BUILTIN_TYPO_PUNCTUATION_SETS.map((s) => s.id),
+      ...BUILTIN_CHINESE_RHETORIC_SETS.map((s) => s.id),
     ];
-    expect(expectedUnitIds).toHaveLength(185);
+    expect(expectedUnitIds).toHaveLength(213);
 
     const byUnit = new Map<string, { A: number; B: number }>();
     const ids = new Set<string>();

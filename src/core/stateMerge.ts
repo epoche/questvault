@@ -1114,6 +1114,18 @@ export function mergePlayerStates(
     incoming.completedSentencePatternIds,
   );
   const completedLookAlikeIds = mergeOptionalUnion(local.completedLookAlikeIds, incoming.completedLookAlikeIds);
+  const completedTypoPunctuationIds = mergeOptionalUnion(
+    local.completedTypoPunctuationIds,
+    incoming.completedTypoPunctuationIds,
+  );
+  const completedChineseRhetoricIds = mergeOptionalUnion(
+    local.completedChineseRhetoricIds,
+    incoming.completedChineseRhetoricIds,
+  );
+  const completedShortEssayIds = mergeOptionalUnion(
+    local.completedShortEssayIds,
+    incoming.completedShortEssayIds,
+  );
   const completedFigurativeIds = mergeOptionalUnion(local.completedFigurativeIds, incoming.completedFigurativeIds);
   const completedLogicModuleIds = mergeOptionalUnion(
     local.completedLogicModuleIds,
@@ -1144,6 +1156,9 @@ export function mergePlayerStates(
     countAdded(local.completedClockMeasureIds, incoming.completedClockMeasureIds) +
     countAdded(local.completedSentencePatternIds, incoming.completedSentencePatternIds) +
     countAdded(local.completedLookAlikeIds, incoming.completedLookAlikeIds) +
+    countAdded(local.completedTypoPunctuationIds, incoming.completedTypoPunctuationIds) +
+    countAdded(local.completedChineseRhetoricIds, incoming.completedChineseRhetoricIds) +
+    countAdded(local.completedShortEssayIds, incoming.completedShortEssayIds) +
     countAdded(local.completedFigurativeIds, incoming.completedFigurativeIds) +
     countAdded(local.completedLogicModuleIds, incoming.completedLogicModuleIds) +
     countAdded(local.completedExploreUnitIds, incoming.completedExploreUnitIds) +
@@ -1535,6 +1550,9 @@ export function mergePlayerStates(
     ...(completedClockMeasureIds ? { completedClockMeasureIds } : {}),
     ...(completedSentencePatternIds ? { completedSentencePatternIds } : {}),
     ...(completedLookAlikeIds ? { completedLookAlikeIds } : {}),
+    ...(completedTypoPunctuationIds ? { completedTypoPunctuationIds } : {}),
+    ...(completedChineseRhetoricIds ? { completedChineseRhetoricIds } : {}),
+    ...(completedShortEssayIds ? { completedShortEssayIds } : {}),
     ...(completedFigurativeIds ? { completedFigurativeIds } : {}),
     ...(completedLogicModuleIds ? { completedLogicModuleIds } : {}),
     ...(mergeDailyTokens(local.logicDailyTokens, incoming.logicDailyTokens)

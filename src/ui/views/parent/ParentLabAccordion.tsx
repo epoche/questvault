@@ -6,9 +6,12 @@ import {
   computeWeeklySnapshot,
 } from '../../../core/analytics';
 import type { PlayerState } from '../../../core/types';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../../../subjects/chinese/chineseRhetoricSets';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../../../subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../../../subjects/chinese/measureIdiomSets';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../../../subjects/chinese/sentencePatternSets';
+import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../../../subjects/chinese/shortEssayPrompts';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../../../subjects/chinese/typoPunctuationSets';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../../../subjects/english/englishChapterStories';
 import { ENGLISH_GRAMMAR_SETS } from '../../../subjects/english/grammarSets';
 import { ENGLISH_ROOT_FAMILIES } from '../../../subjects/english/rootFamilies';
@@ -31,6 +34,9 @@ interface ParentLabAccordionProps {
 const VALID_MEASURE_IDIOM_IDS = new Set(BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id));
 const VALID_SENTENCE_PATTERN_IDS = new Set(BUILTIN_SENTENCE_PATTERN_SETS.map((s) => s.id));
 const VALID_LOOK_ALIKE_IDS = new Set(BUILTIN_LOOK_ALIKE_SETS.map((s) => s.id));
+const VALID_TYPO_PUNCT_IDS = new Set(BUILTIN_TYPO_PUNCTUATION_SETS.map((s) => s.id));
+const VALID_CHINESE_RHETORIC_IDS = new Set(BUILTIN_CHINESE_RHETORIC_SETS.map((s) => s.id));
+const VALID_SHORT_ESSAY_IDS = new Set(BUILTIN_SHORT_ESSAY_PROMPTS.map((p) => p.id));
 const VALID_BAR_MODEL_IDS = new Set(BAR_MODEL_UNITS.map((u) => u.id));
 const VALID_CLOCK_MEASURE_IDS = new Set(CLOCK_MEASURE_UNITS.map((u) => u.id));
 const VALID_EN_CHAPTER_EP_IDS = new Set(
@@ -83,6 +89,9 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
       measure: countValidUnique(player.completedMeasureIds, VALID_MEASURE_IDIOM_IDS),
       sentence: countValidUnique(player.completedSentencePatternIds, VALID_SENTENCE_PATTERN_IDS),
       lookAlike: countValidUnique(player.completedLookAlikeIds, VALID_LOOK_ALIKE_IDS),
+      typoPunct: countValidUnique(player.completedTypoPunctuationIds, VALID_TYPO_PUNCT_IDS),
+      zhRhetoric: countValidUnique(player.completedChineseRhetoricIds, VALID_CHINESE_RHETORIC_IDS),
+      shortEssay: countValidUnique(player.completedShortEssayIds, VALID_SHORT_ESSAY_IDS),
       barModel: countValidUnique(player.completedBarModelIds, VALID_BAR_MODEL_IDS),
       clockMeasure: countValidUnique(player.completedClockMeasureIds, VALID_CLOCK_MEASURE_IDS),
       enChapter: countValidUnique(player.completedEnglishChapterIds, VALID_EN_CHAPTER_EP_IDS),
@@ -94,6 +103,9 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
       player.completedMeasureIds,
       player.completedSentencePatternIds,
       player.completedLookAlikeIds,
+      player.completedTypoPunctuationIds,
+      player.completedChineseRhetoricIds,
+      player.completedShortEssayIds,
       player.completedBarModelIds,
       player.completedClockMeasureIds,
       player.completedEnglishChapterIds,
@@ -256,6 +268,11 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
               {counts.measure}/{VALID_MEASURE_IDIOM_IDS.size} · 句型{' '}
               {counts.sentence}/{VALID_SENTENCE_PATTERN_IDS.size} · 形近字{' '}
               {counts.lookAlike}/{VALID_LOOK_ALIKE_IDS.size}
+            </div>
+            <div className="text-xs font-extrabold text-[#0F766E] tabular-nums">
+              改錯標點 {counts.typoPunct}/{VALID_TYPO_PUNCT_IDS.size} · 修辭{' '}
+              {counts.zhRhetoric}/{VALID_CHINESE_RHETORIC_IDS.size} · 短文工坊{' '}
+              {counts.shortEssay}/{VALID_SHORT_ESSAY_IDS.size}
             </div>
             <div className="text-xs font-semibold text-[#0F766E] tabular-nums">
               數學圖解 {counts.barModel}/{VALID_BAR_MODEL_IDS.size} · 時鐘度量衡{' '}

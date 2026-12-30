@@ -24,6 +24,11 @@ import type { LookAlikeHanziSet } from '../subjects/chinese/lookAlikeTypes';
 import type { MeasureIdiomSet } from '../subjects/chinese/measureIdiomSets';
 import type { RadicalFamily } from '../subjects/chinese/radicalFamilies';
 import type { SentencePatternSet } from '../subjects/chinese/sentencePatternTypes';
+import type {
+  ChineseRhetoricSet,
+  ShortEssayPrompt,
+  TypoPunctuationSet,
+} from '../subjects/chinese/twPracticalTypes';
 import type { ChineseWordSet } from '../subjects/chinese/types';
 import type { EnglishChapterSeries } from '../subjects/english/englishChapterStories';
 import type { FigurativeQuestSet } from '../subjects/english/figurativeTypes';
@@ -49,7 +54,10 @@ import type { BossBattleCompletionPayload } from './views/BossBattleView';
 import type { CafeCompletionPayload } from './views/CafeGameView';
 import type { ChapterEpisodeCompletionPayload } from './views/ChapterSeriesView';
 import type { ChineseListeningCompletionPayload } from './views/ChineseListeningView';
+import type { ChineseRhetoricCompletionPayload } from './views/ChineseRhetoricView';
 import type { ChineseCompletionPayload } from './views/ChineseRunView';
+import type { ShortEssayCompletionPayload } from './views/ChineseShortEssayView';
+import type { TypoPunctuationCompletionPayload } from './views/ChineseTypoPunctuationView';
 import type { ClockMeasureCompletionPayload } from './views/ClockMeasureQuestView';
 import type { EnglishChapterEpisodeCompletionPayload } from './views/EnglishChapterSeriesView';
 import type { EnglishRootCompletionPayload } from './views/EnglishRootQuestView';
@@ -99,8 +107,19 @@ const ChineseListeningView = lazy(() =>
 const ChinesePlacementView = lazy(() =>
   import('./views/ChinesePlacementView').then((m) => ({ default: m.ChinesePlacementView })),
 );
+const ChineseRhetoricView = lazy(() =>
+  import('./views/ChineseRhetoricView').then((m) => ({ default: m.ChineseRhetoricView })),
+);
 const ChineseRunView = lazy(() =>
   import('./views/ChineseRunView').then((m) => ({ default: m.ChineseRunView })),
+);
+const ChineseShortEssayView = lazy(() =>
+  import('./views/ChineseShortEssayView').then((m) => ({ default: m.ChineseShortEssayView })),
+);
+const ChineseTypoPunctuationView = lazy(() =>
+  import('./views/ChineseTypoPunctuationView').then((m) => ({
+    default: m.ChineseTypoPunctuationView,
+  })),
 );
 const EnglishChapterSeriesView = lazy(() =>
   import('./views/EnglishChapterSeriesView').then((m) => ({
@@ -228,6 +247,9 @@ export type ActiveSession =
   | { kind: 'clock-measure'; unit: ClockMeasureUnitMeta }
   | { kind: 'sentence-pattern'; set: SentencePatternSet }
   | { kind: 'look-alike'; set: LookAlikeHanziSet }
+  | { kind: 'typo-punctuation'; set: TypoPunctuationSet }
+  | { kind: 'chinese-rhetoric'; set: ChineseRhetoricSet }
+  | { kind: 'short-essay'; prompt: ShortEssayPrompt }
   | { kind: 'figurative'; set: FigurativeQuestSet }
   | { kind: 'zh-listening' };
 
@@ -267,8 +289,12 @@ export function getSessionKey(session: ActiveSession): string {
     case 'grammar':
     case 'sentence-pattern':
     case 'look-alike':
+    case 'typo-punctuation':
+    case 'chinese-rhetoric':
     case 'figurative':
       return `${session.kind}:${session.set.id}`;
+    case 'short-essay':
+      return `${session.kind}:${session.prompt.id}`;
     case 'zh-chapter':
     case 'en-chapter':
       return `${session.kind}:${session.series.id}`;
@@ -450,6 +476,9 @@ export interface SessionRouterHandlers {
   onCompleteClockMeasure: (payload: ClockMeasureCompletionPayload) => void;
   onCompleteSentencePattern: (payload: SentencePatternCompletionPayload) => void;
   onCompleteLookAlike: (payload: LookAlikeCompletionPayload) => void;
+  onCompleteTypoPunctuation: (payload: TypoPunctuationCompletionPayload) => void;
+  onCompleteChineseRhetoric: (payload: ChineseRhetoricCompletionPayload) => void;
+  onCompleteShortEssay: (payload: ShortEssayCompletionPayload) => void;
   onCompleteFigurative: (payload: FigurativeCompletionPayload) => void;
   onCompleteChineseListening: (payload: ChineseListeningCompletionPayload) => void;
 }
@@ -1234,6 +1263,74 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onExit={handlers.clearActiveSession}
           onGoToMarket={handlers.goToMarket}
           onSaveHandwritingRecord={handlers.onSaveHandwritingRecord}
+        />
+      );
+    case 'typo-punctuation':
+      return (
+        <ChineseTypoPunctuationView
+          key={key}
+          questSet={active.set}
+          equippedCollectibleId={player.equippedCollectibleId}
+          isAvatarShiny={isAvatarShiny}
+          showZhuyin={showZhuyin}
+          rewardPolicy={getQuestRewardPolicy(player, {
+            questSetId: active.set.id,
+            kind: 'static',
+            subjectId: 'chinese',
+            todayKey,
+            questTier: active.set.tier,
+            completedIds: player.completedTypoPunctuationIds ?? [],
+            words: active.set.items.map((it) => it.focusWord),
+          })}
+          onToggleZhuyin={handlers.onToggleZhuyin}
+          onComplete={handlers.onCompleteTypoPunctuation}
+          onExit={handlers.clearActiveSession}
+          onGoToMarket={handlers.goToMarket}
+        />
+      );
+    case 'chinese-rhetoric':
+      return (
+        <ChineseRhetoricView
+          key={key}
+          questSet={active.set}
+          equippedCollectibleId={player.equippedCollectibleId}
+          isAvatarShiny={isAvatarShiny}
+          showZhuyin={showZhuyin}
+          rewardPolicy={getQuestRewardPolicy(player, {
+            questSetId: active.set.id,
+            kind: 'static',
+            subjectId: 'chinese',
+            todayKey,
+            questTier: active.set.tier,
+            completedIds: player.completedChineseRhetoricIds ?? [],
+            words: active.set.items.map((it) => it.focusKey),
+          })}
+          onToggleZhuyin={handlers.onToggleZhuyin}
+          onComplete={handlers.onCompleteChineseRhetoric}
+          onExit={handlers.clearActiveSession}
+          onGoToMarket={handlers.goToMarket}
+        />
+      );
+    case 'short-essay':
+      return (
+        <ChineseShortEssayView
+          key={key}
+          prompt={active.prompt}
+          equippedCollectibleId={player.equippedCollectibleId}
+          isAvatarShiny={isAvatarShiny}
+          showZhuyin={showZhuyin}
+          rewardPolicy={getQuestRewardPolicy(player, {
+            questSetId: active.prompt.id,
+            kind: 'static',
+            subjectId: 'chinese',
+            todayKey,
+            questTier: active.prompt.tier,
+            completedIds: player.completedShortEssayIds ?? [],
+          })}
+          onToggleZhuyin={handlers.onToggleZhuyin}
+          onComplete={handlers.onCompleteShortEssay}
+          onExit={handlers.clearActiveSession}
+          onGoToMarket={handlers.goToMarket}
         />
       );
     case 'figurative':
