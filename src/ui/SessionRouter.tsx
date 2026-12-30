@@ -10,11 +10,14 @@ import {
 import type { WordOutcomeInput } from '../core/mastery';
 import type { ReadingQuestSet } from '../core/readingTypes';
 import type {
+  CustomSpellingSetKind,
   DifficultyTier,
   FocusTrackId,
   PlayerState,
   SpeechRateMode,
   SpellingDiagnosticSessionSize,
+  SpellingExamMilestonePct,
+  SpellingPronouncerVoicePref,
   SpellingWordFlag,
   SubjectId,
   WeeklyGoalConfig,
@@ -79,6 +82,10 @@ import type {
   SpellingBeeMode,
 } from './views/SpellingBeeView';
 import type { SpellingDiagnosticCompleteInput } from './views/SpellingDiagnosticView';
+import type {
+  SpellingPronouncerCompletePayload,
+  SpellingPronouncerCompleteResult,
+} from './views/SpellingPronouncerView';
 import type { SpellOffCompletionPayload, SpellOffCompletionResult } from './views/SpellOffView';
 import type { TowerDefenseCompletionPayload } from './views/TowerDefenseView';
 
@@ -189,6 +196,9 @@ const SpellingDiagnosticView = lazy(() =>
 const SpellingHubView = lazy(() =>
   import('./views/SpellingHubView').then((m) => ({ default: m.SpellingHubView })),
 );
+const SpellingPronouncerView = lazy(() =>
+  import('./views/SpellingPronouncerView').then((m) => ({ default: m.SpellingPronouncerView })),
+);
 const SpellingStudyListView = lazy(() =>
   import('./views/SpellingStudyListView').then((m) => ({ default: m.SpellingStudyListView })),
 );
@@ -238,8 +248,10 @@ export type ActiveSession =
       kind: 'spelling-diagnostic';
       initialLevel?: SpellingBeeLevel;
       initialMode?: SpellingDiagnosticMode;
+      targetQuestSetId?: string;
       returnTo?: 'home' | 'spelling-hub';
     }
+  | { kind: 'spelling-pronouncer'; returnTo?: 'home' | 'spelling-hub' | 'parent' }
   | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
   | { kind: 'math-fluency' }
@@ -262,12 +274,14 @@ export function getSessionKey(session: ActiveSession): string {
     case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
+    case 'spelling-pronouncer':
+      return `${session.kind}:${session.returnTo ?? 'home'}`;
     case 'weekly-exam':
       return `${session.kind}:${session.weekKey ?? 'current'}:${session.initialMode ?? 'lobby'}`;
     case 'logic-lab':
       return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
     case 'spelling-diagnostic':
-      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}`;
+      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}:${session.targetQuestSetId ?? ''}`;
     case 'explore-lab':
       return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
     case 'mixed-warmup':
@@ -312,7 +326,14 @@ export interface SessionRouterHandlers {
   setSession: (next: ActiveSession | null) => void;
   goToMarket: () => void;
   setImporterSubject: (subj: 'english' | 'chinese' | null) => void;
-  setCustomSpellingOpen: (open: boolean) => void;
+  onOpenCustomSpellingImporter: (initialKind?: CustomSpellingSetKind) => void;
+  onOpenSpellingExamSetup: () => void;
+  onOpenSpellingPrintPrep: () => void;
+  onClaimSpellingExamMilestone: (milestone: SpellingExamMilestonePct) => void;
+  onChangeSpellingPronouncerVoicePref: (pref: SpellingPronouncerVoicePref) => void;
+  onCompleteSpellingPronouncer: (
+    payload: SpellingPronouncerCompletePayload,
+  ) => SpellingPronouncerCompleteResult;
   setLabRunActive: (active: boolean) => void;
   onToggleZhuyin: () => void;
   onDeleteCustomSet: (id: string) => void;
@@ -525,8 +546,13 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           }
           onOpenCustomImporter={(subj) => handlers.setImporterSubject(subj)}
           onDeleteCustomSet={handlers.onDeleteCustomSet}
-          onOpenCustomSpellingImporter={() => handlers.setCustomSpellingOpen(true)}
+          onOpenCustomSpellingImporter={handlers.onOpenCustomSpellingImporter}
           onDeleteCustomSpellingSet={handlers.onDeleteCustomSpellingSet}
+          onOpenSpellingExamSetup={handlers.onOpenSpellingExamSetup}
+          onOpenSpellingPronouncer={() =>
+            handlers.setSession({ kind: 'spelling-pronouncer', returnTo: 'parent' })
+          }
+          onOpenSpellingPrintPrep={handlers.onOpenSpellingPrintPrep}
           onSetParentPin={handlers.onSetParentPin}
           onUpdateWeeklyGoal={handlers.onUpdateWeeklyGoal}
           onUpdateWeeklyFocusTracks={handlers.onUpdateWeeklyFocusTracks}
@@ -1011,8 +1037,31 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onStartSpellOff={() =>
             handlers.setSession({ kind: 'spell-off', returnTo: 'spelling-hub' })
           }
-          onOpenCustomImporter={() => handlers.setCustomSpellingOpen(true)}
+          onOpenCustomImporter={handlers.onOpenCustomSpellingImporter}
           onDeleteCustomSet={handlers.onDeleteCustomSpellingSet}
+          onOpenExamSetup={handlers.onOpenSpellingExamSetup}
+          onStartDailyExamPrep={() =>
+            handlers.setSession({
+              kind: 'spelling-diagnostic',
+              initialMode: 'daily-prep',
+              returnTo: 'spelling-hub',
+            })
+          }
+          onStartMockBee={() =>
+            handlers.setSession({
+              kind: 'spelling-diagnostic',
+              initialMode: 'mock-stage',
+              returnTo: 'spelling-hub',
+            })
+          }
+          onOpenPronouncer={() =>
+            handlers.setSession({
+              kind: 'spelling-pronouncer',
+              returnTo: 'spelling-hub',
+            })
+          }
+          onOpenPrintPrepSheet={handlers.onOpenSpellingPrintPrep}
+          onClaimExamMilestone={handlers.onClaimSpellingExamMilestone}
           onExit={handlers.clearActiveSession}
         />
       );
@@ -1029,11 +1078,30 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           isAvatarShiny={isAvatarShiny}
           initialLevel={active.initialLevel}
           initialMode={active.initialMode}
+          targetQuestSetId={active.targetQuestSetId}
           onChangePreferredSessionSize={handlers.onSetSpellingPreferredSessionSize}
+          onChangeVoicePref={handlers.onChangeSpellingPronouncerVoicePref}
           onCompleteSession={handlers.onCompleteSpellingDiagnostic}
           onStartWeakDrill={handlers.onStartWeakDrillFromDiagnostic}
           onExit={handleExitDiagnostic}
           onGoToMarket={handlers.goToMarket}
+        />
+      );
+    }
+    case 'spelling-pronouncer': {
+      const handleExitPronouncer =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : active.returnTo === 'spelling-hub'
+            ? () => handlers.setSession({ kind: 'spelling-hub' })
+            : handlers.clearActiveSession;
+      return (
+        <SpellingPronouncerView
+          key={key}
+          player={player}
+          onChangeVoicePref={handlers.onChangeSpellingPronouncerVoicePref}
+          onCompleteSession={handlers.onCompleteSpellingPronouncer}
+          onExit={handleExitPronouncer}
         />
       );
     }

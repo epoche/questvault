@@ -1,4 +1,9 @@
-import type { Rarity, SpeechRateMode } from './types';
+import type {
+  Rarity,
+  SpeechRateMode,
+  SpellingPronouncerAccentFilter,
+  SpellingPronouncerVoicePref,
+} from './types';
 
 export const SPEECH_RATE_MULTIPLIER: Record<SpeechRateMode, number> = {
   normal: 1.0,
@@ -8,9 +13,86 @@ export const SPEECH_RATE_MULTIPLIER: Record<SpeechRateMode, number> = {
 export interface VoiceLike {
   name: string;
   lang: string;
+  voiceURI?: string;
   default?: boolean;
   localService?: boolean;
 }
+
+export type PronouncerAccentGroup = 'en-US' | 'en-GB' | 'en-AU' | 'en-CA' | 'en-other';
+
+export interface PronouncerVoiceInfo {
+  voiceURI: string;
+  name: string;
+  lang: string;
+  accentGroup: PronouncerAccentGroup;
+  accentLabelZh: string;
+  localService: boolean;
+  isEnhanced: boolean;
+  /** Present only for synthetic persona fallbacks when a device exposes <= 1 English voice */
+  syntheticPreset?: {
+    id: string;
+    labelZh: string;
+    rateOffset: number;
+    pitch: number;
+  };
+}
+
+export const SYNTHETIC_PRONOUNCER_PERSONAS: readonly PronouncerVoiceInfo[] = [
+  {
+    voiceURI: 'synthetic:clear-host',
+    name: 'Clara · 溫和標準主考官',
+    lang: 'en-US',
+    accentGroup: 'en-US',
+    accentLabelZh: '🇺🇸 標準',
+    localService: true,
+    isEnhanced: false,
+    syntheticPreset: { id: 'clear-host', labelZh: '溫和標準', rateOffset: 0, pitch: 1.04 },
+  },
+  {
+    voiceURI: 'synthetic:deep-judge',
+    name: 'Arthur · 沉穩低沉評審',
+    lang: 'en-US',
+    accentGroup: 'en-US',
+    accentLabelZh: '🇺🇸 低沉',
+    localService: true,
+    isEnhanced: false,
+    syntheticPreset: { id: 'deep-judge', labelZh: '沉穩低音', rateOffset: -0.05, pitch: 0.84 },
+  },
+  {
+    voiceURI: 'synthetic:brisk-stage',
+    name: 'Hannah · 明快賽場主考',
+    lang: 'en-GB',
+    accentGroup: 'en-GB',
+    accentLabelZh: '🇬🇧 明快',
+    localService: true,
+    isEnhanced: false,
+    syntheticPreset: { id: 'brisk-stage', labelZh: '明快節奏', rateOffset: 0.08, pitch: 1.12 },
+  },
+  {
+    voiceURI: 'synthetic:warm-coach',
+    name: 'Liam · 慢速清晰教練',
+    lang: 'en-AU',
+    accentGroup: 'en-AU',
+    accentLabelZh: '🇦🇺 清晰',
+    localService: true,
+    isEnhanced: false,
+    syntheticPreset: { id: 'warm-coach', labelZh: '清晰慢速', rateOffset: -0.1, pitch: 0.92 },
+  },
+];
+
+/** Filters out Apple macOS/iOS novelty & robotic joke voices that break Spelling Bee listening */
+const NOVELTY_ENGLISH_VOICE_RE =
+  /\b(?:albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+
+const ENHANCED_VOICE_RE = /\b(?:enhanced|premium|siri|natural|neural|online)\b/i;
+
+const ACCENT_META: Record<PronouncerAccentGroup, { labelZh: string; order: number }> = {
+  'en-US': { labelZh: '🇺🇸 美式', order: 0 },
+  'en-GB': { labelZh: '🇬🇧 英式', order: 1 },
+  'en-AU': { labelZh: '🇦🇺 澳式', order: 2 },
+  'en-CA': { labelZh: '🇨🇦 加拿大', order: 3 },
+  'en-other': { labelZh: '🌍 其他英語', order: 4 },
+};
 
 const ZH_TW_PREFERRED_NAMES = [
   'meijia',
@@ -39,6 +121,109 @@ const EN_US_PREFERRED_NAMES = [
 
 function normalizeLangTag(lang: string): string {
   return lang.trim().toLowerCase().replace(/_/g, '-');
+}
+
+export function resolvePronouncerAccentGroup(lang: string): PronouncerAccentGroup {
+  const norm = normalizeLangTag(lang);
+  if (norm === 'en-us' || norm.startsWith('en-us-')) return 'en-US';
+  if (norm === 'en-gb' || norm.startsWith('en-gb-') || norm === 'en-uk') return 'en-GB';
+  if (norm === 'en-au' || norm.startsWith('en-au-')) return 'en-AU';
+  if (norm === 'en-ca' || norm.startsWith('en-ca-')) return 'en-CA';
+  return 'en-other';
+}
+
+/**
+ * Classifies and ranks all usable natural English voices exposed by the device/browser,
+ * excluding novelty/robotic joke voices and deduplicating by URI/name.
+ */
+export function classifyEnglishVoices<T extends VoiceLike>(
+  voices: readonly T[],
+): PronouncerVoiceInfo[] {
+  if (!voices || voices.length === 0) return [];
+  const seen = new Set<string>();
+  const out: PronouncerVoiceInfo[] = [];
+  for (const v of voices) {
+    const normLang = normalizeLangTag(v.lang);
+    if (!normLang.startsWith('en')) continue;
+    if (NOVELTY_ENGLISH_VOICE_RE.test(v.name)) continue;
+    const uri = (v.voiceURI && v.voiceURI.trim()) || `${v.name}::${normLang}`;
+    const dedupeKey = `${v.name.trim().toLowerCase()}::${normLang}`;
+    if (seen.has(uri) || seen.has(dedupeKey)) continue;
+    seen.add(uri);
+    seen.add(dedupeKey);
+    const accentGroup = resolvePronouncerAccentGroup(v.lang);
+    out.push({
+      voiceURI: uri,
+      name: v.name.trim() || uri,
+      lang: v.lang || 'en-US',
+      accentGroup,
+      accentLabelZh: ACCENT_META[accentGroup].labelZh,
+      localService: Boolean(v.localService),
+      isEnhanced: ENHANCED_VOICE_RE.test(v.name),
+    });
+  }
+  return out.sort((a, b) => {
+    const accentDiff = ACCENT_META[a.accentGroup].order - ACCENT_META[b.accentGroup].order;
+    if (accentDiff !== 0) return accentDiff;
+    if (a.isEnhanced !== b.isEnhanced) return a.isEnhanced ? -1 : 1;
+    if (a.localService !== b.localService) return a.localService ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+/**
+ * Deterministically picks the Pronouncer voice for a Spelling Bee question based on
+ * the parent's `SpellingPronouncerVoicePref`.
+ * - In `'shuffle'` mode, rotates across distinct available voices (respecting accentFilter)
+ *   and avoids repeating `prevVoiceURI` back-to-back whenever >= 2 candidates exist.
+ * - Falls back gracefully to `SYNTHETIC_PRONOUNCER_PERSONAS` when a device exposes <= 1 real voice.
+ */
+export function pickNextPronouncerVoice(
+  availableVoices: readonly PronouncerVoiceInfo[],
+  pref: SpellingPronouncerVoicePref | undefined,
+  questionIndex: number,
+  prevVoiceURI?: string,
+  salt = 0,
+): PronouncerVoiceInfo | null {
+  const mode = pref?.mode ?? 'shuffle';
+  if (mode === 'parent-read') return null;
+
+  const usablePool =
+    availableVoices.length >= 2
+      ? availableVoices
+      : availableVoices.length === 1 && mode === 'fixed'
+        ? availableVoices
+        : availableVoices.length <= 1 && mode === 'shuffle'
+          ? SYNTHETIC_PRONOUNCER_PERSONAS
+          : availableVoices;
+
+  if (mode === 'auto') {
+    return availableVoices[0] ?? SYNTHETIC_PRONOUNCER_PERSONAS[0];
+  }
+
+  if (mode === 'fixed' && pref?.mode === 'fixed') {
+    const exact =
+      availableVoices.find((v) => v.voiceURI === pref.voiceURI || v.name === pref.voiceName) ??
+      SYNTHETIC_PRONOUNCER_PERSONAS.find((v) => v.voiceURI === pref.voiceURI);
+    return exact ?? availableVoices[0] ?? SYNTHETIC_PRONOUNCER_PERSONAS[0];
+  }
+
+  const accentFilter: SpellingPronouncerAccentFilter =
+    pref?.mode === 'shuffle' && pref.accentFilter ? pref.accentFilter : 'all';
+  const filtered =
+    accentFilter === 'all'
+      ? usablePool
+      : usablePool.filter((v) => v.accentGroup === accentFilter);
+  const candidates = filtered.length > 0 ? filtered : usablePool;
+  if (candidates.length === 0) return SYNTHETIC_PRONOUNCER_PERSONAS[0];
+  if (candidates.length === 1) return candidates[0];
+
+  const idx = Math.abs(Math.floor(questionIndex * 3 + salt * 7 + 1)) % candidates.length;
+  const candidate = candidates[idx];
+  if (prevVoiceURI && candidate.voiceURI === prevVoiceURI) {
+    return candidates[(idx + 1) % candidates.length];
+  }
+  return candidate;
 }
 
 function isCantoneseVoice(v: VoiceLike): boolean {
@@ -153,6 +338,10 @@ export interface SpeakCallbacks {
   onEnd?: () => void;
   onError?: () => void;
   onCancel?: () => void;
+  /** Optional explicit Web Speech voiceURI (e.g. multi-voice Spelling Bee pronouncer) */
+  voiceURI?: string;
+  /** Optional utterance pitch (clamped 0.75..1.25, default 1.02) */
+  pitch?: number;
 }
 
 export interface AudioService {
@@ -161,6 +350,8 @@ export interface AudioService {
   subscribeMute(listener: (muted: boolean) => void): () => void;
   setSpeechRateMode(mode: SpeechRateMode): void;
   getSpeechRateMode(): SpeechRateMode;
+  listEnglishVoices(): PronouncerVoiceInfo[];
+  subscribeVoices(listener: () => void): () => void;
   speak(text: string, lang?: string, rate?: number, callbacks?: SpeakCallbacks): void;
   stopSpeech(): void;
   playCorrect(combo: number): void;
@@ -189,6 +380,7 @@ class BrowserAudioService implements AudioService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private muteListeners = new Set<(muted: boolean) => void>();
+  private voiceListeners = new Set<() => void>();
   private speechRateMode: SpeechRateMode = 'normal';
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerAttached = false;
@@ -252,6 +444,16 @@ class BrowserAudioService implements AudioService {
     }
   }
 
+  private notifyVoiceListeners(): void {
+    for (const listener of this.voiceListeners) {
+      try {
+        listener();
+      } catch {
+        // Ignore subscriber error
+      }
+    }
+  }
+
   private ensureVoicesLoaded(): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
@@ -268,6 +470,7 @@ class BrowserAudioService implements AudioService {
             if (Array.isArray(next) && next.length > 0) {
               this.cachedVoices = next;
             }
+            this.notifyVoiceListeners();
           } catch {
             // Ignore restricted speechSynthesis reads
           }
@@ -281,6 +484,31 @@ class BrowserAudioService implements AudioService {
     } catch {
       // Ignore blocked speechSynthesis in strict sandboxes
     }
+  }
+
+  listEnglishVoices(): PronouncerVoiceInfo[] {
+    this.ensureVoicesLoaded();
+    let pool = this.cachedVoices;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const live = window.speechSynthesis.getVoices();
+        if (Array.isArray(live) && live.length > 0) {
+          this.cachedVoices = live;
+          pool = live;
+        }
+      } catch {
+        // Ignore
+      }
+    }
+    return classifyEnglishVoices(pool);
+  }
+
+  subscribeVoices(listener: () => void): () => void {
+    this.ensureVoicesLoaded();
+    this.voiceListeners.add(listener);
+    return () => {
+      this.voiceListeners.delete(listener);
+    };
   }
 
   setMuted(muted: boolean): void {
@@ -447,7 +675,18 @@ class BrowserAudioService implements AudioService {
       const synth = window.speechSynthesis;
       const liveVoices = synth.getVoices();
       const pool = Array.isArray(liveVoices) && liveVoices.length > 0 ? liveVoices : this.cachedVoices;
-      const preferred = selectPreferredVoice(pool, lang);
+
+      const requestedUri = callbacks?.voiceURI?.trim();
+      const explicitVoice =
+        requestedUri && !requestedUri.startsWith('synthetic:')
+          ? pool.find(
+              (v) =>
+                v.voiceURI === requestedUri ||
+                v.name === requestedUri ||
+                `${v.name}::${normalizeLangTag(v.lang)}` === requestedUri,
+            ) ?? null
+          : null;
+      const preferred = explicitVoice ?? selectPreferredVoice(pool, lang);
 
       const wasBusy = Boolean(synth.speaking || synth.pending);
       if (wasBusy) {
@@ -472,7 +711,11 @@ class BrowserAudioService implements AudioService {
         utterance.voice = preferred;
       }
       utterance.rate = computeEffectiveSpeechRate(rate, this.speechRateMode);
-      utterance.pitch = 1.02;
+      const safePitch =
+        typeof callbacks?.pitch === 'number' && Number.isFinite(callbacks.pitch)
+          ? Math.max(0.75, Math.min(1.25, Math.round(callbacks.pitch * 100) / 100))
+          : 1.02;
+      utterance.pitch = safePitch;
       let settled = false;
       utterance.onend = () => {
         if (settled || this.speechToken !== myToken) return;

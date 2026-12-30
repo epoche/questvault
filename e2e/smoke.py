@@ -972,14 +972,49 @@ def main() -> int:
                             createdAt: new Date().toISOString(),
                         },
                     ];
+                    const nowDt = new Date();
+                    const toKey = (d) =>
+                        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const examDt = new Date(nowDt.getFullYear(), nowDt.getMonth(), nowDt.getDate() + 18);
+                    const startDt = new Date(nowDt.getFullYear(), nowDt.getMonth(), nowDt.getDate() - 7);
+                    st.spellingExamPlan = {
+                        title: 'Grade 4 School Spelling Bee',
+                        examDate: toKey(examDt),
+                        planStartDate: toKey(startDt),
+                        scopeMode: 'one-two-bee',
+                        taperBufferDays: 5,
+                        studyDaysPerWeek: 5,
+                        dailyWordCap: 15,
+                        autoScheduleInMissions: true,
+                        pronouncerVoicePref: { mode: 'shuffle', accentFilter: 'all' },
+                    };
+                    st.spellingWordFlags = { camouflage: 'need-review', labyrinth: 'self-known' };
+                    st.spellingVerifiedWords = {
+                        camouflage: {
+                            attempts: 3,
+                            verified: false,
+                            consecutiveCorrect: 0,
+                            lastTestedAt: new Date().toISOString(),
+                            missedCount: 2,
+                            lastMissedAt: new Date().toISOString(),
+                            srsLevel: 0,
+                        },
+                    };
                     localStorage.setItem('questvault.player.v1', JSON.stringify(st));
                 }""")
                 page.reload(wait_until="load")
                 page.wait_for_selector("text=QuestVault", timeout=10000)
+                page.wait_for_selector("[data-testid='home-spelling-exam-banner']", timeout=10000)
 
                 if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                     errors.append(f"[{label}-stress-en] Horizontal overflow detected")
                 assert_header_geometry(page, f"{label}-stress-en", errors)
+                assert_container_no_overlap(
+                    page,
+                    "document.querySelector('[data-testid=\"home-spelling-exam-banner\"]')",
+                    f"{label}-stress-spelling-banner-en",
+                    errors,
+                )
 
                 if vp["width"] >= 1024:
                     # Confirm claimable achievement red badge actually rendered on Vault nav button
@@ -995,9 +1030,50 @@ def main() -> int:
                 if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                     errors.append(f"[{label}-stress-zh] Horizontal overflow detected")
                 assert_header_geometry(page, f"{label}-stress-zh", errors)
+                assert_container_no_overlap(
+                    page,
+                    "document.querySelector('[data-testid=\"home-spelling-exam-banner\"]')",
+                    f"{label}-stress-spelling-banner-zh",
+                    errors,
+                )
                 assert_open_subject_menu_clearance(page, f"{label}-stress-zh", errors)
 
                 if label == "ipad":
+                    # Spelling Bee Exam Countdown, Multi-Voice Computer Pronouncer, Mock Bee Stage & Printable Prep Sheet E2E
+                    page.locator("[data-testid='home-spelling-open-pronouncer']").click()
+                    page.wait_for_selector("[data-testid='spelling-pronouncer-setup']", timeout=10000)
+                    page.wait_for_selector("[data-testid='pronouncer-voice-bar']", timeout=5000)
+                    if page.locator("h1").count() != 1:
+                        errors.append(f"[ipad-spelling-pronouncer] Setup expected 1 h1, got {page.locator('h1').count()}")
+                    page.locator("[data-testid='pronouncer-start-btn']").click()
+                    page.wait_for_selector("[data-testid='spelling-pronouncer-drilling']", timeout=10000)
+                    page.wait_for_selector("[data-testid='pronouncer-visible-word']", timeout=5000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-spelling-pronouncer] Horizontal overflow in drilling view")
+                    page.get_by_role("button", name="離開").first.click()
+                    page.wait_for_selector("[data-testid='home-spelling-exam-banner']", timeout=10000)
+
+                    # Open Spelling Hub -> verify Countdown Card, Printable Prep Sheet & Mock Bee Stage
+                    page.locator("main button", has_text="Spelling Bee").first.click()
+                    page.wait_for_selector("[data-testid='hub-exam-countdown-card']", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-spelling-hub] Horizontal overflow with active exam countdown card")
+                    page.locator("[data-testid='hub-open-print-prep']").click()
+                    page.wait_for_selector("[data-testid='printable-spelling-prep-modal']", timeout=5000)
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='printable-spelling-prep-modal']").wait_for(state="detached", timeout=5000)
+                    page.locator("[data-testid='hub-start-mock-bee']").click()
+                    page.wait_for_selector("[data-testid='diagnostic-mode-mock-stage']", timeout=10000)
+                    page.locator("[data-testid='diagnostic-start-btn']").click()
+                    page.wait_for_selector("[data-testid='mock-stage-strict-badge']", timeout=10000)
+                    page.wait_for_selector("[data-testid='diagnostic-keyboard-input']", timeout=5000)
+                    if page.locator("[data-testid='diagnostic-answer-display']").count() != 0:
+                        errors.append("[ipad-mock-stage] Mock Bee Stage must not render letter tile slots")
+                    page.get_by_role("button", name="Exit").first.click()
+                    page.wait_for_selector("[data-testid='hub-exam-countdown-card']", timeout=10000)
+                    page.get_by_role("button", name="Back to Home").first.click()
+                    page.wait_for_selector("[data-testid='home-spelling-exam-banner']", timeout=10000)
+
                     # Wave B1 + E1 Write-Read E2E: verify saved Story-Blocks + voiceMemoId and HandwritingGalleryCard render cleanly
                     page.locator("header nav button").last.click()
                     page.wait_for_selector("[data-testid='voice-memo-load-memo-e2e-1']", timeout=10000)

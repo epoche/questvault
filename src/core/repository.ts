@@ -32,7 +32,7 @@ import {
   sanitizeExternalCourseTrack,
   sanitizeReturnTaiwanBlueprint,
 } from './externalCourses';
-import { sanitizeWeeklyReportEmailConfig } from './weeklyReport';
+import { sanitizeWeeklyReportEmailConfig } from './weeklyReportConfig';
 import {
   sanitizeCustomExamQuestions,
   sanitizeSeenExamFingerprints,
@@ -46,6 +46,15 @@ import {
   sanitizeScheduleItem,
   VALID_SCHEDULE_PACES,
 } from './weeklySchedule';
+import {
+  isValidSpellingDateKey,
+  MAX_SPELLING_MOCK_HISTORY,
+} from '../subjects/english/spellingStateHelpers';
+import {
+  MAX_COMPETITION_SPELLING_WORDS,
+  MAX_WEEKLY_SPELLING_WORDS,
+  sanitizeCustomSyllables,
+} from '../subjects/english/spellingTypes';
 import type {
   AdventureMilestoneDays,
   CritterRoomLayout,
@@ -58,6 +67,12 @@ import type {
   RoomLayoutPreset,
   SchedulePaceId,
   ScheduleRolloverPolicy,
+  SpellingExamMilestonePct,
+  SpellingExamPlan,
+  SpellingExamScopeMode,
+  SpellingMockBeeResult,
+  SpellingPronouncerAccentFilter,
+  SpellingPronouncerVoicePref,
   SubjectId,
   WeeklySchedule,
 } from './types';
@@ -1034,10 +1049,13 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           if (!cleanId || seenSetIds.has(cleanId)) {
             continue;
           }
+          const kind = rawSet.kind === 'competition' ? 'competition' : 'weekly';
+          const wordCap =
+            kind === 'competition' ? MAX_COMPETITION_SPELLING_WORDS : MAX_WEEKLY_SPELLING_WORDS;
           const cleanWords: NonNullable<PlayerState['customSpellingSets']>[number]['words'] = [];
           const seenW = new Set<string>();
           for (const rawWord of rawSet.words) {
-            if (cleanWords.length >= 25) break;
+            if (cleanWords.length >= wordCap) break;
             if (!isRecord(rawWord) || typeof rawWord.word !== 'string') continue;
             const w = rawWord.word.trim().toLowerCase();
             if (!/^[a-z]{2,24}$/.test(w) || seenW.has(w)) continue;
@@ -1046,7 +1064,29 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               typeof rawWord.definition === 'string' && rawWord.definition.trim()
                 ? rawWord.definition.trim().slice(0, 160)
                 : undefined;
-            cleanWords.push(def ? { word: w, definition: def } : { word: w });
+            const zhMeaning =
+              typeof rawWord.zhMeaning === 'string' && rawWord.zhMeaning.trim()
+                ? rawWord.zhMeaning.trim().slice(0, 80)
+                : undefined;
+            const syllables =
+              typeof rawWord.syllables === 'string'
+                ? sanitizeCustomSyllables(w, rawWord.syllables)
+                : undefined;
+            const rawSent =
+              typeof rawWord.contextSentence === 'string' && rawWord.contextSentence.trim()
+                ? rawWord.contextSentence.trim().slice(0, 200)
+                : undefined;
+            const contextSentence =
+              rawSent && rawSent.includes('___') && !new RegExp(`\\b${w}\\b`, 'i').test(rawSent)
+                ? rawSent
+                : undefined;
+            cleanWords.push({
+              word: w,
+              ...(def ? { definition: def } : {}),
+              ...(zhMeaning ? { zhMeaning } : {}),
+              ...(syllables ? { syllables } : {}),
+              ...(contextSentence ? { contextSentence } : {}),
+            });
           }
           if (cleanWords.length >= 3) {
             seenSetIds.add(cleanId);
@@ -1057,6 +1097,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
                 typeof rawSet.createdAt === 'string' && rawSet.createdAt.trim()
                   ? rawSet.createdAt
                   : new Date(0).toISOString(),
+              ...(kind === 'competition' ? { kind: 'competition' } : {}),
               words: cleanWords,
             });
           }
@@ -1081,7 +1122,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           ? Math.floor(obj.bestSpellOffScore)
           : undefined;
 
-      // Phase 14: Spelling Bee self-marking flags, verified words, diagnostic records & daily cap
+      // Phase 14+: Spelling Bee self-marking flags, verified words (with Exam-Aware SRS), diagnostic records & exam plan
       const SPELLING_WORD_KEY_RE = /^[a-z]{2,24}$/;
       const sanitizedWordFlags: Record<string, 'need-review' | 'self-known'> = {};
       if (isRecord(obj.spellingWordFlags)) {
@@ -1122,12 +1163,43 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             typeof rawRec.lastTestedAt === 'string' && Number.isFinite(Date.parse(rawRec.lastTestedAt))
               ? rawRec.lastTestedAt
               : new Date(0).toISOString();
+          const missedCount =
+            typeof rawRec.missedCount === 'number' &&
+            Number.isFinite(rawRec.missedCount) &&
+            rawRec.missedCount > 0
+              ? Math.min(999, Math.floor(rawRec.missedCount))
+              : undefined;
+          const lastMissedAt =
+            typeof rawRec.lastMissedAt === 'string' && Number.isFinite(Date.parse(rawRec.lastMissedAt))
+              ? rawRec.lastMissedAt
+              : undefined;
+          const srsLevel =
+            typeof rawRec.srsLevel === 'number' &&
+            Number.isFinite(rawRec.srsLevel) &&
+            rawRec.srsLevel >= 0
+              ? Math.min(4, Math.floor(rawRec.srsLevel))
+              : undefined;
+          const nextReviewDate =
+            typeof rawRec.nextReviewDate === 'string' && isValidSpellingDateKey(rawRec.nextReviewDate)
+              ? rawRec.nextReviewDate
+              : undefined;
+          const oralVerifiedCount =
+            typeof rawRec.oralVerifiedCount === 'number' &&
+            Number.isFinite(rawRec.oralVerifiedCount) &&
+            rawRec.oralVerifiedCount > 0
+              ? Math.min(999, Math.floor(rawRec.oralVerifiedCount))
+              : undefined;
           if (attempts > 0 || verified) {
             sanitizedVerifiedWords[cleanKey] = {
               attempts: Math.max(attempts, verified ? 1 : 0),
               verified,
               consecutiveCorrect,
               lastTestedAt,
+              ...(missedCount !== undefined ? { missedCount } : {}),
+              ...(lastMissedAt ? { lastMissedAt } : {}),
+              ...(srsLevel !== undefined ? { srsLevel: isNeedReview ? 0 : srsLevel } : {}),
+              ...(nextReviewDate ? { nextReviewDate } : {}),
+              ...(oralVerifiedCount !== undefined ? { oralVerifiedCount } : {}),
             };
           }
         }
@@ -1187,6 +1259,217 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           ? rawPrefSize
           : undefined;
 
+      let sanitizedExamPlan: SpellingExamPlan | undefined = undefined;
+      if (isRecord(obj.spellingExamPlan) && isValidSpellingDateKey(obj.spellingExamPlan.examDate)) {
+        const examDate: string = obj.spellingExamPlan.examDate;
+        const ep = obj.spellingExamPlan;
+        const VALID_SCOPES = new Set<string>([
+          'one-bee',
+          'one-two-bee',
+          'all-builtin',
+          'custom-list',
+          'combined',
+        ]);
+        const scopeMode: SpellingExamScopeMode =
+          typeof ep.scopeMode === 'string' && VALID_SCOPES.has(ep.scopeMode)
+            ? (ep.scopeMode as SpellingExamScopeMode)
+            : 'one-two-bee';
+        const title =
+          typeof ep.title === 'string' && ep.title.trim()
+            ? ep.title.trim().slice(0, 60)
+            : 'School Spelling Bee';
+        const planStartDate: string = isValidSpellingDateKey(ep.planStartDate)
+          ? ep.planStartDate
+          : examDate;
+        const builtInLevels = Array.isArray(ep.builtInLevels)
+          ? Array.from(
+              new Set(
+                ep.builtInLevels.filter(
+                  (l): l is 'one-bee' | 'two-bee' | 'three-bee' =>
+                    l === 'one-bee' || l === 'two-bee' || l === 'three-bee',
+                ),
+              ),
+            )
+          : undefined;
+        const customSetIds = Array.isArray(ep.customSetIds)
+          ? Array.from(
+              new Set(
+                ep.customSetIds
+                  .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+                  .map((id) => id.trim().slice(0, 64)),
+              ),
+            ).slice(0, 12)
+          : undefined;
+        const taperBufferDays =
+          typeof ep.taperBufferDays === 'number' && Number.isFinite(ep.taperBufferDays)
+            ? Math.max(0, Math.min(21, Math.floor(ep.taperBufferDays)))
+            : 5;
+        const studyDaysPerWeek: 4 | 5 | 6 =
+          ep.studyDaysPerWeek === 4 || ep.studyDaysPerWeek === 6 ? ep.studyDaysPerWeek : 5;
+        const dailyWordCap =
+          typeof ep.dailyWordCap === 'number' && Number.isFinite(ep.dailyWordCap)
+            ? Math.max(5, Math.min(60, Math.floor(ep.dailyWordCap)))
+            : undefined;
+        const autoScheduleInMissions =
+          typeof ep.autoScheduleInMissions === 'boolean' ? ep.autoScheduleInMissions : undefined;
+
+        let pronouncerVoicePref: SpellingPronouncerVoicePref | undefined = undefined;
+        if (isRecord(ep.pronouncerVoicePref)) {
+          const vp = ep.pronouncerVoicePref;
+          if (vp.mode === 'auto' || vp.mode === 'parent-read') {
+            pronouncerVoicePref = { mode: vp.mode };
+          } else if (vp.mode === 'shuffle') {
+            const VALID_ACCENTS = new Set<string>(['all', 'en-US', 'en-GB', 'en-AU', 'en-CA']);
+            const accentFilter =
+              typeof vp.accentFilter === 'string' && VALID_ACCENTS.has(vp.accentFilter)
+                ? (vp.accentFilter as SpellingPronouncerAccentFilter)
+                : undefined;
+            pronouncerVoicePref = {
+              mode: 'shuffle',
+              ...(accentFilter ? { accentFilter } : {}),
+            };
+          } else if (
+            vp.mode === 'fixed' &&
+            typeof vp.voiceURI === 'string' &&
+            vp.voiceURI.trim()
+          ) {
+            pronouncerVoicePref = {
+              mode: 'fixed',
+              voiceURI: vp.voiceURI.trim().slice(0, 160),
+              voiceName:
+                typeof vp.voiceName === 'string' && vp.voiceName.trim()
+                  ? vp.voiceName.trim().slice(0, 80)
+                  : vp.voiceURI.trim().slice(0, 80),
+              lang:
+                typeof vp.lang === 'string' && vp.lang.trim()
+                  ? vp.lang.trim().slice(0, 24)
+                  : 'en-US',
+            };
+          }
+        }
+
+        const claimedMilestones = Array.isArray(ep.claimedMilestones)
+          ? (Array.from(
+              new Set(
+                ep.claimedMilestones.filter(
+                  (m): m is SpellingExamMilestonePct =>
+                    m === 25 || m === 50 || m === 75 || m === 100,
+                ),
+              ),
+            ).sort((a, b) => a - b) as SpellingExamMilestonePct[])
+          : undefined;
+
+        const mockHistory: SpellingMockBeeResult[] = [];
+        if (Array.isArray(ep.mockHistory)) {
+          const seenMockIds = new Set<string>();
+          for (const rawH of ep.mockHistory) {
+            if (mockHistory.length >= MAX_SPELLING_MOCK_HISTORY) break;
+            if (!isRecord(rawH) || typeof rawH.id !== 'string' || !rawH.id.trim()) continue;
+            const cleanId = rawH.id.trim().slice(0, 80);
+            if (seenMockIds.has(cleanId)) continue;
+            const dateKey = isValidSpellingDateKey(rawH.dateKey) ? rawH.dateKey : undefined;
+            const completedAt =
+              typeof rawH.completedAt === 'string' && Number.isFinite(Date.parse(rawH.completedAt))
+                ? rawH.completedAt
+                : undefined;
+            if (!dateKey || !completedAt) continue;
+            const mode = rawH.mode === 'oral-pronouncer' ? 'oral-pronouncer' : 'mock-stage';
+            const totalWords =
+              typeof rawH.totalWords === 'number' && Number.isFinite(rawH.totalWords) && rawH.totalWords > 0
+                ? Math.min(200, Math.floor(rawH.totalWords))
+                : 0;
+            if (totalWords <= 0) continue;
+            const correctCount =
+              typeof rawH.correctCount === 'number' && Number.isFinite(rawH.correctCount)
+                ? Math.max(0, Math.min(totalWords, Math.floor(rawH.correctCount)))
+                : 0;
+            const accuracyPct = Math.round((correctCount / totalWords) * 100);
+            const maxStreak =
+              typeof rawH.maxStreak === 'number' && Number.isFinite(rawH.maxStreak)
+                ? Math.max(0, Math.min(totalWords, Math.floor(rawH.maxStreak)))
+                : 0;
+            const readinessPctAtTime =
+              typeof rawH.readinessPctAtTime === 'number' && Number.isFinite(rawH.readinessPctAtTime)
+                ? Math.max(0, Math.min(100, Math.round(rawH.readinessPctAtTime)))
+                : 0;
+            const missedWords = Array.isArray(rawH.missedWords)
+              ? Array.from(
+                  new Set(
+                    rawH.missedWords
+                      .filter((w): w is string => typeof w === 'string')
+                      .map((w) => w.trim().toLowerCase())
+                      .filter((w) => SPELLING_WORD_KEY_RE.test(w)),
+                  ),
+                ).slice(0, 25)
+              : [];
+            seenMockIds.add(cleanId);
+            mockHistory.push({
+              id: cleanId,
+              dateKey,
+              completedAt,
+              mode,
+              totalWords,
+              correctCount,
+              accuracyPct,
+              maxStreak,
+              readinessPctAtTime,
+              missedWords,
+            });
+          }
+        }
+
+        let dailyPrepTracker: SpellingExamPlan['dailyPrepTracker'] = undefined;
+        if (isRecord(ep.dailyPrepTracker) && isValidSpellingDateKey(ep.dailyPrepTracker.dateKey)) {
+          const dtDateKey: string = ep.dailyPrepTracker.dateKey;
+          const dt = ep.dailyPrepTracker;
+          const clampCnt = (v: unknown) =>
+            typeof v === 'number' && Number.isFinite(v) && v >= 0
+              ? Math.min(500, Math.floor(v))
+              : 0;
+          dailyPrepTracker = {
+            dateKey: dtDateKey,
+            wordsPracticed: clampCnt(dt.wordsPracticed),
+            newWordsSwept: clampCnt(dt.newWordsSwept),
+            reviewWordsDone: clampCnt(dt.reviewWordsDone),
+            ...(dt.dailyBonusClaimed === true ? { dailyBonusClaimed: true } : {}),
+          };
+        }
+
+        sanitizedExamPlan = {
+          title,
+          examDate,
+          planStartDate,
+          scopeMode,
+          ...(builtInLevels && builtInLevels.length > 0 ? { builtInLevels } : {}),
+          ...(customSetIds && customSetIds.length > 0 ? { customSetIds } : {}),
+          taperBufferDays,
+          studyDaysPerWeek,
+          ...(dailyWordCap !== undefined ? { dailyWordCap } : {}),
+          ...(autoScheduleInMissions !== undefined ? { autoScheduleInMissions } : {}),
+          ...(pronouncerVoicePref ? { pronouncerVoicePref } : {}),
+          ...(claimedMilestones && claimedMilestones.length > 0 ? { claimedMilestones } : {}),
+          ...(mockHistory.length > 0 ? { mockHistory } : {}),
+          ...(dailyPrepTracker ? { dailyPrepTracker } : {}),
+        };
+      }
+
+      const sanitizedExamDailyBonusDateKey: string | undefined = isValidSpellingDateKey(
+        obj.spellingExamDailyBonusDateKey,
+      )
+        ? obj.spellingExamDailyBonusDateKey
+        : undefined;
+
+      const sanitizedMilestoneDates: Partial<Record<SpellingExamMilestonePct, string>> = {};
+      if (isRecord(obj.spellingExamMilestoneClaimedDates)) {
+        const rawDates = obj.spellingExamMilestoneClaimedDates;
+        for (const ms of [25, 50, 75, 100] as const) {
+          const val = rawDates[String(ms)];
+          if (isValidSpellingDateKey(val)) {
+            sanitizedMilestoneDates[ms] = val;
+          }
+        }
+      }
+
       return {
         ...(sanitizedCustomSpelling.length > 0
           ? { customSpellingSets: sanitizedCustomSpelling }
@@ -1207,6 +1490,13 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         ...(sanitizedDiagDaily ? { spellingDiagnosticDailyTokens: sanitizedDiagDaily } : {}),
         ...(sanitizedPrefSize !== undefined
           ? { spellingPreferredSessionSize: sanitizedPrefSize }
+          : {}),
+        ...(sanitizedExamPlan ? { spellingExamPlan: sanitizedExamPlan } : {}),
+        ...(sanitizedExamDailyBonusDateKey
+          ? { spellingExamDailyBonusDateKey: sanitizedExamDailyBonusDateKey }
+          : {}),
+        ...(Object.keys(sanitizedMilestoneDates).length > 0
+          ? { spellingExamMilestoneClaimedDates: sanitizedMilestoneDates }
           : {}),
       };
     })(),

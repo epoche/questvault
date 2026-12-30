@@ -14,6 +14,8 @@ import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
 import { ENGLISH_READING_QUESTS } from '../subjects/english/readingQuests';
 import { ENGLISH_ROOT_FAMILIES } from '../subjects/english/rootFamilies';
 import { ENGLISH_SPELLING_SETS } from '../subjects/english/spellingSets';
+import { computeSpellingExamSnapshot } from '../subjects/english/spellingExamEngine';
+import { makeSpellingExamPrepQuestId } from '../subjects/english/spellingStateHelpers';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import { EXPLORE_UNIT_META_LIST } from '../subjects/explore/exploreTypes';
 import { ALL_LOGIC_MODULES } from '../subjects/logic/logicTypes';
@@ -404,7 +406,7 @@ interface CandidateQuest {
   source: ScheduleItemSource;
   originalDayIndex?: ScheduleDayIndex;
   carriedFromWeekKey?: string;
-  kind?: 'quest' | 'external' | 'delayed-review';
+  kind?: 'quest' | 'external' | 'delayed-review' | 'spelling-prep';
   externalCourseId?: string;
   externalLessonId?: string;
   externalPlatform?: string;
@@ -606,7 +608,12 @@ export function computeWeeklyScheduleRecap(
       run.questSetId.startsWith('arcade-') ||
       run.questSetId.startsWith('mixed-') ||
       run.questSetId.includes('-srs-review') ||
-      run.questSetId.includes('-tricky-rematch')
+      run.questSetId.includes('-tricky-rematch') ||
+      run.questSetId === 'spelling-mock-stage' ||
+      run.questSetId === 'spelling-oral-pronouncer' ||
+      run.questSetId.startsWith('spelling-diag-') ||
+      run.questSetId.startsWith('spell-off-') ||
+      run.questSetId.startsWith('spelling-exam-prep')
     ) {
       continue;
     }
@@ -796,6 +803,9 @@ export function generateSmartWeeklySchedule(
   if (options.includeCarryoverAndWeaknesses !== false) {
     const recap = computeWeeklyScheduleRecap(player, now, options.targetWeekKey);
     for (const item of recap.unfinishedItems.slice(0, 3)) {
+      if (item.kind === 'spelling-prep' || item.questSetId.startsWith('spelling-exam-prep')) {
+        continue;
+      }
       if (usedIds.has(item.questSetId)) continue;
       usedIds.add(item.questSetId);
       priorityQueue.push({
@@ -871,6 +881,35 @@ export function generateSmartWeeklySchedule(
     4: [],
     5: [],
   };
+
+  // Pre-slot daily Spelling Bee Exam Prep when an active countdown plan enables autoScheduleInMissions
+  const spellingExamSnap = computeSpellingExamSnapshot(player, todayKey);
+  if (
+    spellingExamSnap &&
+    spellingExamSnap.plan.autoScheduleInMissions !== false &&
+    spellingExamSnap.daysUntilExam >= 0
+  ) {
+    const prepDays: ScheduleDayIndex[] =
+      spellingExamSnap.plan.studyDaysPerWeek === 4 ? [1, 2, 4, 5] : [1, 2, 3, 4, 5];
+    const countdownTag =
+      spellingExamSnap.daysUntilExam === 0
+        ? `🌟 比賽日暖身 · ${spellingExamSnap.dailyQuota.totalTarget} 詞`
+        : `倒數 ${spellingExamSnap.daysUntilExam} 天 · 約 ${spellingExamSnap.dailyQuota.totalTarget} 詞`;
+    for (const day of prepDays) {
+      const prepId = makeSpellingExamPrepQuestId(day);
+      if (usedIds.has(prepId) || dayBuckets[day].length >= perDay) continue;
+      usedIds.add(prepId);
+      dayBuckets[day].push({
+        questSetId: prepId,
+        subjectId: 'english',
+        title: `🐝 ${spellingExamSnap.plan.title} 每日備賽`,
+        tag: countdownTag,
+        tier: getBaselineTierForSubject(player, 'english'),
+        source: 'spelling-prep',
+        kind: 'spelling-prep',
+      });
+    }
+  }
 
   // Spread external video lessons cleanly across Mon–Fri (at most 1 video per day first, up to 5/week)
   const videoDayOrder: ScheduleDayIndex[] = [1, 3, 2, 4, 5];
@@ -1133,6 +1172,46 @@ export function buildDefaultTodayAutoMissions(
         ...(nextLesson.pairedQuestSetId ? { pairedQuestSetId: nextLesson.pairedQuestSetId } : {}),
       });
       break;
+    }
+  }
+
+  // Spelling Bee Exam Countdown Autopilot: when a date-bound plan is active without a custom weekly schedule,
+  // include today's Spelling Bee prep slot so the child sees it right inside Today's Mission Board.
+  const spellingSnapToday = computeSpellingExamSnapshot(player, todayKey);
+  if (
+    spellingSnapToday &&
+    spellingSnapToday.plan.autoScheduleInMissions !== false &&
+    spellingSnapToday.daysUntilExam >= 0
+  ) {
+    const weekday = getWeekdayIndex(now);
+    const effectiveDay = (weekday >= 6 ? 5 : weekday) as ScheduleDayIndex;
+    const prepId = makeSpellingExamPrepQuestId(effectiveDay);
+    if (!usedIds.has(prepId)) {
+      usedIds.add(prepId);
+      const donePrepRun = player.runHistory.find(
+        (r) =>
+          r.questSetId === prepId &&
+          getLocalDateKey(new Date(r.completedAt)) === todayKey,
+      );
+      const isPrepDoneToday = Boolean(donePrepRun) || spellingSnapToday.todayProgress.goalMet;
+      const doneTimestamp =
+        donePrepRun?.completedAt ?? (isPrepDoneToday ? now.toISOString() : undefined);
+      items.push({
+        id: createScheduleItemId(weekKey, prepId, seq++),
+        questSetId: prepId,
+        subjectId: 'english',
+        title: `🐝 ${spellingSnapToday.plan.title} 每日備賽`,
+        tag: isPrepDoneToday
+          ? '✅ 今日備賽已完成'
+          : spellingSnapToday.daysUntilExam === 0
+            ? `🌟 比賽日暖身 · ${spellingSnapToday.dailyQuota.totalTarget} 詞`
+            : `倒數 ${spellingSnapToday.daysUntilExam} 天 · ${spellingSnapToday.dailyQuota.totalTarget} 詞`,
+        tier: getBaselineTierForSubject(player, 'english'),
+        dayIndex: effectiveDay,
+        source: 'spelling-prep',
+        kind: 'spelling-prep',
+        ...(doneTimestamp ? { completedAt: doneTimestamp } : {}),
+      });
     }
   }
 

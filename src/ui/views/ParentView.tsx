@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   BarChart3,
+  CalendarClock,
   Check,
   ClipboardList,
   Copy,
@@ -11,7 +12,10 @@ import {
   Flame,
   Lightbulb,
   Mail,
+  Mic,
+  Printer,
   Settings,
+  Settings2,
   ShieldCheck,
   Sparkles,
   Target,
@@ -44,6 +48,7 @@ import type {
   WeeklySchedule,
 } from '../../core/types';
 import type { ChineseWordSet } from '../../subjects/chinese/types';
+import { computeSpellingExamSnapshot } from '../../subjects/english/spellingExamEngine';
 import type { SpellingSet } from '../../subjects/english/spellingTypes';
 import type { WordSet } from '../../subjects/english/types';
 import { DeviceVoiceSyncPanel } from '../components/DeviceVoiceSyncPanel';
@@ -78,8 +83,11 @@ interface ParentViewProps {
   onStartSpellingSet?: (set: SpellingSet, initialMode?: 'practice' | 'stage') => void;
   onOpenCustomImporter: (subjectId: 'english' | 'chinese') => void;
   onDeleteCustomSet: (id: string) => void;
-  onOpenCustomSpellingImporter?: () => void;
+  onOpenCustomSpellingImporter?: (initialKind?: 'weekly' | 'competition') => void;
   onDeleteCustomSpellingSet?: (id: string) => void;
+  onOpenSpellingExamSetup?: () => void;
+  onOpenSpellingPronouncer?: () => void;
+  onOpenSpellingPrintPrep?: () => void;
   onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
   onUpdateWeeklyFocusTracks?: (tracks: FocusTrackId[]) => void;
@@ -147,6 +155,9 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onDeleteCustomSet,
   onOpenCustomSpellingImporter,
   onDeleteCustomSpellingSet,
+  onOpenSpellingExamSetup,
+  onOpenSpellingPronouncer,
+  onOpenSpellingPrintPrep,
   onSetParentPin,
   onUpdateWeeklyGoal,
   onUpdateWeeklyFocusTracks,
@@ -213,6 +224,10 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const pendingVoiceCount = useMemo(() => getPendingVoiceReviewLessons(player).length, [player]);
   const weeklyExamBlindSpotCount = useMemo(
     () => collectWeeklyExamScope(player, getIsoWeekKey()).blindSpotLessons.length,
+    [player],
+  );
+  const spellingExamSnap = useMemo(
+    () => computeSpellingExamSnapshot(player, getLocalDateKey()),
     [player],
   );
 
@@ -585,6 +600,117 @@ export const ParentView: React.FC<ParentViewProps> = ({
               </button>
             </div>
           </section>
+
+          {/* Spelling Bee Exam Countdown Overview Card (Prominent when active; compact CTA otherwise) */}
+          {spellingExamSnap ? (
+            <section
+              data-testid="parent-overview-spelling-exam-card"
+              className="qv-surface rounded-3xl border-2 border-[#F59E0B] bg-gradient-to-r from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-4 sm:p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums">
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>
+                        {spellingExamSnap.daysUntilExam > 0
+                          ? `倒數 ${spellingExamSnap.daysUntilExam} 天 · ${spellingExamSnap.plan.examDate}`
+                          : spellingExamSnap.daysUntilExam === 0
+                            ? '🌟 今天比賽日'
+                            : '🏆 已過考期'}
+                      </span>
+                    </span>
+                    <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums">
+                      備戰度 {spellingExamSnap.readinessPct}%（預期 {spellingExamSnap.expectedReadinessPct}%）
+                    </span>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        spellingExamSnap.paceStatus === 'behind'
+                          ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]'
+                          : spellingExamSnap.paceStatus === 'ahead' ||
+                              spellingExamSnap.paceStatus === 'completed'
+                            ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                            : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
+                      }`}
+                    >
+                      {spellingExamSnap.paceStatus === 'behind'
+                        ? '⚠️ 進度偏緊'
+                        : spellingExamSnap.paceStatus === 'completed'
+                          ? '👑 考前完熟'
+                          : spellingExamSnap.paceStatus === 'ahead'
+                            ? '✨ 超前進度'
+                            : '✅ 穩定推進'}
+                    </span>
+                  </div>
+                  <h2 className="font-display text-base font-extrabold text-[#1C1917]">
+                    🐝 {spellingExamSnap.plan.title}
+                    <span className="ml-2 text-xs font-bold text-[#57534E]">
+                      {spellingExamSnap.scopeLabelZh}（{spellingExamSnap.totalWords} 詞）
+                    </span>
+                  </h2>
+                  <p className="text-xs font-semibold text-[#57534E] tabular-nums">
+                    ✅ 穩固 {spellingExamSnap.freshVerifiedCount} · 🔄 SRS 到期{' '}
+                    {spellingExamSnap.dueReviewCount} · 🟠 不熟 {spellingExamSnap.needReviewCount}{' '}
+                    · ⬜ 未考 {spellingExamSnap.untestedCount} · 今日建議{' '}
+                    {spellingExamSnap.dailyQuota.totalTarget} 詞（已完成{' '}
+                    {spellingExamSnap.todayProgress.practiced}）
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {onOpenSpellingPronouncer && (
+                    <button
+                      type="button"
+                      onClick={onOpenSpellingPronouncer}
+                      className="qv-btn inline-flex items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#1E1B4B] px-3 py-1.5 text-xs font-extrabold text-[#FDE047]"
+                    >
+                      <Mic className="h-3.5 w-3.5" />
+                      <span>多語音口考</span>
+                    </button>
+                  )}
+                  {onOpenSpellingPrintPrep && (
+                    <button
+                      type="button"
+                      onClick={onOpenSpellingPrintPrep}
+                      className="qv-btn inline-flex items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#1C1917]"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>印高危小抄</span>
+                    </button>
+                  )}
+                  {onOpenSpellingExamSetup && (
+                    <button
+                      type="button"
+                      onClick={onOpenSpellingExamSetup}
+                      className="qv-btn inline-flex items-center gap-1 rounded-xl border border-[#D6C7B2] bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#57534E]"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                      <span>調整</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          ) : (
+            onOpenSpellingExamSetup && (
+              <section
+                data-testid="parent-overview-spelling-setup-hint"
+                className="rounded-3xl border border-dashed border-[#F59E0B] bg-[#FFFDF7] px-4 py-3 flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="text-xs font-bold text-[#92400E]">
+                  🐝 有即將參加的 Spelling Bee 比賽嗎？設定考期倒數即可自動排課、追蹤記憶曲線並啟用多語音電腦發音官口考！
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenSpellingExamSetup}
+                  className="qv-btn inline-flex items-center gap-1 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#92400E]"
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  <span>設定備賽倒數</span>
+                </button>
+              </section>
+            )
+          )}
 
           {/* Core 4 KPI Cards */}
           <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
@@ -980,7 +1106,13 @@ export const ParentView: React.FC<ParentViewProps> = ({
             onDeleteCustomSpellingSet={onDeleteCustomSpellingSet}
           />
 
-          <ParentLabAccordion player={player} initialOpenSection={focusedAccordion} />
+          <ParentLabAccordion
+            player={player}
+            initialOpenSection={focusedAccordion}
+            onOpenSpellingExamSetup={onOpenSpellingExamSetup}
+            onOpenSpellingPronouncer={onOpenSpellingPronouncer}
+            onOpenSpellingPrintPrep={onOpenSpellingPrintPrep}
+          />
         </div>
       )}
 

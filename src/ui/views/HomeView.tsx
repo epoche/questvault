@@ -94,6 +94,9 @@ import type { ChineseShelfMode } from './home/HomeChineseShelf';
 import type { EnglishExtraMode } from './home/HomeEnglishExtras';
 import type { MathShelfMode } from './home/HomeMathShelf';
 
+const SpellingExamBanner = lazy(() =>
+  import('../components/SpellingExamBanner').then((m) => ({ default: m.SpellingExamBanner })),
+);
 const HomeMathShelf = lazy(() =>
   import('./home/HomeMathShelf').then((m) => ({ default: m.HomeMathShelf })),
 );
@@ -123,6 +126,10 @@ interface HomeViewProps {
   onOpenLogicLab?: (moduleId?: import('../../subjects/logic/logicTypes').LogicModuleId) => void;
   onOpenExploreLab?: (opts?: { domain?: 'science' | 'social'; unitId?: string }) => void;
   onOpenSpellingHub?: () => void;
+  onStartSpellingDailyPrep?: () => void;
+  onOpenSpellingPronouncer?: () => void;
+  onOpenSpellingExamSetup?: () => void;
+  onClaimSpellingExamMilestone?: (milestone: import('../../core/types').SpellingExamMilestonePct) => void;
   onOpenMixedWarmup?: (mode: MixedWarmupMode) => void;
   onOpenWeeklyExam?: (initialMode?: 'lobby' | 'review' | 'official') => void;
   onClaimDailyQuest: () => void;
@@ -224,6 +231,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenLogicLab,
   onOpenExploreLab,
   onOpenSpellingHub,
+  onStartSpellingDailyPrep,
+  onOpenSpellingPronouncer,
+  onOpenSpellingExamSetup,
+  onClaimSpellingExamMilestone,
   onOpenMixedWarmup,
   onOpenWeeklyExam,
   onClaimDailyQuest,
@@ -326,6 +337,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     player.subjectTiers,
     player.weeklySchedules,
     player.externalCourses,
+    player.spellingExamPlan,
+    player.spellingWordFlags,
+    player.spellingVerifiedWords,
+    player.customSpellingSets,
   ]);
 
   const voucherDialogRef = useDialogA11y<HTMLDivElement>({
@@ -521,6 +536,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       focusRec.action.kind === 'english-root' ||
       (focusRec.action.kind === 'figurative' && Boolean(onStartFigurativeSet)) ||
       (focusRec.action.kind === 'spelling-set' && Boolean(onOpenSpellingHub)) ||
+      (focusRec.action.kind === 'spelling-exam-daily-prep' &&
+        Boolean(onStartSpellingDailyPrep || onOpenSpellingHub)) ||
       focusRec.action.kind === 'chinese-chapter' ||
       (focusRec.action.kind === 'english-chapter' && Boolean(onStartEnglishChapterSeries)) ||
       (focusRec.action.kind === 'logic-lab' && Boolean(onOpenLogicLab)) ||
@@ -598,6 +615,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           return;
         case 'spelling-set':
           onOpenSpellingHub?.();
+          return;
+        case 'spelling-exam-daily-prep':
+          if (onStartSpellingDailyPrep) onStartSpellingDailyPrep();
+          else onOpenSpellingHub?.();
           return;
         case 'chinese-chapter':
           onStartChapterSeries(focusRec.action.series);
@@ -784,6 +805,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onStartFactFluency={onStartFactFluency}
         onStartChineseListening={onStartChineseListening}
       />
+
+      {/* 🐝 Spelling Bee Exam Countdown Banner (renders ONLY when an exam plan is active) */}
+      {player.spellingExamPlan && (
+        <Suspense fallback={null}>
+          <SpellingExamBanner
+            player={player}
+            isZh={isZh}
+            onStartDailyPrep={() => {
+              if (onStartSpellingDailyPrep) onStartSpellingDailyPrep();
+              else onOpenSpellingHub?.();
+            }}
+            onOpenPronouncer={onOpenSpellingPronouncer}
+            onOpenSetup={onOpenSpellingExamSetup}
+            onClaimMilestone={onClaimSpellingExamMilestone}
+          />
+        </Suspense>
+      )}
 
       {/* 🗓️ Today's Missions Board (Parent Weekly Schedule with Auto-Rollover or Guided Path) */}
       <TodayMissionBoard

@@ -143,7 +143,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       ...entry,
       masteryStatus: getSpellingWordMasteryStatus(entry.item.word, masterySlice),
       graduationStreak: getSpellingWordGraduationStreak(entry.item.word, masterySlice),
-      zhMeaning: getSpellingZhMeaning(entry.item.word),
+      zhMeaning: entry.item.zhMeaning || getSpellingZhMeaning(entry.item.word),
     }));
   }, [customPlayableSets, completedSpellingIds, wordMastery, masterySlice]);
 

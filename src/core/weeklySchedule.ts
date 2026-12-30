@@ -74,6 +74,7 @@ export const VALID_SCHEDULE_SOURCES = new Set<string>([
   'weakness',
   'external-course',
   'delayed-review',
+  'spelling-prep',
 ]);
 
 /** Local weekday index: 1 = Monday .. 7 = Sunday */
@@ -329,6 +330,67 @@ export function markScheduledQuestCompleted(
 
   const nextItems = schedule.items.map((item, i) =>
     i === idx ? { ...item, completedAt: nowIso } : item,
+  );
+  return {
+    ...state,
+    weeklySchedules: {
+      ...state.weeklySchedules,
+      [weekKey]: {
+        ...schedule,
+        updatedAt: nowIso,
+        items: nextItems,
+      },
+    },
+  };
+}
+
+/**
+ * Marks the active week's scheduled Spelling Bee daily prep mission completed, handling:
+ * 1) Explicit `preferredQuestSetId` (e.g., launched directly from a rolled-over or specific weekday card)
+ * 2) Today's weekday slot (`spelling-exam-prep:d{effectiveDay}`)
+ * 3) Earliest uncompleted `kind === 'spelling-prep'` slot with `dayIndex <= effectiveDay`
+ *    (so 4-day schedules, weekday rollovers, and Sat–Sun weekend buffer cards tick off cleanly).
+ */
+export function markNextPendingSpellingPrepCompleted(
+  state: PlayerState,
+  preferredQuestSetId: string | undefined,
+  nowIso: string = new Date().toISOString(),
+): PlayerState {
+  const nowDate = Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date();
+  const weekKey = getIsoWeekKey(nowDate);
+  const schedule = state.weeklySchedules?.[weekKey];
+  if (!schedule || schedule.items.length === 0) return state;
+
+  const weekday = getWeekdayIndex(nowDate);
+  const effectiveDay: ScheduleDayIndex = weekday >= 6 ? 5 : (weekday as ScheduleDayIndex);
+
+  let targetIdx = -1;
+  if (preferredQuestSetId) {
+    targetIdx = schedule.items.findIndex(
+      (item) => item.questSetId === preferredQuestSetId && !item.completedAt,
+    );
+  }
+  if (targetIdx < 0) {
+    const todayQuestId = `spelling-exam-prep:d${effectiveDay}`;
+    targetIdx = schedule.items.findIndex(
+      (item) => item.questSetId === todayQuestId && !item.completedAt,
+    );
+  }
+  if (targetIdx < 0) {
+    let bestDay = 99;
+    schedule.items.forEach((item, idx) => {
+      if (item.kind === 'spelling-prep' && !item.completedAt && item.dayIndex <= effectiveDay) {
+        if (item.dayIndex < bestDay) {
+          bestDay = item.dayIndex;
+          targetIdx = idx;
+        }
+      }
+    });
+  }
+  if (targetIdx < 0) return state;
+
+  const nextItems = schedule.items.map((item, i) =>
+    i === targetIdx ? { ...item, completedAt: nowIso } : item,
   );
   return {
     ...state,
@@ -785,6 +847,14 @@ export function computeTodayMissions(
         ...(exemptDone ? { exempt: true } : {}),
       };
     }
+    if (item.kind === 'spelling-prep' && item.completedAt) {
+      return {
+        item,
+        isCarryover: false,
+        done: true,
+        assisted: false,
+      };
+    }
     const todayRuns = state.runHistory.filter(
       (r) =>
         r.questSetId === item.questSetId &&
@@ -978,7 +1048,10 @@ export function sanitizeScheduleItem(raw: unknown): WeeklyScheduleItem | null {
       : undefined;
   const deferredToWeekend = obj.deferredToWeekend === true ? true : undefined;
   const kind =
-    obj.kind === 'external' || obj.kind === 'delayed-review' || obj.kind === 'quest'
+    obj.kind === 'external' ||
+    obj.kind === 'delayed-review' ||
+    obj.kind === 'quest' ||
+    obj.kind === 'spelling-prep'
       ? obj.kind
       : undefined;
   const externalCourseId =

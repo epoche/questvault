@@ -27,6 +27,8 @@ export interface SpellingItem {
   /** Context sentence with ___ masking the target word (strictly no spoiler). */
   contextSentence: string;
   memoryTip: string;
+  /** Optional custom Traditional Chinese meaning for school-specific words not in built-in zh dictionary */
+  zhMeaning?: string;
   /** True only for parent-imported words not found in the built-in catalog (no fabricated POS/origin/syllables). */
   isUnenrichedCustom?: boolean;
 }
@@ -199,10 +201,15 @@ export function buildVocabularyRoundQuestions(
   });
 }
 
+export const MAX_WEEKLY_SPELLING_WORDS = 50;
+export const MAX_COMPETITION_SPELLING_WORDS = 500;
+
 export interface CustomSpellingParseResult {
   ok: true;
   record: CustomSpellingSetRecord;
   enrichedCount: number;
+  unenrichedWords: string[];
+  truncatedCount: number;
 }
 
 export interface CustomSpellingParseError {
@@ -212,11 +219,26 @@ export interface CustomSpellingParseError {
 
 const CUSTOM_SPELLING_WORD_RE = /^[a-z]{2,24}$/;
 
+export function sanitizeCustomSyllables(word: string, rawSyllables?: string): string | undefined {
+  if (!rawSyllables) return undefined;
+  const cleaned = rawSyllables
+    .trim()
+    .toLowerCase()
+    .replace(/[·•・\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!cleaned || !/^[a-z-]+$/.test(cleaned)) return undefined;
+  if (cleaned.replace(/-/g, '') !== word.toLowerCase()) return undefined;
+  return cleaned;
+}
+
 /**
- * Parses parent-pasted weekly school Spelling Lists into a sanitized CustomSpellingSetRecord.
+ * Parses parent-pasted weekly school Spelling Lists (3–50 words) OR official school Spelling Bee
+ * competition study lists (3–500 words) into a sanitized CustomSpellingSetRecord.
  * Supports:
  * - Plain words separated by commas, semicolons, Chinese commas, or newlines
  * - `word - definition`, `word : definition`, `word – definition`, or tab-separated lines
+ * - Pipe-delimited AI-enriched lines: `word | 中文意思 | definition | contextSentence (with ___)`
  * Auto-detects how many words match the built-in Spelling Bee catalog for rich metadata enrichment.
  */
 export function parseCustomSpellingList(
@@ -224,11 +246,17 @@ export function parseCustomSpellingList(
   rawText: string,
   knownLookup: ReadonlyMap<string, SpellingItem>,
   nowIso = new Date().toISOString(),
+  options?: { kind?: 'weekly' | 'competition' },
 ): CustomSpellingParseResult | CustomSpellingParseError {
-  const cleanTitle = rawTitle.trim().slice(0, 60) || 'My Weekly Spelling List';
+  const kind = options?.kind === 'competition' ? 'competition' : 'weekly';
+  const maxWords =
+    kind === 'competition' ? MAX_COMPETITION_SPELLING_WORDS : MAX_WEEKLY_SPELLING_WORDS;
+  const defaultTitle =
+    kind === 'competition' ? 'School Spelling Bee Official List' : 'My Weekly Spelling List';
+  const cleanTitle = rawTitle.trim().slice(0, 60) || defaultTitle;
   const trimmed = rawText.trim();
   if (!trimmed) {
-    return { ok: false, error: '請先貼上每週學校單字表（至少 3 個英文單字）。' };
+    return { ok: false, error: '請先貼上單字表（至少 3 個英文單字）。' };
   }
 
   const lines = trimmed
@@ -244,7 +272,32 @@ export function parseCustomSpellingList(
     const stripped = line.replace(/^(?:\d+[.)]\s+|[-*•]\s+)/, '').trim();
     if (!stripped) continue;
 
-    // Check if the line has an explicit word - definition separator
+    // 1. Pipe-delimited format: word | zhMeaning | definition | contextSentence | syllables(optional)
+    if (stripped.includes('|')) {
+      const cols = stripped.split('|').map((c) => c.trim());
+      const word = (cols[0] ?? '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+      if (CUSTOM_SPELLING_WORD_RE.test(word) && !seen.has(word)) {
+        seen.add(word);
+        const zhMeaning = cols[1] ? cols[1].slice(0, 80) : undefined;
+        const definition = cols[2] ? cols[2].slice(0, 160) : undefined;
+        const rawSent = cols[3] ? cols[3].slice(0, 200) : undefined;
+        const contextSentence =
+          rawSent && rawSent.includes('___') && !new RegExp(`\\b${word}\\b`, 'i').test(rawSent)
+            ? rawSent
+            : undefined;
+        const syllables = sanitizeCustomSyllables(word, cols[4]);
+        entries.push({
+          word,
+          ...(definition ? { definition } : {}),
+          ...(zhMeaning ? { zhMeaning } : {}),
+          ...(syllables ? { syllables } : {}),
+          ...(contextSentence ? { contextSentence } : {}),
+        });
+      }
+      continue;
+    }
+
+    // 2. Explicit word - definition separator
     const sepMatch = stripped.match(/^([a-zA-Z]{2,24})\s*(?:\t|\s+[-–—:]\s+|:\s+)(.+)$/);
     if (sepMatch) {
       const word = sepMatch[1].toLowerCase();
@@ -256,7 +309,7 @@ export function parseCustomSpellingList(
       continue;
     }
 
-    // Otherwise split plain word list by commas / semicolons / Chinese separators / whitespace
+    // 3. Plain word list separated by commas / semicolons / Chinese separators / whitespace
     const tokens = stripped
       .split(/[,;、，；\s]+/)
       .map((t) => t.replace(/[^a-zA-Z]/g, '').toLowerCase())
@@ -277,20 +330,29 @@ export function parseCustomSpellingList(
     };
   }
 
-  const capped = entries.slice(0, 25);
+  const truncatedCount = Math.max(0, entries.length - maxWords);
+  const capped = entries.slice(0, maxWords);
   let enrichedCount = 0;
+  const unenrichedWords: string[] = [];
   for (const entry of capped) {
-    if (knownLookup.has(entry.word)) enrichedCount += 1;
+    if (knownLookup.has(entry.word)) {
+      enrichedCount += 1;
+    } else if (!entry.definition && !entry.zhMeaning) {
+      unenrichedWords.push(entry.word);
+    }
   }
 
   const id = `custom-spell-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   return {
     ok: true,
     enrichedCount,
+    unenrichedWords,
+    truncatedCount,
     record: {
       id,
       title: cleanTitle,
       createdAt: nowIso,
+      ...(kind === 'competition' ? { kind: 'competition' } : {}),
       words: capped,
     },
   };
@@ -305,6 +367,7 @@ export function customSpellingRecordToSet(
   record: CustomSpellingSetRecord,
   knownLookup: ReadonlyMap<string, SpellingItem>,
 ): SpellingSet {
+  const isCompetition = record.kind === 'competition';
   const items: SpellingItem[] = record.words.map((entry, idx) => {
     const word = entry.word.toLowerCase();
     const matched = knownLookup.get(word);
@@ -316,6 +379,7 @@ export function customSpellingRecordToSet(
         ...matched,
         id: `${record.id}-w${idx + 1}`,
         definition: safeParentDef ?? matched.definition,
+        ...(entry.zhMeaning?.trim() ? { zhMeaning: entry.zhMeaning.trim() } : {}),
       };
     }
 
@@ -324,17 +388,24 @@ export function customSpellingRecordToSet(
       customDef && !new RegExp(`\\b${word}\\b`, 'i').test(customDef)
         ? customDef
         : GENERIC_CUSTOM_SPELLING_DEF;
+    const customSent = entry.contextSentence?.trim();
+    const safeSent =
+      customSent && customSent.includes('___') && !new RegExp(`\\b${word}\\b`, 'i').test(customSent)
+        ? customSent
+        : 'Listen closely to the pronouncer and spell the word ___.';
+    const customSyllables = sanitizeCustomSyllables(word, entry.syllables);
     return {
       id: `${record.id}-w${idx + 1}`,
       word,
       partOfSpeech: 'noun',
       languageOfOrigin: 'old-english',
-      syllables: word,
-      ruleTag: 'School Weekly List',
+      syllables: customSyllables ?? word,
+      ruleTag: isCompetition ? 'Official Competition List' : 'School Weekly List',
       trickyPart: word.slice(0, Math.min(2, word.length)),
       definition: safeDef,
-      contextSentence: 'Listen closely to the pronouncer and spell the weekly word ___.',
+      contextSentence: safeSent,
       memoryTip: `Say "${word}" slowly out loud and break it into clear sound chunks!`,
+      ...(entry.zhMeaning?.trim() ? { zhMeaning: entry.zhMeaning.trim() } : {}),
       isUnenrichedCustom: true,
     };
   });
@@ -344,9 +415,11 @@ export function customSpellingRecordToSet(
     tier: 3,
     beeLevel: 'two-bee',
     title: record.title,
-    subtitle: `Parent Weekly Spelling List · ${items.length} words`,
-    badge: 'Weekly List',
-    emblemCollectibleId: 'space-astro-corgi',
+    subtitle: isCompetition
+      ? `Official School Spelling Bee List · ${items.length} words`
+      : `Parent Weekly Spelling List · ${items.length} words`,
+    badge: isCompetition ? 'Official List' : 'Weekly List',
+    emblemCollectibleId: isCompetition ? 'space-star-owl' : 'space-astro-corgi',
     isCustom: true,
     items,
   };

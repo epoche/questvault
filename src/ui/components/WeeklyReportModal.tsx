@@ -14,7 +14,9 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { getLocalDateKey } from '../../core/date';
 import { EXTERNAL_GRADE_LABELS } from '../../core/externalCourses';
+import { getNextWeekStartTimestamp, getWeekStartTimestamp } from '../../core/playerHelpers';
 import type { PlayerState, WeeklyReportEmailConfig } from '../../core/types';
 import {
   buildHardenedAppsScriptTemplate,
@@ -27,6 +29,8 @@ import {
   sanitizeWebhookUrl,
   sendWeeklyReportViaWebhook,
 } from '../../core/weeklyReport';
+import { buildWeeklyReportSpellingExamSummary } from '../../subjects/english/spellingExamEngine';
+import { getSpellingZhMeaning } from '../../subjects/english/spellingZhMeanings';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 
@@ -121,10 +125,19 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
     };
   }, [open]);
 
-  const report = useMemo(
-    () => buildWeeklySummaryReport(player, now ?? new Date()),
-    [player, now],
-  );
+  const report = useMemo(() => {
+    const refNow = now ?? new Date();
+    const spellingExam = player.spellingExamPlan
+      ? buildWeeklyReportSpellingExamSummary(
+          player,
+          getWeekStartTimestamp(refNow),
+          getNextWeekStartTimestamp(refNow),
+          getLocalDateKey(refNow),
+          getSpellingZhMeaning,
+        )
+      : undefined;
+    return buildWeeklySummaryReport(player, refNow, { spellingExam });
+  }, [player, now]);
 
   const parsedDraftRecipients = useMemo(
     () => parseRecipientsInput(recipientsDraft),
@@ -1051,6 +1064,91 @@ export const WeeklyReportModal: React.FC<WeeklyReportModalProps> = ({
               </div>
             </div>
           </section>
+
+          {/* Section 6: Spelling Bee Exam Countdown & Risk Words (rendered when exam plan active) */}
+          {report.spellingExam && (
+            <section
+              data-testid="weekly-report-section-spelling-exam"
+              className="qv-print-section rounded-2xl border border-amber-200 bg-amber-50/30 p-4 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-2">
+                <h3 className="text-sm sm:text-base font-black text-slate-900">
+                  六、🐝 Spelling Bee 備賽進度與本週重點口考字
+                </h3>
+                <span
+                  className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
+                    PACE_STATUS_BADGE[report.spellingExam.paceStatus].cls
+                  }`}
+                >
+                  {report.spellingExam.daysUntilExam > 0
+                    ? `倒數 ${report.spellingExam.daysUntilExam} 天`
+                    : report.spellingExam.daysUntilExam === 0
+                      ? '🌟 今天比賽'
+                      : '已過考期'}{' '}
+                  · 備戰度 {report.spellingExam.readinessPct}%
+                </span>
+              </div>
+
+              <div className="text-xs font-bold text-slate-700">
+                {report.spellingExam.title}（{report.spellingExam.scopeLabelZh} ·{' '}
+                {report.spellingExam.totalWords} 詞）｜比賽日 {report.spellingExam.examDate}｜建議每日{' '}
+                {report.spellingExam.dailyTarget} 詞
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+                <div className="rounded-xl bg-white border border-emerald-200 p-2.5">
+                  <div className="text-[11px] font-bold text-emerald-700">✅ 穩固已會</div>
+                  <div className="text-base font-black text-emerald-950">
+                    {report.spellingExam.freshVerifiedCount} 詞
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white border border-amber-200 p-2.5">
+                  <div className="text-[11px] font-bold text-amber-800">🔄 SRS 到期 / 🟠 不熟</div>
+                  <div className="text-base font-black text-amber-950">
+                    {report.spellingExam.dueReviewCount} / {report.spellingExam.needReviewCount}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white border border-sky-200 p-2.5">
+                  <div className="text-[11px] font-bold text-sky-700">本週實測 / 驗證</div>
+                  <div className="text-base font-black text-sky-950">
+                    {report.spellingExam.testedInWeek} / {report.spellingExam.verifiedInWeek} 詞
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white border border-purple-200 p-2.5">
+                  <div className="text-[11px] font-bold text-purple-700">本週口考 ／ 模擬賽</div>
+                  <div className="text-base font-black text-purple-950">
+                    {report.spellingExam.mockCountInWeek} 場
+                    {report.spellingExam.bestMockAccuracyInWeek !== null
+                      ? ` (${report.spellingExam.bestMockAccuracyInWeek}%)`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+
+              {report.spellingExam.topTroubleWords.length > 0 && (
+                <div className="rounded-xl bg-white border border-amber-200 p-3 space-y-1.5">
+                  <div className="text-xs font-black text-amber-900">
+                    🎙️ 本週最需家長口頭抽考的高危字（前 {report.spellingExam.topTroubleWords.length} 詞）：
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {report.spellingExam.topTroubleWords.map((tw) => (
+                      <span
+                        key={tw.word}
+                        className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950"
+                      >
+                        <span>{tw.word}</span>
+                        <span className="font-mono text-[10px] text-slate-500">({tw.syllables})</span>
+                        {tw.zhMeaning && <span className="text-amber-800">{tw.zhMeaning}</span>}
+                        {tw.missedCount > 0 && (
+                          <span className="text-rose-700">錯{tw.missedCount}×</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </div>

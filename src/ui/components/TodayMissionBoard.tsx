@@ -304,6 +304,7 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
             const isNextStep = idx === firstPendingIdx;
             const isExternal = item.kind === 'external' && Boolean(item.externalCourseId && item.externalLessonId);
             const isDelayedReview = item.kind === 'delayed-review';
+            const isSpellingPrep = item.kind === 'spelling-prep';
             const delayedRecord = item.delayedReviewId
               ? delayedReviewsById?.get(item.delayedReviewId)
               : undefined;
@@ -316,6 +317,7 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
               !done &&
               !isExternal &&
               !isDelayedReview &&
+              !isSpellingPrep &&
               Boolean(onOpenTestOut) &&
               Boolean(supportsTestOutIds?.has(item.questSetId));
 
@@ -330,9 +332,11 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                       ? 'border-[#7C3AED] bg-gradient-to-br from-white to-[#F5F3FF]'
                       : isExternal
                         ? 'border-[#DB2777] bg-gradient-to-br from-white to-[#FFF8FB]'
-                        : isNextStep
-                          ? 'border-[#2563EB] bg-white shadow-[0_4px_0_#2563EB]'
-                          : 'border-[#E5DFD3] bg-white'
+                        : isSpellingPrep
+                          ? 'border-[#D97706] bg-gradient-to-br from-white to-[#FFFBEB]'
+                          : isNextStep
+                            ? 'border-[#2563EB] bg-white shadow-[0_4px_0_#2563EB]'
+                            : 'border-[#E5DFD3] bg-white'
                 }`}
               >
                 <div className="space-y-2">
@@ -346,9 +350,11 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                               ? 'bg-[#7C3AED] text-white'
                               : isExternal
                                 ? 'bg-[#DB2777] text-white'
-                                : isNextStep
-                                  ? 'bg-[#2563EB] text-white'
-                                  : 'bg-[#F3EFE7] text-[#57534E]'
+                                : isSpellingPrep
+                                  ? 'bg-[#D97706] text-white'
+                                  : isNextStep
+                                    ? 'bg-[#2563EB] text-white'
+                                    : 'bg-[#F3EFE7] text-[#57534E]'
                         }`}
                       >
                         {done ? '✓' : `Step ${idx + 1}`}
@@ -362,6 +368,10 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
                           <Brain className="h-3 w-3" />
                           3 天延遲驗收
+                        </span>
+                      ) : isSpellingPrep ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                          🐝 {isZh ? '備賽配額' : 'Bee Prep'}
                         </span>
                       ) : (
                         <span
@@ -388,7 +398,7 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                         {mission.rolloverBadgeZh ?? (isZh ? '順延' : 'Rollover')}
                       </span>
                     )}
-                    {!mission.rolloverBadgeZh && !isCarryover && !done && snapshot.hasParentSchedule && !isExternal && !isDelayedReview && (
+                    {!mission.rolloverBadgeZh && !isCarryover && !done && snapshot.hasParentSchedule && !isExternal && !isDelayedReview && !isSpellingPrep && (
                       <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8]">
                         100%
                       </span>
@@ -464,9 +474,11 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                           ? 'border-[#A7F3D0] bg-white text-[#047857]'
                           : isDelayedReview
                             ? 'border-[#1C1917] bg-[#7C3AED] text-white'
-                            : isNextStep
-                              ? 'border-[#1C1917] bg-[#2563EB] text-white'
-                              : 'border-[#1C1917] bg-[#FAF7F2] text-[#1C1917] hover:bg-[#F3EFE7]'
+                            : isSpellingPrep
+                              ? 'border-[#1C1917] bg-[#F59E0B] text-[#1C1917]'
+                              : isNextStep
+                                ? 'border-[#1C1917] bg-[#2563EB] text-white'
+                                : 'border-[#1C1917] bg-[#FAF7F2] text-[#1C1917] hover:bg-[#F3EFE7]'
                       }`}
                     >
                       {done ? (
@@ -478,6 +490,11 @@ export const TodayMissionBoard: React.FC<TodayMissionBoardProps> = ({
                         <>
                           <Brain className="h-3.5 w-3.5" />
                           <span>開始 3 天驗收</span>
+                        </>
+                      ) : isSpellingPrep ? (
+                        <>
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>{isZh ? '開始今日備賽' : 'Start Bee Prep'}</span>
                         </>
                       ) : (
                         <>

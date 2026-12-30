@@ -39,7 +39,7 @@ import type {
   WeeklyReportEmailConfig,
   WeeklySchedule,
 } from '../../core/types';
-import { setWeeklyReportEmailConfig } from '../../core/weeklyReport';
+import { setWeeklyReportEmailConfig } from '../../core/weeklyReportConfig';
 import {
   claimDailyMissionChest,
   deleteWeeklySchedule,

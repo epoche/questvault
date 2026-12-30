@@ -29,7 +29,6 @@ import type {
   SchedulePaceId,
   SoloCheckEntry,
   SubjectId,
-  WeeklyReportEmailConfig,
   WeeklyScheduleItem,
 } from './types';
 import {
@@ -43,14 +42,32 @@ import {
   SCHEDULE_PACE_CATALOG,
 } from './weeklySchedule';
 
-export const MAX_WEEKLY_REPORT_RECIPIENTS = 5;
-export const MAX_WEBHOOK_URL_LENGTH = 300;
+import {
+  generateWebhookSecret,
+  MAX_WEBHOOK_URL_LENGTH,
+  MAX_WEEKLY_REPORT_RECIPIENTS,
+  parseRecipientsInput,
+  sanitizeEmailAddress,
+  sanitizeWebhookSecret,
+  sanitizeWebhookUrl,
+  sanitizeWeeklyReportEmailConfig,
+  setWeeklyReportEmailConfig,
+} from './weeklyReportConfig';
+
+export {
+  generateWebhookSecret,
+  MAX_WEBHOOK_URL_LENGTH,
+  MAX_WEEKLY_REPORT_RECIPIENTS,
+  parseRecipientsInput,
+  sanitizeEmailAddress,
+  sanitizeWebhookSecret,
+  sanitizeWebhookUrl,
+  sanitizeWeeklyReportEmailConfig,
+  setWeeklyReportEmailConfig,
+};
+
 export const MAX_MAILTO_URL_CHARS = 1950;
 export const WEBHOOK_TIMEOUT_MS = 12_000;
-
-const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
-const IPV4_LITERAL_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
-const INTEGER_OR_HEX_HOST_RE = /^(?:0x[0-9a-f]+|\d+)$/i;
 
 const SUBJECT_LABEL_ZH: Record<SubjectId, string> = {
   english: '英文',
@@ -69,7 +86,7 @@ export interface WeeklyReportScheduleItem {
   originalDayIndex: ScheduleDayIndex;
   originalDayLabelZh: string;
   isExternal: boolean;
-  kind: 'quest' | 'external' | 'delayed-review';
+  kind: 'quest' | 'external' | 'delayed-review' | 'spelling-prep';
   carriedFromWeekKey?: string;
   deferredToWeekend: boolean;
   rolloverBadgeZh?: string;
@@ -115,6 +132,36 @@ export interface WeeklyReportExamSummary {
   blindSpotCount: number;
   passThresholdPct: number;
   crownThresholdPct: number;
+}
+
+export interface WeeklyReportSpellingExamSummary {
+  title: string;
+  examDate: string;
+  scopeLabelZh: string;
+  daysUntilExam: number;
+  phaseLabelZh: string;
+  paceStatus: 'completed' | 'ahead' | 'on-track' | 'behind';
+  totalWords: number;
+  readinessPct: number;
+  expectedReadinessPct: number;
+  freshVerifiedCount: number;
+  dueReviewCount: number;
+  needReviewCount: number;
+  selfKnownCount: number;
+  untestedCount: number;
+  oralVerifiedCount: number;
+  dailyTarget: number;
+  testedInWeek: number;
+  verifiedInWeek: number;
+  mockCountInWeek: number;
+  bestMockAccuracyInWeek: number | null;
+  topTroubleWords: Array<{
+    word: string;
+    syllables: string;
+    zhMeaning?: string;
+    missedCount: number;
+    tagZh: string;
+  }>;
 }
 
 export interface WeeklySummaryReport {
@@ -170,146 +217,13 @@ export interface WeeklySummaryReport {
     returnTaiwan: ReturnTaiwanProgressSummary;
   };
   weeklyExam: WeeklyReportExamSummary;
+  spellingExam?: WeeklyReportSpellingExamSummary;
   attention: {
     pendingSoloCheckTotal: number;
     pendingSoloChecks: SoloCheckEntry[];
     weakSpotTotal: number;
     weakSpots: WeeklyReportWeakSpot[];
     writingCountThisWeek: number;
-  };
-}
-
-export function sanitizeEmailAddress(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim().toLowerCase();
-  if (!trimmed || trimmed.length > 120) return null;
-  if (/[\s<>()[\]\\,;:"\r\n]/.test(trimmed)) return null;
-  if (!EMAIL_RE.test(trimmed)) return null;
-  return trimmed;
-}
-
-export function parseRecipientsInput(raw: string): { valid: string[]; invalid: string[] } {
-  const tokens = raw
-    .split(/[\s,;，、\r\n]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-  const valid: string[] = [];
-  const invalid: string[] = [];
-  const seen = new Set<string>();
-  for (const token of tokens) {
-    const clean = sanitizeEmailAddress(token);
-    if (!clean) {
-      invalid.push(token);
-      continue;
-    }
-    if (seen.has(clean)) continue;
-    seen.add(clean);
-    if (valid.length < MAX_WEEKLY_REPORT_RECIPIENTS) {
-      valid.push(clean);
-    }
-  }
-  return { valid, invalid };
-}
-
-export function sanitizeWebhookUrl(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > MAX_WEBHOOK_URL_LENGTH) return undefined;
-  if (/[\s\r\n]/.test(trimmed)) return undefined;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:') return undefined;
-    // Never allow embedded user:pass@ credentials in webhook URLs
-    if (parsed.username || parsed.password) return undefined;
-    const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
-    if (!host || !host.includes('.')) return undefined;
-    // Block IPv6 bracket literals, bare IPv4 literals (loopback/RFC1918/metadata), and internal domains
-    if (host.startsWith('[') || host.includes(':')) return undefined;
-    if (IPV4_LITERAL_RE.test(host) || INTEGER_OR_HEX_HOST_RE.test(host)) return undefined;
-    if (
-      host === 'localhost' ||
-      host.endsWith('.localhost') ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      host.endsWith('.arpa')
-    ) {
-      return undefined;
-    }
-    return parsed.toString();
-  } catch {
-    return undefined;
-  }
-}
-
-const WEBHOOK_SECRET_RE = /^[A-Za-z0-9_-]{12,64}$/;
-
-export function sanitizeWebhookSecret(raw: unknown): string | undefined {
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  if (!WEBHOOK_SECRET_RE.test(trimmed)) return undefined;
-  return trimmed;
-}
-
-export function generateWebhookSecret(): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  const length = 24;
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const bytes = new Uint8Array(length);
-    crypto.getRandomValues(bytes);
-    let out = '';
-    for (let i = 0; i < length; i += 1) {
-      out += alphabet[bytes[i] % alphabet.length];
-    }
-    return out;
-  }
-  let out = '';
-  for (let i = 0; i < length; i += 1) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return out;
-}
-
-export function sanitizeWeeklyReportEmailConfig(
-  raw: unknown,
-): WeeklyReportEmailConfig | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const obj = raw as Record<string, unknown>;
-  const recipients: string[] = [];
-  const seen = new Set<string>();
-  if (Array.isArray(obj.recipients)) {
-    for (const r of obj.recipients) {
-      if (recipients.length >= MAX_WEEKLY_REPORT_RECIPIENTS) break;
-      const clean = sanitizeEmailAddress(r);
-      if (clean && !seen.has(clean)) {
-        seen.add(clean);
-        recipients.push(clean);
-      }
-    }
-  }
-  const webhookUrl = sanitizeWebhookUrl(obj.webhookUrl);
-  const webhookSecret = sanitizeWebhookSecret(obj.webhookSecret);
-  if (recipients.length === 0 && !webhookUrl && !webhookSecret) return undefined;
-  return {
-    recipients,
-    ...(webhookUrl ? { webhookUrl } : {}),
-    ...(webhookSecret ? { webhookSecret } : {}),
-  };
-}
-
-export function setWeeklyReportEmailConfig(
-  state: PlayerState,
-  config: WeeklyReportEmailConfig | undefined,
-): PlayerState {
-  const clean = sanitizeWeeklyReportEmailConfig(config);
-  if (!clean) {
-    if (!state.weeklyReportEmailConfig) return state;
-    const next = { ...state };
-    delete next.weeklyReportEmailConfig;
-    return next;
-  }
-  return {
-    ...state,
-    weeklyReportEmailConfig: clean,
   };
 }
 
@@ -455,6 +369,7 @@ function computeLightweightWeakSpots(
 export function buildWeeklySummaryReport(
   player: PlayerState,
   now: Date = new Date(),
+  options?: { spellingExam?: WeeklyReportSpellingExamSummary },
 ): WeeklySummaryReport {
   const generatedAt = now.toISOString();
   const todayKey = getLocalDateKey(now);
@@ -679,6 +594,7 @@ export function buildWeeklySummaryReport(
       returnTaiwan,
     },
     weeklyExam,
+    ...(options?.spellingExam ? { spellingExam: options.spellingExam } : {}),
     attention: {
       pendingSoloCheckTotal: allSoloChecks.length,
       pendingSoloChecks: allSoloChecks.slice(0, 8),
@@ -841,6 +757,40 @@ export function formatWeeklyReportPlainText(report: WeeklySummaryReport): string
   lines.push(
     `• 累積里程碑：共通過 ${ex.totalPassedWeeks} 週（皇冠 ${ex.totalCrownWeeks} 週）｜本週 OneStudy+ 盲區課：${ex.blindSpotCount} 堂`,
   );
+  if (report.spellingExam) {
+    const se = report.spellingExam;
+    lines.push('');
+    lines.push('【六、Spelling Bee 備賽進度與本週重點口考字】');
+    lines.push(
+      `• 比賽目標：${se.title}（${se.scopeLabelZh} · 共 ${se.totalWords} 詞）｜比賽日：${se.examDate}（${
+        se.daysUntilExam > 0
+          ? `倒數 ${se.daysUntilExam} 天`
+          : se.daysUntilExam === 0
+            ? '今天比賽日'
+            : '已過考期'
+      }）`,
+    );
+    lines.push(
+      `• 備戰度：${se.readinessPct}%（預期 ${se.expectedReadinessPct}% · ${paceStatusLabelZh(se.paceStatus)}）｜✅ 穩固 ${se.freshVerifiedCount} · 🔄 SRS到期 ${se.dueReviewCount} · 🟠 不熟 ${se.needReviewCount} · ⬜ 未考 ${se.untestedCount}`,
+    );
+    lines.push(
+      `• 本週表現：實測 ${se.testedInWeek} 詞（驗證 ${se.verifiedInWeek} 詞）｜模擬賽／口考 ${se.mockCountInWeek} 場${
+        se.bestMockAccuracyInWeek !== null ? `（最高 ${se.bestMockAccuracyInWeek}%）` : ''
+      }｜建議每日配額 ${se.dailyTarget} 詞`,
+    );
+    if (se.topTroubleWords.length > 0) {
+      lines.push(
+        `• 本週最需家長口頭抽考字（前 ${se.topTroubleWords.length} 詞）：${se.topTroubleWords
+          .map(
+            (tw) =>
+              `${tw.word}${tw.zhMeaning ? `(${tw.zhMeaning})` : ''}[${tw.tagZh}${
+                tw.missedCount > 0 ? `/錯${tw.missedCount}` : ''
+              }]`,
+          )
+          .join('、')}`,
+      );
+    }
+  }
   return lines.join('\n');
 }
 
@@ -849,6 +799,7 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
   const qv = report.currentWeek.questVault;
   const rt = report.oneStudy.returnTaiwan;
   const ex = report.weeklyExam;
+  const se = report.spellingExam;
   const exStatusHtml = ex.crown
     ? `<strong style="color:#B45309;">👑 皇冠通過（${ex.bestScorePct}%）</strong>`
     : ex.passed
@@ -913,6 +864,42 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
           .join('')}</ul>`
       : '<p style="margin:6px 0 0;color:#64748B;font-size:13px;">目前尚無累積易錯項目。</p>';
 
+  const spellingSectionHtml = se
+    ? `
+      <h2 style="margin:18px 0 10px;font-size:16px;color:#1E1B4B;border-bottom:2px solid #FDE68A;padding-bottom:6px;">六、Spelling Bee 備賽進度與本週重點口考字</h2>
+      <p style="margin:0 0 6px;font-size:13px;color:#334155;">
+        <strong>${esc(se.title)}</strong>（${esc(se.scopeLabelZh)} · ${se.totalWords} 詞）｜比賽日 <strong>${esc(se.examDate)}</strong>（${
+          se.daysUntilExam > 0
+            ? `倒數 ${se.daysUntilExam} 天`
+            : se.daysUntilExam === 0
+              ? '今天比賽日'
+              : '已過考期'
+        }）
+      </p>
+      <p style="margin:0 0 6px;font-size:13px;color:#334155;">
+        備戰度：<strong>${se.readinessPct}%</strong>（預期 ${se.expectedReadinessPct}% · ${esc(paceStatusLabelZh(se.paceStatus))}）｜✅ 穩固 ${se.freshVerifiedCount} · 🔄 SRS 到期 ${se.dueReviewCount} · 🟠 不熟 ${se.needReviewCount} · ⬜ 未考 ${se.untestedCount}
+      </p>
+      <p style="margin:0 0 8px;font-size:12px;color:#475569;">
+        本週實測 ${se.testedInWeek} 詞（驗證 ${se.verifiedInWeek} 詞）｜口考／模擬賽 ${se.mockCountInWeek} 場${
+          se.bestMockAccuracyInWeek !== null ? `（最高 ${se.bestMockAccuracyInWeek}%）` : ''
+        }｜建議每日配額 ${se.dailyTarget} 詞
+      </p>
+      ${
+        se.topTroubleWords.length > 0
+          ? `<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px 14px;"><div style="font-size:12px;font-weight:700;color:#92400E;margin-bottom:4px;">本週最需家長口頭抽考字（前 ${se.topTroubleWords.length} 詞）</div><ul style="margin:0 0 0 18px;padding:0;font-size:13px;color:#78350F;">${se.topTroubleWords
+              .map(
+                (tw) =>
+                  `<li style="margin:3px 0;"><strong>${esc(tw.word)}</strong> <span style="color:#64748B;">(${esc(tw.syllables)})</span>${
+                    tw.zhMeaning ? ` — ${esc(tw.zhMeaning)}` : ''
+                  } <span style="font-size:11px;color:#B45309;">[${esc(tw.tagZh)}${
+                    tw.missedCount > 0 ? ` · 錯 ${tw.missedCount} 次` : ''
+                  }]</span></li>`,
+              )
+              .join('')}</ul></div>`
+          : ''
+      }`
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head><meta charset="utf-8" /><title>${esc(formatWeeklyReportSubject(report))}</title></head>
@@ -972,6 +959,7 @@ export function formatWeeklyReportHtmlEmail(report: WeeklySummaryReport): string
       <p style="margin:0;font-size:12px;color:#64748B;">
         累積過關週數：${ex.totalPassedWeeks} 週（皇冠 ${ex.totalCrownWeeks} 週）｜本週 OneStudy+ 盲區課：${ex.blindSpotCount} 堂
       </p>
+      ${spellingSectionHtml}
     </div>
   </div>
 </body>

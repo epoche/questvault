@@ -29,6 +29,9 @@ export type LabAccordionId = 'spelling' | 'explore' | 'logic' | 'subject-labs' |
 interface ParentLabAccordionProps {
   player: PlayerState;
   initialOpenSection?: LabAccordionId | null;
+  onOpenSpellingExamSetup?: () => void;
+  onOpenSpellingPronouncer?: () => void;
+  onOpenSpellingPrintPrep?: () => void;
 }
 
 const VALID_MEASURE_IDIOM_IDS = new Set(BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id));
@@ -61,6 +64,9 @@ function countValidUnique(
 export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
   player,
   initialOpenSection = null,
+  onOpenSpellingExamSetup,
+  onOpenSpellingPronouncer,
+  onOpenSpellingPrintPrep,
 }) => {
   const [openSections, setOpenSections] = useState<Record<LabAccordionId, boolean>>(() => ({
     spelling: initialOpenSection === 'spelling',
@@ -138,10 +144,20 @@ export const ParentLabAccordion: React.FC<ParentLabAccordionProps> = ({
     {
       id: 'spelling',
       emoji: '🐝',
-      title: `Spelling Bee 分級測驗與弱字源（${VALID_EN_SPELLING_IDS.size} 組）`,
-      summary: `已過關 ${counts.spelling}/${VALID_EN_SPELLING_IDS.size} 組 · Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
+      title: `Spelling Bee 備賽倒數與弱字源（${VALID_EN_SPELLING_IDS.size} 組）`,
+      summary: `${
+        player.spellingExamPlan ? `🎯 ${player.spellingExamPlan.title} (${player.spellingExamPlan.examDate}) · ` : ''
+      }已過關 ${counts.spelling}/${VALID_EN_SPELLING_IDS.size} 組 · Spell-Off 最佳 ${player.bestSpellOffScore ?? 0} 詞`,
       accentCls: 'border-[#FDE68A] bg-[#FFFDF7]',
-      renderBody: () => <ParentSpellingRadar player={player} embedded />,
+      renderBody: () => (
+        <ParentSpellingRadar
+          player={player}
+          embedded
+          onOpenExamSetup={onOpenSpellingExamSetup}
+          onOpenPronouncer={onOpenSpellingPronouncer}
+          onOpenPrintPrepSheet={onOpenSpellingPrintPrep}
+        />
+      ),
     },
     {
       id: 'explore',

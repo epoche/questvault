@@ -41,12 +41,21 @@ import {
   scrubLocalSecretsFromRawJson,
 } from './core/repository';
 import { recordWeeklyMistakeEvents } from './core/exam/weeklyExamLedger';
+import {
+  getWeekdayIndex,
+  markNextPendingSpellingPrepCompleted,
+} from './core/weeklySchedule';
 import type {
+  CustomSpellingSetKind,
   CustomSpellingSetRecord,
   CustomWordSetRecord,
   DifficultyTier,
   PlayerState,
+  ScheduleDayIndex,
   SpellingDiagnosticSessionSize,
+  SpellingExamMilestonePct,
+  SpellingExamPlan,
+  SpellingPronouncerVoicePref,
   SpellingWordFlag,
   SubjectId,
 } from './core/types';
@@ -55,14 +64,22 @@ import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomPa
 import { customRecordToWordSet } from './subjects/english/customParser';
 import type { EnglishChapterSeries } from './subjects/english/englishChapterStories';
 import {
+  appendSpellingMockBeeResult,
   applySpellingWordOutcomes,
   awardCappedSpellingDiagnosticTokens,
   calculateDiagnosticRawSessionTokens,
+  clearSpellingExamPlan,
+  computeBeeLevelMasteryFromItems,
   isDynamicSpellingDrillSetId,
+  isSpellingExamPrepSetId,
+  makeSpellingExamPrepQuestId,
   recordSpellingDiagnosticSessionFromItems,
+  setSpellingExamPlan,
   setSpellingPreferredSessionSize,
   setSpellingWordFlag,
   SPELLING_FOCUS_REVIEW_SET_ID,
+  updateSpellingExamDailyProgress,
+  updateSpellingPronouncerVoicePref,
   type SpellingDiagnosticRewardResult,
 } from './subjects/english/spellingStateHelpers';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from './subjects/english/spellingOrigins';
@@ -117,6 +134,10 @@ import type {
 } from './ui/views/SpellingBeeView';
 import type { SpellingDiagnosticCompleteInput } from './ui/views/SpellingDiagnosticView';
 import type {
+  SpellingPronouncerCompletePayload,
+  SpellingPronouncerCompleteResult,
+} from './ui/views/SpellingPronouncerView';
+import type {
   SpellOffCompletionPayload,
   SpellOffCompletionResult,
 } from './ui/views/SpellOffView';
@@ -136,6 +157,16 @@ const WritingLogView = lazy(() =>
 );
 const CustomSpellingModal = lazy(() =>
   import('./ui/components/CustomSpellingModal').then((m) => ({ default: m.CustomSpellingModal })),
+);
+const SpellingExamSetupModal = lazy(() =>
+  import('./ui/components/SpellingExamSetupModal').then((m) => ({
+    default: m.SpellingExamSetupModal,
+  })),
+);
+const PrintableSpellingPrepSheetModal = lazy(() =>
+  import('./ui/components/PrintableSpellingPrepSheetModal').then((m) => ({
+    default: m.PrintableSpellingPrepSheetModal,
+  })),
 );
 const CustomWordSetDrawer = lazy(() =>
   import('./ui/components/CustomWordSetDrawer').then((m) => ({ default: m.CustomWordSetDrawer })),
@@ -265,6 +296,13 @@ export const App: React.FC = () => {
   } = useParentHandlers({ playerRef, commitPlayer });
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
+  const [customSpellingInitialKind, setCustomSpellingInitialKind] =
+    useState<CustomSpellingSetKind>('weekly');
+  const [spellingExamSetupOpen, setSpellingExamSetupOpen] = useState(false);
+  const [spellingExamPreselectCustomId, setSpellingExamPreselectCustomId] = useState<string | null>(
+    null,
+  );
+  const [spellingPrintPrepOpen, setSpellingPrintPrepOpen] = useState(false);
   const [testOutQuestId, setTestOutQuestId] = useState<string | null>(null);
   const [externalCheckInTarget, setExternalCheckInTarget] = useState<{
     courseId: string;
@@ -1019,11 +1057,50 @@ export const App: React.FC = () => {
     commitPlayer((prev) => setSpellingPreferredSessionSize(prev, size));
   };
 
+  const handleOpenCustomSpellingImporter = (initialKind: CustomSpellingSetKind = 'weekly') => {
+    setCustomSpellingInitialKind(initialKind);
+    setCustomSpellingOpen(true);
+  };
+
+  const handleOpenSpellingExamSetup = () => {
+    setSpellingExamPreselectCustomId(null);
+    setSpellingExamSetupOpen(true);
+  };
+
+  const handleSaveSpellingExamPlan = (plan: SpellingExamPlan) => {
+    commitPlayer((prev) => setSpellingExamPlan(prev, plan));
+    setSpellingExamSetupOpen(false);
+    setSpellingExamPreselectCustomId(null);
+  };
+
+  const handleClearSpellingExamPlan = () => {
+    commitPlayer((prev) => clearSpellingExamPlan(prev));
+    setSpellingExamSetupOpen(false);
+    setSpellingExamPreselectCustomId(null);
+  };
+
+  const handleChangeSpellingPronouncerVoicePref = (pref: SpellingPronouncerVoicePref) => {
+    commitPlayer((prev) => updateSpellingPronouncerVoicePref(prev, pref));
+  };
+
+  const handleClaimSpellingExamMilestone = (milestone: SpellingExamMilestonePct) => {
+    void import('./subjects/english/spellingExamEngine')
+      .then(({ claimSpellingExamMilestone }) => {
+        const res = claimSpellingExamMilestone(playerRef.current, milestone, getLocalDateKey());
+        if (res.tokensAwarded <= 0) return;
+        commitPlayer(() => res.state);
+        audioService.playChest();
+      })
+      .catch(() => {});
+  };
+
   const handleCompleteSpellingDiagnostic = (
     input: SpellingDiagnosticCompleteInput,
   ): SpellingDiagnosticRewardResult => {
     const today = getLocalDateKey();
-    const nowIso = new Date().toISOString();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const preVerified = playerRef.current.spellingVerifiedWords ?? {};
     const diagRes = recordSpellingDiagnosticSessionFromItems(playerRef.current, input.levelItems, {
       level: input.level,
       mode: input.mode,
@@ -1045,25 +1122,103 @@ export const App: React.FC = () => {
       });
     }
 
-    const levelMeta = BEE_LEVEL_META[input.level];
-    const summary = {
-      id: `en-spell-diag-${Date.now().toString(36)}`,
-      subjectId: 'english' as const,
-      questSetId: `spelling-diag-${input.level}-${input.mode}`,
-      questSetTitle: `Spelling ${levelMeta.label} ${input.mode === 'quick' ? 'Quick Check' : 'Full Sweep'} (${diagRes.correctCount}/${diagRes.totalCount})`,
-      completedAt: nowIso,
-      accuracyPct: diagRes.accuracyPct,
-      maxCombo: diagRes.correctCount,
-      tokensEarned: diagRes.totalTokensAwarded,
-    };
-
-    const diagRunUpdate = appendRunsWithArchive(diagRes.state, [summary], MAX_RUN_HISTORY);
     let nextState: PlayerState = {
       ...diagRes.state,
       wordMastery: nextMastery,
+    };
+
+    // Update Exam Countdown daily progress tracker & one-time daily bonus when a plan is active
+    let dailyBonusAwarded = 0;
+    const resolvedDailyTarget =
+      input.dailyTarget ?? nextState.spellingExamPlan?.dailyWordCap ?? 15;
+    if (nextState.spellingExamPlan && input.outcomes.length > 0) {
+      const inferredNewCount =
+        input.newWordKeys !== undefined
+          ? input.newWordKeys.length
+          : input.outcomes.filter((o) => {
+              const k = o.word.trim().toLowerCase();
+              return !((preVerified[k]?.attempts ?? 0) > 0);
+            }).length;
+      const inferredReviewCount =
+        input.reviewWordKeys !== undefined
+          ? input.reviewWordKeys.length
+          : Math.max(0, input.outcomes.length - inferredNewCount);
+      const dailyUpdate = updateSpellingExamDailyProgress(nextState, {
+        todayKey: today,
+        practicedWordsCount: input.outcomes.length,
+        newWordsCount: inferredNewCount,
+        reviewedWordsCount: inferredReviewCount,
+        dailyTarget: resolvedDailyTarget,
+      });
+      nextState = dailyUpdate.state;
+      dailyBonusAwarded = dailyUpdate.dailyBonusAwarded;
+    }
+
+    // Record Mock Bee Stage attempt into exam mockHistory
+    if (input.mode === 'mock-stage' && nextState.spellingExamPlan) {
+      nextState = appendSpellingMockBeeResult(nextState, {
+        id: `mock-${Date.now().toString(36)}`,
+        dateKey: today,
+        completedAt: nowIso,
+        mode: 'mock-stage',
+        totalWords: diagRes.totalCount,
+        correctCount: diagRes.correctCount,
+        accuracyPct: diagRes.accuracyPct,
+        maxStreak: input.maxStreak ?? diagRes.correctCount,
+        missedWords: input.outcomes.filter((o) => !o.firstTryCorrect).map((o) => o.word),
+        readinessPctAtTime: diagRes.masteryAfter.verifiedPct,
+      });
+    }
+
+    const levelMeta = BEE_LEVEL_META[input.level];
+    const effectiveDay = Math.min(5, Math.max(1, getWeekdayIndex(now))) as ScheduleDayIndex;
+    const resolvedQuestSetId =
+      input.mode === 'daily-prep'
+        ? input.targetQuestSetId && isSpellingExamPrepSetId(input.targetQuestSetId)
+          ? input.targetQuestSetId
+          : makeSpellingExamPrepQuestId(effectiveDay)
+        : input.mode === 'mock-stage'
+          ? 'spelling-mock-stage'
+          : `spelling-diag-${input.level}-${input.mode}`;
+    const resolvedQuestTitle =
+      input.mode === 'daily-prep'
+        ? `🐝 ${nextState.spellingExamPlan?.title ?? 'Spelling Bee'} Daily Prep (${diagRes.correctCount}/${diagRes.totalCount})`
+        : input.mode === 'mock-stage'
+          ? `🎭 Mock Bee Stage (${diagRes.correctCount}/${diagRes.totalCount})`
+          : `Spelling ${levelMeta.label} ${input.mode === 'quick' ? 'Quick Check' : 'Full Sweep'} (${diagRes.correctCount}/${diagRes.totalCount})`;
+
+    const totalTokensAwarded = diagRes.totalTokensAwarded + dailyBonusAwarded;
+    const summary = {
+      id: `en-spell-diag-${Date.now().toString(36)}`,
+      subjectId: 'english' as const,
+      questSetId: resolvedQuestSetId,
+      questSetTitle: resolvedQuestTitle,
+      completedAt: nowIso,
+      accuracyPct: diagRes.accuracyPct,
+      maxCombo: input.maxStreak ?? diagRes.correctCount,
+      tokensEarned: totalTokensAwarded,
+    };
+
+    const diagRunUpdate = appendRunsWithArchive(nextState, [summary], MAX_RUN_HISTORY);
+    nextState = {
+      ...nextState,
       runHistory: diagRunUpdate.runHistory,
       ...(diagRunUpdate.archivedDailyLog ? { archivedDailyLog: diagRunUpdate.archivedDailyLog } : {}),
     };
+    if (input.mode === 'daily-prep') {
+      nextState = markNextPendingSpellingPrepCompleted(
+        nextState,
+        input.targetQuestSetId && isSpellingExamPrepSetId(input.targetQuestSetId)
+          ? input.targetQuestSetId
+          : undefined,
+        nowIso,
+      );
+    } else if (
+      nextState.spellingExamPlan?.dailyPrepTracker?.dateKey === today &&
+      nextState.spellingExamPlan.dailyPrepTracker.wordsPracticed >= resolvedDailyTarget
+    ) {
+      nextState = markNextPendingSpellingPrepCompleted(nextState, undefined, nowIso);
+    }
     if (diagRes.accuracyPct >= 60 || diagRes.correctCount >= 5) {
       nextState = recordDailySubjectCompletion(nextState, 'english', today);
       nextState = recordAdventureStamp(nextState, today, 'english');
@@ -1074,9 +1229,9 @@ export const App: React.FC = () => {
         nextState,
         missedDiagWords.map((o) => ({
           subjectTag: 'spelling' as const,
-          sourceQuestId: `spelling-diag-${input.level}-${input.mode}`,
+          sourceQuestId: resolvedQuestSetId,
           itemKey: o.word,
-          label: `Spelling ${levelMeta.label}`,
+          label: input.mode === 'mock-stage' ? 'Mock Bee Stage' : `Spelling ${levelMeta.label}`,
           tier,
         })),
         nowIso,
@@ -1084,7 +1239,144 @@ export const App: React.FC = () => {
     }
 
     commitPlayer(() => nextState);
-    return { ...diagRes, state: nextState };
+    return {
+      ...diagRes,
+      state: nextState,
+      dailyBonusAwarded,
+      totalTokensAwarded,
+    };
+  };
+
+  const handleCompleteSpellingPronouncer = (
+    payload: SpellingPronouncerCompletePayload,
+  ): SpellingPronouncerCompleteResult => {
+    const today = getLocalDateKey();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const preVerified = playerRef.current.spellingVerifiedWords ?? {};
+
+    const outcomeRes = applySpellingWordOutcomes(
+      playerRef.current,
+      payload.outcomes,
+      'oral-pronouncer',
+      nowIso,
+      { todayKey: today, isOralOrStage: true },
+    );
+    const correctCount = payload.outcomes.filter((o) => o.firstTryCorrect).length;
+    const totalCount = payload.outcomes.length;
+    const accuracyPct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+    const rawTokens = calculateDiagnosticRawSessionTokens(correctCount, totalCount);
+    const cappedRes = awardCappedSpellingDiagnosticTokens(outcomeRes.state, rawTokens, today);
+
+    const tier = getSubjectTier('english');
+    let nextMastery = cappedRes.state.wordMastery;
+    for (const out of payload.outcomes) {
+      nextMastery = recordWordOutcome(nextMastery, {
+        word: out.word,
+        subjectId: 'english',
+        tier,
+        outcome: out.firstTryCorrect ? 'clean' : 'missed',
+        nowIso,
+      });
+    }
+
+    let nextState: PlayerState = {
+      ...cappedRes.state,
+      wordMastery: nextMastery,
+    };
+
+    let dailyBonusAwarded = 0;
+    const plan = nextState.spellingExamPlan;
+    const dailyTarget = payload.dailyTarget ?? plan?.dailyWordCap ?? 15;
+    if (plan && totalCount > 0) {
+      const inferredNewCount = payload.outcomes.filter((o) => {
+        const k = o.word.trim().toLowerCase();
+        return !((preVerified[k]?.attempts ?? 0) > 0);
+      }).length;
+      const inferredReviewCount = Math.max(0, totalCount - inferredNewCount);
+      const dailyUpdate = updateSpellingExamDailyProgress(nextState, {
+        todayKey: today,
+        practicedWordsCount: totalCount,
+        newWordsCount: inferredNewCount,
+        reviewedWordsCount: inferredReviewCount,
+        dailyTarget,
+      });
+      nextState = dailyUpdate.state;
+      dailyBonusAwarded = dailyUpdate.dailyBonusAwarded;
+
+      const readinessPctAtTime =
+        payload.examTargetItems && payload.examTargetItems.length > 0
+          ? computeBeeLevelMasteryFromItems('one-bee', payload.examTargetItems, nextState)
+              .verifiedPct
+          : accuracyPct;
+
+      nextState = appendSpellingMockBeeResult(nextState, {
+        id: `oral-${Date.now().toString(36)}`,
+        dateKey: today,
+        completedAt: nowIso,
+        mode: 'oral-pronouncer',
+        totalWords: totalCount,
+        correctCount,
+        accuracyPct,
+        maxStreak: payload.maxStreak,
+        missedWords: payload.outcomes.filter((o) => !o.firstTryCorrect).map((o) => o.word),
+        readinessPctAtTime,
+      });
+    }
+
+    const totalTokensAwarded = cappedRes.tokensAwarded + dailyBonusAwarded;
+    const summary = {
+      id: `en-spell-oral-${Date.now().toString(36)}`,
+      subjectId: 'english' as const,
+      questSetId: 'spelling-oral-pronouncer',
+      questSetTitle: `🎙️ Spelling Oral Pronouncer (${correctCount}/${totalCount})`,
+      completedAt: nowIso,
+      accuracyPct,
+      maxCombo: payload.maxStreak,
+      tokensEarned: totalTokensAwarded,
+    };
+    const oralRunUpdate = appendRunsWithArchive(nextState, [summary], MAX_RUN_HISTORY);
+    nextState = {
+      ...nextState,
+      runHistory: oralRunUpdate.runHistory,
+      ...(oralRunUpdate.archivedDailyLog ? { archivedDailyLog: oralRunUpdate.archivedDailyLog } : {}),
+    };
+
+    if (
+      nextState.spellingExamPlan?.dailyPrepTracker?.dateKey === today &&
+      nextState.spellingExamPlan.dailyPrepTracker.wordsPracticed >= dailyTarget
+    ) {
+      nextState = markNextPendingSpellingPrepCompleted(nextState, undefined, nowIso);
+    }
+
+    if (accuracyPct >= 60 || correctCount >= 5) {
+      nextState = recordDailySubjectCompletion(nextState, 'english', today);
+      nextState = recordAdventureStamp(nextState, today, 'english');
+    }
+
+    const missedOralWords = payload.outcomes.filter((o) => !o.firstTryCorrect);
+    if (missedOralWords.length > 0) {
+      nextState = recordWeeklyMistakeEvents(
+        nextState,
+        missedOralWords.map((o) => ({
+          subjectTag: 'spelling' as const,
+          sourceQuestId: 'spelling-oral-pronouncer',
+          itemKey: o.word,
+          label: 'Spelling Oral Pronouncer',
+          tier,
+        })),
+        nowIso,
+      );
+    }
+
+    commitPlayer(() => nextState);
+    return {
+      tokensAwarded: cappedRes.tokensAwarded,
+      dailyBonusAwarded,
+      remainingDailyCap: cappedRes.remainingDailyCap,
+      graduatedWords: outcomeRes.graduatedWords,
+      newlyFlaggedReviewWords: outcomeRes.newlyFlaggedReviewWords,
+    };
   };
 
   const handleStartWeakDrillFromDiagnostic = (
@@ -1359,6 +1651,13 @@ export const App: React.FC = () => {
         });
       })
       .catch(() => {});
+  };
+
+  const handleSaveCustomSpellingForExam = (record: CustomSpellingSetRecord) => {
+    commitPlayer((prev) => saveCustomSpellingSet(prev, record));
+    setCustomSpellingOpen(false);
+    setSpellingExamPreselectCustomId(record.id);
+    setSpellingExamSetupOpen(true);
   };
 
   const handleDeleteCustomSpellingSet = (setId: string) => {
@@ -1715,6 +2014,14 @@ export const App: React.FC = () => {
               returnTo: 'home',
             });
             return;
+          case 'spelling-exam-daily-prep':
+            setSession({
+              kind: 'spelling-diagnostic',
+              initialMode: 'daily-prep',
+              targetQuestSetId: action.questSetId,
+              returnTo: 'home',
+            });
+            return;
           case 'chinese-chapter':
             setSession({ kind: 'zh-chapter', series: action.series });
             return;
@@ -1761,7 +2068,12 @@ export const App: React.FC = () => {
     setSession,
     goToMarket,
     setImporterSubject,
-    setCustomSpellingOpen,
+    onOpenCustomSpellingImporter: handleOpenCustomSpellingImporter,
+    onOpenSpellingExamSetup: handleOpenSpellingExamSetup,
+    onOpenSpellingPrintPrep: () => setSpellingPrintPrepOpen(true),
+    onClaimSpellingExamMilestone: handleClaimSpellingExamMilestone,
+    onChangeSpellingPronouncerVoicePref: handleChangeSpellingPronouncerVoicePref,
+    onCompleteSpellingPronouncer: handleCompleteSpellingPronouncer,
     setLabRunActive,
     onToggleZhuyin: handleToggleZhuyin,
     onDeleteCustomSet: handleDeleteCustomSet,
@@ -1957,6 +2269,18 @@ export const App: React.FC = () => {
                   })
                 }
                 onOpenSpellingHub={() => setSession({ kind: 'spelling-hub' })}
+                onStartSpellingDailyPrep={() =>
+                  setSession({
+                    kind: 'spelling-diagnostic',
+                    initialMode: 'daily-prep',
+                    returnTo: 'home',
+                  })
+                }
+                onOpenSpellingPronouncer={() =>
+                  setSession({ kind: 'spelling-pronouncer', returnTo: 'home' })
+                }
+                onOpenSpellingExamSetup={handleOpenSpellingExamSetup}
+                onClaimSpellingExamMilestone={handleClaimSpellingExamMilestone}
                 onOpenMixedWarmup={(mode) => setSession({ kind: 'mixed-warmup', mode })}
                 onOpenWeeklyExam={(initialMode) =>
                   setSession({ kind: 'weekly-exam', initialMode: initialMode ?? 'lobby' })
@@ -2109,8 +2433,40 @@ export const App: React.FC = () => {
           <Suspense fallback={null}>
             <CustomSpellingModal
               open={customSpellingOpen}
+              initialKind={customSpellingInitialKind}
               onClose={() => setCustomSpellingOpen(false)}
               onSaveAndPlay={handleSaveCustomSpellingSet}
+              onSaveAndConfigureExam={handleSaveCustomSpellingForExam}
+            />
+          </Suspense>
+        )}
+
+        {spellingExamSetupOpen && (
+          <Suspense fallback={null}>
+            <SpellingExamSetupModal
+              open={spellingExamSetupOpen}
+              player={player}
+              preselectedCustomSetId={spellingExamPreselectCustomId}
+              onClose={() => {
+                setSpellingExamSetupOpen(false);
+                setSpellingExamPreselectCustomId(null);
+              }}
+              onSavePlan={handleSaveSpellingExamPlan}
+              onClearPlan={handleClearSpellingExamPlan}
+              onOpenCompetitionListImporter={() => {
+                setSpellingExamSetupOpen(false);
+                handleOpenCustomSpellingImporter('competition');
+              }}
+            />
+          </Suspense>
+        )}
+
+        {spellingPrintPrepOpen && (
+          <Suspense fallback={null}>
+            <PrintableSpellingPrepSheetModal
+              open={spellingPrintPrepOpen}
+              player={player}
+              onClose={() => setSpellingPrintPrepOpen(false)}
             />
           </Suspense>
         )}

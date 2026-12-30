@@ -140,6 +140,9 @@ export default defineConfig({
                 ) {
                   return 'subject-english-spelling-p13c';
                 }
+                if (id.includes('/src/subjects/english/spellingExamEngine')) {
+                  return 'subject-english-spelling-prep';
+                }
                 if (
                   id.includes('/src/subjects/english/spellingTypes') ||
                   id.includes('/src/subjects/english/spellingOrigins') ||
@@ -290,6 +293,15 @@ export default defineConfig({
                   return 'shared-core';
                 }
                 if (id.includes('/src/core/roomCatalog')) return 'shared-core';
+                if (
+                  id.includes('/src/core/packs.ts') ||
+                  id.includes('/src/core/packsPhase2D') ||
+                  id.includes('/src/core/packsPhase6') ||
+                  id.includes('/src/core/packsPhase8') ||
+                  id.includes('/src/core/packsStorybook')
+                ) {
+                  return 'catalog-packs';
+                }
                 if (
                   id.includes('/src/ui/artwork/MathVisual') ||
                   id.includes('/src/ui/artwork/SvgFraction')

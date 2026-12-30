@@ -100,6 +100,7 @@ export type FocusRecommendationAction =
   | { kind: 'english-root'; family: EnglishRootFamily }
   | { kind: 'figurative'; set: FigurativeQuestSet }
   | { kind: 'spelling-set'; set: SpellingSet }
+  | { kind: 'spelling-exam-daily-prep'; questSetId: string }
   | { kind: 'chinese-chapter'; series: ChapterSeries }
   | { kind: 'english-chapter'; series: EnglishChapterSeries }
   | { kind: 'logic-lab'; moduleId: LogicModuleId }
@@ -122,6 +123,13 @@ export function resolveQuestLaunchAction(
   questSetId: string,
   player?: Pick<PlayerState, 'customWordSets' | 'customSpellingSets'>,
 ): FocusRecommendationAction | null {
+  if (
+    questSetId === 'spelling-exam-prep' ||
+    questSetId.startsWith('spelling-exam-prep:')
+  ) {
+    return { kind: 'spelling-exam-daily-prep', questSetId };
+  }
+
   const enWord = BUILTIN_WORD_SETS.find((s) => s.id === questSetId);
   if (enWord) return { kind: 'english-word', set: enWord };
 

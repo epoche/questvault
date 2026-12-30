@@ -28,6 +28,7 @@ import {
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
 import { MAX_ROOM_PRESETS_PER_THEME } from './roomShop';
+import { MAX_SPELLING_MOCK_HISTORY } from '../subjects/english/spellingStateHelpers';
 import { MAX_STORED_WEEKLY_SCHEDULES } from './weeklySchedule';
 import type {
   AdventureMilestoneDays,
@@ -56,6 +57,9 @@ import type {
   RunSummary,
   SoloCheckEntry,
   SpellingDiagnosticRecord,
+  SpellingExamMilestonePct,
+  SpellingExamPlan,
+  SpellingMockBeeResult,
   SpellingVerifiedRecord,
   SpellingWordFlag,
   SubjectId,
@@ -996,6 +1000,14 @@ function getLatestActivityMs(state: PlayerState): number {
   for (const h of state.handwritingLog ?? []) bump(h.createdAt);
   for (const cs of state.customWordSets) bump(cs.createdAt);
   for (const ss of state.customSpellingSets ?? []) bump(ss.createdAt);
+  if (state.spellingExamPlan) {
+    if (state.spellingExamPlan.dailyPrepTracker?.dateKey) {
+      bump(`${state.spellingExamPlan.dailyPrepTracker.dateKey}T00:00:00Z`);
+    }
+    for (const mh of state.spellingExamPlan.mockHistory ?? []) {
+      bump(mh.completedAt);
+    }
+  }
   for (const eq of state.customExamQuestions ?? []) bump(eq.createdAt);
   for (const sched of Object.values(state.weeklySchedules ?? {})) {
     bump(sched.updatedAt);
@@ -1313,7 +1325,7 @@ export function mergePlayerStates(
   const mergedCustomSetsCount =
     customWordsRes.added + customSpellingRes.added + customExamQsRes.added;
 
-  // 8. Spelling Bee 4-state mastery & diagnostics
+  // 8. Spelling Bee 4-state mastery, Exam-Aware SRS, diagnostics & exam countdown plan
   const mergedSpellingVerified: Record<string, SpellingVerifiedRecord> = {};
   for (const w of unionStrings(
     Object.keys(local.spellingVerifiedWords ?? {}),
@@ -1328,14 +1340,158 @@ export function mergePlayerStates(
     } else if (lv && iv) {
       const ivNewer = parseIsoMs(iv.lastTestedAt) > parseIsoMs(lv.lastTestedAt);
       const newer = ivNewer ? iv : lv;
+      const older = ivNewer ? lv : iv;
+      const missedCount = Math.max(lv.missedCount ?? 0, iv.missedCount ?? 0);
+      const lastMissedAt =
+        parseIsoMs(iv.lastMissedAt) > parseIsoMs(lv.lastMissedAt)
+          ? iv.lastMissedAt
+          : lv.lastMissedAt ?? iv.lastMissedAt;
+      const oralVerifiedCount = Math.max(lv.oralVerifiedCount ?? 0, iv.oralVerifiedCount ?? 0);
+      const mergedVerified = Boolean(lv.verified || iv.verified);
+      const rawSrs = newer.srsLevel ?? older.srsLevel;
+      const srsLevel =
+        rawSrs !== undefined ? (mergedVerified ? Math.max(1, rawSrs) : 0) : undefined;
+      const nextReviewDate = newer.nextReviewDate ?? older.nextReviewDate;
       mergedSpellingVerified[w] = {
         attempts: Math.max(lv.attempts, iv.attempts),
-        verified: Boolean(lv.verified || iv.verified),
+        verified: mergedVerified,
         consecutiveCorrect: Math.max(lv.consecutiveCorrect, iv.consecutiveCorrect),
         lastTestedAt: newer.lastTestedAt,
+        ...(missedCount > 0 ? { missedCount } : {}),
+        ...(lastMissedAt ? { lastMissedAt } : {}),
+        ...(srsLevel !== undefined ? { srsLevel } : {}),
+        ...(nextReviewDate ? { nextReviewDate } : {}),
+        ...(oralVerifiedCount > 0 ? { oralVerifiedCount } : {}),
       };
     }
   }
+
+  const cloneSpellingExamPlan = (plan: SpellingExamPlan): SpellingExamPlan => ({
+    ...plan,
+    ...(plan.builtInLevels ? { builtInLevels: [...plan.builtInLevels] } : {}),
+    ...(plan.customSetIds ? { customSetIds: [...plan.customSetIds] } : {}),
+    ...(plan.pronouncerVoicePref ? { pronouncerVoicePref: { ...plan.pronouncerVoicePref } } : {}),
+    ...(plan.claimedMilestones ? { claimedMilestones: [...plan.claimedMilestones] } : {}),
+    ...(plan.mockHistory
+      ? {
+          mockHistory: plan.mockHistory.map((h) => ({
+            ...h,
+            missedWords: [...h.missedWords],
+          })),
+        }
+      : {}),
+    ...(plan.dailyPrepTracker ? { dailyPrepTracker: { ...plan.dailyPrepTracker } } : {}),
+  });
+
+  const mergedSpellingExamDailyBonusDateKey = maxDateKey(
+    maxDateKey(
+      local.spellingExamDailyBonusDateKey,
+      incoming.spellingExamDailyBonusDateKey,
+    ),
+    maxDateKey(
+      local.spellingExamPlan?.dailyPrepTracker?.dailyBonusClaimed
+        ? local.spellingExamPlan.dailyPrepTracker.dateKey
+        : undefined,
+      incoming.spellingExamPlan?.dailyPrepTracker?.dailyBonusClaimed
+        ? incoming.spellingExamPlan.dailyPrepTracker.dateKey
+        : undefined,
+    ),
+  );
+
+  const mergedSpellingExamMilestoneDates: Partial<Record<SpellingExamMilestonePct, string>> = {};
+  for (const ms of [25, 50, 75, 100] as const) {
+    const newest = maxDateKey(
+      local.spellingExamMilestoneClaimedDates?.[ms],
+      incoming.spellingExamMilestoneClaimedDates?.[ms],
+    );
+    if (newest) {
+      mergedSpellingExamMilestoneDates[ms] = newest;
+    }
+  }
+
+  const mergedSpellingExamPlan: SpellingExamPlan | undefined = (() => {
+    const lp = local.spellingExamPlan;
+    const ip = incoming.spellingExamPlan;
+    if (!lp && !ip) return undefined;
+    if (!lp && ip) return cloneSpellingExamPlan(ip);
+    if (lp && !ip) return cloneSpellingExamPlan(lp);
+    const primary = incomingIsNewer ? ip! : lp!;
+    const secondary = incomingIsNewer ? lp! : ip!;
+
+    const sameExamEvent =
+      primary.examDate === secondary.examDate &&
+      primary.title.trim().toLowerCase() === secondary.title.trim().toLowerCase();
+
+    const claimedMilestones = sameExamEvent
+      ? (Array.from(
+          new Set<SpellingExamMilestonePct>([
+            ...(primary.claimedMilestones ?? []),
+            ...(secondary.claimedMilestones ?? []),
+          ]),
+        ).sort((a, b) => a - b) as SpellingExamMilestonePct[])
+      : [...(primary.claimedMilestones ?? [])];
+
+    const mockById = new Map<string, SpellingMockBeeResult>();
+    for (const h of [...(primary.mockHistory ?? []), ...(sameExamEvent ? secondary.mockHistory ?? [] : [])]) {
+      const existing = mockById.get(h.id);
+      if (!existing || parseIsoMs(h.completedAt) > parseIsoMs(existing.completedAt)) {
+        mockById.set(h.id, { ...h, missedWords: [...h.missedWords] });
+      }
+    }
+    const mergedMockHistory = Array.from(mockById.values())
+      .sort((a, b) => parseIsoMs(b.completedAt) - parseIsoMs(a.completedAt))
+      .slice(0, MAX_SPELLING_MOCK_HISTORY);
+
+    const pt = primary.dailyPrepTracker;
+    const st = secondary.dailyPrepTracker;
+    let mergedTracker: SpellingExamPlan['dailyPrepTracker'] = undefined;
+    if (pt && st && pt.dateKey === st.dateKey) {
+      const claimedSameDay =
+        Boolean(pt.dailyBonusClaimed) ||
+        Boolean(st.dailyBonusClaimed) ||
+        mergedSpellingExamDailyBonusDateKey === pt.dateKey;
+      mergedTracker = {
+        dateKey: pt.dateKey,
+        wordsPracticed: sameExamEvent
+          ? Math.max(pt.wordsPracticed, st.wordsPracticed)
+          : pt.wordsPracticed,
+        newWordsSwept: sameExamEvent
+          ? Math.max(pt.newWordsSwept, st.newWordsSwept)
+          : pt.newWordsSwept,
+        reviewWordsDone: sameExamEvent
+          ? Math.max(pt.reviewWordsDone, st.reviewWordsDone)
+          : pt.reviewWordsDone,
+        ...(claimedSameDay ? { dailyBonusClaimed: true } : {}),
+      };
+    } else if (pt && st && sameExamEvent) {
+      const chosen = pt.dateKey > st.dateKey ? { ...pt } : { ...st };
+      if (mergedSpellingExamDailyBonusDateKey === chosen.dateKey) {
+        chosen.dailyBonusClaimed = true;
+      }
+      mergedTracker = chosen;
+    } else if (pt) {
+      mergedTracker = {
+        ...pt,
+        ...(pt.dailyBonusClaimed || mergedSpellingExamDailyBonusDateKey === pt.dateKey
+          ? { dailyBonusClaimed: true }
+          : {}),
+      };
+    } else if (st && sameExamEvent) {
+      mergedTracker = {
+        ...st,
+        ...(st.dailyBonusClaimed || mergedSpellingExamDailyBonusDateKey === st.dateKey
+          ? { dailyBonusClaimed: true }
+          : {}),
+      };
+    }
+
+    return {
+      ...cloneSpellingExamPlan(primary),
+      ...(claimedMilestones.length > 0 ? { claimedMilestones } : { claimedMilestones: undefined }),
+      ...(mergedMockHistory.length > 0 ? { mockHistory: mergedMockHistory } : { mockHistory: undefined }),
+      ...(mergedTracker ? { dailyPrepTracker: mergedTracker } : { dailyPrepTracker: undefined }),
+    };
+  })();
 
   const mergedSpellingFlags: Record<string, SpellingWordFlag> = {};
   for (const w of unionStrings(
@@ -1683,7 +1839,14 @@ export function mergePlayerStates(
     writingLog: mergedWritingLog,
     ...(mergedHandwritingLog.length > 0 ? { handwritingLog: mergedHandwritingLog } : {}),
     customWordSets: customWordsRes.items,
-    ...(customSpellingRes.items.length > 0 ? { customSpellingSets: customSpellingRes.items } : {}),
+    ...(customSpellingRes.items.length > 0
+      ? {
+          customSpellingSets: customSpellingRes.items.map((s) => ({
+            ...s,
+            words: s.words.map((w) => ({ ...w })),
+          })),
+        }
+      : {}),
     ...(mergeDailyTokens(local.spellOffDailyTokens, incoming.spellOffDailyTokens)
       ? {
           spellOffDailyTokens: mergeDailyTokens(
@@ -1716,6 +1879,13 @@ export function mergePlayerStates(
           spellingPreferredSessionSize:
             local.spellingPreferredSessionSize ?? incoming.spellingPreferredSessionSize,
         }
+      : {}),
+    ...(mergedSpellingExamPlan ? { spellingExamPlan: mergedSpellingExamPlan } : {}),
+    ...(mergedSpellingExamDailyBonusDateKey
+      ? { spellingExamDailyBonusDateKey: mergedSpellingExamDailyBonusDateKey }
+      : {}),
+    ...(Object.keys(mergedSpellingExamMilestoneDates).length > 0
+      ? { spellingExamMilestoneClaimedDates: mergedSpellingExamMilestoneDates }
       : {}),
     ...(maxDateKey(local.lastBossRematchDate, incoming.lastBossRematchDate)
       ? { lastBossRematchDate: maxDateKey(local.lastBossRematchDate, incoming.lastBossRematchDate) }

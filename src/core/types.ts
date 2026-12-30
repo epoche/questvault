@@ -240,12 +240,22 @@ export interface CustomWordSetRecord {
 export interface CustomSpellingWordInput {
   word: string;
   definition?: string;
+  /** Optional Traditional Chinese meaning (parent-supplied or AI-assisted enrichment) */
+  zhMeaning?: string;
+  /** Optional hyphen-separated syllable guide matching exact word letters */
+  syllables?: string;
+  /** Optional context sentence with ___ masking the target word */
+  contextSentence?: string;
 }
+
+export type CustomSpellingSetKind = 'weekly' | 'competition';
 
 export interface CustomSpellingSetRecord {
   id: string;
   title: string;
   createdAt: string;
+  /** 'weekly' (3–50 words) or 'competition' (3–500 official school Spelling Bee study list) */
+  kind?: CustomSpellingSetKind;
   words: CustomSpellingWordInput[];
 }
 
@@ -338,6 +348,16 @@ export interface SpellingVerifiedRecord {
   verified: boolean;
   consecutiveCorrect: number;
   lastTestedAt: string;
+  /** Lifetime miss count — identifies chronic trouble words even after temporary graduation */
+  missedCount?: number;
+  /** ISO timestamp of the most recent miss */
+  lastMissedAt?: string;
+  /** Exam-aware SRS level: 0 = missed/due now, 1..4 = spaced review boxes */
+  srsLevel?: number;
+  /** YYYY-MM-DD local date when this word is next due for freshness review */
+  nextReviewDate?: string;
+  /** Count of clean verifications completed via oral pronouncer or tile-free mock stage */
+  oralVerifiedCount?: number;
 }
 
 export interface SpellingDiagnosticRecord {
@@ -345,6 +365,75 @@ export interface SpellingDiagnosticRecord {
   quickAttempts: number;
   lastQuickAt?: string;
   claimedTier?: 'trophy' | 'crown';
+}
+
+export type SpellingExamScopeMode =
+  | 'one-bee'
+  | 'one-two-bee'
+  | 'all-builtin'
+  | 'custom-list'
+  | 'combined';
+
+export type SpellingExamMilestonePct = 25 | 50 | 75 | 100;
+
+export type SpellingPronouncerAccentFilter = 'all' | 'en-US' | 'en-GB' | 'en-AU' | 'en-CA';
+
+export type SpellingPronouncerVoicePref =
+  | { mode: 'auto' }
+  | { mode: 'fixed'; voiceURI: string; voiceName: string; lang: string }
+  | { mode: 'shuffle'; accentFilter?: SpellingPronouncerAccentFilter }
+  | { mode: 'parent-read' };
+
+export interface SpellingMockBeeResult {
+  id: string;
+  dateKey: string;
+  completedAt: string;
+  mode: 'mock-stage' | 'oral-pronouncer';
+  totalWords: number;
+  correctCount: number;
+  accuracyPct: number;
+  maxStreak: number;
+  readinessPctAtTime: number;
+  missedWords: string[];
+}
+
+export interface SpellingExamDailyPrepTracker {
+  dateKey: string;
+  wordsPracticed: number;
+  newWordsSwept: number;
+  reviewWordsDone: number;
+  dailyBonusClaimed?: boolean;
+}
+
+export interface SpellingExamPlan {
+  /** Human-readable competition title, e.g. '2027 School Spelling Bee' */
+  title: string;
+  /** Target competition date (YYYY-MM-DD) */
+  examDate: string;
+  /** Plan anchor start date (YYYY-MM-DD) for expected progress line */
+  planStartDate: string;
+  /** Target word universe for countdown pacing */
+  scopeMode: SpellingExamScopeMode;
+  /** Built-in Bee levels included (for built-in or combined scopes) */
+  builtInLevels?: ('one-bee' | 'two-bee' | 'three-bee')[];
+  /** Custom Spelling Set IDs included (for custom-list or combined scopes) */
+  customSetIds?: string[];
+  /** Days reserved before examDate for final weak-word & mock-stage taper review (0..21) */
+  taperBufferDays: number;
+  /** Realistic active practice days per week (4, 5, or 6) */
+  studyDaysPerWeek: 4 | 5 | 6;
+  /** Soft daily target word cap for child comfort (5..60) */
+  dailyWordCap?: number;
+  /** Whether to auto-schedule daily Spelling Bee prep into WeeklySchedule & TodayMissionBoard */
+  autoScheduleInMissions?: boolean;
+  /** Preferred multi-voice computer pronouncer configuration */
+  pronouncerVoicePref?: SpellingPronouncerVoicePref;
+  /** One-time readiness milestones already claimed (25/50/75/100) */
+  claimedMilestones?: SpellingExamMilestonePct[];
+  /** Compact history of recent Mock Bee & Oral Pronouncer sessions (max 20) */
+  mockHistory?: SpellingMockBeeResult[];
+  /** Today's prep progress tracker (for daily quota & one-time daily bonus) */
+  dailyPrepTracker?: SpellingExamDailyPrepTracker;
 }
 
 export type ScheduleDayIndex = 1 | 2 | 3 | 4 | 5;
@@ -358,7 +447,8 @@ export type ScheduleItemSource =
   | 'solo-check'
   | 'weakness'
   | 'external-course'
-  | 'delayed-review';
+  | 'delayed-review'
+  | 'spelling-prep';
 
 export type ExternalSubjectId = 'chinese' | 'math' | 'science' | 'social' | 'life' | 'english';
 
@@ -519,7 +609,7 @@ export interface WeeklyScheduleItem {
   carriedFromWeekKey?: string;
   /** Parent explicitly parked this unfinished weekday item in the Sat–Sun Weekend Buffer */
   deferredToWeekend?: boolean;
-  kind?: 'quest' | 'external' | 'delayed-review';
+  kind?: 'quest' | 'external' | 'delayed-review' | 'spelling-prep';
   externalCourseId?: string;
   externalLessonId?: string;
   externalPlatform?: string;
@@ -636,6 +726,12 @@ export interface PlayerState {
   spellingDiagnostics?: Partial<Record<'one-bee' | 'two-bee' | 'three-bee', SpellingDiagnosticRecord>>;
   spellingDiagnosticDailyTokens?: BlitzDailyTokens;
   spellingPreferredSessionSize?: SpellingDiagnosticSessionSize;
+  /** Optional date-bound Spelling Bee competition countdown, target scope, SRS & pronouncer preferences */
+  spellingExamPlan?: SpellingExamPlan;
+  /** Plan-independent YYYY-MM-DD anti-farming stamp for the +15 daily Spelling Exam goal bonus */
+  spellingExamDailyBonusDateKey?: string;
+  /** Plan-independent YYYY-MM-DD cooldown ledger per readiness milestone (25/50/75/100%, 30-day cooldown) */
+  spellingExamMilestoneClaimedDates?: Partial<Record<SpellingExamMilestonePct, string>>;
   lastBossRematchDate?: string;
   subjectBossRematchDate?: Partial<Record<SubjectId, string>>;
   dailyQuest?: DailyQuestProgress;

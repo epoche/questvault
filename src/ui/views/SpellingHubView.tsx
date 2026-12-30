@@ -1,11 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
+  CalendarClock,
   CheckCircle2,
   ClipboardList,
   Filter,
+  Gift,
   Mic,
+  Printer,
+  Settings2,
+  Sparkles,
   Stethoscope,
   Target,
   Trash2,
@@ -14,13 +20,22 @@ import {
 } from 'lucide-react';
 import { getLocalDateKey } from '../../core/date';
 import { getQuestRewardPolicy } from '../../core/economy';
-import type { DifficultyTier, PlayerState } from '../../core/types';
+import type {
+  DifficultyTier,
+  PlayerState,
+  SpellingExamMilestonePct,
+} from '../../core/types';
 import {
   computeBeeLevelMastery,
   getGlobalSpellingFlagCounts,
   getSpellingSetMasteryCounts,
   type SpellingDiagnosticMode,
 } from '../../subjects/english/spellingDiagnosticEngine';
+import { computeSpellingExamSnapshot } from '../../subjects/english/spellingExamEngine';
+import {
+  SPELLING_EXAM_MILESTONES,
+  SPELLING_EXAM_MILESTONE_REWARDS,
+} from '../../subjects/english/spellingStateHelpers';
 import { BEE_LEVEL_META, type SpellingBeeLevel } from '../../subjects/english/spellingOrigins';
 import {
   ENGLISH_SPELLING_SETS,
@@ -38,10 +53,16 @@ interface SpellingHubViewProps {
   onStartSpellingSet: (set: SpellingSet, initialMode?: SpellingBeeMode) => void;
   onOpenStudyList: () => void;
   onStartSpellOff: () => void;
-  onOpenCustomImporter: () => void;
+  onOpenCustomImporter: (initialKind?: 'weekly' | 'competition') => void;
   onDeleteCustomSet: (id: string) => void;
   onOpenDiagnostic?: (level?: SpellingBeeLevel, mode?: SpellingDiagnosticMode) => void;
   onStartFocusReview?: (levelFilter: 'all' | SpellingBeeLevel) => void;
+  onOpenExamSetup?: () => void;
+  onStartDailyExamPrep?: () => void;
+  onStartMockBee?: () => void;
+  onOpenPronouncer?: () => void;
+  onOpenPrintPrepSheet?: () => void;
+  onClaimExamMilestone?: (milestone: SpellingExamMilestonePct) => void;
   onExit: () => void;
 }
 
@@ -51,9 +72,9 @@ const BEE_LEVELS: readonly SpellingBeeLevel[] = ['one-bee', 'two-bee', 'three-be
 
 /**
  * Dedicated lazy-loaded Spelling Bee Arena lobby (launched from the Home Hero quick-launch dock).
- * Unifies the 90-set / 450-word Scripps SLSL catalog, 450-word bilingual Study List handbook,
- * One/Two/Three Bee Diagnostic & Zero-Duplicate Progressive Sweep, Targeted Weak-Word Drills,
- * 90-second Spell-Off tiebreaker, and Parent Weekly School Spelling Lists under one focused hub.
+ * Unifies the 92-set / 460-word Scripps SLSL catalog, date-bound Exam Countdown & Exam-Aware SRS
+ * command center, Multi-Voice Computer Pronouncer oral drills, Mock Bee stage, 500-word Official
+ * School List importer, Study List handbook, and 90-second Spell-Off tiebreaker.
  */
 export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   player,
@@ -65,6 +86,12 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   onDeleteCustomSet,
   onOpenDiagnostic,
   onStartFocusReview,
+  onOpenExamSetup,
+  onStartDailyExamPrep,
+  onStartMockBee,
+  onOpenPronouncer,
+  onOpenPrintPrepSheet,
+  onClaimExamMilestone,
   onExit,
 }) => {
   const [hubFilter, setHubFilter] = useState<HubFilter>('grade');
@@ -84,6 +111,10 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   const spellingLookup = useMemo(() => getSpellingItemLookup(), []);
 
   const globalFlagCounts = useMemo(() => getGlobalSpellingFlagCounts(player), [player]);
+  const examSnap = useMemo(
+    () => computeSpellingExamSnapshot(player, todayKey),
+    [player, todayKey],
+  );
 
   const beeMasteries = useMemo(
     () => ({
@@ -178,6 +209,232 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
         </div>
       </div>
 
+      {/* Exam Countdown Command Center (or 1-Tap Setup Prompt) */}
+      {examSnap ? (
+        <section
+          data-testid="hub-exam-countdown-card"
+          className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FEF3C7]/85 via-white to-[#EEF2FF]/70 p-4 sm:p-5 shadow-[0_6px_0_#1C1917] space-y-3.5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums">
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  <span>
+                    {examSnap.daysUntilExam > 0
+                      ? `倒數 ${examSnap.daysUntilExam} 天 · ${examSnap.plan.examDate}`
+                      : examSnap.daysUntilExam === 0
+                        ? `🌟 今天就是比賽日！(${examSnap.plan.examDate})`
+                        : `🏆 完賽紀錄 (${examSnap.plan.examDate})`}
+                  </span>
+                </span>
+                <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
+                  {examSnap.phaseLabelZh}
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                    examSnap.paceStatus === 'behind'
+                      ? 'border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C]'
+                      : examSnap.paceStatus === 'ahead' || examSnap.paceStatus === 'completed'
+                        ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                        : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
+                  }`}
+                >
+                  {examSnap.paceStatus === 'behind'
+                    ? '⚡ 節奏偏緊'
+                    : examSnap.paceStatus === 'completed'
+                      ? '👑 準備就緒'
+                      : examSnap.paceStatus === 'ahead'
+                        ? '✨ 超前進度'
+                        : '✅ 穩定跟上'}
+                </span>
+              </div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917]">
+                🎯 {examSnap.plan.title}
+                <span className="ml-2 text-xs sm:text-sm font-bold text-[#57534E]">
+                  {examSnap.scopeLabelZh} · {examSnap.totalWords} 詞
+                </span>
+              </h2>
+            </div>
+
+            {onOpenExamSetup && (
+              <button
+                type="button"
+                data-testid="hub-edit-exam-plan"
+                onClick={onOpenExamSetup}
+                className="qv-btn inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#E5DFD3] bg-white px-3 py-1 text-xs font-extrabold text-[#57534E]"
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                <span>調整考期／字表</span>
+              </button>
+            )}
+          </div>
+
+          {/* Honest Readiness Progress Bar + Milestones */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold tabular-nums">
+              <span className="text-[#5B21B6]">
+                備戰就緒度：{examSnap.readinessPct}%（今日目標 {examSnap.todayProgress.practiced}/{examSnap.dailyQuota.totalTarget} 詞）
+              </span>
+              <span className="text-[#57534E]">
+                ✅ 穩固 {examSnap.freshVerifiedCount} · 🔄 到期 {examSnap.dueReviewCount} · 🟠 不熟{' '}
+                {examSnap.needReviewCount} · ⬜ 未考 {examSnap.untestedCount}
+              </span>
+            </div>
+            <div className="relative h-3 w-full overflow-hidden rounded-full bg-[#E7E5E4]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#7C3AED] via-[#2563EB] to-[#059669] transition-all duration-300"
+                style={{ width: `${Math.max(examSnap.readinessPct > 0 ? 4 : 0, examSnap.readinessPct)}%` }}
+              />
+              {examSnap.expectedReadinessPct > 0 && examSnap.expectedReadinessPct < 100 && (
+                <div
+                  title={`預期進度基準 ${examSnap.expectedReadinessPct}%`}
+                  className="absolute top-0 bottom-0 w-0.5 bg-[#1C1917]/75"
+                  style={{ left: `${examSnap.expectedReadinessPct}%` }}
+                />
+              )}
+            </div>
+
+            {/* Milestone Strip */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {SPELLING_EXAM_MILESTONES.map((ms) => {
+                const claimed = examSnap.claimedMilestones.includes(ms);
+                const claimable = examSnap.claimableMilestones.includes(ms);
+                return claimable && onClaimExamMilestone ? (
+                  <button
+                    key={ms}
+                    type="button"
+                    data-testid={`hub-claim-milestone-${ms}`}
+                    onClick={() => onClaimExamMilestone(ms)}
+                    className="qv-arcade-btn inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F59E0B] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1C1917] tabular-nums"
+                    style={{ borderBottomColor: '#B45309' }}
+                  >
+                    <Gift className="h-3 w-3" />
+                    <span>
+                      領 {ms}% (+{SPELLING_EXAM_MILESTONE_REWARDS[ms]})
+                    </span>
+                  </button>
+                ) : (
+                  <span
+                    key={ms}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
+                      claimed
+                        ? 'border-[#34D399] bg-[#ECFDF5] text-[#047857]'
+                        : 'border-[#E5DFD3] bg-white/80 text-[#78716C]'
+                    }`}
+                  >
+                    {claimed ? '✓' : '○'} {ms}% (+{SPELLING_EXAM_MILESTONE_REWARDS[ms]})
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          {examSnap.dailyQuota.exceedsComfortableCap && (
+            <div className="flex items-center gap-1.5 rounded-2xl border border-[#F59E0B] bg-[#FFFBEB] px-3 py-1.5 text-xs font-extrabold text-[#92400E]">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
+              <span>
+                剩餘未考新字較多（每天需新掃 {examSnap.dailyQuota.requiredNewPerStudyDay} 詞），可點「調整考期／字表」或加練一次多語音口考！
+              </span>
+            </div>
+          )}
+
+          {/* 4 Core Exam Prep Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            {onStartDailyExamPrep && (
+              <button
+                type="button"
+                data-testid="hub-start-daily-exam-prep"
+                onClick={onStartDailyExamPrep}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#7C3AED] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white shadow-[0_3px_0_#4C1D95]"
+              >
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>
+                  {examSnap.todayProgress.goalMet
+                    ? '今日配額已達標 · 再加練'
+                    : `今日備賽配額 (${examSnap.todayProgress.remaining || examSnap.dailyQuota.totalTarget} 詞)`}
+                </span>
+              </button>
+            )}
+
+            {onOpenPronouncer && (
+              <button
+                type="button"
+                data-testid="hub-open-pronouncer"
+                onClick={onOpenPronouncer}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#1E1B4B] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#FDE047]"
+              >
+                <Mic className="h-4 w-4 shrink-0" />
+                <span>多語音發音官口考</span>
+              </button>
+            )}
+
+            {onStartMockBee && (
+              <button
+                type="button"
+                data-testid="hub-start-mock-bee"
+                onClick={onStartMockBee}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+              >
+                <Trophy className="h-4 w-4 shrink-0" />
+                <span>全真上台模擬賽</span>
+              </button>
+            )}
+
+            {onOpenPrintPrepSheet && (
+              <button
+                type="button"
+                data-testid="hub-open-print-prep"
+                onClick={onOpenPrintPrepSheet}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917]"
+              >
+                <Printer className="h-4 w-4 shrink-0 text-[#57534E]" />
+                <span>印高危小抄</span>
+              </button>
+            )}
+          </div>
+        </section>
+      ) : (
+        onOpenExamSetup && (
+          <section
+            data-testid="hub-exam-setup-cta"
+            className="rounded-3xl border-2 border-dashed border-[#F59E0B] bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7]/60 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <h2 className="font-display text-sm sm:text-base font-extrabold text-[#92400E]">
+                📅 準備參加學校 Spelling Bee 比賽？設定比賽日期自動算出每日複習配額！
+              </h2>
+              <p className="text-xs font-semibold text-[#78350F]">
+                支援內建 460 詞或匯入學校 500 詞官方字表，結合考前記憶曲線（SRS）與多語音電腦發音官口考。
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="hub-open-exam-setup-btn"
+                onClick={onOpenExamSetup}
+                className="qv-arcade-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-3.5 py-1.5 font-display text-xs font-extrabold text-[#1C1917]"
+                style={{ borderBottomColor: '#B45309' }}
+              >
+                <CalendarClock className="h-4 w-4" />
+                <span>設定備賽倒數</span>
+              </button>
+              {onOpenPronouncer && (
+                <button
+                  type="button"
+                  data-testid="hub-open-pronouncer"
+                  onClick={onOpenPronouncer}
+                  className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#1E1B4B] px-3 py-1.5 font-display text-xs font-extrabold text-[#FDE047]"
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  <span>多語音口考</span>
+                </button>
+              )}
+            </div>
+          </section>
+        )
+      )}
+
       {/* Hero Arena Card (Single semantic H1 + Core Actions + 3-Level 4-Color Progress) */}
       <section className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/60 p-4 sm:p-5 shadow-[0_6px_0_#1C1917] space-y-3.5">
         <div className="flex flex-col gap-3">
@@ -243,11 +500,11 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
 
             <button
               type="button"
-              onClick={onOpenCustomImporter}
+              onClick={() => onOpenCustomImporter('weekly')}
               className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#1C1917]"
             >
               <ClipboardList className="h-4 w-4 text-[#2563EB]" />
-              <span>Import Weekly List</span>
+              <span>Import Weekly List / Official Bee</span>
             </button>
           </div>
         </div>
@@ -380,25 +637,34 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
         </div>
       </section>
 
-      {/* Parent Imported Weekly Spelling Lists */}
+      {/* Parent Imported Weekly & Official Competition Spelling Lists */}
       {customLists.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#57534E]">
-            📋 My Weekly School Spelling Lists ({customLists.length})
+            📋 My School & Official Spelling Lists ({customLists.length})
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {customLists.map((rec) => {
               const playableSet = customSpellingRecordToSet(rec, spellingLookup);
               const done = completedIdSet.has(rec.id);
+              const isCompetition = rec.kind === 'competition';
               return (
                 <div
                   key={rec.id}
-                  className="rounded-3xl border-2 border-[#1C1917] bg-white p-4 shadow-[0_4px_0_#1C1917] flex flex-col justify-between gap-3"
+                  className={`rounded-3xl border-2 border-[#1C1917] bg-white p-4 shadow-[0_4px_0_#1C1917] flex flex-col justify-between gap-3 ${
+                    isCompetition ? 'ring-2 ring-[#FDE68A]' : ''
+                  }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1D4ED8]">
-                        📋 Weekly List · {rec.words.length} words
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          isCompetition
+                            ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]'
+                            : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+                        }`}
+                      >
+                        {isCompetition ? '🏆 Official List' : '📋 Weekly List'} · {rec.words.length} words
                       </span>
                       {done && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">

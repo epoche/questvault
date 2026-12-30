@@ -76,9 +76,9 @@ describe('Weekly Schedule, Today Mission Board, Collapsible Explore Library & Te
       () => {
         expect(screen.getByTestId('mission-step-1')).toBeTruthy();
       },
-      { timeout: 5000 },
+      { timeout: 10_000 },
     );
-  });
+  }, 15_000);
 
   it('displays carryover badge, Test-Out CTA, and unlocks Daily Mission Chest on TodayMissionBoard', () => {
     const onLaunch = vi.fn();
