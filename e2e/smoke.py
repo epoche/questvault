@@ -344,6 +344,14 @@ def main() -> int:
                     sync_val = page.locator("textarea[aria-label='Generated QuestVault sync code']").input_value()
                     if not sync_val.startswith(("QV1Z:", "QV1R:")):
                         errors.append(f"[ipad] Unexpected sync code prefix: {sync_val[:12]}")
+                    # Wave E1 E2E: Offline QR code SVG toggle & zero overflow
+                    page.locator("[data-testid='sync-toggle-qr-btn']").click()
+                    page.wait_for_selector("[data-testid='sync-qr-panel'] svg path", timeout=5000)
+                    qr_path_d = page.locator("[data-testid='sync-qr-panel'] svg path").first.get_attribute("d") or ""
+                    if len(qr_path_d) < 50:
+                        errors.append("[ipad] Offline QR SVG path appears empty")
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad] Horizontal overflow detected with offline QR panel open")
 
                     # Phase 10A PWA offline cache badge in Progress -> DeviceVoiceSyncPanel
                     page.wait_for_selector("[data-testid='pwa-offline-status-badge']", timeout=10000)
@@ -464,6 +472,15 @@ def main() -> int:
                     page.locator("[data-testid='math-scratchpad-toggle']").wait_for(timeout=10000)
                     page.locator("[data-testid='math-scratchpad-toggle']").click()
                     page.wait_for_selector("[data-testid='math-scratchpad-panel']", timeout=5000)
+                    # Wave E1 E2E: Apple Pencil Palm Rejection toggle
+                    palm_btn = page.locator("[data-testid='palm-rejection-toggle']")
+                    palm_btn.wait_for(timeout=5000)
+                    palm_btn.click()
+                    if palm_btn.get_attribute("aria-pressed") != "true":
+                        errors.append("[ipad] MathScratchpad palm-rejection-toggle did not enable")
+                    palm_btn.click()
+                    if palm_btn.get_attribute("aria-pressed") != "false":
+                        errors.append("[ipad] MathScratchpad palm-rejection-toggle did not disable")
                     draw_canvas_stroke(page, "[data-testid='math-scratchpad-canvas']")
                     draw_canvas_stroke(page, "[data-testid='math-scratchpad-canvas']")
                     page.locator("[data-testid='math-scratchpad-undo']").click()
@@ -575,6 +592,19 @@ def main() -> int:
                     page.keyboard.press("Escape")
                     page.locator("[data-testid='chinese-handwriting-modal']").wait_for(state="detached", timeout=5000)
                     page.get_by_role("button", name="離開").or_(page.get_by_role("button", name="Exit")).first.click()
+                    page.locator("h1").first.wait_for(timeout=10000)
+                    # Wave E1 E2E: Look-Alike Hanzi side-by-side dual Mi-zi-ge handwriting comparison
+                    page.locator("[data-testid='toggle-explore-library-btn']").click()
+                    page.get_by_role("button", name="形近字館").first.click()
+                    page.locator("main button", has_text="晴・睛・請・清").first.click()
+                    page.wait_for_selector("[data-testid='lookalike-compare-handwriting-btn']", timeout=10000)
+                    page.locator("[data-testid='lookalike-compare-handwriting-btn']").click()
+                    page.wait_for_selector("[data-testid='handwriting-compare-canvas']", timeout=5000)
+                    draw_canvas_stroke(page, "[data-testid='handwriting-canvas']")
+                    draw_canvas_stroke(page, "[data-testid='handwriting-compare-canvas']")
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='chinese-handwriting-modal']").wait_for(state="detached", timeout=5000)
+                    page.get_by_role("button", name="返回首頁").first.click()
                     page.locator("h1").first.wait_for(timeout=10000)
                     page.locator("[data-testid='toggle-explore-library-btn']").click()
                     page.get_by_role("button", name="短篇閱讀").first.click()
@@ -763,6 +793,18 @@ def main() -> int:
                             voiceMemoId: 'memo-e2e-1',
                         },
                     ];
+                    st.handwritingLog = [
+                        {
+                            id: 'hw-e2e-1',
+                            char: '晴',
+                            compareChar: '睛',
+                            word: '晴天',
+                            wordZhuyin: 'ㄑㄧㄥˊ ㄊㄧㄢ',
+                            source: 'look-alike',
+                            strokeCount: 12,
+                            createdAt: new Date().toISOString(),
+                        },
+                    ];
                     localStorage.setItem('questvault.player.v1', JSON.stringify(st));
                 }""")
                 page.reload(wait_until="load")
@@ -789,9 +831,11 @@ def main() -> int:
                 assert_open_subject_menu_clearance(page, f"{label}-stress-zh", errors)
 
                 if label == "ipad":
-                    # Wave B1 Write-Read E2E: verify saved Story-Blocks + voiceMemoId renders VoiceMemoPlayerButton cleanly
+                    # Wave B1 + E1 Write-Read E2E: verify saved Story-Blocks + voiceMemoId and HandwritingGalleryCard render cleanly
                     page.locator("header nav button").last.click()
                     page.wait_for_selector("[data-testid='voice-memo-load-memo-e2e-1']", timeout=10000)
+                    page.wait_for_selector("[data-testid='handwriting-gallery-section']", timeout=10000)
+                    page.wait_for_selector("[data-testid='handwriting-gallery-item-hw-e2e-1']", timeout=5000)
 
                 if stress_errs:
                     errors.append(f"[{label}-stress] page/console errors: {stress_errs}")

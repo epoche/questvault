@@ -25,6 +25,7 @@ import {
 import type { PlayerState, SubjectId } from '../../../core/types';
 import type { ChineseWordSet } from '../../../subjects/chinese/types';
 import type { WordSet } from '../../../subjects/english/types';
+import { HandwritingGalleryCard } from '../../components/HandwritingGalleryCard';
 import { VoiceMemoPlayerButton } from '../../components/VoiceMemoPlayerButton';
 
 interface ParentActivityReviewTabProps {
@@ -34,6 +35,7 @@ interface ParentActivityReviewTabProps {
   onToggleRunGuided?: (runId: string) => void;
   onRemoveSoloCheck?: (questSetId: string) => void;
   onLaunchQuestById?: (questSetId: string) => void;
+  onDeleteHandwritingRecord?: (recordId: string, memoId?: string) => void;
 }
 
 type ActivityFilter = 'all' | SubjectId | 'guided';
@@ -68,6 +70,7 @@ export const ParentActivityReviewTab: React.FC<ParentActivityReviewTabProps> = (
   onToggleRunGuided,
   onRemoveSoloCheck,
   onLaunchQuestById,
+  onDeleteHandwritingRecord,
 }) => {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -503,6 +506,15 @@ export const ParentActivityReviewTab: React.FC<ParentActivityReviewTabProps> = (
           )}
         </section>
       </div>
+
+      {/* 4. Chinese Mi-zi-ge Handwriting Showcase for Parents */}
+      <HandwritingGalleryCard
+        records={player.handwritingLog ?? []}
+        title="孩子中文米字格手寫作品牆"
+        emptyHint="小朋友在中文生字、形近字對比或米字格練寫本完成盲寫對照後，親筆字跡縮圖會自動收藏於此供家長檢閱與下載 PNG！"
+        maxVisible={8}
+        onDeleteRecord={onDeleteHandwritingRecord}
+      />
     </div>
   );
 };

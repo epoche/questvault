@@ -373,6 +373,8 @@ export interface SessionRouterHandlers {
   onToggleRunGuided?: (runId: string) => void;
   onRemoveSoloCheck?: (questSetId: string) => void;
   onLaunchQuestById?: (questSetId: string) => void;
+  onSaveHandwritingRecord?: (record: import('../core/types').HandwritingRecord) => void;
+  onDeleteHandwritingRecord?: (recordId: string, memoId?: string) => void;
   onCompleteReadingRun: (payload: ReadingCompletionPayload) => void;
   onCompleteChapterEpisode: (payload: ChapterEpisodeCompletionPayload) => void;
   onClaimChapterSeriesChest: (series: ChapterSeries) => boolean;
@@ -533,6 +535,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onToggleRunGuided={handlers.onToggleRunGuided}
           onRemoveSoloCheck={handlers.onRemoveSoloCheck}
           onLaunchQuestById={handlers.onLaunchQuestById}
+          onDeleteHandwritingRecord={handlers.onDeleteHandwritingRecord}
         />
       );
     case 'weekly-exam':
@@ -859,6 +862,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onRecordPartialMastery={(outs) => handlers.onRecordPartialMastery('chinese', outs)}
           onCompleteRun={handlers.onCompleteChineseRun}
           onGoToMarket={handlers.goToMarket}
+          onSaveHandwritingRecord={handlers.onSaveHandwritingRecord}
         />
       );
     case 'radical':
@@ -1229,6 +1233,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onComplete={handlers.onCompleteLookAlike}
           onExit={handlers.clearActiveSession}
           onGoToMarket={handlers.goToMarket}
+          onSaveHandwritingRecord={handlers.onSaveHandwritingRecord}
         />
       );
     case 'figurative':

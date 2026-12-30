@@ -84,6 +84,7 @@ interface HomeChineseShelfProps {
   onStartLookAlikeSet?: (set: LookAlikeHanziSet) => void;
   onStartChapterSeries: (series: ChapterSeries) => void;
   onStartReadingRun: (questSet: ReadingQuestSet) => void;
+  onSaveHandwritingRecord?: (record: import('../../../core/types').HandwritingRecord) => void;
 }
 
 export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
@@ -101,8 +102,9 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
   onStartLookAlikeSet,
   onStartChapterSeries,
   onStartReadingRun,
+  onSaveHandwritingRecord,
 }) => {
-  const [handwritingOpen, setHandwritingOpen] = useState(false);
+  const [handwritingSourceMode, setHandwritingSourceMode] = useState<'practice-book' | 'custom' | null>(null);
   const zhSets = useMemo(() => getChineseSetsByTier(activeTier), [activeTier]);
   const zhRadicalFamilies = useMemo(() => getRadicalFamiliesByTier(activeTier), [activeTier]);
   const zhMeasureIdiomSets = useMemo(() => getMeasureIdiomSetsByTier(activeTier), [activeTier]);
@@ -203,62 +205,98 @@ export const HomeChineseShelf: React.FC<HomeChineseShelfProps> = ({
         </button>
       )}
 
-      {/* Chinese Handwriting Tracing Practice Card */}
+      {/* Chinese Handwriting Tracing Practice Book Card (Tricky + Tier + Custom School Words) */}
       {(() => {
-        const handwritingItems: HandwritingCharItem[] = [];
-        const seenChars = new Set<string>();
+        const buildItems = (
+          words: { word: string; zhuyin?: string; plainBridge: string; englishBridge: string }[],
+          limit: number,
+        ): HandwritingCharItem[] => {
+          const out: HandwritingCharItem[] = [];
+          const seenChars = new Set<string>();
+          for (const w of words) {
+            const chars = Array.from(w.word).filter((ch) => /[\u4e00-\u9fff]/.test(ch));
+            const pick = chars.find((ch) => !seenChars.has(ch));
+            if (!pick) continue;
+            seenChars.add(pick);
+            out.push({
+              char: pick,
+              word: w.word,
+              wordZhuyin: w.zhuyin,
+              meaning: `${w.plainBridge}${w.englishBridge ? `（${w.englishBridge}）` : ''}`,
+            });
+            if (out.length >= limit) break;
+          }
+          return out;
+        };
+
         const trickySet = new Set(getTrickyWords(player.wordMastery, 'chinese').map((t) => t.word));
         const allTierWords = zhSets.flatMap((s) => s.words);
         const prioritized = [
           ...allTierWords.filter((w) => trickySet.has(w.word)),
           ...allTierWords.filter((w) => !trickySet.has(w.word)),
         ];
-        for (const w of prioritized) {
-          const chars = Array.from(w.word).filter((ch) => /[\u4e00-\u9fff]/.test(ch));
-          const pick = chars.find((ch) => !seenChars.has(ch));
-          if (!pick) continue;
-          seenChars.add(pick);
-          handwritingItems.push({
-            char: pick,
-            word: w.word,
-            wordZhuyin: w.zhuyin,
-            meaning: `${w.plainBridge}（${w.englishBridge}）`,
-          });
-          if (handwritingItems.length >= 5) break;
-        }
-        if (handwritingItems.length === 0) return null;
+        const handwritingItems = buildItems(prioritized, 6);
+        const customHandwritingItems = buildItems(
+          zhCustomSets.flatMap((s) => s.words),
+          6,
+        );
+        if (handwritingItems.length === 0 && customHandwritingItems.length === 0) return null;
+
+        const activeItems =
+          handwritingSourceMode === 'custom' && customHandwritingItems.length > 0
+            ? customHandwritingItems
+            : handwritingItems;
+        const activeTitle =
+          handwritingSourceMode === 'custom'
+            ? '自訂中文生字米字格練寫本'
+            : `${CHINESE_TIER_META[activeTier].label}國字米字格練寫本`;
+
         return (
           <>
-            <button
-              type="button"
-              data-testid="open-chinese-handwriting-btn"
-              onClick={() => setHandwritingOpen(true)}
-              className="qv-arcade-btn w-full rounded-3xl border-2 border-[#4A3426] bg-[#FFFBEB] p-4 flex items-center justify-between gap-4 text-left"
-              style={{ borderBottomColor: '#D97706' }}
-            >
-              <div className="flex items-center gap-3.5">
+            <div className="rounded-3xl border-2 border-[#4A3426] bg-[#FFFBEB] p-4 shadow-[0_4px_0_#D97706] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#4A3426] bg-[#FEF3C7] text-[#B45309]">
                   <PenTool className="h-6 w-6" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <div className="inline-flex items-center gap-1 rounded-full bg-[#D97706] px-2.5 py-0.5 text-xs font-extrabold text-white">
-                    ✍️ Apple Pencil / 手指米字格
+                    ✍️ Apple Pencil 防誤觸 · 米字格練寫本
                   </div>
-                  <h2 className="mt-1 font-display text-base sm:text-lg font-extrabold text-[#4A3426]">
-                    {CHINESE_TIER_META[activeTier].label}國字描紅＆盲寫對照（{handwritingItems.map((i) => i.char).join(' ')}）
+                  <h2 className="mt-1 font-display text-base sm:text-lg font-extrabold text-[#4A3426] truncate">
+                    {CHINESE_TIER_META[activeTier].label}國字描紅＆盲寫收藏（
+                    {handwritingItems.map((i) => i.char).join(' ')}）
                   </h2>
                 </div>
               </div>
-              <span className="shrink-0 rounded-2xl border-2 border-[#4A3426] bg-[#F59E0B] px-4 py-2 font-display text-sm font-extrabold text-[#4A3426]">
-                開始描寫 →
-              </span>
-            </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {customHandwritingItems.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="open-custom-chinese-handwriting-btn"
+                    onClick={() => setHandwritingSourceMode('custom')}
+                    className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#4A3426] bg-white px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-[#92400E]"
+                  >
+                    📚 練寫自訂生字 ({customHandwritingItems.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="open-chinese-handwriting-btn"
+                  onClick={() => setHandwritingSourceMode('practice-book')}
+                  className="qv-btn min-h-[44px] rounded-2xl border-2 border-[#4A3426] bg-[#F59E0B] px-4 py-2 font-display text-sm font-extrabold text-[#4A3426]"
+                >
+                  開始描寫 →
+                </button>
+              </div>
+            </div>
             <ChineseHandwritingPractice
-              open={handwritingOpen}
-              title={`${CHINESE_TIER_META[activeTier].label}國字米字格練習`}
-              items={handwritingItems}
+              open={handwritingSourceMode !== null}
+              title={activeTitle}
+              items={activeItems}
               showZhuyin={showZhuyin}
-              onClose={() => setHandwritingOpen(false)}
+              source={handwritingSourceMode === 'custom' ? 'custom' : 'practice-book'}
+              onClose={() => setHandwritingSourceMode(null)}
+              onSaveSnapshot={onSaveHandwritingRecord}
             />
           </>
         );

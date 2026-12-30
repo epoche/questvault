@@ -150,18 +150,18 @@ python3 e2e/smoke.py --dist dist                              # 三裝置實機�
 - `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相（58 包 470 隻、G2–G6 全科目錄）
 - `tests/contentQualityGuard.test.ts` — 永久內容與品質守門員（零簡體／大陸用語、1:1 教育部注音、防破題、a/an 與浮點精度 Fuzz、搜尋範例自檢、語源範例同步、臺/台配對等價與零舊總數回流）
 - `tests/wave3Grade6Expansion.test.ts` & `tests/wave4Upgrades.test.ts` — 小六五大銜接模組、數學 56 單元雙語術語對照、Spelling Bee 92 組/460 詞重音與中文反查、繪本小百科隨堂考與 48 經典包中文別稱回歸測試
-- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 205 張實體 WebP 檔名／二進位／CI 同步驗證
+- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 209 張實體 WebP 檔名／二進位／CI 同步驗證
 - `tests/priorCompletedAndEmailSecurity.test.ts` & `tests/ui/priorCompletedAndEmailSecurityUi.test.tsx` — OneStudy+ 先前已上過零汙染／當日寶箱防刷、三層強化 Apps Script 沙盒實跑與緊急備份密鑰遮罩回歸測試
 - `tests/grade6Wave1.test.ts` / `tests/grade6Wave2.test.ts` / `tests/grade6Wave3.test.ts` — 小六數學 8,000 題 Fuzz、小六自然社會、小六國語文言與小六英文全量驗證
 - `tests/ui/uiRegressions.test.tsx` / `tests/ui/wave2UxAndAudio.test.tsx` / `tests/ui/wave3Ui.test.tsx` / `tests/ui/wave4Ui.test.tsx` / `tests/ui/storybookCards.test.tsx` — `happy-dom` UI、Audio、街機、整合、繪本翻卡、Reduced Motion 與 SVG 隔離回歸測試
 - `src/core/playerActions.ts` & `src/ui/SessionRouter.tsx` — 純函式跨科結算器與 32 種任務懶載入路由
 - `src/core/externalCourses.ts` / `src/core/externalCourseTemplates.ts` / `src/core/dailyLedger.ts` / `src/core/weeklySchedule.ts` / `src/core/weeklyReport.ts` — OneStudy+ 114 冊官方課綱、返台 3 年藍圖、2 年彈性趨勢、週排課與三層安全每週報告引擎
 - `src/ui/hooks/useSafeTimers.ts` / `useMasteryQueue.ts` / `useDialogA11y.ts` — 共用生命週期計時器、錯題佇列與彈窗無障礙 Hooks
-- `src/ui/components/PlacementShell.tsx` / `src/ui/components/WeeklyReportModal.tsx` / `src/ui/views/parent/` — 統一分級測驗外殼、A4 PDF／三層安全寄信報告彈窗與 5 分頁模組化家長檢視室
+- `src/ui/components/PlacementShell.tsx` / `src/ui/components/WeeklyReportModal.tsx` / `src/ui/views/parent/` — 統一分級測驗外殼、A4 PDF／三層安全寄信報告彈窗與 6 分頁模組化家長檢視室
 - `src/ui/components/CollectibleCardFrame.tsx` & `src/ui/artwork/SparkleParticles.tsx` — 6 階實體微傾閃卡框與 14 種暖可可水彩向量粒子／超橢圓爆發特效
 - `src/ui/artwork/CollectibleArt.tsx` — 58 包 / 470 隻盲盒 O(1) `Map` 渲染註冊表（經典 390 隻模切立牌底座＋繪本典藏 80 隻透明去背水彩公仔，皆含 `ambientMood` 日夜融合）
-- `public/art/{rooms,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、16 件去背擺飾、18 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
+- `public/art/{rooms,scenes,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、3 幅旗艦繪本場景、16 件去背擺飾、22 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
 - `e2e/smoke.py` — Playwright 多裝置與 WebP 資產煙霧腳本（已接入 CI 必過關卡）
 - `vite.config.ts` — 葉子分包與 PWA JS/CSS/WebP 自動遞迴預快取設定（`base: './'`）
-- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 202 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
+- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 209 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
 - `DESIGN.md` / `GLOSSARY.md` / `docs/adr/` — 設計系統、領域詞彙與架構決策紀錄

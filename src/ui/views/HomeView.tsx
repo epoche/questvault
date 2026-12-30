@@ -153,6 +153,7 @@ interface HomeViewProps {
     days: AdventureMilestoneDays,
   ) => { tokensAwarded: number; unlockedDecorId: string | null } | void;
   onApplyAdventureMakeup?: (targetDateKey: string) => boolean | void;
+  onSaveHandwritingRecord?: (record: import('../../core/types').HandwritingRecord) => void;
 }
 
 type QuestMode = 'words' | EnglishExtraMode | MathShelfMode | ChineseShelfMode;
@@ -247,6 +248,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onClearWishlistPack,
   onClaimAdventureMilestone,
   onApplyAdventureMakeup,
+  onSaveHandwritingRecord,
 }) => {
   const [questMode, setQuestMode] = useState<QuestMode>('words');
   const [showArcadeDrawer, setShowArcadeDrawer] = useState(false);
@@ -1448,6 +1450,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   onStartLookAlikeSet={onStartLookAlikeSet}
                   onStartChapterSeries={onStartChapterSeries}
                   onStartReadingRun={onStartReadingRun}
+                  onSaveHandwritingRecord={onSaveHandwritingRecord}
                 />
               </Suspense>
             )}

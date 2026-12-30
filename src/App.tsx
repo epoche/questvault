@@ -1,22 +1,8 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { claimAchievementReward } from './core/achievements';
-import {
-  applyAdventureMakeupStamp,
-  claimAdventureMilestone,
-  recordAdventureStamp,
-} from './core/adventureMap';
-import { hashParentPin, hashParentRecoveryPhrase } from './core/playerHelpers';
+import { recordAdventureStamp } from './core/adventureMap';
 import { audioService } from './core/audio';
-import {
-  feedCritterTreat,
-  petCritter,
-  recordCritterPopQuizResult,
-  setRoomCozyLights,
-  type RoomTreatItem,
-} from './core/critterCare';
 import { getLocalDateKey } from './core/date';
-import { sanitizeFocusTracks } from './core/focusTrackMeta';
 import {
   awardBlitzSessionRewards,
   awardBossSessionRewards,
@@ -28,32 +14,15 @@ import {
   CHAPTER_SERIES_CHEST_BONUS,
   type MixedWarmupOutcomeInput,
   claimChapterSeriesChest,
-  claimDailyTriSubjectReward,
   claimEnglishChapterSeriesChest,
-  claimPackCompletionReward,
-  craftShinyCollectible,
-  deleteCustomSpellingSet,
   EN_CHAPTER_SERIES_CHEST_BONUS,
-  equipCollectibleAvatar,
-  fuseFiveDuplicatesUp,
-  meltDuplicateForStarDust,
-  openMysteryPack,
-  openMysteryPackMulti,
-  PACK_MULTI_OPEN_COUNT,
-  placeCritterInRoomSlot,
   PLACEMENT_BONUS_TOKENS,
   recordDailySubjectCompletion,
   saveCustomSpellingSet,
-  sellDuplicateCollectible,
-  setPinnedWishlistPack,
-  toggleCritterRoomDecor,
-  toggleFavoriteCollectible,
-  updateCritterRoomTheme,
-  wishUnlockWithStarDust,
+  deleteCustomSpellingSet,
 } from './core/economy';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/clinicCount';
-import { getPackById } from './core/packs';
 import {
   applyArcadeClosedLoop,
   applyExploreUnitCompletion,
@@ -61,12 +30,7 @@ import {
   applyMixedWarmupCompletion,
   type LogicCompletionMeta,
 } from './core/playerActions';
-import {
-  applyTestOutOutcome,
-  completeQuestRun,
-  consumeTestOutAttempt,
-  type TestOutOutcomeInput,
-} from './core/questCompletion';
+import { completeQuestRun } from './core/questCompletion';
 import { appendRunsWithArchive } from './core/dailyLedger';
 import {
   createLocalStorageRepository,
@@ -76,68 +40,15 @@ import {
   saveRollbackSnapshot,
   scrubLocalSecretsFromRawJson,
 } from './core/repository';
-import { removeSoloCheckFromPlayer } from './core/soloCheck';
-import {
-  acknowledgeParentVerifiedBonus,
-  completeDelayedRecallReview,
-  completeExternalLessonCheckIn,
-  applyRecommendedPacesToCourses,
-  deleteExternalCourseTrack,
-  markExternalLessonsPriorCompletedUpTo,
-  removeLessonFromCourseTrack,
-  reviewExternalLessonByParent,
-  setCourseAllPriorCompleted,
-  setReturnTaiwanBlueprint,
-  setReturnTaiwanTargetDate,
-  togglePriorCompletedExternalLesson,
-  toggleSkipExternalLesson,
-  updateExternalCoursePace,
-  renameExternalLesson,
-  updateExternalLessonVerification,
-  upsertExternalCourseTrack,
-} from './core/externalCourses';
-import { setWeeklyReportEmailConfig } from './core/weeklyReport';
+import { recordWeeklyMistakeEvents } from './core/exam/weeklyExamLedger';
 import type {
-  CustomExamQuestion,
-  ExamQuestion,
-  OralGradeValue,
-  WeeklyExamConfig,
-} from './core/exam/examTypes';
-import {
-  addCustomExamQuestions,
-  applyParentOralGrades,
-  deleteCustomExamQuestion,
-  recordWeeklyMistakeEvents,
-  settlePreExamReviewPaper,
-  settleWeeklyOfficialExam,
-  setWeeklyExamConfig,
-  type ExamAnswerOutcome,
-  type SettleOfficialExamResult,
-} from './core/exam/weeklyExamLedger';
-import {
-  claimDailyMissionChest,
-  deleteWeeklySchedule,
-  saveWeeklySchedule,
-  setScheduleRolloverPolicy,
-  setSubjectBaselineTier,
-  toggleDeferScheduleItemToWeekend,
-  verifyDailyMissionChestEligibility,
-} from './core/weeklySchedule';
-import type {
-  Collectible,
-  CritterRoomThemeId,
   CustomSpellingSetRecord,
   CustomWordSetRecord,
   DifficultyTier,
-  ExternalCourseTrack,
-  ExternalCustomFlashcard,
-  PackId,
   PlayerState,
-  Rarity,
   SpellingDiagnosticSessionSize,
   SpellingWordFlag,
   SubjectId,
-  WeeklySchedule,
 } from './core/types';
 import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
@@ -160,17 +71,13 @@ import {
   type SpellingItem,
 } from './subjects/english/spellingTypes';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
-import {
-  ConfirmOpenPackModal,
-  type PendingPackOpenRequest,
-} from './ui/components/ConfirmOpenPackModal';
-import {
-  PackOpeningModal,
-  type MultiPackPullViewData,
-  type PackPullViewData,
-} from './ui/components/PackOpeningModal';
+import { ConfirmOpenPackModal } from './ui/components/ConfirmOpenPackModal';
+import { PackOpeningModal } from './ui/components/PackOpeningModal';
 import { type NavTab, TopBar } from './ui/components/TopBar';
 import { useDialogA11y } from './ui/hooks/useDialogA11y';
+import { useEconomyHandlers } from './ui/hooks/useEconomyHandlers';
+import { useExternalCourseHandlers } from './ui/hooks/useExternalCourseHandlers';
+import { useParentHandlers } from './ui/hooks/useParentHandlers';
 import {
   SessionRouter,
   type ActiveSession,
@@ -269,14 +176,84 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<NavTab>('quests');
   const [session, setSession] = useState<ActiveSession | null>(null);
-  const [activePull, setActivePull] = useState<PackPullViewData | null>(null);
-  const [activeMultiPull, setActiveMultiPull] = useState<MultiPackPullViewData | null>(null);
-  const [pendingPackOpen, setPendingPackOpen] = useState<PendingPackOpenRequest | null>(null);
-  const pendingPackOpenRef = useRef<PendingPackOpenRequest | null>(null);
-  const setPendingPackOpenSynced = useCallback((next: PendingPackOpenRequest | null) => {
-    pendingPackOpenRef.current = next;
-    setPendingPackOpen(next);
-  }, []);
+  const {
+    activePull,
+    activeMultiPull,
+    pendingPackOpen,
+    setPendingPackOpenSynced,
+    closePackModals,
+    requestOpenPack,
+    requestOpenPackMulti,
+    handleConfirmOpenPack,
+    handleClaimPackCompletion,
+    handleEquipAvatar,
+    handleSellDuplicate,
+    handleCraftShiny,
+    handleMeltForStarDust,
+    handleMeltAllDupes,
+    handleWishUnlock,
+    handleFuseFiveUp,
+    handleToggleFavorite,
+    handleToggleWishlistPack,
+    handleClearWishlistPack,
+    handleClaimDailyQuest,
+    handleUpdateRoomTheme,
+    handlePlaceRoomCritter,
+    handleToggleRoomDecor,
+    handleToggleCozyLights,
+    handlePetCritter,
+    handleFeedCritterTreat,
+    handleAnswerRoomPopQuiz,
+    handleClaimAdventureMilestone,
+    handleApplyAdventureMakeup,
+    handleClaimAchievement,
+  } = useEconomyHandlers({ playerRef, commitPlayer });
+  const {
+    handleUpsertExternalCourse,
+    handleDeleteExternalCourse,
+    handleUpdateExternalCoursePace,
+    handleToggleSkipExternalLesson,
+    handleTogglePriorCompletedExternalLesson,
+    handleMarkExternalLessonsPriorCompletedUpTo,
+    handleSetCourseAllPriorCompleted,
+    handleRemoveExternalLesson,
+    handleUpdateExternalLessonFlashcards,
+    handleRenameExternalLesson,
+    handleSetReturnTaiwanTargetDate,
+    handleUpdateReturnTaiwanBlueprint,
+    handleApplyRecommendedPaces,
+    handleReviewExternalLesson,
+    handleSubmitExternalCheckIn,
+    handleCompleteDelayedRecall,
+    handleDismissParentVerifiedBonus,
+  } = useExternalCourseHandlers({ playerRef, commitPlayer });
+  const {
+    handleSetParentPin,
+    handleUpdateWeeklyGoal,
+    handleUpdateWeeklyFocusTracks,
+    handleRedeemWeeklyReward,
+    handleSetBaselineTier,
+    handleSaveWeeklySchedule,
+    handleDeleteWeeklySchedule,
+    handleSetScheduleRolloverPolicy,
+    handleToggleDeferScheduleItemToWeekend,
+    handleClaimDailyMissionChest,
+    handleConsumeTestOutAttempt,
+    handleRecordTestOutOutcome,
+    handleUpdateWeeklyReportEmailConfig,
+    handleUpdateWeeklyExamConfig,
+    handleImportCustomExamQuestions,
+    handleDeleteCustomExamQuestion,
+    handleSettleWeeklyOfficialExam,
+    handleSettlePreExamReview,
+    handleGradeExamOralChecks,
+    handleToggleRunGuided,
+    handleRemoveSoloCheck,
+    handleRecordBackup,
+    handleChangeSpeechRateMode,
+    handleSaveHandwritingRecord,
+    handleDeleteHandwritingRecord,
+  } = useParentHandlers({ playerRef, commitPlayer });
   const [importerSubject, setImporterSubject] = useState<'english' | 'chinese' | null>(null);
   const [customSpellingOpen, setCustomSpellingOpen] = useState(false);
   const [testOutQuestId, setTestOutQuestId] = useState<string | null>(null);
@@ -524,148 +501,6 @@ export const App: React.FC = () => {
     }));
   };
 
-  const executeOpenPack = (packId: PackId) => {
-    const result = openMysteryPack(playerRef.current, packId);
-    if (!result.ok) return;
-    commitPlayer(() => result.state);
-    setActiveMultiPull(null);
-    setActivePull({
-      packId,
-      collectible: result.collectible,
-      isNew: result.isNew,
-      newCount: result.newCount,
-      pityTriggered: result.pityTriggered,
-      packJustCompleted: result.packJustCompleted,
-    });
-  };
-
-  const executeOpenPackMulti = (packId: PackId) => {
-    const result = openMysteryPackMulti(playerRef.current, packId);
-    if (!result.ok) return;
-    commitPlayer(() => result.state);
-    setActivePull(null);
-    setActiveMultiPull({
-      packId: result.packId,
-      pulls: result.pulls,
-      packJustCompleted: result.packJustCompleted,
-    });
-  };
-
-  const requestOpenPack = (packId: PackId) => {
-    const pack = getPackById(packId);
-    if (!pack || playerRef.current.tokens < pack.cost) return;
-    audioService.stopSpeech();
-    setPendingPackOpenSynced({ packId, count: 1 });
-  };
-
-  const requestOpenPackMulti = (packId: PackId) => {
-    const pack = getPackById(packId);
-    if (!pack || playerRef.current.tokens < pack.cost * PACK_MULTI_OPEN_COUNT) return;
-    audioService.stopSpeech();
-    setPendingPackOpenSynced({ packId, count: PACK_MULTI_OPEN_COUNT });
-  };
-
-  const handleConfirmOpenPack = (req: PendingPackOpenRequest) => {
-    if (pendingPackOpenRef.current !== req) return;
-    setPendingPackOpenSynced(null);
-    if (req.count > 1) {
-      executeOpenPackMulti(req.packId);
-    } else {
-      executeOpenPack(req.packId);
-    }
-  };
-
-  const handleClaimPackCompletion = (
-    packId: PackId,
-  ): { tokensAwarded: number; starDustAwarded: number } | null => {
-    const res = claimPackCompletionReward(playerRef.current, packId);
-    if (!res.ok) return null;
-    commitPlayer(() => res.state);
-    audioService.playChest();
-    return { tokensAwarded: res.tokensAwarded, starDustAwarded: res.starDustAwarded };
-  };
-
-  const handleEquipAvatar = (collectibleId: string) => {
-    commitPlayer((prev) => equipCollectibleAvatar(prev, collectibleId));
-    audioService.playToken();
-  };
-
-  const handleSellDuplicate = (collectibleId: string) => {
-    const res = sellDuplicateCollectible(playerRef.current, collectibleId);
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playToken();
-  };
-
-  const handleCraftShiny = (collectibleId: string) => {
-    const res = craftShinyCollectible(playerRef.current, collectibleId);
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playChest();
-  };
-
-  const handleMeltForStarDust = (collectibleId: string) => {
-    const res = meltDuplicateForStarDust(playerRef.current, collectibleId);
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playToken();
-  };
-
-  const handleMeltAllDupes = (collectibleIds: string[]) => {
-    let meltedAny = false;
-    commitPlayer((prev) => {
-      let cur = prev;
-      for (const id of collectibleIds) {
-        const res = meltDuplicateForStarDust(cur, id);
-        if (res.ok) {
-          cur = res.state;
-          meltedAny = true;
-        }
-      }
-      return cur;
-    });
-    if (meltedAny) audioService.playToken();
-  };
-
-  const handleWishUnlock = (collectibleId: string): boolean => {
-    const res = wishUnlockWithStarDust(playerRef.current, collectibleId);
-    if (!res.ok) return false;
-    commitPlayer(() => res.state);
-    audioService.playPackReveal(res.collectible.rarity);
-    return true;
-  };
-
-  const handleFuseFiveUp = (
-    sourceRarity: Rarity,
-  ): { awarded: Collectible; isNew: boolean } | null => {
-    const res = fuseFiveDuplicatesUp(playerRef.current, sourceRarity);
-    if (!res.ok) return null;
-    commitPlayer(() => res.state);
-    audioService.playPackReveal(res.awarded.rarity);
-    return { awarded: res.awarded, isNew: res.isNew };
-  };
-
-  const handleToggleFavorite = (collectibleId: string) => {
-    const res = toggleFavoriteCollectible(playerRef.current, collectibleId);
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playToken();
-  };
-
-  const handleToggleWishlistPack = (packId: PackId) => {
-    commitPlayer((prev) =>
-      setPinnedWishlistPack(prev, prev.pinnedWishlistPackId === packId ? undefined : packId),
-    );
-    audioService.playToken();
-  };
-
-  const handleClaimDailyQuest = () => {
-    const res = claimDailyTriSubjectReward(playerRef.current, getLocalDateKey());
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playChest();
-  };
-
   const handleCompleteBlitz = (payload: BlitzCompletionPayload) => {
     const playedTier =
       playerRef.current.subjectTiers?.[payload.subjectId] ?? playerRef.current.activeTier;
@@ -793,45 +628,6 @@ export const App: React.FC = () => {
     return { tokensAwarded: res.tokensAwarded, remainingDailyCap: res.remainingDailyCap };
   };
 
-  const handleUpdateRoomTheme = (themeId: CritterRoomThemeId) => {
-    commitPlayer((prev) => updateCritterRoomTheme(prev, themeId));
-  };
-
-  const handlePlaceRoomCritter = (slotIndex: number, collectibleId: string | null) => {
-    commitPlayer((prev) => placeCritterInRoomSlot(prev, slotIndex, collectibleId));
-  };
-
-  const handleToggleRoomDecor = (decorId: string) => {
-    commitPlayer((prev) => toggleCritterRoomDecor(prev, decorId));
-  };
-
-  const handleToggleCozyLights = () => {
-    commitPlayer((prev) => setRoomCozyLights(prev, !prev.roomCozyLights));
-  };
-
-  const handlePetCritter = (collectibleId: string) => {
-    const res = petCritter(playerRef.current, collectibleId, getLocalDateKey());
-    if (res.ok) commitPlayer(() => res.state);
-    return res;
-  };
-
-  const handleFeedCritterTreat = (collectibleId: string, treatId: RoomTreatItem['id']) => {
-    const res = feedCritterTreat(playerRef.current, collectibleId, treatId, getLocalDateKey());
-    if (res.ok) commitPlayer(() => res.state);
-    return res;
-  };
-
-  const handleAnswerRoomPopQuiz = (collectibleId: string, isCorrect: boolean) => {
-    const res = recordCritterPopQuizResult(
-      playerRef.current,
-      collectibleId,
-      isCorrect,
-      getLocalDateKey(),
-    );
-    if (res.ok) commitPlayer(() => res.state);
-    return res;
-  };
-
   const handleCompleteLogicModule = (
     moduleId: LogicModuleId,
     correctCount: number,
@@ -879,24 +675,6 @@ export const App: React.FC = () => {
       alreadyClaimedToday: res.alreadyClaimedToday,
       passed: res.passed,
     };
-  };
-
-  const handleClaimAdventureMilestone = (days: 3 | 5 | 7) => {
-    const res = claimAdventureMilestone(playerRef.current, days, getLocalDateKey());
-    if (res.tokensAwarded <= 0) {
-      return { tokensAwarded: 0, unlockedDecorId: null };
-    }
-    commitPlayer(() => res.state);
-    audioService.playChest();
-    return { tokensAwarded: res.tokensAwarded, unlockedDecorId: res.unlockedDecorId };
-  };
-
-  const handleApplyAdventureMakeup = (targetDateKey: string) => {
-    const res = applyAdventureMakeupStamp(playerRef.current, targetDateKey, getLocalDateKey());
-    if (!res.applied) return false;
-    commitPlayer(() => res.state);
-    audioService.playToken();
-    return true;
   };
 
   const handleCompleteEnglishRun = (payload: RunCompletionPayload) => {
@@ -1162,14 +940,6 @@ export const App: React.FC = () => {
           })),
         }).state,
     );
-  };
-
-  const handleClaimAchievement = (achievementId: string): boolean => {
-    const res = claimAchievementReward(playerRef.current, achievementId);
-    if (!res.ok) return false;
-    commitPlayer(() => res.state);
-    audioService.playChest();
-    return true;
   };
 
   const handleCompleteEnglishRoot = (payload: EnglishRootCompletionPayload) => {
@@ -1793,18 +1563,6 @@ export const App: React.FC = () => {
     }));
   };
 
-  const handleToggleRunGuided = (runId: string) => {
-    void import('./core/parentSoloCheck')
-      .then(({ toggleRunGuidedStatus }) => {
-        commitPlayer((prev) => toggleRunGuidedStatus(prev, runId));
-      })
-      .catch(() => {});
-  };
-
-  const handleRemoveSoloCheck = (questSetId: string) => {
-    commitPlayer((prev) => removeSoloCheckFromPlayer(prev, questSetId));
-  };
-
   const handleLaunchQuestById = (questSetId: string) => {
     const seq = ++sessionLaunchSeqRef.current;
     void import('./core/focusPlanner')
@@ -1897,234 +1655,6 @@ export const App: React.FC = () => {
     player.subjectPlacementCompleted?.[subj] ??
     (subj === 'english' ? player.placementCompleted : false);
 
-  const handleSetBaselineTier = (subjectId: SubjectId, tier: DifficultyTier) => {
-    commitPlayer((prev) => setSubjectBaselineTier(prev, subjectId, tier));
-  };
-
-  const handleSaveWeeklySchedule = (schedule: WeeklySchedule) => {
-    commitPlayer((prev) => saveWeeklySchedule(prev, schedule));
-  };
-
-  const handleDeleteWeeklySchedule = (weekKey: string) => {
-    commitPlayer((prev) => deleteWeeklySchedule(prev, weekKey));
-  };
-
-  const handleSetScheduleRolloverPolicy = (
-    policy: import('./core/types').ScheduleRolloverPolicy,
-  ) => {
-    commitPlayer((prev) => setScheduleRolloverPolicy(prev, policy));
-  };
-
-  const handleToggleDeferScheduleItemToWeekend = (weekKey: string, itemId: string) => {
-    commitPlayer((prev) => toggleDeferScheduleItemToWeekend(prev, weekKey, itemId));
-  };
-
-  const handleClaimDailyMissionChest = () => {
-    const now = new Date();
-    const eligible = verifyDailyMissionChestEligibility(playerRef.current, now);
-    const res = claimDailyMissionChest(playerRef.current, getLocalDateKey(now), eligible);
-    if (!res.ok) return;
-    commitPlayer(() => res.state);
-    audioService.playChest();
-  };
-
-  const handleConsumeTestOutAttempt = (questSetId: string, dateKey: string): boolean => {
-    const res = consumeTestOutAttempt(playerRef.current, questSetId, dateKey);
-    if (!res.ok) return false;
-    commitPlayer(() => res.state);
-    return true;
-  };
-
-  const handleRecordTestOutOutcome = (input: TestOutOutcomeInput) => {
-    const res = applyTestOutOutcome(playerRef.current, input);
-    commitPlayer(() => res.state);
-    return res;
-  };
-
-  const handleUpsertExternalCourse = (track: ExternalCourseTrack) => {
-    commitPlayer((prev) => upsertExternalCourseTrack(prev, track));
-  };
-
-  const handleDeleteExternalCourse = (courseId: string) => {
-    commitPlayer((prev) => deleteExternalCourseTrack(prev, courseId));
-  };
-
-  const handleUpdateExternalCoursePace = (courseId: string, lessonsPerWeek: number) => {
-    commitPlayer((prev) => updateExternalCoursePace(prev, courseId, lessonsPerWeek));
-  };
-
-  const handleToggleSkipExternalLesson = (courseId: string, lessonId: string) => {
-    commitPlayer((prev) => toggleSkipExternalLesson(prev, courseId, lessonId));
-  };
-
-  const handleTogglePriorCompletedExternalLesson = (courseId: string, lessonId: string) => {
-    commitPlayer((prev) => togglePriorCompletedExternalLesson(prev, courseId, lessonId));
-  };
-
-  const handleMarkExternalLessonsPriorCompletedUpTo = (courseId: string, lessonId: string) => {
-    commitPlayer((prev) => markExternalLessonsPriorCompletedUpTo(prev, courseId, lessonId));
-  };
-
-  const handleSetCourseAllPriorCompleted = (courseId: string, markDone: boolean) => {
-    commitPlayer((prev) => setCourseAllPriorCompleted(prev, courseId, markDone));
-  };
-
-  const handleRemoveExternalLesson = (courseId: string, lessonId: string) => {
-    commitPlayer((prev) => removeLessonFromCourseTrack(prev, courseId, lessonId));
-  };
-
-  const handleUpdateExternalLessonFlashcards = (
-    courseId: string,
-    lessonId: string,
-    cards: ExternalCustomFlashcard[],
-  ) => {
-    commitPlayer((prev) =>
-      updateExternalLessonVerification(prev, courseId, lessonId, { customFlashcards: cards }),
-    );
-  };
-
-  const handleRenameExternalLesson = (courseId: string, lessonId: string, newTitle: string) => {
-    commitPlayer((prev) => renameExternalLesson(prev, courseId, lessonId, newTitle));
-  };
-
-  const handleSetReturnTaiwanTargetDate = (dateKey: string | undefined) => {
-    commitPlayer((prev) => setReturnTaiwanTargetDate(prev, dateKey));
-  };
-
-  const handleUpdateReturnTaiwanBlueprint = (
-    patch: Partial<import('./core/types').ReturnTaiwanBlueprintConfig>,
-  ) => {
-    commitPlayer((prev) => setReturnTaiwanBlueprint(prev, patch));
-  };
-
-  const handleApplyRecommendedPaces = () => {
-    commitPlayer((prev) => applyRecommendedPacesToCourses(prev));
-  };
-
-  const handleUpdateWeeklyReportEmailConfig = (
-    config: import('./core/types').WeeklyReportEmailConfig | undefined,
-  ) => {
-    commitPlayer((prev) => setWeeklyReportEmailConfig(prev, config));
-  };
-
-  const handleReviewExternalLesson = (
-    courseId: string,
-    lessonId: string,
-    decision: 'verified-mastered' | 'needs-review',
-    note?: string,
-  ) => {
-    const res = reviewExternalLessonByParent(playerRef.current, {
-      courseId,
-      lessonId,
-      decision,
-      note,
-    });
-    commitPlayer(() => res.state);
-    if (res.bonusTokens > 0) {
-      audioService.playChest();
-    }
-  };
-
-  const handleSubmitExternalCheckIn = (payload: {
-    courseId: string;
-    lessonId: string;
-    selfRating: 'got-it' | 'fuzzy' | 'need-help';
-    quizScore?: number;
-    teachBackNote?: string;
-    voiceMemoId?: string;
-    voiceDurationSec?: number;
-  }) => {
-    const res = completeExternalLessonCheckIn(playerRef.current, payload);
-    commitPlayer(() => res.state);
-    return {
-      awardedTokens: res.awardedTokens,
-      dailyCapReached: res.dailyCapReached,
-      alreadyRewarded: res.alreadyRewarded,
-    };
-  };
-
-  const handleCompleteDelayedRecall = (payload: {
-    reviewId: string;
-    recallVoiceMemoId?: string;
-    recallVoiceDurationSec?: number;
-    recallNote?: string;
-    flashcardScorePct?: number;
-  }) => {
-    const res = completeDelayedRecallReview(playerRef.current, payload);
-    commitPlayer(() => res.state);
-    return {
-      awardedTokens: res.awardedTokens,
-      alreadyCompleted: res.alreadyCompleted,
-    };
-  };
-
-  const handleDismissParentVerifiedBonus = () => {
-    commitPlayer((prev) => acknowledgeParentVerifiedBonus(prev));
-  };
-
-  const handleUpdateWeeklyExamConfig = (patch: Partial<WeeklyExamConfig>) => {
-    commitPlayer((prev) => setWeeklyExamConfig(prev, patch));
-  };
-
-  const handleImportCustomExamQuestions = (
-    questions: CustomExamQuestion[],
-  ): { addedCount: number } => {
-    const res = addCustomExamQuestions(playerRef.current, questions);
-    commitPlayer(() => res.state);
-    return { addedCount: res.addedCount };
-  };
-
-  const handleDeleteCustomExamQuestion = (questionId: string) => {
-    commitPlayer((prev) => deleteCustomExamQuestion(prev, questionId));
-  };
-
-  const handleSettleWeeklyOfficialExam = (input: {
-    weekKey: string;
-    seed: number;
-    config: WeeklyExamConfig;
-    outcomes: ExamAnswerOutcome[];
-    elapsedSec: number;
-    timedOut: boolean;
-  }): SettleOfficialExamResult => {
-    const res = settleWeeklyOfficialExam(playerRef.current, {
-      ...input,
-      todayKey: getLocalDateKey(),
-    });
-    commitPlayer(() => res.state);
-    return res;
-  };
-
-  const handleSettlePreExamReview = (input: {
-    weekKey: string;
-    seed: number;
-    config: WeeklyExamConfig;
-    outcomes: { question: ExamQuestion; firstTryCorrect: boolean }[];
-    elapsedSec: number;
-  }): { healedCount: number; accuracyPct: number } => {
-    const res = settlePreExamReviewPaper(playerRef.current, input);
-    commitPlayer(() => res.state);
-    return { healedCount: res.healedCount, accuracyPct: res.accuracyPct };
-  };
-
-  const handleGradeExamOralChecks = (
-    weekKey: string,
-    attemptId: string,
-    grades: Record<string, OralGradeValue>,
-  ) => {
-    const res = applyParentOralGrades(playerRef.current, weekKey, attemptId, grades);
-    commitPlayer(() => res.state);
-    return {
-      updatedScorePct: res.updatedAttempt?.scorePct,
-      correctCount: res.updatedAttempt?.correctCount,
-      totalCount: res.updatedAttempt?.totalCount,
-      passed: res.updatedAttempt?.passed,
-      crown: res.updatedAttempt?.crown,
-      subjectBreakdown: res.updatedAttempt?.subjectBreakdown,
-      tokensAwarded: res.tokensAwarded,
-      starDustAwarded: res.starDustAwarded,
-    };
-  };
-
   const sessionHandlers: SessionRouterHandlers = {
     clearActiveSession,
     setSession,
@@ -2135,40 +1665,10 @@ export const App: React.FC = () => {
     onToggleZhuyin: handleToggleZhuyin,
     onDeleteCustomSet: handleDeleteCustomSet,
     onDeleteCustomSpellingSet: handleDeleteCustomSpellingSet,
-    onSetParentPin: (pin, recoveryPhrase) =>
-      commitPlayer((prev) => {
-        const next: PlayerState = { ...prev };
-        if (pin && /^\d{4}$/.test(pin)) {
-          next.parentPinHash = hashParentPin(pin);
-          if (recoveryPhrase && recoveryPhrase.trim().length >= 2) {
-            next.parentRecoveryHash = hashParentRecoveryPhrase(recoveryPhrase);
-          }
-        } else {
-          delete next.parentPinHash;
-          delete next.parentRecoveryHash;
-        }
-        return next;
-      }),
-    onUpdateWeeklyGoal: (goal) => commitPlayer((prev) => ({ ...prev, weeklyGoal: goal })),
-    onUpdateWeeklyFocusTracks: (tracks) =>
-      commitPlayer((prev) => {
-        const cleaned = sanitizeFocusTracks(tracks);
-        return {
-          ...prev,
-          weeklyFocusTracks: cleaned.length > 0 ? cleaned : undefined,
-        };
-      }),
-    onRedeemWeeklyReward: (weekKey) =>
-      commitPlayer((prev) => ({
-        ...prev,
-        weeklyGoal: {
-          enTarget: prev.weeklyGoal?.enTarget ?? 0,
-          zhTarget: prev.weeklyGoal?.zhTarget ?? 0,
-          mathTarget: prev.weeklyGoal?.mathTarget ?? 0,
-          rewardText: prev.weeklyGoal?.rewardText ?? '',
-          redeemedWeekKey: weekKey,
-        },
-      })),
+    onSetParentPin: handleSetParentPin,
+    onUpdateWeeklyGoal: handleUpdateWeeklyGoal,
+    onUpdateWeeklyFocusTracks: handleUpdateWeeklyFocusTracks,
+    onRedeemWeeklyReward: handleRedeemWeeklyReward,
     onSetBaselineTier: handleSetBaselineTier,
     onSaveWeeklySchedule: handleSaveWeeklySchedule,
     onDeleteWeeklySchedule: handleDeleteWeeklySchedule,
@@ -2195,17 +1695,14 @@ export const App: React.FC = () => {
     onSettleWeeklyOfficialExam: handleSettleWeeklyOfficialExam,
     onSettlePreExamReview: handleSettlePreExamReview,
     onGradeExamOralChecks: handleGradeExamOralChecks,
-    onRecordBackup: () =>
-      commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() })),
+    onRecordBackup: handleRecordBackup,
     onImportState: handleImportState,
-    onChangeSpeechRateMode: (mode) =>
-      commitPlayer((prev) => ({
-        ...prev,
-        speechRateMode: mode === 'slow' ? 'slow' : 'normal',
-      })),
+    onChangeSpeechRateMode: handleChangeSpeechRateMode,
     onToggleRunGuided: handleToggleRunGuided,
     onRemoveSoloCheck: handleRemoveSoloCheck,
     onLaunchQuestById: handleLaunchQuestById,
+    onSaveHandwritingRecord: handleSaveHandwritingRecord,
+    onDeleteHandwritingRecord: handleDeleteHandwritingRecord,
     onCompleteReadingRun: handleCompleteReadingRun,
     onCompleteChapterEpisode: handleCompleteChapterEpisode,
     onClaimChapterSeriesChest: handleClaimChapterSeriesChest,
@@ -2392,13 +1889,11 @@ export const App: React.FC = () => {
                 onOpenCustomImporter={(subj) => setImporterSubject(subj)}
                 onDeleteCustomSet={handleDeleteCustomSet}
                 onGoToMarket={() => setActiveTab('market')}
-                onClearWishlistPack={() => {
-                  commitPlayer((prev) => setPinnedWishlistPack(prev, undefined));
-                  audioService.playToken();
-                }}
+                onClearWishlistPack={handleClearWishlistPack}
                 onClaimAdventureMilestone={handleClaimAdventureMilestone}
                 onApplyAdventureMakeup={handleApplyAdventureMakeup}
                 onGoToProgress={() => setActiveTab('writing')}
+                onSaveHandwritingRecord={handleSaveHandwritingRecord}
               />
             ) : activeTab === 'market' ? (
               <MarketView
@@ -2438,15 +1933,9 @@ export const App: React.FC = () => {
                   commitPlayer((prev) => ({ ...prev, activeSubjectId: subj }))
                 }
                 onImportState={handleImportState}
-                onRecordBackup={() =>
-                  commitPlayer((prev) => ({ ...prev, lastBackupAt: new Date().toISOString() }))
-                }
-                onChangeSpeechRateMode={(mode) =>
-                  commitPlayer((prev) => ({
-                    ...prev,
-                    speechRateMode: mode === 'slow' ? 'slow' : 'normal',
-                  }))
-                }
+                onRecordBackup={handleRecordBackup}
+                onChangeSpeechRateMode={handleChangeSpeechRateMode}
+                onDeleteHandwritingRecord={handleDeleteHandwritingRecord}
                 onStartEnglishRun={(set) => setSession({ kind: 'english-run', set })}
                 onStartMathRun={(set) => setSession({ kind: 'math-run', set })}
                 onStartChineseRun={(set) => setSession({ kind: 'chinese-run', set })}
@@ -2468,11 +1957,7 @@ export const App: React.FC = () => {
           showZhuyin={showZhuyin}
           confirmDialogOpen={Boolean(pendingPackOpen)}
           onToggleZhuyin={handleToggleZhuyin}
-          onClose={() => {
-            setPendingPackOpenSynced(null);
-            setActivePull(null);
-            setActiveMultiPull(null);
-          }}
+          onClose={closePackModals}
           onOpenAnother={requestOpenPack}
           onOpenMulti={requestOpenPackMulti}
           onEquip={handleEquipAvatar}

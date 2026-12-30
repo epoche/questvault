@@ -1,11 +1,20 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Download, RotateCcw, ShieldCheck, Smartphone, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  Download,
+  GitMerge,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  Upload,
+} from 'lucide-react';
 import { isBackupOverdue, PARENT_RECOVERY_HASH_RE } from '../../../core/analytics';
 import {
   exportPlayerStateJson,
   importPlayerStateJson,
   loadRollbackSnapshot,
 } from '../../../core/repository';
+import { mergePlayerStates } from '../../../core/stateMerge';
 import type { PlayerState } from '../../../core/types';
 import { useSafeTimers } from '../../hooks/useSafeTimers';
 
@@ -231,59 +240,111 @@ export const ParentPinSettingsPanel: React.FC<ParentPinSettingsPanelProps> = ({
           >
             <p className="text-xs sm:text-sm font-extrabold text-[#92400E]">
               {pendingRollback
-                ? '↩ 確認復原到上一次覆蓋還原前的自動備份快照？（本機家長 PIN 與復原暗號會保留）'
-                : '⚠️ 確認要用這份 JSON 備份檔覆蓋目前進度？（系統會先保留一份自動快照，且本機 PIN 不會被清空）'}
+                ? '↩ 確認復原到上一次還原前的自動備份快照？（本機家長 PIN 與復原暗號會保留）'
+                : '✨ 建議點「智慧合併雙邊進度」，可同時保留兩台裝置的新盲盒、過關進度、OneStudy+ 與最新課表！（本機 PIN 與自動還原快照皆會保留）'}
             </p>
             {(() => {
               const target = pendingRollback ?? pendingJsonRestore!;
+              const mergePreview = pendingJsonRestore
+                ? mergePlayerStates(player, pendingJsonRestore)
+                : null;
               return (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
-                  <div className="rounded-xl border border-[#FDE68A] bg-white p-3 text-[#57534E]">
-                    <div className="text-[#92400E]">目前本機</div>
-                    <div>
-                      {player.displayName} · {player.tokens} Tokens · {Object.keys(player.vault).length} Vault
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+                    <div className="rounded-xl border border-[#FDE68A] bg-white p-3 text-[#57534E]">
+                      <div className="text-[#92400E]">目前本機</div>
+                      <div>
+                        {player.displayName} · {player.tokens} Tokens · {Object.keys(player.vault).length} Vault
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#6EE7B7] bg-[#ECFDF5] p-3 text-[#065F46]">
+                      <div className="text-[#047857]">即將載入</div>
+                      <div>
+                        {target.displayName} · {target.tokens} Tokens · {Object.keys(target.vault).length} Vault
+                      </div>
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#6EE7B7] bg-[#ECFDF5] p-3 text-[#065F46]">
-                    <div className="text-[#047857]">即將還原</div>
-                    <div>
-                      {target.displayName} · {target.tokens} Tokens · {Object.keys(target.vault).length} Vault
+                  {mergePreview && (
+                    <div
+                      data-testid="parent-json-merge-summary"
+                      className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-white px-3 py-2 text-[11px] font-extrabold text-[#065F46]"
+                    >
+                      <span>智慧合併預覽：</span>
+                      <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 tabular-nums">
+                        盲盒 +{mergePreview.summary.newCollectiblesCount}
+                      </span>
+                      <span className="rounded-full bg-[#EFF6FF] text-[#1D4ED8] px-2 py-0.5 tabular-nums">
+                        過關 +{mergePreview.summary.newCompletedQuestsCount}
+                      </span>
+                      {mergePreview.summary.mergedExternalLessonsCount > 0 && (
+                        <span className="rounded-full bg-[#FDF2F8] text-[#BE185D] px-2 py-0.5 tabular-nums">
+                          OneStudy+ +{mergePreview.summary.mergedExternalLessonsCount} 堂
+                        </span>
+                      )}
+                      {mergePreview.summary.mergedSchedulesCount > 0 && (
+                        <span className="rounded-full bg-[#EEF2FF] text-[#4338CA] px-2 py-0.5 tabular-nums">
+                          課表 {mergePreview.summary.mergedSchedulesCount} 週
+                        </span>
+                      )}
+                      <span className="rounded-full bg-[#FFFBEB] text-[#92400E] px-2 py-0.5 tabular-nums">
+                        代幣 → {mergePreview.summary.tokensAfter}
+                      </span>
                     </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {mergePreview && (
+                      <button
+                        type="button"
+                        data-testid="confirm-parent-json-merge-btn"
+                        onClick={() => {
+                          onImportState(mergePreview.merged);
+                          setBackupSavedNotice({
+                            tone: 'ok',
+                            text: `✅ 智慧合併完成！盲盒 +${mergePreview.summary.newCollectiblesCount}、過關 +${mergePreview.summary.newCompletedQuestsCount}，雙方進度已無損融合。`,
+                          });
+                          setPendingJsonRestore(null);
+                          setPendingRollback(null);
+                        }}
+                        className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#059669] px-4 py-2 text-xs font-extrabold text-white"
+                      >
+                        <GitMerge className="h-3.5 w-3.5" />
+                        <span>✨ 智慧合併雙邊進度（推薦）</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="confirm-parent-json-restore-btn"
+                      onClick={() => {
+                        onImportState(target);
+                        setBackupSavedNotice({
+                          tone: 'ok',
+                          text: pendingRollback ? '✅ 已成功復原至上一份自動快照！' : '✅ 已成功覆蓋還原 JSON 備份！',
+                        });
+                        setPendingJsonRestore(null);
+                        setPendingRollback(null);
+                      }}
+                      className={`qv-btn min-h-[44px] rounded-xl border-2 px-4 py-2 text-xs font-extrabold ${
+                        mergePreview
+                          ? 'border-[#D97706] bg-white text-[#92400E]'
+                          : 'border-[#4A3426] bg-[#059669] text-white'
+                      }`}
+                    >
+                      {pendingRollback ? '確認復原快照' : '確認覆蓋還原'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingJsonRestore(null);
+                        setPendingRollback(null);
+                      }}
+                      className="qv-btn min-h-[44px] rounded-xl border border-[#E7E2D8] bg-white px-4 py-2 text-xs font-bold text-[#57534E]"
+                    >
+                      取消
+                    </button>
                   </div>
-                </div>
+                </>
               );
             })()}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="confirm-parent-json-restore-btn"
-                onClick={() => {
-                  const target = pendingRollback ?? pendingJsonRestore;
-                  if (target) {
-                    onImportState(target);
-                    setBackupSavedNotice({
-                      tone: 'ok',
-                      text: pendingRollback ? '✅ 已成功復原至上一份自動快照！' : '✅ 已成功還原 JSON 備份！',
-                    });
-                  }
-                  setPendingJsonRestore(null);
-                  setPendingRollback(null);
-                }}
-                className="qv-btn min-h-[44px] rounded-xl border-2 border-[#4A3426] bg-[#059669] px-4 py-2 text-xs font-extrabold text-white"
-              >
-                確認覆蓋還原
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPendingJsonRestore(null);
-                  setPendingRollback(null);
-                }}
-                className="qv-btn min-h-[44px] rounded-xl border border-[#E7E2D8] bg-white px-4 py-2 text-xs font-bold text-[#57534E]"
-              >
-                取消
-              </button>
-            </div>
           </div>
         )}
       </section>

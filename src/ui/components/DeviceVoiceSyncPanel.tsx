@@ -1,17 +1,23 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
   Download,
+  GitMerge,
+  QrCode,
   Share,
+  Share2,
   Smartphone,
   Sparkles,
   Upload,
   Volume2,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { exportPlayerStateJson } from '../../core/repository';
+import { mergePlayerStates } from '../../core/stateMerge';
 import { decodeSyncCode, encodeSyncCode } from '../../core/syncCode';
 import type { PlayerState, SpeechRateMode } from '../../core/types';
+import { useSafeTimers } from '../hooks/useSafeTimers';
 
 interface DeviceVoiceSyncPanelProps {
   player: PlayerState;
@@ -28,18 +34,33 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
   onChangeSpeechRateMode,
   compact = false,
 }) => {
+  const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const pasteInputId = useId();
   const rateMode: SpeechRateMode = player.speechRateMode === 'slow' ? 'slow' : 'normal';
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [showQrPanel, setShowQrPanel] = useState(false);
+  const [qrSvgData, setQrSvgData] = useState<{
+    code: string;
+    viewBoxSize: number;
+    pathData: string;
+    version: number;
+    tooLarge?: boolean;
+  } | null>(null);
   const [showRestoreBox, setShowRestoreBox] = useState(false);
   const [pasteInput, setPasteInput] = useState('');
   const [pendingRestore, setPendingRestore] = useState<PlayerState | null>(null);
   const [syncNotice, setSyncNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
+  const qrSeqRef = useRef(0);
   const [offlineStatus, setOfflineStatus] = useState<'ready' | 'warming' | 'standalone'>('standalone');
   const [cachedAssetCount, setCachedAssetCount] = useState<number>(0);
+
+  const pendingMergePreview = useMemo(
+    () => (pendingRestore ? mergePlayerStates(player, pendingRestore) : null),
+    [player, pendingRestore],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -90,11 +111,33 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
     };
   }, []);
 
+  const refreshQrForCode = async (code: string) => {
+    const seq = ++qrSeqRef.current;
+    try {
+      const { buildQrSvgPath, encodeQrMatrix } = await import('../../core/qrEncoder');
+      if (!mountedRef.current || qrSeqRef.current !== seq) return;
+      const matrix = encodeQrMatrix(code);
+      if (!matrix) {
+        setQrSvgData({ code, viewBoxSize: 0, pathData: '', version: 0, tooLarge: true });
+        return;
+      }
+      const { viewBoxSize, pathData } = buildQrSvgPath(matrix, 4);
+      setQrSvgData({ code, viewBoxSize, pathData, version: matrix.version });
+    } catch {
+      if (mountedRef.current && qrSeqRef.current === seq) {
+        setQrSvgData({ code, viewBoxSize: 0, pathData: '', version: 0, tooLarge: true });
+      }
+    }
+  };
+
   const handleGenerateCode = async (compactMode = false) => {
     if (busyRef.current) return;
     busyRef.current = true;
+    qrSeqRef.current += 1;
     setSyncNotice(null);
     setCopiedCode(false);
+    setQrSvgData(null);
+    setShowQrPanel(false);
     try {
       const nowIso = new Date().toISOString();
       const code = await encodeSyncCode(
@@ -117,14 +160,14 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
       setCopiedCode(clipboardOk);
       const lineLimitHint =
         code.length > 9500
-          ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議點「精簡短碼」或改用 JSON 備份檔透過 AirDrop／檔案傳送。）'
+          ? '（提醒：此進度已超過 9,500 字元，LINE 單則訊息可能截斷，建議點「精簡短碼」或改用「一鍵分享備份檔」透過 AirDrop 傳送。）'
           : compactMode
             ? '（精簡短碼模式：100% 保留全部盲盒、過關紀錄與詞彙進度，僅精簡較早期的歷史明細。）'
             : '';
       setSyncNotice({
         tone: 'ok',
         text: clipboardOk
-          ? `✅ 已產生並複製跨裝置同步短碼（${code.length} 字元）！可貼到備忘錄、AirDrop 或另一台裝置還原。${lineLimitHint}`
+          ? `✅ 已產生並複製跨裝置同步短碼（${code.length} 字元）！可貼到備忘錄、AirDrop 或另一台裝置智慧合併。${lineLimitHint}`
           : `✅ 已產生跨裝置同步短碼（${code.length} 字元）！請直接選取下方文字框複製。${lineLimitHint}`,
       });
     } catch (err) {
@@ -133,8 +176,84 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
       setSyncNotice({
         tone: 'err',
         text: tooLarge
-          ? '目前學習紀錄較豐富，同步短碼超過安全長度上限；請改用「精簡短碼」或「匯出 JSON 備份檔」跨裝置傳送（100% 完整保留）。'
+          ? '目前學習紀錄較豐富，同步短碼超過安全長度上限；請改用「精簡短碼」或「一鍵分享備份檔」跨裝置傳送（100% 完整保留）。'
           : '產生同步短碼時發生異常，請改用 JSON 備份檔匯出。',
+      });
+    } finally {
+      busyRef.current = false;
+    }
+  };
+
+  const handleToggleQr = async () => {
+    if (!generatedCode) return;
+    if (showQrPanel) {
+      setShowQrPanel(false);
+      return;
+    }
+    setShowQrPanel(true);
+    if (!qrSvgData || qrSvgData.code !== generatedCode) {
+      await refreshQrForCode(generatedCode);
+    }
+  };
+
+  const handleShareBackupFile = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setSyncNotice(null);
+    try {
+      const nowIso = new Date().toISOString();
+      const json = exportPlayerStateJson({ ...player, lastBackupAt: nowIso });
+      const safeName =
+        player.displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
+        'player';
+      const fileName = `questvault-backup-${safeName}.json`;
+      const blob = new Blob([json], { type: 'application/json' });
+
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof File !== 'undefined'
+      ) {
+        const file = new File([blob], fileName, { type: 'application/json' });
+        const canShareFiles =
+          typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : false;
+        if (canShareFiles) {
+          await navigator.share({
+            title: `QuestVault 進度備份（${player.displayName}）`,
+            text: '可在另一台裝置的家長檢視室選擇「智慧合併雙邊進度」。',
+            files: [file],
+          });
+          if (!mountedRef.current) return;
+          onRecordBackup?.();
+          setSyncNotice({
+            tone: 'ok',
+            text: '✅ 已透過系統分享傳送 JSON 備份檔（已自動隱藏家長 PIN 與私有 Webhook）！',
+          });
+          return;
+        }
+      }
+
+      // Graceful fallback on browsers without Web Share file support: download JSON file directly
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      scheduleTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (!mountedRef.current) return;
+      onRecordBackup?.();
+      setSyncNotice({
+        tone: 'ok',
+        text: '✅ 此瀏覽器不支援直接 AirDrop，已改為下載 JSON 備份檔，可傳給另一台裝置「智慧合併」！',
+      });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      setSyncNotice({
+        tone: 'err',
+        text: '分享備份檔未完成，請改用「產生／複製同步短碼」。',
       });
     } finally {
       busyRef.current = false;
@@ -165,18 +284,47 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
     }
   };
 
+  const handleConfirmPendingMerge = () => {
+    if (!pendingMergePreview || !onImportState) return;
+    const { merged, summary } = pendingMergePreview;
+    onImportState(merged);
+    setPendingRestore(null);
+    qrSeqRef.current += 1;
+    setGeneratedCode(null);
+    setCopiedCode(false);
+    setShowQrPanel(false);
+    setQrSvgData(null);
+    setPasteInput('');
+    setShowRestoreBox(false);
+    const highlights = [
+      summary.newCollectiblesCount > 0 ? `盲盒 +${summary.newCollectiblesCount} 隻` : null,
+      summary.newCompletedQuestsCount > 0 ? `過關 +${summary.newCompletedQuestsCount} 關` : null,
+      summary.mergedExternalLessonsCount > 0
+        ? `OneStudy+ +${summary.mergedExternalLessonsCount} 堂`
+        : null,
+      summary.mergedSchedulesCount > 0 ? `課表更新 ${summary.mergedSchedulesCount} 週` : null,
+    ].filter(Boolean);
+    setSyncNotice({
+      tone: 'ok',
+      text: `🎉 智慧雙向合併完成！保留雙方最新進度（${highlights.length > 0 ? highlights.join('、') : '雙邊進度已對齊'}，代幣 ${summary.tokensAfter}，本機家長 PIN 碼已保留）。`,
+    });
+  };
+
   const handleConfirmPendingRestore = () => {
     if (!pendingRestore || !onImportState) return;
     const incoming = pendingRestore;
     onImportState(incoming);
     setPendingRestore(null);
+    qrSeqRef.current += 1;
     setGeneratedCode(null);
     setCopiedCode(false);
+    setShowQrPanel(false);
+    setQrSvgData(null);
     setPasteInput('');
     setShowRestoreBox(false);
     setSyncNotice({
       tone: 'ok',
-      text: `🎉 同步還原成功！已載入「${incoming.displayName}」的進度（${incoming.tokens} Tokens，本機家長 PIN 已自動保留）。`,
+      text: `🎉 同步覆蓋還原成功！已載入「${incoming.displayName}」的進度（${incoming.tokens} Tokens，本機家長 PIN 碼已自動保留）。`,
     });
   };
 
@@ -271,24 +419,34 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
         </div>
 
         <p className="text-xs font-semibold text-[#57534E]">
-          想把 iPad 的盲盒與闖關進度轉移到另一台裝置？按一下產生同步短碼並傳到新裝置貼上即可還原（自動排除家長 PIN 碼，安全不外洩）。
+          家長手機排完課、孩子同時在 iPad 闖關？用「一鍵分享備份檔」或「同步短碼」傳到另一台裝置後，選「✨ 智慧合併」即可無損保留雙方進度（自動排除家長 PIN 碼與私有 Webhook，安全不外洩）。
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void handleGenerateCode(false)}
-            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#4F46E5] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+            className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#4A3426] bg-[#4F46E5] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
           >
             {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             <span>{copiedCode ? '已複製同步短碼！' : '產生／複製同步短碼'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="sync-share-file-btn"
+            onClick={() => void handleShareBackupFile()}
+            className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#4A3426] bg-[#F59E0B] px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>一鍵分享備份檔</span>
           </button>
 
           {(player.runHistory.length > 40 || player.writingLog.length > 30) && (
             <button
               type="button"
               onClick={() => void handleGenerateCode(true)}
-              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#6366F1] bg-[#EEF2FF] px-3.5 py-2 text-xs font-extrabold text-[#4338CA]"
+              className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#6366F1] bg-[#EEF2FF] px-3.5 py-2 text-xs font-extrabold text-[#4338CA]"
             >
               <Copy className="h-3.5 w-3.5" />
               <span>LINE 精簡短碼</span>
@@ -303,25 +461,41 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
                 setPendingRestore(null);
                 setSyncNotice(null);
               }}
-              className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-4 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
+              className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#4A3426] bg-white px-4 py-2 text-xs sm:text-sm font-extrabold text-[#1C1917]"
             >
               <Upload className="h-4 w-4 text-[#059669]" />
-              <span>{showRestoreBox ? '收合貼上區' : '貼上同步短碼還原'}</span>
+              <span>{showRestoreBox ? '收合貼上區' : '貼上同步短碼合併／還原'}</span>
             </button>
           )}
         </div>
 
         {generatedCode && (
-          <div className="space-y-1.5 rounded-2xl border border-[#C7D2FE] bg-white p-3">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#4338CA]">
+          <div className="space-y-2 rounded-2xl border border-[#C7D2FE] bg-white p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold text-[#4338CA]">
               <span>同步短碼（點一下全選複製 · 共 {generatedCode.length} 字元）</span>
-              <button
-                type="button"
-                onClick={() => setGeneratedCode(null)}
-                className="text-[#57534E] hover:text-[#1C1917]"
-              >
-                隱藏
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="sync-toggle-qr-btn"
+                  onClick={() => void handleToggleQr()}
+                  className="qv-btn inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#A5B4FC] bg-[#EEF2FF] px-2.5 py-1 text-[11px] font-extrabold text-[#4338CA]"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>{showQrPanel ? '收合 QR 碼' : '顯示離線 QR 碼'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    qrSeqRef.current += 1;
+                    setGeneratedCode(null);
+                    setShowQrPanel(false);
+                    setQrSvgData(null);
+                  }}
+                  className="text-[#57534E] hover:text-[#1C1917]"
+                >
+                  隱藏
+                </button>
+              </div>
             </div>
             <textarea
               readOnly
@@ -331,6 +505,42 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
               onFocus={(e) => e.currentTarget.select()}
               className="w-full rounded-xl border border-[#E5DFD3] bg-[#FAF7F2] p-2.5 font-mono text-[11px] text-[#1C1917] break-all"
             />
+            {showQrPanel && (
+              <div
+                data-testid="sync-qr-panel"
+                className="rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] p-3.5 text-center space-y-2"
+              >
+                {qrSvgData && !qrSvgData.tooLarge && qrSvgData.pathData ? (
+                  <>
+                    <div className="mx-auto inline-block rounded-2xl border-2 border-[#4A3426] bg-white p-2.5 shadow-xs">
+                      <svg
+                        role="img"
+                        aria-label={`QuestVault 離線同步 QR 碼（Version ${qrSvgData.version}）`}
+                        viewBox={`0 0 ${qrSvgData.viewBoxSize} ${qrSvgData.viewBoxSize}`}
+                        className="h-52 w-52 sm:h-60 sm:w-60"
+                        shapeRendering="crispEdges"
+                      >
+                        <rect
+                          width={qrSvgData.viewBoxSize}
+                          height={qrSvgData.viewBoxSize}
+                          fill="#FFFFFF"
+                        />
+                        <path d={qrSvgData.pathData} fill="#1C1917" />
+                      </svg>
+                    </div>
+                    <p className="text-[11px] font-bold text-[#57534E]">
+                      📷 用另一台手機／iPad 相機掃描複製文字（純離線 QR v{qrSvgData.version}），再貼到家長檢視室點「✨ 智慧合併」。
+                    </p>
+                  </>
+                ) : qrSvgData?.tooLarge ? (
+                  <p className="text-xs font-bold text-[#92400E]">
+                    ⚠️ 此進度短碼共 {generatedCode.length} 字元，已超過相機舒適掃描的 QR 密度上限（1,273 位元組）；請直接點上方「一鍵分享備份檔（AirDrop）」或使用「LINE 精簡短碼」！
+                  </p>
+                ) : (
+                  <p className="text-xs font-bold text-[#57534E]">正在產生離線 QR 碼…</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -358,10 +568,10 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
               <button
                 type="button"
                 onClick={() => void handleRestoreFromCode()}
-                className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>立即驗證並還原進度</span>
+                <span>立即驗證並預覽差異</span>
               </button>
               <button
                 type="button"
@@ -370,19 +580,19 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
                   setPendingRestore(null);
                   setShowRestoreBox(false);
                 }}
-                className="qv-btn min-h-[40px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
+                className="qv-btn min-h-[44px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
               >
                 取消
               </button>
             </div>
 
-            {pendingRestore && (
+            {pendingRestore && pendingMergePreview && (
               <div
                 data-testid="sync-restore-confirm-box"
-                className="mt-2 rounded-2xl border-2 border-[#D97706] bg-[#FFFBEB] p-3.5 space-y-2.5"
+                className="mt-2 rounded-2xl border-2 border-[#D97706] bg-[#FFFBEB] p-3.5 space-y-3"
               >
                 <p className="text-xs font-extrabold text-[#92400E]">
-                  ⚠️ 確認覆蓋本機進度？系統會先自動保留一份還原點，且本機家長 PIN 碼不會被清空：
+                  ✨ 建議選擇「智慧合併雙邊進度」：同時保留兩台裝置的新盲盒、過關紀錄、OneStudy+ 與最新課表，並自動保留本機家長 PIN 與自動還原快照。
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-bold">
                   <div className="rounded-xl border border-[#FDE68A] bg-white p-2.5 text-[#57534E]">
@@ -393,28 +603,72 @@ export const DeviceVoiceSyncPanel: React.FC<DeviceVoiceSyncPanelProps> = ({
                     </div>
                   </div>
                   <div className="rounded-xl border border-[#6EE7B7] bg-[#ECFDF5] p-2.5 text-[#065F46]">
-                    <div className="text-[#047857]">即將載入的同步進度</div>
+                    <div className="text-[#047857]">即將匯入的同步進度</div>
                     <div>
                       {pendingRestore.displayName} · {pendingRestore.tokens} Tokens · 盲盒{' '}
                       {Object.keys(pendingRestore.vault).length} 隻
                     </div>
                   </div>
                 </div>
+                <div
+                  data-testid="sync-merge-summary-badges"
+                  className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-white px-3 py-2 text-[11px] font-extrabold text-[#065F46]"
+                >
+                  <span>智慧合併預覽：</span>
+                  <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 tabular-nums">
+                    盲盒 +{pendingMergePreview.summary.newCollectiblesCount}
+                  </span>
+                  {pendingMergePreview.summary.newShinyCount > 0 && (
+                    <span className="rounded-full bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 tabular-nums">
+                      閃卡 +{pendingMergePreview.summary.newShinyCount}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#EFF6FF] text-[#1D4ED8] px-2 py-0.5 tabular-nums">
+                    過關 +{pendingMergePreview.summary.newCompletedQuestsCount}
+                  </span>
+                  {pendingMergePreview.summary.mergedExternalLessonsCount > 0 && (
+                    <span className="rounded-full bg-[#FDF2F8] text-[#BE185D] px-2 py-0.5 tabular-nums">
+                      OneStudy+ +{pendingMergePreview.summary.mergedExternalLessonsCount} 堂
+                    </span>
+                  )}
+                  {pendingMergePreview.summary.mergedSchedulesCount > 0 && (
+                    <span className="rounded-full bg-[#EEF2FF] text-[#4338CA] px-2 py-0.5 tabular-nums">
+                      課表 {pendingMergePreview.summary.mergedSchedulesCount} 週
+                    </span>
+                  )}
+                  {pendingMergePreview.summary.mergedCustomSetsCount > 0 && (
+                    <span className="rounded-full bg-[#F5F3FF] text-[#6D28D9] px-2 py-0.5 tabular-nums">
+                      自訂題庫 +{pendingMergePreview.summary.mergedCustomSetsCount}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#FFFBEB] text-[#92400E] px-2 py-0.5 tabular-nums">
+                    代幣 → {pendingMergePreview.summary.tokensAfter}
+                  </span>
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="sync-merge-confirm-btn"
+                    onClick={handleConfirmPendingMerge}
+                    className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
+                  >
+                    <GitMerge className="h-3.5 w-3.5" />
+                    <span>✨ 智慧合併雙邊進度（推薦）</span>
+                  </button>
                   <button
                     type="button"
                     data-testid="sync-restore-confirm-btn"
                     onClick={handleConfirmPendingRestore}
-                    className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
+                    className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#D97706] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#92400E]"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    <span>確認覆蓋還原</span>
+                    <span>完整覆蓋還原</span>
                   </button>
                   <button
                     type="button"
                     data-testid="sync-restore-cancel-btn"
                     onClick={() => setPendingRestore(null)}
-                    className="qv-btn min-h-[40px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
+                    className="qv-btn min-h-[44px] rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-xs font-bold text-[#57534E]"
                   >
                     取消不還原
                   </button>

@@ -58,6 +58,7 @@ interface ChineseRunViewProps {
   onRecordPartialMastery?: (outcomes: WordOutcomeInput[]) => void;
   onCompleteRun: (payload: ChineseCompletionPayload) => void;
   onGoToMarket: () => void;
+  onSaveHandwritingRecord?: (record: import('../../core/types').HandwritingRecord) => void;
 }
 
 const CHOICE_KEYS = ['1', '2', '3', '4'];
@@ -79,6 +80,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
   onRecordPartialMastery,
   onCompleteRun,
   onGoToMarket,
+  onSaveHandwritingRecord,
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
@@ -365,7 +367,7 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
 
   const onKeyDownRef = useRef<(e: KeyboardEvent) => void>(() => {});
   onKeyDownRef.current = (e: KeyboardEvent) => {
-    if (stage === 'forge' || stage === 'complete') return;
+    if (handwritingOpen || stage === 'forge' || stage === 'complete') return;
     const tag = (document.activeElement as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -698,7 +700,9 @@ export const ChineseRunView: React.FC<ChineseRunViewProps> = ({
                   meaning: `${currentSpot.plainBridge}（${currentSpot.englishBridge}）`,
                 }))}
               showZhuyin={showZhuyin}
+              source={wordSet.id.startsWith('custom-') ? 'custom' : 'vocab'}
               onClose={() => setHandwritingOpen(false)}
+              onSaveSnapshot={onSaveHandwritingRecord}
             />
 
             <button

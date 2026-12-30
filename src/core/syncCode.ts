@@ -22,6 +22,9 @@ export function buildCompactSyncState(state: PlayerState): PlayerState {
     ...rest,
     runHistory: state.runHistory.slice(0, 40),
     writingLog: state.writingLog.slice(0, 30),
+    ...(state.handwritingLog && state.handwritingLog.length > 0
+      ? { handwritingLog: state.handwritingLog.slice(0, 20) }
+      : {}),
     ...(state.weeklyMistakeEvents && state.weeklyMistakeEvents.length > 0
       ? { weeklyMistakeEvents: state.weeklyMistakeEvents.slice(0, 40) }
       : {}),

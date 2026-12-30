@@ -126,6 +126,7 @@ interface ParentViewProps {
   onToggleRunGuided?: (runId: string) => void;
   onRemoveSoloCheck?: (questSetId: string) => void;
   onLaunchQuestById?: (questSetId: string) => void;
+  onDeleteHandwritingRecord?: (recordId: string, memoId?: string) => void;
 }
 
 const LAB_ID_TO_ACCORDION: Record<string, LabAccordionId> = {
@@ -181,6 +182,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onToggleRunGuided,
   onRemoveSoloCheck,
   onLaunchQuestById,
+  onDeleteHandwritingRecord,
 }) => {
   const { scheduleTimeout } = useSafeTimers({ stopSpeechOnUnmount: false });
   const hasSavedPin = Boolean(
@@ -932,6 +934,7 @@ export const ParentView: React.FC<ParentViewProps> = ({
           onToggleRunGuided={onToggleRunGuided}
           onRemoveSoloCheck={onRemoveSoloCheck}
           onLaunchQuestById={onLaunchQuestById}
+          onDeleteHandwritingRecord={onDeleteHandwritingRecord}
         />
       )}
 

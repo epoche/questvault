@@ -1,15 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  PenTool,
   Search,
   Volume2,
   XCircle,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
 import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/economy';
+import type { HandwritingRecord } from '../../core/types';
 import type { LookAlikeHanziSet } from '../../subjects/chinese/lookAlikeTypes';
+import {
+  ChineseHandwritingPractice,
+  type HandwritingCharItem,
+} from '../components/ChineseHandwritingPractice';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { QuestSummaryCard } from '../components/QuestSummaryCard';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
@@ -41,6 +47,7 @@ interface LookAlikeHanziViewProps {
   onComplete: (payload: LookAlikeCompletionPayload) => void;
   onExit: () => void;
   onGoToMarket: () => void;
+  onSaveHandwritingRecord?: (record: HandwritingRecord) => void;
 }
 
 export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
@@ -53,11 +60,68 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
   onComplete,
   onExit,
   onGoToMarket,
+  onSaveHandwritingRecord,
 }) => {
   const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
     useGuidedTelemetry();
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy>(() => rewardPolicy);
   const [stage, setStage] = useState<'compare' | 'sprint' | 'done'>('compare');
+  const [handwritingOpen, setHandwritingOpen] = useState(false);
+
+  const twinHandwritingItems = useMemo<HandwritingCharItem[]>(() => {
+    const twins = questSet.twins;
+    if (twins.length === 0) return [];
+    if (twins.length === 1) {
+      const t = twins[0];
+      return [
+        {
+          char: t.char,
+          zhuyin: t.zhuyin,
+          word: t.sampleWord,
+          wordZhuyin: t.sampleZhuyin,
+          meaning: t.diffTipZh,
+        },
+      ];
+    }
+    const pairs: HandwritingCharItem[] = [];
+    for (let i = 0; i < twins.length - 1; i += 2) {
+      const left = twins[i];
+      const right = twins[i + 1];
+      pairs.push({
+        char: left.char,
+        zhuyin: left.zhuyin,
+        word: left.sampleWord,
+        wordZhuyin: left.sampleZhuyin,
+        meaning: left.diffTipZh,
+        comparePair: {
+          char: right.char,
+          zhuyin: right.zhuyin,
+          word: right.sampleWord,
+          wordZhuyin: right.sampleZhuyin,
+          meaning: right.diffTipZh,
+        },
+      });
+    }
+    if (twins.length % 2 === 1) {
+      const prev = twins[twins.length - 2];
+      const last = twins[twins.length - 1];
+      pairs.push({
+        char: prev.char,
+        zhuyin: prev.zhuyin,
+        word: prev.sampleWord,
+        wordZhuyin: prev.sampleZhuyin,
+        meaning: prev.diffTipZh,
+        comparePair: {
+          char: last.char,
+          zhuyin: last.zhuyin,
+          word: last.sampleWord,
+          wordZhuyin: last.sampleZhuyin,
+          meaning: last.diffTipZh,
+        },
+      });
+    }
+    return pairs;
+  }, [questSet.twins]);
   const [qIndex, setQIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
@@ -142,22 +206,46 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
   if (stage === 'done') {
     const acc = Math.round((correctCount / Math.max(1, questSet.questions.length)) * 100);
     return (
-      <QuestSummaryCard
-        equippedCollectibleId={equippedCollectibleId}
-        isAvatarShiny={isAvatarShiny}
-        emblemCollectibleId={questSet.emblemCollectibleId}
-        title={`🔍 ${questSet.title} 辨字過關！`}
-        subtitle={`答對 ${correctCount} / ${questSet.questions.length} 題（正確率 ${acc}%）`}
-        tokensAwarded={finalAwarded}
-        primaryBgHex="#DB2777"
-        primaryBorderBottomHex="#9D174D"
-        retryLabel="再複習一次"
-        exitLabel="回學習主頁"
-        marketLabel="去抽盲盒！"
-        onRetry={handleRestart}
-        onExit={onExit}
-        onGoToMarket={onGoToMarket}
-      />
+      <>
+        <QuestSummaryCard
+          equippedCollectibleId={equippedCollectibleId}
+          isAvatarShiny={isAvatarShiny}
+          emblemCollectibleId={questSet.emblemCollectibleId}
+          title={`🔍 ${questSet.title} 辨字過關！`}
+          subtitle={`答對 ${correctCount} / ${questSet.questions.length} 題（正確率 ${acc}%）`}
+          tokensAwarded={finalAwarded}
+          primaryBgHex="#DB2777"
+          primaryBorderBottomHex="#9D174D"
+          retryLabel="再複習一次"
+          exitLabel="回學習主頁"
+          marketLabel="去抽盲盒！"
+          onRetry={handleRestart}
+          onExit={onExit}
+          onGoToMarket={onGoToMarket}
+        />
+        {twinHandwritingItems.length > 0 && (
+          <div className="mx-auto mt-3 max-w-xl text-center">
+            <button
+              type="button"
+              data-testid="lookalike-done-handwriting-btn"
+              onClick={() => setHandwritingOpen(true)}
+              className="qv-btn inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-2 border-[#4A3426] bg-[#FFFBEB] px-5 py-2.5 font-display text-sm font-extrabold text-[#92400E]"
+            >
+              <PenTool className="h-4 w-4 text-[#D97706]" />
+              <span>用米字格雙格對比練寫這組形近字</span>
+            </button>
+          </div>
+        )}
+        <ChineseHandwritingPractice
+          open={handwritingOpen}
+          title={`形近字雙格對比練寫：${questSet.title}`}
+          items={twinHandwritingItems}
+          showZhuyin={showZhuyin}
+          source="look-alike"
+          onClose={() => setHandwritingOpen(false)}
+          onSaveSnapshot={onSaveHandwritingRecord}
+        />
+      </>
     );
   }
 
@@ -274,7 +362,18 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
             ))}
           </div>
 
-          <div className="flex justify-center pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {twinHandwritingItems.length > 0 && (
+              <button
+                type="button"
+                data-testid="lookalike-compare-handwriting-btn"
+                onClick={() => setHandwritingOpen(true)}
+                className="qv-btn inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-[#4A3426] bg-[#FFFBEB] px-5 py-3 font-display text-sm sm:text-base font-extrabold text-[#92400E]"
+              >
+                <PenTool className="h-4 w-4 text-[#D97706]" />
+                <span>雙格對比練寫</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -288,6 +387,16 @@ export const LookAlikeHanziView: React.FC<LookAlikeHanziViewProps> = ({
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
+
+          <ChineseHandwritingPractice
+            open={handwritingOpen}
+            title={`形近字雙格對比練寫：${questSet.title}`}
+            items={twinHandwritingItems}
+            showZhuyin={showZhuyin}
+            source="look-alike"
+            onClose={() => setHandwritingOpen(false)}
+            onSaveSnapshot={onSaveHandwritingRecord}
+          />
         </div>
       </div>
     );

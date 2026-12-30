@@ -43,6 +43,7 @@ import {
 } from '../../subjects/math/questSets';
 import type { MathQuestSet } from '../../subjects/math/types';
 import { DeviceVoiceSyncPanel } from '../components/DeviceVoiceSyncPanel';
+import { HandwritingGalleryCard } from '../components/HandwritingGalleryCard';
 
 interface WritingLogViewProps {
   player: PlayerState;
@@ -51,6 +52,7 @@ interface WritingLogViewProps {
   onImportState?: (nextState: PlayerState) => void;
   onRecordBackup?: () => void;
   onChangeSpeechRateMode?: (mode: SpeechRateMode) => void;
+  onDeleteHandwritingRecord?: (recordId: string, memoId?: string) => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartMathRun: (questSet: MathQuestSet) => void;
   onStartChineseRun: (wordSet: ChineseWordSet) => void;
@@ -74,6 +76,7 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
   onSelectSubject,
   onRecordBackup,
   onChangeSpeechRateMode,
+  onDeleteHandwritingRecord,
   onStartEnglishRun,
   onStartMathRun,
   onStartChineseRun,
@@ -458,6 +461,14 @@ export const WritingLogView: React.FC<WritingLogViewProps> = ({
           </div>
         )}
       </section>
+      )}
+
+      {/* Chinese Mi-zi-ge Handwriting Gallery (shown in Chinese tab or whenever snapshots exist) */}
+      {(selectedSubject === 'chinese' || (player.handwritingLog?.length ?? 0) > 0) && (
+        <HandwritingGalleryCard
+          records={player.handwritingLog ?? []}
+          onDeleteRecord={onDeleteHandwritingRecord}
+        />
       )}
 
       {/* Compact Shared Backup Bar (Child view: Export-only; Restore moved behind Parent PIN) */}

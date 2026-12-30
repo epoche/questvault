@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Eraser, PenTool, RotateCcw, Trash2, X } from 'lucide-react';
+import { Eraser, Hand, PenTool, RotateCcw, Trash2, X } from 'lucide-react';
 
 interface Point {
   x: number;
@@ -14,7 +14,7 @@ interface Stroke {
 }
 
 interface MathScratchpadOverlayProps {
-  /** Changes whenever the student moves to a new problem; auto-clears when autoClear is enabled */
+  /** Changes whenever the student moves to a new problem; auto-clears when resetKey changes */
   resetKey: string;
   /** Optional bilingual label mode */
   language?: 'en' | 'zh';
@@ -28,6 +28,12 @@ const INK_COLORS = [
   { id: 'red', label: '紅筆', hex: '#DC2626' },
 ] as const;
 
+const PEN_SIZES = [
+  { id: 'fine', labelZh: '細', labelEn: 'S', width: 2.5 },
+  { id: 'medium', labelZh: '中', labelEn: 'M', width: 4 },
+  { id: 'bold', labelZh: '粗', labelEn: 'L', width: 7 },
+] as const;
+
 export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
   resetKey,
   language = 'en',
@@ -35,15 +41,20 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [color, setColor] = useState<string>(INK_COLORS[0].hex);
+  const [penWidth, setPenWidth] = useState<number>(PEN_SIZES[1].width);
   const [eraserMode, setEraserMode] = useState(false);
+  const [penOnlyMode, setPenOnlyMode] = useState(false);
+  const [penDetected, setPenDetected] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef<Stroke | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
 
   // Auto-clear strokes when advancing to the next question
   useEffect(() => {
     setStrokes([]);
     drawingRef.current = null;
+    activePointerIdRef.current = null;
   }, [resetKey]);
 
   const redrawCanvas = (allStrokes: Stroke[], liveStroke: Stroke | null) => {
@@ -115,7 +126,22 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    // Auto-enable Apple Pencil palm rejection upon first stylus input
+    if (e.pointerType === 'pen') {
+      if (!penDetected) setPenDetected(true);
+      if (!penOnlyMode) setPenOnlyMode(true);
+    } else if (penOnlyMode && e.pointerType === 'touch') {
+      // Ignore palm/finger touches when stylus palm-rejection lock is active
+      return;
+    }
+
+    // Prevent secondary palm contacts from hijacking an active stroke
+    if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+      return;
+    }
+
     e.preventDefault();
+    activePointerIdRef.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -125,7 +151,7 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
     const live: Stroke = {
       points: [pt],
       color,
-      width: eraserMode ? 18 : 3.5,
+      width: eraserMode ? 18 : penWidth,
       erase: eraserMode,
     };
     drawingRef.current = live;
@@ -134,17 +160,42 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawingRef.current) return;
+    if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) {
+      return;
+    }
     e.preventDefault();
     const pt = getLocalPoint(e);
     drawingRef.current.points.push(pt);
     redrawCanvas(strokes, drawingRef.current);
   };
 
-  const finishStroke = () => {
+  const finishStroke = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (
+      e &&
+      activePointerIdRef.current !== null &&
+      activePointerIdRef.current !== e.pointerId
+    ) {
+      return;
+    }
+    activePointerIdRef.current = null;
     if (!drawingRef.current) return;
     const finished = drawingRef.current;
     drawingRef.current = null;
     setStrokes((prev) => [...prev, finished]);
+  };
+
+  const cancelStroke = (e?: React.PointerEvent<HTMLCanvasElement>) => {
+    if (
+      e &&
+      activePointerIdRef.current !== null &&
+      activePointerIdRef.current !== e.pointerId
+    ) {
+      return;
+    }
+    activePointerIdRef.current = null;
+    if (!drawingRef.current) return;
+    drawingRef.current = null;
+    redrawCanvas(strokes, null);
   };
 
   const isZh = language === 'zh';
@@ -203,6 +254,34 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
                   />
                 </button>
               ))}
+
+              {/* Pen Width Selector */}
+              <div
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E7E2D8] bg-white p-1"
+                role="group"
+                aria-label={isZh ? '筆刷粗細' : 'Pen width'}
+              >
+                {PEN_SIZES.map((sz) => (
+                  <button
+                    key={sz.id}
+                    type="button"
+                    data-testid={`math-scratchpad-size-${sz.id}`}
+                    aria-pressed={!eraserMode && penWidth === sz.width}
+                    onClick={() => {
+                      setPenWidth(sz.width);
+                      setEraserMode(false);
+                    }}
+                    className={`qv-btn min-h-[36px] min-w-[34px] rounded-lg px-2 text-xs font-extrabold transition-colors ${
+                      !eraserMode && penWidth === sz.width
+                        ? 'bg-[#4A3426] text-white'
+                        : 'text-[#57534E] hover:bg-[#FAF7F2]'
+                    }`}
+                  >
+                    {isZh ? sz.labelZh : sz.labelEn}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 aria-label={isZh ? '橡皮擦' : 'Eraser'}
@@ -215,6 +294,34 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
               >
                 <Eraser className="h-4 w-4" />
                 <span>{isZh ? '橡皮擦' : 'Erase'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="palm-rejection-toggle"
+                aria-pressed={penOnlyMode}
+                onClick={() => setPenOnlyMode((v) => !v)}
+                title={
+                  isZh
+                    ? '開啟後忽略手掌與手指誤觸，僅接受 Apple Pencil／手寫筆'
+                    : 'Ignore palm/finger touches when writing with Apple Pencil'
+                }
+                className={`qv-btn inline-flex min-h-[44px] items-center gap-1 rounded-xl border-2 px-3 text-xs font-extrabold ${
+                  penOnlyMode
+                    ? 'border-[#4A3426] bg-[#DBEAFE] text-[#1D4ED8]'
+                    : 'border-[#E7E2D8] bg-white text-[#57534E]'
+                }`}
+              >
+                <Hand className="h-4 w-4" />
+                <span>
+                  {penOnlyMode
+                    ? isZh
+                      ? '防手掌誤觸：開'
+                      : 'Pencil Only'
+                    : isZh
+                      ? '防誤觸'
+                      : 'Palm Guard'}
+                </span>
               </button>
             </div>
 
@@ -258,14 +365,18 @@ export const MathScratchpadOverlay: React.FC<MathScratchpadOverlayProps> = ({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={finishStroke}
-            onPointerCancel={finishStroke}
+            onPointerCancel={cancelStroke}
             style={{ touchAction: 'none' }}
             className="w-full h-[180px] sm:h-[220px] rounded-xl border border-[#DDD5C7] bg-[#FFFDF8] cursor-crosshair block"
           />
           <p className="text-xs font-semibold text-[#78716C]">
-            {isZh
-              ? '✏️ 可直接用手指或 Apple Pencil 列直式、通分與畫圖（換下一題會自動清空）'
-              : '✏️ Write steps with your finger or Apple Pencil (auto-clears on next problem)'}
+            {penOnlyMode
+              ? isZh
+                ? '✏️ 已開啟 Apple Pencil 防手掌誤觸模式（忽略手指與手掌碰觸，點上方「防手掌誤觸」可隨時切回手指書寫）'
+                : '✏️ Apple Pencil Palm Guard ON (ignores palm/finger touches; tap Pencil Only to allow finger)'
+              : isZh
+                ? '✏️ 可用手指或 Apple Pencil 列直式與畫圖（感應到 Apple Pencil 會自動開啟防手掌誤觸）'
+                : '✏️ Write steps with your finger or Apple Pencil (auto-locks Palm Guard when Apple Pencil touches)'}
           </p>
         </div>
       )}

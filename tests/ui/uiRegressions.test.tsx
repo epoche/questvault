@@ -559,10 +559,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     const validCode = codeBox.value;
 
     // Open restore box & reject invalid code safely
-    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼還原/ }));
+    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼/ }));
     const pasteBox = screen.getByLabelText('Paste QuestVault sync code') as HTMLTextAreaElement;
     fireEvent.change(pasteBox, { target: { value: 'QV1R:00000000:corrupted' } });
-    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並(預覽差異|還原進度)/ }));
     await vi.waitFor(() => {
       expect(screen.getByText(/校驗失敗|格式不正確|損毀/)).toBeTruthy();
     });
@@ -570,7 +570,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Paste valid generated code -> opens 2-step diff confirmation box first
     fireEvent.change(pasteBox, { target: { value: validCode } });
-    fireEvent.click(screen.getByRole('button', { name: /預覽並檢查短碼|立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並(預覽差異|還原進度)|預覽並檢查短碼/ }));
     await vi.waitFor(() => {
       expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
     });
@@ -582,7 +582,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(onImportState).not.toHaveBeenCalled();
 
     // Re-preview and Confirm -> restores player cleanly & clears stale generated code box
-    fireEvent.click(screen.getByRole('button', { name: /預覽並檢查短碼|立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並(預覽差異|還原進度)|預覽並檢查短碼/ }));
     await vi.waitFor(() => {
       expect(screen.getByTestId('sync-restore-confirm-btn')).toBeTruthy();
     });
@@ -2726,10 +2726,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     )) as HTMLTextAreaElement;
     const code = codeBox.value;
 
-    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼還原/ }));
+    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼/ }));
     const pasteBox = screen.getByLabelText('Paste QuestVault sync code') as HTMLTextAreaElement;
     fireEvent.change(pasteBox, { target: { value: code } });
-    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並(預覽差異|還原進度)/ }));
     await vi.waitFor(() => {
       expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
     });
@@ -2740,12 +2740,12 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     // Re-validate then collapse & reopen -> pendingRestore must be cleared
     fireEvent.change(pasteBox, { target: { value: code } });
-    fireEvent.click(screen.getByRole('button', { name: /立即驗證並還原進度/ }));
+    fireEvent.click(screen.getByRole('button', { name: /立即驗證並(預覽差異|還原進度)/ }));
     await vi.waitFor(() => {
       expect(screen.getByTestId('sync-restore-confirm-box')).toBeTruthy();
     });
     fireEvent.click(screen.getByRole('button', { name: /收合貼上區/ }));
-    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼還原/ }));
+    fireEvent.click(screen.getByRole('button', { name: /貼上同步短碼/ }));
     expect(screen.queryByTestId('sync-restore-confirm-box')).toBeNull();
     unmountSync();
   });

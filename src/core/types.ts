@@ -174,6 +174,22 @@ export interface WritingEntry {
   createdAt: string;
 }
 
+export type HandwritingSource = 'vocab' | 'look-alike' | 'custom' | 'practice-book';
+
+export interface HandwritingRecord {
+  id: string;
+  char: string;
+  word: string;
+  zhuyin?: string;
+  /** Optional partner character when practiced in side-by-side look-alike comparison mode */
+  compareChar?: string;
+  source: HandwritingSource;
+  /** IndexedDB key storing the child's blind-write canvas snapshot outside localStorage */
+  memoId?: string;
+  strokeCount: number;
+  createdAt: string;
+}
+
 export interface RunSummary {
   id: string;
   subjectId: SubjectId;
@@ -593,6 +609,8 @@ export interface PlayerState {
   mathFluencyDailyTokens?: BlitzDailyTokens;
   runHistory: RunSummary[];
   writingLog: WritingEntry[];
+  /** Metadata for Chinese Mi-zi-ge handwriting blind-write snapshots stored in IndexedDB (max 80) */
+  handwritingLog?: HandwritingRecord[];
   customWordSets: CustomWordSetRecord[];
   customSpellingSets?: CustomSpellingSetRecord[];
   spellOffDailyTokens?: BlitzDailyTokens;

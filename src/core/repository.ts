@@ -50,6 +50,8 @@ import type {
   CritterRoomLayout,
   CritterRoomThemeId,
   DifficultyTier,
+  HandwritingRecord,
+  HandwritingSource,
   PackId,
   PlayerState,
   SchedulePaceId,
@@ -61,6 +63,8 @@ import type {
 export const STORAGE_KEY = 'questvault.player.v1';
 export const ROLLBACK_STORAGE_KEY = 'questvault.player.backup.prev';
 export const MAX_RUN_HISTORY = 400;
+export const MAX_HANDWRITING_LOG = 80;
+const VALID_HANDWRITING_SOURCES = new Set<string>(['vocab', 'look-alike', 'custom', 'practice-book']);
 
 export interface KeyValueStorage {
   getItem(key: string): string | null;
@@ -789,6 +793,62 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           }))
           .slice(0, 100) as PlayerState['writingLog'])
       : [],
+    ...(() => {
+      if (!Array.isArray(obj.handwritingLog)) return {};
+      const seenIds = new Set<string>();
+      const cleaned: HandwritingRecord[] = [];
+      for (const rawEntry of obj.handwritingLog) {
+        if (cleaned.length >= MAX_HANDWRITING_LOG) break;
+        if (
+          !isRecord(rawEntry) ||
+          typeof rawEntry.id !== 'string' ||
+          !rawEntry.id.trim() ||
+          typeof rawEntry.char !== 'string' ||
+          !rawEntry.char.trim()
+        ) {
+          continue;
+        }
+        const cleanId = rawEntry.id.trim().slice(0, 80);
+        if (seenIds.has(cleanId)) continue;
+        seenIds.add(cleanId);
+        const char = Array.from(rawEntry.char.trim()).slice(0, 2).join('');
+        if (!char) continue;
+        const compareChar =
+          typeof rawEntry.compareChar === 'string' && rawEntry.compareChar.trim()
+            ? Array.from(rawEntry.compareChar.trim()).slice(0, 2).join('')
+            : undefined;
+        const source: HandwritingSource =
+          typeof rawEntry.source === 'string' && VALID_HANDWRITING_SOURCES.has(rawEntry.source)
+            ? (rawEntry.source as HandwritingSource)
+            : 'vocab';
+        const strokeCount =
+          typeof rawEntry.strokeCount === 'number' && Number.isFinite(rawEntry.strokeCount)
+            ? Math.max(1, Math.min(60, Math.round(rawEntry.strokeCount)))
+            : 1;
+        cleaned.push({
+          id: cleanId,
+          char,
+          word:
+            typeof rawEntry.word === 'string' && rawEntry.word.trim()
+              ? rawEntry.word.trim().slice(0, 24)
+              : char,
+          ...(typeof rawEntry.zhuyin === 'string' && rawEntry.zhuyin.trim()
+            ? { zhuyin: rawEntry.zhuyin.trim().slice(0, 32) }
+            : {}),
+          ...(compareChar ? { compareChar } : {}),
+          source,
+          ...(typeof rawEntry.memoId === 'string' && rawEntry.memoId.trim()
+            ? { memoId: rawEntry.memoId.trim().slice(0, 120) }
+            : {}),
+          strokeCount,
+          createdAt:
+            typeof rawEntry.createdAt === 'string' && Number.isFinite(Date.parse(rawEntry.createdAt))
+              ? rawEntry.createdAt
+              : new Date(0).toISOString(),
+        });
+      }
+      return cleaned.length > 0 ? { handwritingLog: cleaned } : {};
+    })(),
     customWordSets: (() => {
       const sanitizedSets: PlayerState['customWordSets'] = [];
       if (!Array.isArray(obj.customWordSets)) return sanitizedSets;
@@ -1846,6 +1906,9 @@ export function createLocalStorageRepository(
             ...compactRest,
             runHistory: state.runHistory.slice(0, 20),
             writingLog: state.writingLog.slice(0, 30),
+            ...(state.handwritingLog && state.handwritingLog.length > 0
+              ? { handwritingLog: state.handwritingLog.slice(0, 30) }
+              : {}),
             ...(state.weeklyMistakeEvents && state.weeklyMistakeEvents.length > 0
               ? { weeklyMistakeEvents: state.weeklyMistakeEvents.slice(0, 40) }
               : {}),
