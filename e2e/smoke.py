@@ -332,6 +332,24 @@ def main() -> int:
                         timeout=10000,
                     )
 
+                    # Wave E5 Critter Room 5.0: Daily Buddy Wish, Presets, Ambient Sound, Postcard & Boutique Workshop 12 WebPs
+                    page.wait_for_selector("[data-testid='room-daily-critter-quest']", timeout=5000)
+                    page.locator("[data-testid='room-ambient-sound-btn']").click()
+                    page.locator("[data-testid='room-ambient-sound-btn']").click()
+                    page.locator("[data-testid='room-presets-toggle']").click()
+                    page.wait_for_selector("[data-testid='room-presets-panel']", timeout=5000)
+                    page.locator("[data-testid='room-preset-name-input']").fill("櫻花夜燈")
+                    page.locator("[data-testid='room-preset-save-btn']").click()
+                    page.wait_for_selector("[data-testid^='room-preset-apply-']", timeout=5000)
+                    page.locator("[data-testid^='room-preset-delete-']").first.click()
+                    page.locator("[data-testid='room-presets-toggle']").click()
+                    page.locator("[data-testid='room-decor-tab-boutique']").click()
+                    page.wait_for_selector("[data-testid='room-boutique-shop-grid']", timeout=5000)
+                    if page.locator("[data-testid^='boutique-card-']").count() != 12:
+                        errors.append(f"[ipad] Expected 12 Boutique decor cards, got {page.locator('[data-testid^=\"boutique-card-\"]').count()}")
+                    page.wait_for_selector("[data-testid='room-postcard-export-btn']", timeout=5000)
+                    page.locator("[data-testid='room-decor-tab-owned']").click()
+
                     page.get_by_role("button", name="Progress").first.click()
                     page.wait_for_selector("text=Vault Backup", timeout=10000)
 

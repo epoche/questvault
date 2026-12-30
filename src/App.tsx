@@ -208,6 +208,11 @@ export const App: React.FC = () => {
     handlePetCritter,
     handleFeedCritterTreat,
     handleAnswerRoomPopQuiz,
+    handleBuyRoomDecor,
+    handleSaveRoomPreset,
+    handleApplyRoomPreset,
+    handleDeleteRoomPreset,
+    handleClaimDailyCritterQuest,
     handleClaimAdventureMilestone,
     handleApplyAdventureMakeup,
     handleClaimAchievement,
@@ -2033,6 +2038,11 @@ export const App: React.FC = () => {
                 onPetCritter={handlePetCritter}
                 onFeedCritterTreat={handleFeedCritterTreat}
                 onAnswerRoomPopQuiz={handleAnswerRoomPopQuiz}
+                onBuyRoomDecor={handleBuyRoomDecor}
+                onSaveRoomPreset={handleSaveRoomPreset}
+                onApplyRoomPreset={handleApplyRoomPreset}
+                onDeleteRoomPreset={handleDeleteRoomPreset}
+                onClaimDailyCritterQuest={handleClaimDailyCritterQuest}
               />
             ) : (
               <WritingLogView

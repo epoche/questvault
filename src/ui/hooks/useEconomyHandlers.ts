@@ -9,7 +9,20 @@ import {
   setRoomCozyLights,
   type RoomTreatItem,
 } from '../../core/critterCare';
+import {
+  claimDailyCritterQuestReward,
+  type ClaimDailyCritterQuestResult,
+} from '../../core/critterDailyQuest';
 import { getLocalDateKey } from '../../core/date';
+import {
+  applyRoomLayoutPreset,
+  buyRoomDecorItem,
+  deleteRoomLayoutPreset,
+  saveRoomLayoutPreset,
+  type BuyRoomDecorResult,
+  type RoomShopCurrency,
+  type SaveRoomPresetResult,
+} from '../../core/roomShop';
 import {
   claimDailyTriSubjectReward,
   claimPackCompletionReward,
@@ -341,6 +354,58 @@ export function useEconomyHandlers({ playerRef, commitPlayer }: UseEconomyHandle
     [commitPlayer, playerRef],
   );
 
+  const handleBuyRoomDecor = useCallback(
+    (decorId: string, currency: RoomShopCurrency): BuyRoomDecorResult => {
+      const res = buyRoomDecorItem(playerRef.current, decorId, currency);
+      if (res.ok) {
+        commitPlayer(() => res.state);
+        audioService.playChest();
+      }
+      return res;
+    },
+    [commitPlayer, playerRef],
+  );
+
+  const handleSaveRoomPreset = useCallback(
+    (name: string): SaveRoomPresetResult => {
+      const res = saveRoomLayoutPreset(playerRef.current, name);
+      if (res.ok) {
+        commitPlayer(() => res.state);
+        audioService.playToken();
+      }
+      return res;
+    },
+    [commitPlayer, playerRef],
+  );
+
+  const handleApplyRoomPreset = useCallback(
+    (themeId: CritterRoomThemeId, presetId: string): boolean => {
+      const res = applyRoomLayoutPreset(playerRef.current, themeId, presetId);
+      if (!res.ok) return false;
+      commitPlayer(() => res.state);
+      audioService.playChest();
+      return true;
+    },
+    [commitPlayer, playerRef],
+  );
+
+  const handleDeleteRoomPreset = useCallback(
+    (themeId: CritterRoomThemeId, presetId: string) => {
+      commitPlayer((prev) => deleteRoomLayoutPreset(prev, themeId, presetId));
+      audioService.playToken();
+    },
+    [commitPlayer],
+  );
+
+  const handleClaimDailyCritterQuest = useCallback((): ClaimDailyCritterQuestResult => {
+    const res = claimDailyCritterQuestReward(playerRef.current, getLocalDateKey());
+    if (res.ok) {
+      commitPlayer(() => res.state);
+      audioService.playChest();
+    }
+    return res;
+  }, [commitPlayer, playerRef]);
+
   return {
     activePull,
     activeMultiPull,
@@ -369,6 +434,11 @@ export function useEconomyHandlers({ playerRef, commitPlayer }: UseEconomyHandle
     handlePetCritter,
     handleFeedCritterTreat,
     handleAnswerRoomPopQuiz,
+    handleBuyRoomDecor,
+    handleSaveRoomPreset,
+    handleApplyRoomPreset,
+    handleDeleteRoomPreset,
+    handleClaimDailyCritterQuest,
     handleClaimAdventureMilestone,
     handleApplyAdventureMakeup,
     handleClaimAchievement,

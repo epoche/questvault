@@ -845,7 +845,7 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
   it('Storybook Harmony: renders all 16 watercolor room decor WebPs, day/night acrylic standee ambientMood, and all 8 watercolor pack textures with isolated SVG IDs', () => {
     // 1. All 16 ROOM_DECOR_ITEMS render transparent watercolor WebP <image> nodes cleanly
     const allDecorIds = ROOM_DECOR_ITEMS.map((d) => d.id);
-    expect(allDecorIds).toHaveLength(16);
+    expect(allDecorIds.length).toBeGreaterThanOrEqual(16);
     const { container: roomDay, rerender: rerenderRoom, unmount: unmountRoom } = render(
       <CritterRoomBackdrop themeId="strawberry-cafe" decorIds={allDecorIds} cozyLights={false} />,
     );
@@ -859,7 +859,7 @@ describe('Wave 3 UI Regressions (5 Arcades, Pack Modal, Market, Vault, Room Lv.5
     rerenderRoom(
       <CritterRoomBackdrop themeId="strawberry-cafe" decorIds={allDecorIds} cozyLights={true} />,
     );
-    expect(roomDay.querySelectorAll('[data-decor-prop]').length).toBe(16);
+    expect(roomDay.querySelectorAll('[data-decor-prop]').length).toBe(allDecorIds.length);
     unmountRoom();
 
     // 2. CollectibleArt variant='figurine' propagates ambientMood ('day' vs 'night')

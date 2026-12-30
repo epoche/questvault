@@ -29,7 +29,7 @@
 - **統一 Token 經濟與盲盒集卡**：**58 包共 470 隻**原創盲盒（48 包 / 390 隻經典 SVG 盲盒 `src/core/packs.ts`、`packsPhase2D/6/8.ts` ＋ **10 包 / 80 隻繪本典藏系列** `src/core/packsStorybook.ts`、`packsStorybookWave2.ts`、`packsStorybookWave3.ts`：`台灣夜市點心繪本`、`寶島森林與文化繪本`、`台灣環島風景繪本`、`世界甜點童話繪本`、`日本四季物語繪本`、`星月天文神話繪本`、`美國國家公園繪本`、`深海珊瑚王國繪本`、`台灣節慶與童玩繪本`、`經典童話與音樂盒繪本`，每包 35 Tokens、一抽三享「3:4 全幅水彩閃卡＋雙語注音／國英語點讀翻面百科＋無白邊水彩頭像與小屋公仔」），搭配 **18 款水彩珍珠箔立體卡包（`public/art/packs/*.webp`，3 階尺寸／工藝）**、全入口防誤觸繪本確認彈窗（`ConfirmOpenPackModal`）、3 階段互動撕包儀式（`PackOpeningModal`）、6 階實體微傾閃卡框（`CollectibleCardFrame`，Common → Uncommon → Rare → Epic → Legendary → Chroma）與 14 種暖可可水彩風向量粒子特效（`SparkleParticles.tsx`）；具備 **Soft Pity 保底機制**（Epic+／Legendary+ 獨立保底計數器）、單開／5 連開、開盒前圖鑑預覽與集齊獎勵、重複卡 3→1 合成閃卡（Shiny）、5→1 進階融合、星塵許願（Star Dust）、每包皇冠徽章、**47 項成就**（`src/core/achievements.ts`）。
 - **精品市集、硬殼圖鑑 Vault 與我的盲盒小屋 4.0**：
   - 全站採用純台灣繁體中文圓潤排版（`PingFang TC`／`Noto Sans TC`）、**雙館分流精品盲盒市集**（預設進入 `🎨 繪本典藏館` 10 大主題精品櫥窗，一鍵切換 `✨ 經典盲盒館` 48 包 8 大分類＋每頁 12 包分頁載入，支援跨雙館中英文即時角色／卡包搜尋與 **48 經典包台灣繁中搜尋別稱** `src/core/packSearchAliases.ts`、「隱藏已集齊 / 只看買得起」快速篩選）與精裝硬殼活頁本風格 Vault；Vault 支援 24 張分頁載入（Show More／Show All）、可折疊融合工坊、中英文即時搜尋、可疊加 **`只看已擁有 Owned`** 開關、iPad `1024px` 單排對齊之 6 色**可複選稀有度過濾**與 3 段排序（預設／稀有度高→低／數量多→少）、最愛 6 格展示架、獨立 3D 翻面鑑賞彈窗（`StorybookCardInspectModal`），以及已入住卡片的 `住在 {emoji} {小屋}` 標籤。
-  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**16 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／**雙語隨堂小考＋繪本夥伴小百科跨語出題**（`critterPopQuiz.ts`，80 隻繪本夥伴自動出題跨語防破題小百科並提供中文選項 `zh-TW` 朗讀，英文單字依權威 `partOfSpeech` 配對同詞性誘答）升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
+  - **8 間 2.5D 立體繪本袖珍小屋（`public/art/rooms/*.webp`，`1600×900` 每張 `< 250 kB`）**＋**28 件去背水彩繪本擺飾（`public/art/decor/*.webp`，每張 `< 50 kB`，含 4 件 7 天尋寶限定）**＋**80 隻繪本典藏去背水彩公仔（`public/art/figurines/*.webp`，每張 `< 35 kB`）**：採「WebP 2.5D 主場景＋`useId()` 隔離動態光影與燈具暖夜打光 SVG＋接地陰影外層錨定之去背水彩擺飾＋Y 軸景深排序公仔（經典 390 隻採模切壓克力立牌底座、繪本典藏 80 隻採零白邊全透水彩立體公仔，皆具 `ambientMood` 日／夜環境光融合）」四層混合渲染；每間房具獨立 8 個真實家具錨點（`ROOM_SLOTS_BY_THEME`）與專屬窗戶互動熱區；支援欣賞模式⇄佈置夥伴（`Arrange Spots`）、原地無障礙彈窗選角器、**嚴格「每種角色」全站限住 1 間小屋**（跨房點選自動搬家並提示）、夜燈模式、4.5 秒派對開舞、主題魔法互動、摸摸頭／餵每日 3 份免費點心／**雙語隨堂小考＋繪本夥伴小百科跨語出題**（`critterPopQuiz.ts`，80 隻繪本夥伴自動出題跨語防破題小百科並提供中文選項 `zh-TW` 朗讀，英文單字依權威 `partOfSpeech` 配對同詞性誘答）升親密度 Lv.1→Lv.5（含 Lv.5 專屬獎勵與成就）。
 - **每週黃金把關考卷、記憶循環、街機、安全防護與 6 分頁家長檢視室**：
   - **每週黃金把關考卷系統（`src/core/exam/`、`WeeklyExamView.tsx`、`PrintableExamModal.tsx`、`ExamAiImportModal.tsx`）**：依本週實學與常錯自動出全新不重複題目（含 **370 題考卷專用保留題庫** 100% 覆蓋 185 個靜態單元 Pool A/B、不限時考前常錯複習卷、預設 20 題／15 分鐘／80% 過關／95% 皇冠正式限時考卷、每週限領 1 次防通膨獎勵 `+40 代幣 +15 星塵 / 皇冠 +15 星塵`、每日重考上限 2 次、OneStudy+ 盲區三層防線含 AI Prompt/JSON 補題與家長口述評分、以及 A4 雙軌列印防洩題設計）。
   - SRS 遺忘曲線複習（`1 → 3 → 7 → 21` 天）、🩺 錯題急救診所、每日任務板（`TodayMissionBoard` ＋ 週一～週五智慧排課 `scheduleGenerator.ts` ＋ 週六日緩衝區與順延出處徽章 ＋ 年級縮放防刷代幣 ＋ Test-Out 跳級測驗）、7 天尋寶冒險地圖、每週自動排課重點（`focusPlanner.ts`）。
@@ -80,7 +80,7 @@
    - **Style-Reference 鎖定、5–6 併發上限與動態找縫切割**：新增小屋場景、去背擺飾、全幅繪本卡、去背公仔或卡包紋理時，生圖必以既有繪本小屋（如 `public/art/rooms/strawberry-cafe.webp`）作為風格參考（`ImagePaths`），統一採用水彩筆觸＋暖可可深棕墨線（`#5C4033`／`#4A3426`）；單批次平行呼叫 `generate_image` 上限控制於 **5–6 張**防配額限流；2-up 橫幅公仔拼圖切圖時須以**垂直前景投影最小值自動偵測安全切縫**（不可寫死 `50%` 對半切，避免截斷鼻尖、翅膀或鬚尾）。
    - **2D 角色融入 2.5D 小屋與雙館市集 12 包門檻**：經典 390 隻角色透過 `CollectibleArt variant="figurine"` 採「微暖白模切貼紙邊框＋立體蜂蜜橡木底座（閃卡金色）＋`ambientMood` 日／夜環境光融合」；繪本典藏 80 隻角色則直接以專屬透明去背水彩公仔（`public/art/figurines/*.webp`）無縫站立並隨 `ambientMood` 融入日／夜環境光。雙館市集預設館 `🎨 繪本典藏館` 目前 10 包、`MARKET_PAGE_SIZE = 12`，未來擴充超過 12 包時將自動啟用分頁，屆時可補上主題次分類膠囊（如台灣文化／世界地理／自然海洋／童話奇幻）。
    - **雙底色去背品管與 `800×450` 空間不重疊測試**：所有透明去背 WebP 擺飾與公仔絕不可只在白底檢查，須以「深靛夜色（`#1E1B4B`）＋暖木色」雙底色 QA 聯絡表驗證無殘邊光暈；8 間小屋的擺飾座標與接地陰影皆須通過 `tests/phase6B.test.ts` 的 `800×450` 邊界裁切（`<= 450`）與兩兩不重疊自動測試。
-   - **分包紅線、209 張 WebP 單一來源守門與 CI 同步**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**、**`shared-core < 80 kB`**、**`index < 380 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫引擎拉入共用核心／首頁 entry）；209 張獨立 WebP（22 款卡包一律共用 `ALL_CLASSIC_PACK_TEXTURES` 單一來源）預算為 **8 間小屋 `public/art/rooms/*.webp`（`1600×900`、`< 250 kB`）**、**3 幅旗艦繪本場景 `public/art/scenes/*.webp`（`1200×675`、`< 200 kB`）**、**16 件擺飾 `public/art/decor/*.webp`（強制帶 Alpha、長邊 `240px`、`< 50 kB`）**、**22 款卡包 `public/art/packs/*.webp`（經典 8 主類＋4 季節鹹食 `360×480`／繪本 10 款 `480×720`、`< 50 kB`）**、**80 張全幅繪本卡 `public/art/cards/*.webp`（`540×720`、`< 75 kB`）**、**80 隻去背水彩公仔 `public/art/figurines/*.webp`（`288×288`、強制帶 Alpha、`< 35 kB`）**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；`tests/storybookPacks.test.ts` 與 `tests/designSystemGuard.test.ts` 永久守門 WebP 檔頭／Alpha／零孤兒／CI 同步與暖可可輪廓線。
+   - **分包紅線、221 張 WebP 單一來源守門與 CI 同步**：Vite 正式建置所有 JS chunk 須嚴格 **`< 500 kB`**、**`shared-core < 80 kB`**、**`index < 380 kB`**（0 循環分包，不得將 `analytics.ts` 或重型題庫引擎拉入共用核心／首頁 entry）；221 張獨立 WebP（22 款卡包一律共用 `ALL_CLASSIC_PACK_TEXTURES` 單一來源）預算為 **8 間小屋 `public/art/rooms/*.webp`（`1600×900`、`< 250 kB`）**、**3 幅旗艦繪本場景 `public/art/scenes/*.webp`（`1200×675`、`< 200 kB`）**、**28 件擺飾 `public/art/decor/*.webp`（強制帶 Alpha、長邊 `240px`、`< 50 kB`）**、**22 款卡包 `public/art/packs/*.webp`（經典 8 主類＋4 季節鹹食 `360×480`／繪本 10 款 `480×720`、`< 50 kB`）**、**80 張全幅繪本卡 `public/art/cards/*.webp`（`540×720`、`< 75 kB`）**、**80 隻去背水彩公仔 `public/art/figurines/*.webp`（`288×288`、強制帶 Alpha、`< 35 kB`）**，由 `vite.config.ts` 自動遞迴雜湊注入 `dist/sw.js` 離線快取；`tests/storybookPacks.test.ts` 與 `tests/designSystemGuard.test.ts` 永久守門 WebP 檔頭／Alpha／零孤兒／CI 同步與暖可可輪廓線。
    - **聯絡表先覽、CSS `!important` 禁令與 `./art/` 子路徑安全**：大批量美術或教學 SVG 調整前，先產出全量聯絡表（透明去背資產必採深靛夜色＋暖木色雙底色）一次目視排查再動手；`src/index.css` 嚴禁對裸 `input, textarea, select` 寫全域 `font-size: 16px !important`（防誤傷 `text-xl`～`text-3xl` 大字答題框，一律限縮於 sub-16px utility class 並由 `tests/designSystemGuard.test.ts` 永久封鎖）；`src/` 內所有美術路徑一律使用相對路徑 `./art/...`（嚴禁前導斜線 `/art/...` 防 GitHub Pages 子路徑 404），疊加於互動元件上的水彩背景與漸層遮罩必加 `pointer-events-none`。
    - **實機幾何防重疊、跨 OS 字體安全緩衝與真實資料壓力 E2E 鐵律**：僅檢查 `scrollWidth <= innerWidth` 無法攔截 `min-w-0` flex 容器內部的按鈕重疊，`happy-dom` 無法計算真實 Flexbox 幾何位置，且 Linux CI Chromium 字體比 Mac/iPad/Windows 窄 8–15%；`e2e/smoke.py` 必須對 **`390×844`、`768×1024`、`1024×768`、`1280×800`** 四視口同時執行「**全 `<header>` 兩兩防碰撞＋桌面群組間 `>= 16px`（手機 `>= 6px`）跨 OS 字體緩衝**」、「**Home／Market／Vault／Parent 4 條重點工具列防碰撞**」、「**展開 `[role="menu"]` 下拉選單垂直清距與視口邊界檢查**」、「**真實重度玩家壓力資料輪（4 位數代幣＋可領成就紅點徽章＋長名字＋EN／中文雙模式）**」，以及「**數學計算紙／中文米字格 Canvas 真實畫筆拖曳與語音造句回放鈕驗證**」，並納入每次 CI 守門。
 5. **經濟防刷、Write-Read 閉環、零數據汙染與向下相容**
@@ -118,11 +118,11 @@
   - 狀態不變性、資料遷移／向下相容、本機密鑰全路徑清零（含 `AppErrorBoundary`）、經濟防刷（含 `realDoneTodayCount > 0` 寶箱保護）／保底可達性與重入鎖
   - 統計分母動態化與白名單去重一致性（`analytics.ts` vs `ParentView.tsx`）以及 `priorCompleted`／`skipped` 零數據汙染
   - 教學內容正確性（台灣教育部正字注音／108 課綱／數學公式／英文詞性字源）
-  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷／Live Drafts 無殘影／iPad 捲動不裁切、800×450 擺飾邊界不重疊與 209 張 WebP 精確檔名一致、設計系統暖可可輪廓一致性、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
+  - SVG `useId()` 隔離、SVG `transform` 與 CSS 動畫分離、`useReducedMotionConfig()` 與無日文字型插隊、常駐彈窗零爆雷／Live Drafts 無殘影／iPad 捲動不裁切、800×450 擺飾邊界不重疊與 221 張 WebP 精確檔名一致、設計系統暖可可輪廓一致性、Hook 卸載清理依賴、React 純函式更新、零循環分包與首頁懶載入邊界
 - **硬門檻**：若發現任何客觀缺陷，全數修補並追加回歸測試後進行 Pass-2 複核，直到達成 **`0 Objective Bugs — PASS`**。
 
-### Layer 3 & Final Gate：建置分包、209 張 WebP 預算、多裝置實機與目視截圖
-- 執行正式分包建置（確認所有 JS chunk `< 500 kB`、0 循環分包，以及 209 張 WebP 全數符合預算且寫入 `dist/sw.js` 離線快取：8 間小屋 `< 250 kB`、3 幅場景 `< 200 kB`、16 件擺飾 `< 50 kB`、22 款卡包 `< 50 kB`、80 張全幅卡 `< 75 kB`、80 隻公仔 `< 35 kB`）與四視口煙霧測試（涵蓋 iPad 橫向 `1024px`、iPad 直向 `768px`、Mobile `390px`、Desktop `1280px`，驗證嚴格單一 `<h1>`、零橫向溢位、全 `<header>` 兩兩幾何防碰撞、真實壓力存檔＋成就紅點＋EN/中文切換＋展開選單清距、0 `console.error` 與繪本 WebP 實載）：
+### Layer 3 & Final Gate：建置分包、221 張 WebP 預算、多裝置實機與目視截圖
+- 執行正式分包建置（確認所有 JS chunk `< 500 kB`、0 循環分包，以及 221 張 WebP 全數符合預算且寫入 `dist/sw.js` 離線快取：8 間小屋 `< 250 kB`、3 幅場景 `< 200 kB`、28 件擺飾 `< 50 kB`、22 款卡包 `< 50 kB`、80 張全幅卡 `< 75 kB`、80 隻公仔 `< 35 kB`）與四視口煙霧測試（涵蓋 iPad 橫向 `1024px`、iPad 直向 `768px`、Mobile `390px`、Desktop `1280px`，驗證嚴格單一 `<h1>`、零橫向溢位、全 `<header>` 兩兩幾何防碰撞、真實壓力存檔＋成就紅點＋EN/中文切換＋展開選單清距、0 `console.error` 與繪本 WebP 實載）：
   ```bash
   npm run build && python3 e2e/smoke.py --dist dist
   ```
@@ -130,7 +130,7 @@
 
 ### Step 4：推送部署與線上驗證
 - 提交語意化 commit，推送前先 `git fetch origin`；若遠端 `main` 已有其他視窗的新提交，一律先 `git rebase origin/main`並於變基後的完整程式庫重跑全量測試＋建置＋Playwright 煙霧測試，確認綠燈才 `git push origin main`。
-- 依精確 `headSha` 追蹤 `.github/workflows/deploy-pages.yml`（不盲信 `--limit 1`），確認 `build`（含 CI 內建之 `< 500 kB` JS、209 張 WebP 精確檔名與預算守門，以及 Python Playwright 四視口幾何＋壓力 E2E 關卡）與 `deploy` 雙 Job 全數綠燈。
+- 依精確 `headSha` 追蹤 `.github/workflows/deploy-pages.yml`（不盲信 `--limit 1`），確認 `build`（含 CI 內建之 `< 500 kB` JS、221 張 WebP 精確檔名與預算守門，以及 Python Playwright 四視口幾何＋壓力 E2E 關卡）與 `deploy` 雙 Job 全數綠燈。
 - 以 `curl -sI https://epoche.github.io/questvault/ | head -n 5`（以及任何新增的 `/art/.../*.webp` 路徑）確認回應 **`HTTP/2 200`** 後，再以繁體中文向使用者回報完整成果與連結。
 
 ---
@@ -150,7 +150,7 @@ python3 e2e/smoke.py --dist dist                              # 三裝置實機�
 - `tests/catalogInvariants.test.ts` — 全站題庫／盲盒／成就總數單一真相（58 包 470 隻、G2–G6 全科目錄）
 - `tests/contentQualityGuard.test.ts` — 永久內容與品質守門員（零簡體／大陸用語、1:1 教育部注音、防破題、a/an 與浮點精度 Fuzz、搜尋範例自檢、語源範例同步、臺/台配對等價與零舊總數回流）
 - `tests/wave3Grade6Expansion.test.ts` & `tests/wave4Upgrades.test.ts` — 小六五大銜接模組、數學 56 單元雙語術語對照、Spelling Bee 92 組/460 詞重音與中文反查、繪本小百科隨堂考與 48 經典包中文別稱回歸測試
-- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 209 張實體 WebP 檔名／二進位／CI 同步驗證
+- `tests/phase6B.test.ts` & `tests/storybookPacks.test.ts` — 小屋 800×450 邊界裁切、兩兩擺飾不重疊、10 大繪本主題 1:1 教育部注音與全站 221 張實體 WebP 檔名／二進位／CI 同步驗證
 - `tests/priorCompletedAndEmailSecurity.test.ts` & `tests/ui/priorCompletedAndEmailSecurityUi.test.tsx` — OneStudy+ 先前已上過零汙染／當日寶箱防刷、三層強化 Apps Script 沙盒實跑與緊急備份密鑰遮罩回歸測試
 - `tests/grade6Wave1.test.ts` / `tests/grade6Wave2.test.ts` / `tests/grade6Wave3.test.ts` — 小六數學 8,000 題 Fuzz、小六自然社會、小六國語文言與小六英文全量驗證
 - `tests/ui/uiRegressions.test.tsx` / `tests/ui/wave2UxAndAudio.test.tsx` / `tests/ui/wave3Ui.test.tsx` / `tests/ui/wave4Ui.test.tsx` / `tests/ui/storybookCards.test.tsx` — `happy-dom` UI、Audio、街機、整合、繪本翻卡、Reduced Motion 與 SVG 隔離回歸測試
@@ -160,8 +160,8 @@ python3 e2e/smoke.py --dist dist                              # 三裝置實機�
 - `src/ui/components/PlacementShell.tsx` / `src/ui/components/WeeklyReportModal.tsx` / `src/ui/views/parent/` — 統一分級測驗外殼、A4 PDF／三層安全寄信報告彈窗與 6 分頁模組化家長檢視室
 - `src/ui/components/CollectibleCardFrame.tsx` & `src/ui/artwork/SparkleParticles.tsx` — 6 階實體微傾閃卡框與 14 種暖可可水彩向量粒子／超橢圓爆發特效
 - `src/ui/artwork/CollectibleArt.tsx` — 58 包 / 470 隻盲盒 O(1) `Map` 渲染註冊表（經典 390 隻模切立牌底座＋繪本典藏 80 隻透明去背水彩公仔，皆含 `ambientMood` 日夜融合）
-- `public/art/{rooms,scenes,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、3 幅旗艦繪本場景、16 件去背擺飾、22 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
+- `public/art/{rooms,scenes,decor,packs,cards,figurines}/*.webp` & `src/ui/artwork/CritterRoomArt.tsx` — 8 間 2.5D 小屋、3 幅旗艦繪本場景、28 件去背擺飾、22 款水彩卡包紋理、80 張全幅繪本卡、80 隻去背公仔與混合動態光影引擎
 - `e2e/smoke.py` — Playwright 多裝置與 WebP 資產煙霧腳本（已接入 CI 必過關卡）
 - `vite.config.ts` — 葉子分包與 PWA JS/CSS/WebP 自動遞迴預快取設定（`base: './'`）
-- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 209 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
+- `.github/workflows/deploy-pages.yml` — GitHub Pages 自動測試、`< 500 kB` JS / 221 張 WebP 精確檔名預算守門、Playwright E2E 與部署流程
 - `DESIGN.md` / `GLOSSARY.md` / `docs/adr/` — 設計系統、領域詞彙與架構決策紀錄

@@ -50,6 +50,12 @@ import type {
   Rarity,
 } from '../../core/types';
 import type { CritterCareResult, RoomTreatItem } from '../../core/critterCare';
+import type { ClaimDailyCritterQuestResult } from '../../core/critterDailyQuest';
+import type {
+  BuyRoomDecorResult,
+  RoomShopCurrency,
+  SaveRoomPresetResult,
+} from '../../core/roomShop';
 import { AchievementWall } from '../components/AchievementWall';
 import {
   CollectibleArtWindow,
@@ -85,6 +91,11 @@ interface VaultViewProps {
     collectibleId: string,
     isCorrect: boolean,
   ) => CritterCareResult | null;
+  onBuyRoomDecor?: (decorId: string, currency: RoomShopCurrency) => BuyRoomDecorResult;
+  onSaveRoomPreset?: (name: string) => SaveRoomPresetResult;
+  onApplyRoomPreset?: (themeId: CritterRoomThemeId, presetId: string) => boolean;
+  onDeleteRoomPreset?: (themeId: CritterRoomThemeId, presetId: string) => void;
+  onClaimDailyCritterQuest?: () => ClaimDailyCritterQuestResult;
 }
 
 type PackFilter = 'all' | 'owned' | 'shiny' | 'unowned' | 'favorites' | 'craftable' | PackId;
@@ -123,6 +134,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
   onPetCritter,
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
+  onBuyRoomDecor,
+  onSaveRoomPreset,
+  onApplyRoomPreset,
+  onDeleteRoomPreset,
+  onClaimDailyCritterQuest,
 }) => {
   const { isZh, t } = useChildLabels(player.childUiLanguage);
   const [vaultSection, setVaultSection] = useState<'collection' | 'room' | 'achievements'>('collection');
@@ -399,6 +415,11 @@ export const VaultView: React.FC<VaultViewProps> = ({
           onPetCritter={onPetCritter}
           onFeedCritterTreat={onFeedCritterTreat}
           onAnswerRoomPopQuiz={onAnswerRoomPopQuiz}
+          onBuyRoomDecor={onBuyRoomDecor}
+          onSaveRoomPreset={onSaveRoomPreset}
+          onApplyRoomPreset={onApplyRoomPreset}
+          onDeleteRoomPreset={onDeleteRoomPreset}
+          onClaimDailyCritterQuest={onClaimDailyCritterQuest}
         />
       ) : (
         <>

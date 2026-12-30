@@ -135,6 +135,18 @@ jobs:
               "decor-starlight-string.webp",
               "decor-boba-bar.webp",
               "decor-magic-orrery.webp",
+              "decor-hanging-terracotta.webp",
+              "decor-brick-tea-shelf.webp",
+              "decor-mini-bonsai.webp",
+              "decor-star-telescope.webp",
+              "decor-nightmarket-pinball.webp",
+              "decor-mini-easel.webp",
+              "decor-boba-plush-pillow.webp",
+              "decor-music-carousel.webp",
+              "decor-paper-umbrella-lamp.webp",
+              "decor-coral-jelly-lamp.webp",
+              "decor-strawberry-cake-case.webp",
+              "decor-record-player.webp",
             ];
             let maxDecor = 0;
             for (const f of expectedDecors) {

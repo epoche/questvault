@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
+  Camera,
   Check,
   CheckCircle2,
   Coins,
   Cookie,
   Crown,
+  Gift,
   Heart,
   HelpCircle,
   Home,
@@ -14,6 +17,7 @@ import {
   Music,
   Plus,
   Search,
+  ShoppingBag,
   Sparkles,
   Sun,
   Trash2,
@@ -22,6 +26,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  AMBIENT_SOUND_MODES,
+  ambientSoundBox,
+  type AmbientSoundMode,
+} from '../../core/ambientSound';
 import { audioService } from '../../core/audio';
 import {
   getCritterFriendshipBattleBonus,
@@ -32,6 +41,10 @@ import {
   type CritterCareResult,
   type RoomTreatItem,
 } from '../../core/critterCare';
+import {
+  getDailyCritterQuest,
+  type ClaimDailyCritterQuestResult,
+} from '../../core/critterDailyQuest';
 import { buildCritterPopQuiz, type CritterPopQuiz } from '../../core/critterPopQuiz';
 import { getLocalDateKey } from '../../core/date';
 import {
@@ -46,6 +59,13 @@ import {
   RARITY_CONFIGS,
   RARITY_ORDER,
 } from '../../core/packs';
+import { BOUTIQUE_SHOP_DECOR_IDS, BOUTIQUE_SHOP_DECOR_ITEMS } from '../../core/roomCatalog';
+import {
+  MAX_ROOM_PRESETS_PER_THEME,
+  type BuyRoomDecorResult,
+  type RoomShopCurrency,
+  type SaveRoomPresetResult,
+} from '../../core/roomShop';
 import type { CritterRoomThemeId, PlayerState, Rarity } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import {
@@ -79,6 +99,11 @@ interface CritterRoomPanelProps {
     collectibleId: string,
     isCorrect: boolean,
   ) => CritterCareResult | null;
+  onBuyRoomDecor?: (decorId: string, currency: RoomShopCurrency) => BuyRoomDecorResult;
+  onSaveRoomPreset?: (name: string) => SaveRoomPresetResult;
+  onApplyRoomPreset?: (themeId: CritterRoomThemeId, presetId: string) => boolean;
+  onDeleteRoomPreset?: (themeId: CritterRoomThemeId, presetId: string) => void;
+  onClaimDailyCritterQuest?: () => ClaimDailyCritterQuestResult;
 }
 
 interface StageParticle {
@@ -122,6 +147,11 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   onPetCritter,
   onFeedCritterTreat,
   onAnswerRoomPopQuiz,
+  onBuyRoomDecor,
+  onSaveRoomPreset,
+  onApplyRoomPreset,
+  onDeleteRoomPreset,
+  onClaimDailyCritterQuest,
 }) => {
   const { isZh, t } = useChildLabels(player.childUiLanguage);
   const activeThemeId: CritterRoomThemeId = player.critterRoom?.themeId ?? 'strawberry-cafe';
@@ -170,6 +200,14 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   );
   const todayKey = getLocalDateKey();
   const dailyStatus = useMemo(() => getDailyRoomStatus(player, todayKey), [player, todayKey]);
+  const dailyCritterQuest = useMemo(
+    () => getDailyCritterQuest(player, todayKey),
+    [player, todayKey],
+  );
+  const activePresets = useMemo(
+    () => player.roomPresets?.[activeTheme.id] ?? [],
+    [player.roomPresets, activeTheme.id],
+  );
 
   const [arrangeMode, setArrangeMode] = useState(false);
   const [pickingSlot, setPickingSlot] = useState<number | null>(null);
@@ -193,6 +231,12 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [localZhuyin, setLocalZhuyin] = useState(showZhuyin);
+  // Wave E5 Room 5.0 UI state
+  const [decorTab, setDecorTab] = useState<'owned' | 'boutique'>('owned');
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [presetDraftName, setPresetDraftName] = useState('');
+  const [ambientMode, setAmbientMode] = useState<AmbientSoundMode>(() => ambientSoundBox.getMode());
+  const [exportingPostcard, setExportingPostcard] = useState(false);
 
   const pickerDialogRef = useDialogA11y<HTMLDivElement>({
     open: pickingSlot !== null,
@@ -201,6 +245,10 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
 
   const careLockRef = useRef(false);
   const quizLockRef = useRef(false);
+  const shopLockRef = useRef(false);
+  const questClaimLockRef = useRef(false);
+  const postcardBusyRef = useRef(false);
+  const mountedRef = useRef(true);
   const lockTimerRef = useRef<number | null>(null);
   const partyTimerRef = useRef<number | null>(null);
   const roomNoticeTimerRef = useRef<number | null>(null);
@@ -213,8 +261,20 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
   }, [showZhuyin]);
 
   useEffect(() => {
+    const unsub = ambientSoundBox.subscribeMode((mode) => {
+      setAmbientMode(mode);
+    });
+    return () => {
+      unsub();
+      ambientSoundBox.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
     const particleTimers = particleTimersRef.current;
     return () => {
+      mountedRef.current = false;
       if (lockTimerRef.current !== null) {
         window.clearTimeout(lockTimerRef.current);
         lockTimerRef.current = null;
@@ -632,6 +692,152 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
     }
   };
 
+  const handleCycleAmbientSound = () => {
+    if (audioService.isMuted()) {
+      showTimedRoomNotice(
+        t('Unmute sound at the top bar to play cozy room music!', '請先取消頂欄靜音，就能開啟小屋暖音盒喔！'),
+      );
+      return;
+    }
+    const order: AmbientSoundMode[] = ['off', 'music-box', 'soft-rain', 'cafe-chords'];
+    const nextMode = order[(order.indexOf(ambientMode) + 1) % order.length];
+    const started = ambientSoundBox.start(nextMode);
+    setAmbientMode(started);
+    const meta = AMBIENT_SOUND_MODES.find((m) => m.id === started) ?? AMBIENT_SOUND_MODES[0];
+    showTimedRoomNotice(
+      started === 'off'
+        ? t('🔇 Cozy Sound Box paused.', '🔇 小屋暖音盒已關閉。')
+        : `${meta.emoji} ${isZh ? `正在播放：${meta.labelZh}` : `Playing: ${meta.labelEn}`}`,
+    );
+  };
+
+  const handleExportPostcard = async () => {
+    if (postcardBusyRef.current) return;
+    postcardBusyRef.current = true;
+    setExportingPostcard(true);
+    try {
+      const { exportCritterRoomPostcardPng } = await import('./RoomPostcardExporter');
+      const res = await exportCritterRoomPostcardPng({
+        themeId: activeTheme.id,
+        slots: activeSlots,
+        decorIds: activeDecorIds,
+        cozyLights,
+        displayName: player.displayName,
+        todayKey,
+        shinyVault: player.shinyVault,
+      });
+      if (!mountedRef.current) return;
+      showTimedRoomNotice(
+        res.ok
+          ? t(`📸 Postcard saved (${res.filename})!`, `📸 紀念明信片已下載（${res.filename}）！`)
+          : t('📸 Could not export postcard in this browser.', '📸 目前環境無法下載明信片圖片。'),
+      );
+      if (res.ok) audioService.playChest();
+    } catch {
+      if (mountedRef.current) {
+        showTimedRoomNotice(t('📸 Could not export postcard right now.', '📸 明信片匯出失敗，請稍後再試。'));
+      }
+    } finally {
+      postcardBusyRef.current = false;
+      if (mountedRef.current) {
+        setExportingPostcard(false);
+      }
+    }
+  };
+
+  const handleSavePreset = () => {
+    if (!onSaveRoomPreset) return;
+    const res = onSaveRoomPreset(presetDraftName);
+    if (res.ok && res.preset) {
+      setPresetDraftName('');
+      showTimedRoomNotice(
+        t(`💾 Saved room preset “${res.preset.name}”!`, `💾 已存下佈置快照「${res.preset.name}」！`),
+      );
+    } else if (res.reason === 'limit-reached') {
+      showTimedRoomNotice(
+        t(
+          `Up to ${MAX_ROOM_PRESETS_PER_THEME} presets per room — delete one first!`,
+          `每間小屋最多存 ${MAX_ROOM_PRESETS_PER_THEME} 組快照，先刪除舊的就能存新方案！`,
+        ),
+      );
+    }
+  };
+
+  const handleApplyPreset = (presetId: string, presetName: string) => {
+    if (!onApplyRoomPreset) return;
+    const ok = onApplyRoomPreset(activeTheme.id, presetId);
+    if (ok) {
+      setSelectedBuddy(null);
+      setActiveQuiz(null);
+      showTimedRoomNotice(
+        t(`✨ Loaded room layout “${presetName}”!`, `✨ 已一鍵套用佈置快照「${presetName}」！`),
+      );
+    }
+  };
+
+  const handleBuyDecor = (decorId: string, currency: RoomShopCurrency) => {
+    if (!onBuyRoomDecor || shopLockRef.current) return;
+    shopLockRef.current = true;
+    try {
+      const res = onBuyRoomDecor(decorId, currency);
+      const item = ROOM_DECOR_ITEMS.find((d) => d.id === decorId);
+      const label = item ? (isZh ? item.zhName : item.name) : decorId;
+      if (res.ok) {
+        showTimedRoomNotice(
+          res.autoPlaced
+            ? t(
+                `🎉 Bought & placed ${label} in ${activeTheme.name}!`,
+                `🎉 成功入手「${label}」，已自動擺進小屋囉！`,
+              )
+            : t(
+                `🎉 Unlocked ${label}! Swap out 1 decor (6/6) to place it.`,
+                `🎉 成功解鎖「${label}」！目前擺飾已滿 6 件，收起 1 件就能擺放！`,
+              ),
+        );
+      } else if (res.reason === 'insufficient-funds') {
+        audioService.playNudge();
+        showTimedRoomNotice(
+          currency === 'tokens'
+            ? t('Not enough Tokens yet — complete a Quest to earn more!', '代幣還不夠喔！完成一場闖關就能賺代幣！')
+            : t('Not enough Star Dust yet — finish a Daily Critter Quest or melt duplicates!', '星塵還不夠喔！完成今日小屋委託或拆解重複卡就能獲得星塵！'),
+        );
+      }
+    } finally {
+      shopLockRef.current = false;
+    }
+  };
+
+  const handleClaimDailyQuest = () => {
+    if (!onClaimDailyCritterQuest || questClaimLockRef.current || !dailyCritterQuest.isReady) return;
+    questClaimLockRef.current = true;
+    try {
+      const res = onClaimDailyCritterQuest();
+      if (res.ok) {
+        spawnStageParticles([
+          { emoji: '✨', leftPct: 35, topPct: 45, delayMs: 0 },
+          { emoji: '💖', leftPct: 50, topPct: 38, delayMs: 70 },
+          { emoji: '⭐', leftPct: 65, topPct: 45, delayMs: 140 },
+        ]);
+        showTimedRoomNotice(
+          res.leveledUp
+            ? t(
+                `🎁 Daily Wish Complete! +${res.dustAwarded} Star Dust & +${res.xpAwarded} ♥ (Lv.${res.newLevel}!)`,
+                `🎁 今日小屋委託完成！獲得 +${res.dustAwarded} 星塵與 +${res.xpAwarded} ♥ 親密度（升到 Lv.${res.newLevel}！）`,
+              )
+            : t(
+                `🎁 Daily Wish Complete! +${res.dustAwarded} Star Dust & +${res.xpAwarded} ♥ Friendship!`,
+                `🎁 今日小屋委託完成！獲得 +${res.dustAwarded} 星塵與 +${res.xpAwarded} ♥ 親密度！`,
+              ),
+        );
+      }
+    } finally {
+      questClaimLockRef.current = false;
+    }
+  };
+
+  const activeAmbientMeta =
+    AMBIENT_SOUND_MODES.find((m) => m.id === ambientMode) ?? AMBIENT_SOUND_MODES[0];
+
   const activeBuddyFriendship = selectedBuddy
     ? getFriendshipProgress(player.critterFriendship?.[selectedBuddy.collectibleId]?.xp ?? 0)
     : null;
@@ -770,6 +976,7 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               <button
                 key={pos.slotIndex}
                 type="button"
+                data-room-slot-index={pos.slotIndex}
                 onClick={() => {
                   if (cid && item && !arrangeMode) {
                     handleTapPlacedCritter(pos.slotIndex, cid);
@@ -831,13 +1038,15 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                             className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 h-4 w-14 rounded-full bg-[#FDE047]/55 blur-[4px]"
                           />
                         )}
-                        <CollectibleArt
-                          id={cid}
-                          size={62}
-                          shiny={isShiny}
-                          variant="figurine"
-                          ambientMood={cozyLights ? 'night' : 'day'}
-                        />
+                        <span data-room-critter-art="true" className="inline-flex">
+                          <CollectibleArt
+                            id={cid}
+                            size={62}
+                            shiny={isShiny}
+                            variant="figurine"
+                            ambientMood={cozyLights ? 'night' : 'day'}
+                          />
+                        </span>
                         {isShiny && (
                           <Sparkles className="pointer-events-none absolute -right-1 top-0 z-[3] h-4 w-4 text-[#F59E0B] fill-[#FDE047] drop-shadow-xs" />
                         )}
@@ -997,6 +1206,57 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
                 {arrangeMode ? t('Done Arranging', '完成佈置') : t('Arrange Spots', '佈置夥伴')}
               </span>
             </button>
+
+            <button
+              type="button"
+              data-testid="room-ambient-sound-btn"
+              aria-pressed={ambientMode !== 'off'}
+              onClick={handleCycleAmbientSound}
+              title={t('Toggle Cozy Sound Box (Music Box / Soft Rain / Café)', '切換小屋暖音盒（音樂盒／暖雨聲／咖啡廳和弦）')}
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                ambientMode !== 'off'
+                  ? 'border-[#4A3426] bg-[#ECFDF5] text-[#047857] shadow-[0_2px_0_#4A3426]'
+                  : 'border-[#E5DFD3] bg-white text-[#57534E] hover:border-[#4A3426]'
+              }`}
+            >
+              <span>{activeAmbientMeta.emoji}</span>
+              <span>{isZh ? activeAmbientMeta.labelZh : activeAmbientMeta.labelEn}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="room-postcard-export-btn"
+              disabled={exportingPostcard}
+              onClick={handleExportPostcard}
+              title={t('Download a Polaroid PNG postcard of your room', '下載目前小屋的繪本拍立得 PNG 明信片')}
+              className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-xs font-extrabold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-60"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              <span>
+                {exportingPostcard
+                  ? t('Saving…', '繪製中…')
+                  : t('Postcard', '存明信片')}
+              </span>
+            </button>
+
+            {onSaveRoomPreset && (
+              <button
+                type="button"
+                data-testid="room-presets-toggle"
+                aria-expanded={presetsOpen}
+                onClick={() => setPresetsOpen((v) => !v)}
+                className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+                  presetsOpen
+                    ? 'border-[#4A3426] bg-[#F5F3FF] text-[#6D28D9]'
+                    : 'border-[#E5DFD3] bg-white text-[#57534E] hover:border-[#4A3426]'
+                }`}
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                <span>
+                  {t(`Presets (${activePresets.length})`, `佈置快照 (${activePresets.length})`)}
+                </span>
+              </button>
+            )}
           </div>
 
           <span className="text-[11px] font-bold text-[#78716C]">
@@ -1004,6 +1264,144 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
               ? '⇄ 點選任意位置或夥伴即可更換／移出'
               : t('✨ Tap window for magic · Lv.5 unlocks 👑', '✨ 點窗戶觸發魔法 · 親密 Lv.5 解鎖 👑')}
           </span>
+        </div>
+
+        {/* Expandable Room Layout Presets Bar (max 3 per room) */}
+        {presetsOpen && onSaveRoomPreset && (
+          <div
+            data-testid="room-presets-panel"
+            className="border-t border-[#E5DFD3] bg-[#FAF7F2] px-3 py-2.5 space-y-2"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                data-testid="room-preset-name-input"
+                value={presetDraftName}
+                onChange={(e) => setPresetDraftName(e.target.value)}
+                maxLength={24}
+                aria-label={t('Preset name', '佈置快照名稱')}
+                placeholder={t('Name this layout (e.g. Cozy Night)...', '幫這組佈置取個名字（例：星星派對）…')}
+                className="flex-1 min-w-[180px] min-h-[44px] rounded-xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-base font-bold text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#4A3426] focus:outline-none"
+              />
+              <button
+                type="button"
+                data-testid="room-preset-save-btn"
+                disabled={activePresets.length >= MAX_ROOM_PRESETS_PER_THEME}
+                onClick={handleSavePreset}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#7C3AED] px-3.5 py-1.5 text-xs font-extrabold text-white disabled:opacity-45"
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                <span>
+                  {t(
+                    `Save (${activePresets.length}/${MAX_ROOM_PRESETS_PER_THEME})`,
+                    `儲存快照 (${activePresets.length}/${MAX_ROOM_PRESETS_PER_THEME})`,
+                  )}
+                </span>
+              </button>
+            </div>
+            {activePresets.length === 0 ? (
+              <p className="text-xs font-semibold text-[#78716C]">
+                {t(
+                  'No presets saved for this room yet — save up to 3 layouts for 1-tap switching!',
+                  '這間小屋還沒有佈置快照，最多可存 3 組隨時一鍵切換！',
+                )}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {activePresets.map((preset) => (
+                  <div
+                    key={preset.id}
+                    data-testid={`room-preset-item-${preset.id}`}
+                    className="inline-flex items-center gap-1 rounded-xl border-2 border-[#DDD6FE] bg-white pl-2.5 pr-1 py-1"
+                  >
+                    <button
+                      type="button"
+                      data-testid={`room-preset-apply-${preset.id}`}
+                      onClick={() => handleApplyPreset(preset.id, preset.name)}
+                      className="qv-btn min-h-[44px] px-1 text-xs font-extrabold text-[#4A3426] hover:text-[#6D28D9]"
+                    >
+                      {preset.cozyLights ? '🌙 ' : '☀️ '}
+                      {preset.name}
+                    </button>
+                    {onDeleteRoomPreset && (
+                      <button
+                        type="button"
+                        aria-label={`Delete preset ${preset.name}`}
+                        data-testid={`room-preset-delete-${preset.id}`}
+                        onClick={() => onDeleteRoomPreset(activeTheme.id, preset.id)}
+                        className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#DC2626] hover:bg-[#FEF2F2]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Wave E5: Daily Critter Quest Wish Banner */}
+      <div
+        data-testid="room-daily-critter-quest"
+        className={`mx-auto w-full max-w-[780px] xl:max-w-[920px] rounded-2xl border-2 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 ${
+          dailyCritterQuest.isClaimed
+            ? 'border-[#A7F3D0] bg-[#ECFDF5]'
+            : dailyCritterQuest.isReady
+              ? 'border-[#F59E0B] bg-[#FFFBEB] shadow-xs'
+              : 'border-[#E5DFD3] bg-white'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="h-11 w-11 shrink-0 rounded-xl border border-[#E5DFD3] bg-[#FAF7F2] flex items-center justify-center">
+            <CollectibleArt id={dailyCritterQuest.requesterId} size={38} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#FCD34D] px-2 py-0.5 text-[10px] font-extrabold text-[#92400E]">
+                <Gift className="h-3 w-3 shrink-0" />
+                <span>{t('Daily Buddy Wish', '今日小屋委託')}</span>
+              </span>
+              <span className="font-display text-xs sm:text-sm font-extrabold text-[#1C1917]">
+                {isZh ? dailyCritterQuest.titleZh : dailyCritterQuest.titleEn}
+              </span>
+            </div>
+            <p className="text-xs font-bold text-[#57534E] leading-snug mt-0.5">
+              {isZh ? dailyCritterQuest.descZh : dailyCritterQuest.descEn}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center justify-end sm:justify-start gap-2 shrink-0">
+          {dailyCritterQuest.isClaimed ? (
+            <span
+              data-testid="room-daily-quest-claimed"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#6EE7B7] bg-white px-3 py-1.5 text-xs font-extrabold text-[#047857]"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{t('Claimed Today!', '今日已領取')}</span>
+            </span>
+          ) : dailyCritterQuest.isReady && onClaimDailyCritterQuest ? (
+            <button
+              type="button"
+              data-testid="room-daily-quest-claim-btn"
+              onClick={handleClaimDailyQuest}
+              className="qv-arcade-btn inline-flex w-full sm:w-auto justify-center min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#4A3426] bg-[#F59E0B] px-3.5 py-1.5 font-display text-xs font-black text-[#1C1917]"
+              style={{ borderBottomColor: '#B45309' }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {t(
+                  `Claim +${dailyCritterQuest.rewardDust} Dust & +${dailyCritterQuest.rewardXp} ♥`,
+                  `領取 +${dailyCritterQuest.rewardDust} 星塵 & +${dailyCritterQuest.rewardXp} ♥`,
+                )}
+              </span>
+            </button>
+          ) : (
+            <span className="rounded-xl border border-[#E5DFD3] bg-[#FAF7F2] px-3 py-1.5 text-xs font-extrabold text-[#78716C] tabular-nums">
+              {dailyCritterQuest.progress}/{dailyCritterQuest.target} · +{dailyCritterQuest.rewardDust} ✨
+            </span>
+          )}
         </div>
       </div>
 
@@ -1517,111 +1915,265 @@ export const CritterRoomPanel: React.FC<CritterRoomPanelProps> = ({
         );
       })()}
 
-      {/* Furniture & Decor Stickers Drawer (16 items, max 6 active per room) */}
+      {/* Furniture & Decor Drawer + Wave E5 Boutique Furniture Workshop (28 Watercolor Props) */}
       <div className="rounded-3xl border-2 border-[#E5DFD3] bg-white p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-display text-base font-extrabold text-[#1C1917]">
-              {t(
-                `✨ Room Decor Stickers (${ROOM_DECOR_ITEMS.length})`,
-                `✨ 小屋繪本擺飾 (${ROOM_DECOR_ITEMS.length})`,
-              )}
-            </h3>
-            <p className="text-xs font-semibold text-[#78716C]">
-              {t(
-                `Decorating ${activeTheme.name} · Place up to ${CRITTER_ROOM_MAX_DECOR} animated stickers per room (includes 4 Adventure Map exclusives!)`,
-                `正在佈置「${activeTheme.zhName}」· 每間房最多可擺放 ${CRITTER_ROOM_MAX_DECOR} 件立體水彩擺飾（含 4 件 7 天尋寶限定！）`,
-              )}
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="room-decor-tab-owned"
+              aria-pressed={decorTab === 'owned'}
+              onClick={() => setDecorTab('owned')}
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors ${
+                decorTab === 'owned'
+                  ? 'border-[#4A3426] bg-[#4A3426] text-white'
+                  : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#5C4033]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {t(
+                  `Room Decor Stickers (${ROOM_DECOR_ITEMS.filter((d) => !BOUTIQUE_SHOP_DECOR_IDS.has(d.id) || unlockedRewardSet.has(d.id)).length})`,
+                  `小屋繪本擺飾 (${ROOM_DECOR_ITEMS.filter((d) => !BOUTIQUE_SHOP_DECOR_IDS.has(d.id) || unlockedRewardSet.has(d.id)).length})`,
+                )}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="room-decor-tab-boutique"
+              aria-pressed={decorTab === 'boutique'}
+              onClick={() => setDecorTab('boutique')}
+              className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 px-3.5 py-1.5 font-display text-xs sm:text-sm font-extrabold transition-colors ${
+                decorTab === 'boutique'
+                  ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E] shadow-[0_2px_0_#D97706]'
+                  : 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
+              }`}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              <span>
+                {t(
+                  `Boutique Workshop (${BOUTIQUE_SHOP_DECOR_ITEMS.length})`,
+                  `精品傢俱工坊 (${BOUTIQUE_SHOP_DECOR_ITEMS.length})`,
+                )}
+              </span>
+            </button>
           </div>
-          <span className="rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-0.5 text-xs font-extrabold text-[#4338CA] tabular-nums">
-            {activeDecorIds.length} / {CRITTER_ROOM_MAX_DECOR}
-          </span>
+
+          <div className="flex items-center gap-2">
+            {decorTab === 'boutique' && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFBEB] border border-[#FCD34D] px-2.5 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
+                <span>🪙 {player.tokens}</span>
+                <span className="opacity-40">|</span>
+                <span>✨ {player.starDust ?? 0}</span>
+              </span>
+            )}
+            <span className="rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-1 text-xs font-extrabold text-[#4338CA] tabular-nums">
+              {activeDecorIds.length} / {CRITTER_ROOM_MAX_DECOR}
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-          {ROOM_DECOR_ITEMS.map((decor) => {
-            const isPlaced = activeDecorIds.includes(decor.id);
-            const isLockedExclusive = Boolean(decor.adventureReward && !unlockedRewardSet.has(decor.id));
-            const isAtLimit = !isPlaced && activeDecorIds.length >= CRITTER_ROOM_MAX_DECOR;
-            const hasCrownUnlock = Boolean(decor.adventureReward && unlockedRewardSet.has(decor.id));
-            return (
-              <button
-                key={decor.id}
-                type="button"
-                disabled={isLockedExclusive || isAtLimit}
-                title={
-                  isLockedExclusive
-                    ? t('Complete the 7-Day Adventure Map to unlock!', '完成 7 天尋寶地圖即可解鎖！')
-                    : decor.zhName
-                }
-                onClick={() => {
-                  if (isLockedExclusive) return;
-                  onToggleRoomDecor?.(decor.id);
-                  audioService.playToken();
-                }}
-                className={`qv-btn min-h-[44px] rounded-2xl border-2 px-2.5 py-1.5 text-left transition-all disabled:opacity-55 ${
-                  isLockedExclusive
-                    ? 'border-dashed border-[#D6D3D1] bg-[#F5F5F4]'
-                    : isPlaced
-                      ? 'border-[#1C1917] bg-[#EEF2FF] shadow-[0_2px_0_#1C1917]'
-                      : hasCrownUnlock
-                        ? 'border-[#F59E0B] bg-[#FFFBEB]'
-                        : 'border-[#E5DFD3] bg-[#FAF8F4]'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                      isLockedExclusive
-                        ? 'border-[#E7E5E4] bg-white/70 grayscale opacity-70'
-                        : isPlaced
-                          ? 'border-[#C7D2FE] bg-white'
-                          : 'border-[#EAE2D3] bg-[#FFFDF9]'
-                    }`}
-                  >
-                    <img
-                      src={getRoomDecorImageUrl(decor.id)}
-                      alt=""
-                      aria-hidden="true"
-                      loading="lazy"
-                      decoding="async"
-                      className="h-7 w-7 object-contain drop-shadow-[0_1px_1px_rgba(74,52,38,0.22)]"
-                    />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
-                        {isZh ? decor.zhName : decor.name}
-                      </span>
-                      {isLockedExclusive ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E7E5E4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] shrink-0">
-                          <Lock className="h-2.5 w-2.5" />
-                          <span>7d</span>
+        <p className="text-xs font-semibold text-[#78716C]">
+          {decorTab === 'owned'
+            ? t(
+                `Decorating ${activeTheme.name} · Place up to ${CRITTER_ROOM_MAX_DECOR} watercolor props per room (all ${ROOM_DECOR_ITEMS.length} props work in Day & Night modes!)`,
+                `正在佈置「${activeTheme.zhName}」· 每間房最多擺放 ${CRITTER_ROOM_MAX_DECOR} 件透明水彩擺飾（日／夜光影自動融合！）`,
+              )
+            : t(
+                '12 hand-painted watercolor boutique props — unlock permanently with Tokens or Star Dust and use across all 8 rooms!',
+                '12 件限定手繪水彩精品傢俱——用代幣或星塵永久解鎖，8 間小屋全部通用！',
+              )}
+        </p>
+
+        {decorTab === 'owned' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {ROOM_DECOR_ITEMS.filter(
+              (d) => !BOUTIQUE_SHOP_DECOR_IDS.has(d.id) || unlockedRewardSet.has(d.id),
+            ).map((decor) => {
+              const isPlaced = activeDecorIds.includes(decor.id);
+              const isLockedExclusive = Boolean(
+                decor.adventureReward && !unlockedRewardSet.has(decor.id),
+              );
+              const isAtLimit = !isPlaced && activeDecorIds.length >= CRITTER_ROOM_MAX_DECOR;
+              const hasCrownUnlock = Boolean(
+                decor.adventureReward && unlockedRewardSet.has(decor.id),
+              );
+              const isBoutiqueOwned = Boolean(
+                BOUTIQUE_SHOP_DECOR_IDS.has(decor.id) && unlockedRewardSet.has(decor.id),
+              );
+              return (
+                <button
+                  key={decor.id}
+                  type="button"
+                  disabled={isLockedExclusive || isAtLimit}
+                  title={
+                    isLockedExclusive
+                      ? t('Complete the 7-Day Adventure Map to unlock!', '完成 7 天尋寶地圖即可解鎖！')
+                      : decor.zhName
+                  }
+                  onClick={() => {
+                    if (isLockedExclusive) return;
+                    onToggleRoomDecor?.(decor.id);
+                    audioService.playToken();
+                  }}
+                  className={`qv-btn min-h-[44px] rounded-2xl border-2 px-2.5 py-1.5 text-left transition-all disabled:opacity-55 ${
+                    isLockedExclusive
+                      ? 'border-dashed border-[#D6D3D1] bg-[#F5F5F4]'
+                      : isPlaced
+                        ? 'border-[#1C1917] bg-[#EEF2FF] shadow-[0_2px_0_#1C1917]'
+                        : hasCrownUnlock || isBoutiqueOwned
+                          ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                          : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                        isLockedExclusive
+                          ? 'border-[#E7E5E4] bg-white/70 grayscale opacity-70'
+                          : isPlaced
+                            ? 'border-[#C7D2FE] bg-white'
+                            : 'border-[#EAE2D3] bg-[#FFFDF9]'
+                      }`}
+                    >
+                      <img
+                        src={getRoomDecorImageUrl(decor.id)}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-7 w-7 object-contain drop-shadow-[0_1px_1px_rgba(74,52,38,0.22)]"
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-display text-xs font-extrabold text-[#1C1917] truncate">
+                          {isZh ? decor.zhName : decor.name}
                         </span>
-                      ) : isPlaced ? (
-                        <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
-                          {t('ON', '已擺')}
-                        </span>
-                      ) : hasCrownUnlock ? (
-                        <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917] shrink-0">
-                          👑
-                        </span>
-                      ) : null}
+                        {isLockedExclusive ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E7E5E4] px-1.5 py-0.5 text-[9px] font-extrabold text-[#57534E] shrink-0">
+                            <Lock className="h-2.5 w-2.5" />
+                            <span>7d</span>
+                          </span>
+                        ) : isPlaced ? (
+                          <span className="rounded-full bg-[#4338CA] px-1.5 py-0.5 text-[9px] font-extrabold text-white shrink-0">
+                            {t('ON', '已擺')}
+                          </span>
+                        ) : hasCrownUnlock ? (
+                          <span className="rounded-full bg-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#1C1917] shrink-0">
+                            👑
+                          </span>
+                        ) : isBoutiqueOwned ? (
+                          <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-1.5 py-0.5 text-[9px] font-extrabold text-[#92400E] shrink-0">
+                            ✨
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-[10px] font-bold text-[#78716C] truncate">
+                        {isLockedExclusive
+                          ? t('7-Day Adventure Unlock', '7 天尋寶地圖限定')
+                          : isZh
+                            ? decor.name
+                            : decor.zhName}
+                      </p>
                     </div>
-                    <p className="text-[10px] font-bold text-[#78716C] truncate">
-                      {isLockedExclusive
-                        ? t('7-Day Adventure Unlock', '7 天尋寶地圖限定')
-                        : isZh
-                          ? decor.name
-                          : decor.zhName}
-                    </p>
                   </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            data-testid="room-boutique-shop-grid"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+          >
+            {BOUTIQUE_SHOP_DECOR_ITEMS.map((decor) => {
+              const isOwned = unlockedRewardSet.has(decor.id);
+              const isPlaced = activeDecorIds.includes(decor.id);
+              const isAtLimit = !isPlaced && activeDecorIds.length >= CRITTER_ROOM_MAX_DECOR;
+              const costTokens = decor.shopCostTokens ?? 60;
+              const costDust = decor.shopCostDust ?? 12;
+              const canAffordTokens = player.tokens >= costTokens;
+              const canAffordDust = (player.starDust ?? 0) >= costDust;
+
+              return (
+                <div
+                  key={decor.id}
+                  data-testid={`boutique-card-${decor.id}`}
+                  className={`rounded-2xl border-2 p-3 flex flex-col justify-between gap-2.5 ${
+                    isOwned
+                      ? 'border-[#10B981] bg-[#ECFDF5]/60'
+                      : 'border-[#E5DFD3] bg-[#FFFDF9]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#EAE2D3] bg-[#FAF7F2]">
+                      <img
+                        src={getRoomDecorImageUrl(decor.id)}
+                        alt={decor.zhName}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-12 w-12 object-contain drop-shadow-[0_2px_2px_rgba(74,52,38,0.22)]"
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display text-sm font-extrabold text-[#1C1917] truncate">
+                        {isZh ? decor.zhName : decor.name}
+                      </p>
+                      <p className="text-[11px] font-bold text-[#78716C] truncate">
+                        {isZh ? decor.name : decor.zhName}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isOwned ? (
+                    <button
+                      type="button"
+                      disabled={isAtLimit}
+                      onClick={() => {
+                        onToggleRoomDecor?.(decor.id);
+                        audioService.playToken();
+                      }}
+                      className={`qv-btn min-h-[44px] w-full rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold disabled:opacity-50 ${
+                        isPlaced
+                          ? 'border-[#4338CA] bg-[#EEF2FF] text-[#3730A3]'
+                          : 'border-[#059669] bg-white text-[#047857]'
+                      }`}
+                    >
+                      {isPlaced
+                        ? t('✅ Placed in Room (Tap to Hide)', '✅ 已擺進小屋（點選收起）')
+                        : isAtLimit
+                          ? t('Owned (Room Full 6/6)', '已擁有（擺飾已滿 6/6）')
+                          : t('✨ Place in Room', '✨ 立即擺進小屋')}
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        data-testid={`buy-decor-tokens-${decor.id}`}
+                        disabled={!canAffordTokens || !onBuyRoomDecor}
+                        onClick={() => handleBuyDecor(decor.id, 'tokens')}
+                        className="qv-btn min-h-[44px] rounded-xl border-2 border-[#D97706] bg-[#FEF3C7] px-2 py-1.5 text-xs font-extrabold text-[#92400E] tabular-nums disabled:opacity-45"
+                      >
+                        🪙 {costTokens}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`buy-decor-dust-${decor.id}`}
+                        disabled={!canAffordDust || !onBuyRoomDecor}
+                        onClick={() => handleBuyDecor(decor.id, 'starDust')}
+                        className="qv-btn min-h-[44px] rounded-xl border-2 border-[#7C3AED] bg-[#F5F3FF] px-2 py-1.5 text-xs font-extrabold text-[#6D28D9] tabular-nums disabled:opacity-45"
+                      >
+                        ✨ {costDust} {t('Dust', '星塵')}
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </button>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

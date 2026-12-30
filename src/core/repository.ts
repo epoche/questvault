@@ -17,12 +17,13 @@ import {
 import { createInitialPlayerState } from './economy';
 import { getCollectibleById, getPackById, STARTER_COLLECTIBLE_ID } from './packs';
 import {
-  ADVENTURE_EXCLUSIVE_DECOR_IDS,
   CRITTER_ROOM_MAX_DECOR,
   CRITTER_ROOM_THEMES,
+  LOCKED_BY_DEFAULT_DECOR_IDS,
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
+import { MAX_ROOM_PRESETS_PER_THEME } from './roomShop';
 import {
   isValidExternalDateKey,
   MAX_DELAYED_REVIEWS,
@@ -54,6 +55,7 @@ import type {
   HandwritingSource,
   PackId,
   PlayerState,
+  RoomLayoutPreset,
   SchedulePaceId,
   ScheduleRolloverPolicy,
   SubjectId,
@@ -419,6 +421,16 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       ).slice(0, 6)
     : [];
 
+  const rawUnlockedLockedDecor = Array.isArray(obj.unlockedRoomDecorIds)
+    ? obj.unlockedRoomDecorIds.filter(
+        (id): id is string =>
+          typeof id === 'string' &&
+          (LOCKED_BY_DEFAULT_DECOR_IDS.has(id) ||
+            (ADVENTURE_REWARD_DECOR_IDS as readonly string[]).includes(id)),
+      )
+    : [];
+  const unlockedExclusiveSet = new Set(rawUnlockedLockedDecor);
+
   let sanitizedCritterRoom: PlayerState['critterRoom'] = undefined;
   if (isRecord(obj.critterRoom)) {
     const rawTheme = obj.critterRoom.themeId;
@@ -427,14 +439,6 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       VALID_CRITTER_ROOM_THEME_IDS.has(rawTheme as CritterRoomThemeId)
         ? (rawTheme as CritterRoomThemeId)
         : 'strawberry-cafe';
-    const rawUnlockedDecor = Array.isArray(obj.unlockedRoomDecorIds)
-      ? obj.unlockedRoomDecorIds.filter(
-          (id): id is string =>
-            typeof id === 'string' &&
-            (ADVENTURE_REWARD_DECOR_IDS as readonly string[]).includes(id),
-        )
-      : [];
-    const unlockedExclusiveSet = new Set(rawUnlockedDecor);
 
     const globallyUsedCritters = new Set<string>();
 
@@ -463,7 +467,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             (id): id is string =>
               typeof id === 'string' &&
               VALID_ROOM_DECOR_IDS.has(id) &&
-              (!ADVENTURE_EXCLUSIVE_DECOR_IDS.has(id) || unlockedExclusiveSet.has(id)),
+              (!LOCKED_BY_DEFAULT_DECOR_IDS.has(id) || unlockedExclusiveSet.has(id)),
           ),
         ),
       ).slice(0, CRITTER_ROOM_MAX_DECOR);
@@ -506,6 +510,79 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     };
   }
 
+  let sanitizedRoomPresets: PlayerState['roomPresets'] = undefined;
+  if (isRecord(obj.roomPresets)) {
+    const presetsOut: Partial<Record<CritterRoomThemeId, RoomLayoutPreset[]>> = {};
+    for (const [themeKey, rawList] of Object.entries(obj.roomPresets)) {
+      if (!VALID_CRITTER_ROOM_THEME_IDS.has(themeKey as CritterRoomThemeId) || !Array.isArray(rawList)) {
+        continue;
+      }
+      const seenIds = new Set<string>();
+      const validList: RoomLayoutPreset[] = [];
+      for (const entry of rawList) {
+        if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id.trim()) continue;
+        const pid = entry.id.trim().slice(0, 64);
+        if (seenIds.has(pid)) continue;
+        seenIds.add(pid);
+        const name =
+          typeof entry.name === 'string' && entry.name.trim()
+            ? entry.name.trim().slice(0, 24)
+            : `佈置方案 #${validList.length + 1}`;
+        const rawSlots = Array.isArray(entry.slots) ? entry.slots : [];
+        const seenInPreset = new Set<string>();
+        const slots: (string | null)[] = Array.from({ length: 8 }, (_, idx) => {
+          const val = rawSlots[idx];
+          if (
+            typeof val === 'string' &&
+            !seenInPreset.has(val) &&
+            (sanitizedVault[val] ?? 0) > 0 &&
+            Boolean(getCollectibleById(val))
+          ) {
+            seenInPreset.add(val);
+            return val;
+          }
+          return null;
+        });
+        const rawDecors = Array.isArray(entry.decorIds) ? entry.decorIds : [];
+        const decorIds = Array.from(
+          new Set(
+            rawDecors.filter(
+              (id): id is string =>
+                typeof id === 'string' &&
+                VALID_ROOM_DECOR_IDS.has(id) &&
+                (!LOCKED_BY_DEFAULT_DECOR_IDS.has(id) || unlockedExclusiveSet.has(id)),
+            ),
+          ),
+        ).slice(0, CRITTER_ROOM_MAX_DECOR);
+        const savedAt =
+          typeof entry.savedAt === 'number' && Number.isFinite(entry.savedAt) && entry.savedAt > 0
+            ? Math.floor(entry.savedAt)
+            : 0;
+        validList.push({
+          id: pid,
+          name,
+          slots,
+          decorIds,
+          ...(typeof entry.cozyLights === 'boolean' ? { cozyLights: entry.cozyLights } : {}),
+          savedAt,
+        });
+        if (validList.length >= MAX_ROOM_PRESETS_PER_THEME) break;
+      }
+      if (validList.length > 0) {
+        presetsOut[themeKey as CritterRoomThemeId] = validList;
+      }
+    }
+    if (Object.keys(presetsOut).length > 0) {
+      sanitizedRoomPresets = presetsOut;
+    }
+  }
+
+  const sanitizedDailyCritterQuestClaimDate =
+    typeof obj.dailyCritterQuestClaimDate === 'string' &&
+    DATE_KEY_RE.test(obj.dailyCritterQuestClaimDate)
+      ? obj.dailyCritterQuestClaimDate
+      : undefined;
+
   return {
     ...base,
     tokens: safeTokens,
@@ -520,6 +597,10 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     shinyVault: sanitizedShinyVault,
     favoriteCollectibleIds: sanitizedFavorites,
     ...(sanitizedCritterRoom ? { critterRoom: sanitizedCritterRoom } : {}),
+    ...(sanitizedRoomPresets ? { roomPresets: sanitizedRoomPresets } : {}),
+    ...(sanitizedDailyCritterQuestClaimDate
+      ? { dailyCritterQuestClaimDate: sanitizedDailyCritterQuestClaimDate }
+      : {}),
     wordMastery: sanitizedMastery,
     completedQuestSetIds: Array.isArray(obj.completedQuestSetIds)
       ? Array.from(

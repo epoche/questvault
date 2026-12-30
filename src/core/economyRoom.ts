@@ -1,8 +1,8 @@
 import { getCollectibleById } from './packs';
 import {
-  ADVENTURE_EXCLUSIVE_DECOR_IDS,
   CRITTER_ROOM_MAX_DECOR,
   CRITTER_ROOM_THEMES,
+  LOCKED_BY_DEFAULT_DECOR_IDS,
   VALID_CRITTER_ROOM_THEME_IDS,
   VALID_ROOM_DECOR_IDS,
 } from './roomCatalog';
@@ -151,7 +151,7 @@ export function normalizeAndDedupeCritterRoom(
       return cid;
     });
     const cleanedDecor = normalizeRoomDecor(baseLayout.decorIds).filter(
-      (decorId) => !ADVENTURE_EXCLUSIVE_DECOR_IDS.has(decorId) || unlockedSet.has(decorId),
+      (decorId) => !LOCKED_BY_DEFAULT_DECOR_IDS.has(decorId) || unlockedSet.has(decorId),
     );
     cleanedRooms[themeId] = toStoredRoomLayout(cleanedSlots, cleanedDecor);
   }
@@ -264,7 +264,7 @@ export function toggleCritterRoomDecor(
     nextDecorIds = prevDecorIds.filter((id) => id !== decorId);
   } else {
     if (
-      ADVENTURE_EXCLUSIVE_DECOR_IDS.has(decorId) &&
+      LOCKED_BY_DEFAULT_DECOR_IDS.has(decorId) &&
       !(state.unlockedRoomDecorIds ?? []).includes(decorId)
     ) {
       return state;

@@ -20,7 +20,14 @@ import {
   MAX_RUN_HISTORY,
   mergePreservedLocalSecurity,
 } from './repository';
-import { CRITTER_ROOM_THEMES, VALID_CRITTER_ROOM_THEME_IDS } from './roomCatalog';
+import {
+  CRITTER_ROOM_MAX_DECOR,
+  CRITTER_ROOM_THEMES,
+  LOCKED_BY_DEFAULT_DECOR_IDS,
+  VALID_CRITTER_ROOM_THEME_IDS,
+  VALID_ROOM_DECOR_IDS,
+} from './roomCatalog';
+import { MAX_ROOM_PRESETS_PER_THEME } from './roomShop';
 import { MAX_STORED_WEEKLY_SCHEDULES } from './weeklySchedule';
 import type {
   AdventureMilestoneDays,
@@ -45,6 +52,7 @@ import type {
   PackId,
   PlayerState,
   RoomDailyActivity,
+  RoomLayoutPreset,
   RunSummary,
   SoloCheckEntry,
   SpellingDiagnosticRecord,
@@ -1174,10 +1182,13 @@ export function mergePlayerStates(
     incoming.claimedAchievementIds,
   );
   const caughtFishIds = mergeOptionalUnion(local.caughtFishIds, incoming.caughtFishIds);
-  const unlockedRoomDecorIds = mergeOptionalUnion(
+  const rawUnlockedDecor = mergeOptionalUnion(
     local.unlockedRoomDecorIds,
     incoming.unlockedRoomDecorIds,
   );
+  const filteredUnlockedDecor = rawUnlockedDecor?.filter((id) => VALID_ROOM_DECOR_IDS.has(id));
+  const unlockedRoomDecorIds =
+    filteredUnlockedDecor && filteredUnlockedDecor.length > 0 ? filteredUnlockedDecor : undefined;
   const claimedLv5BonusIds = mergeOptionalUnion(local.claimedLv5BonusIds, incoming.claimedLv5BonusIds);
 
   const mergedFavorites = unionStrings(
@@ -1513,6 +1524,85 @@ export function mergePlayerStates(
     shinyVault: mergedShinyVault,
     favoriteCollectibleIds: mergedFavorites,
     ...(mergedCritterRoom ? { critterRoom: mergedCritterRoom } : {}),
+    ...(() => {
+      const unlockedSet = new Set(unlockedRoomDecorIds ?? []);
+      const sanitizeMergedPreset = (
+        p: RoomLayoutPreset,
+        fallbackIdx: number,
+      ): RoomLayoutPreset | null => {
+        if (!p || typeof p.id !== 'string' || !p.id.trim()) return null;
+        const pid = p.id.trim().slice(0, 64);
+        const name =
+          typeof p.name === 'string' && p.name.trim()
+            ? p.name.trim().slice(0, 24)
+            : `佈置方案 #${fallbackIdx + 1}`;
+        const rawSlots = Array.isArray(p.slots) ? p.slots : [];
+        const seenInPreset = new Set<string>();
+        const slots: (string | null)[] = Array.from({ length: CRITTER_ROOM_SLOT_COUNT }, (_, idx) => {
+          const val = rawSlots[idx];
+          if (
+            typeof val === 'string' &&
+            !seenInPreset.has(val) &&
+            (mergedVault[val] ?? 0) > 0 &&
+            Boolean(getCollectibleById(val))
+          ) {
+            seenInPreset.add(val);
+            return val;
+          }
+          return null;
+        });
+        const rawDecors = Array.isArray(p.decorIds) ? p.decorIds : [];
+        const decorIds = Array.from(
+          new Set(
+            rawDecors.filter(
+              (id): id is string =>
+                typeof id === 'string' &&
+                VALID_ROOM_DECOR_IDS.has(id) &&
+                (!LOCKED_BY_DEFAULT_DECOR_IDS.has(id) || unlockedSet.has(id)),
+            ),
+          ),
+        ).slice(0, CRITTER_ROOM_MAX_DECOR);
+        const savedAt =
+          typeof p.savedAt === 'number' && Number.isFinite(p.savedAt) && p.savedAt > 0
+            ? Math.floor(p.savedAt)
+            : 0;
+        return {
+          id: pid,
+          name,
+          slots,
+          decorIds,
+          cozyLights: Boolean(p.cozyLights),
+          savedAt,
+        };
+      };
+
+      const mergedPresets: Partial<Record<CritterRoomThemeId, RoomLayoutPreset[]>> = {};
+      for (const theme of CRITTER_ROOM_THEMES) {
+        const localList = Array.isArray(local.roomPresets?.[theme.id])
+          ? local.roomPresets![theme.id]!
+          : [];
+        const incList = Array.isArray(incoming.roomPresets?.[theme.id])
+          ? incoming.roomPresets![theme.id]!
+          : [];
+        if (localList.length === 0 && incList.length === 0) continue;
+        const byId = new Map<string, RoomLayoutPreset>();
+        localList.forEach((raw, idx) => {
+          const clean = sanitizeMergedPreset(raw, idx);
+          if (clean) byId.set(clean.id, clean);
+        });
+        incList.forEach((raw, idx) => {
+          const clean = sanitizeMergedPreset(raw, idx);
+          if (!clean) return;
+          const prev = byId.get(clean.id);
+          if (!prev || clean.savedAt >= prev.savedAt) byId.set(clean.id, clean);
+        });
+        const sorted = Array.from(byId.values())
+          .sort((a, b) => b.savedAt - a.savedAt)
+          .slice(0, MAX_ROOM_PRESETS_PER_THEME);
+        if (sorted.length > 0) mergedPresets[theme.id] = sorted;
+      }
+      return Object.keys(mergedPresets).length > 0 ? { roomPresets: mergedPresets } : {};
+    })(),
     ...(Object.keys(mergedFriendship).length > 0 ? { critterFriendship: mergedFriendship } : {}),
     ...(mergeRoomDailyActivity(local.roomDailyActivity, incoming.roomDailyActivity)
       ? { roomDailyActivity: mergeRoomDailyActivity(local.roomDailyActivity, incoming.roomDailyActivity) }
@@ -1525,6 +1615,10 @@ export function mergePlayerStates(
           ),
         }
       : {}),
+    ...(() => {
+      const d = maxDateKey(local.dailyCritterQuestClaimDate, incoming.dailyCritterQuestClaimDate);
+      return d ? { dailyCritterQuestClaimDate: d } : {};
+    })(),
     ...(unlockedRoomDecorIds ? { unlockedRoomDecorIds } : {}),
     ...(mergeWeeklyAdventure(local.weeklyAdventure, incoming.weeklyAdventure)
       ? { weeklyAdventure: mergeWeeklyAdventure(local.weeklyAdventure, incoming.weeklyAdventure) }

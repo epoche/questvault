@@ -546,6 +546,15 @@ export interface WeeklyReportEmailConfig {
   webhookSecret?: string;
 }
 
+export interface RoomLayoutPreset {
+  id: string;
+  name: string;
+  slots: (string | null)[];
+  decorIds: string[];
+  cozyLights?: boolean;
+  savedAt: number;
+}
+
 export interface PlayerState {
   version: 1;
   displayName: string;
@@ -575,9 +584,13 @@ export interface PlayerState {
   shinyVault?: Record<string, boolean>;
   favoriteCollectibleIds?: string[];
   critterRoom?: CritterRoomState;
+  /** Saved room layout snapshots per room theme (max 3 per theme) */
+  roomPresets?: Partial<Record<CritterRoomThemeId, RoomLayoutPreset[]>>;
   critterFriendship?: Record<string, CritterFriendshipRecord>;
   roomDailyActivity?: RoomDailyActivity;
   totalRoomQuizzesCorrect?: number;
+  /** YYYY-MM-DD local date when today's Daily Critter Quest reward was claimed (anti-farming) */
+  dailyCritterQuestClaimDate?: string;
   unlockedRoomDecorIds?: string[];
   weeklyAdventure?: WeeklyAdventureState;
   adventureWeeksCleared?: number;

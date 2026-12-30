@@ -157,6 +157,8 @@ export interface SpeakCallbacks {
 
 export interface AudioService {
   setMuted(muted: boolean): void;
+  isMuted(): boolean;
+  subscribeMute(listener: (muted: boolean) => void): () => void;
   setSpeechRateMode(mode: SpeechRateMode): void;
   getSpeechRateMode(): SpeechRateMode;
   speak(text: string, lang?: string, rate?: number, callbacks?: SpeakCallbacks): void;
@@ -186,6 +188,7 @@ const SAFARI_CANCEL_SPEAK_DELAY_MS = 40;
 class BrowserAudioService implements AudioService {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private muteListeners = new Set<(muted: boolean) => void>();
   private speechRateMode: SpeechRateMode = 'normal';
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerAttached = false;
@@ -285,6 +288,24 @@ class BrowserAudioService implements AudioService {
     if (muted) {
       this.stopSpeech();
     }
+    for (const listener of this.muteListeners) {
+      try {
+        listener(muted);
+      } catch {
+        // Ignore subscriber error
+      }
+    }
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  subscribeMute(listener: (muted: boolean) => void): () => void {
+    this.muteListeners.add(listener);
+    return () => {
+      this.muteListeners.delete(listener);
+    };
   }
 
   setSpeechRateMode(mode: SpeechRateMode): void {

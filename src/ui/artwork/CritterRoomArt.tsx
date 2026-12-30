@@ -142,6 +142,14 @@ const ROOM_DECOR_POSITION_OVERRIDES: Partial<
   'boba-beach': {
     'decor-boba-bar': { x: 736, y: 242 },
   },
+  'starlight-attic': {
+    'decor-paper-umbrella-lamp': { x: 244, y: 118 },
+    'decor-coral-jelly-lamp': { x: 196, y: 170 },
+  },
+  'winter-cocoa-igloo': {
+    'decor-strawberry-cake-case': { x: 404, y: 194 },
+    'decor-record-player': { x: 192, y: 206 },
+  },
 };
 
 export function getRoomDecorPosition(
@@ -376,6 +384,19 @@ export const ROOM_DECOR_ART_META: Record<string, RoomDecorArtMeta> = {
   'decor-starlight-string': { w: 132, h: 70, animClass: 'qv-room-sway', animDuration: '5.2s', glowRadius: 48, glowKind: 'warm' },
   'decor-boba-bar': { w: 66, h: 74, grounded: true },
   'decor-magic-orrery': { w: 54, h: 68, glowRadius: 32, glowKind: 'warm', grounded: true },
+  // Wave E5: 12 Boutique Furniture Workshop transparent watercolor props
+  'decor-hanging-terracotta': { w: 34, h: 48, animClass: 'qv-room-sway', animDuration: '5.4s' },
+  'decor-brick-tea-shelf': { w: 48, h: 48, grounded: true },
+  'decor-mini-bonsai': { w: 46, h: 48, grounded: true },
+  'decor-star-telescope': { w: 40, h: 48, grounded: true },
+  'decor-nightmarket-pinball': { w: 48, h: 46, grounded: true },
+  'decor-mini-easel': { w: 36, h: 48, grounded: true },
+  'decor-boba-plush-pillow': { w: 40, h: 48, animClass: 'qv-critter-idle', grounded: true },
+  'decor-music-carousel': { w: 38, h: 48, glowRadius: 24, glowKind: 'warm', grounded: true },
+  'decor-paper-umbrella-lamp': { w: 46, h: 48, animClass: 'qv-room-sway', animDuration: '5.0s', glowRadius: 34, glowKind: 'warm' },
+  'decor-coral-jelly-lamp': { w: 36, h: 48, animClass: 'qv-room-sway', animDuration: '4.8s', glowRadius: 34, glowKind: 'rose' },
+  'decor-strawberry-cake-case': { w: 40, h: 48, grounded: true },
+  'decor-record-player': { w: 48, h: 48, grounded: true },
 };
 
 export function getRoomDecorImageUrl(decorId: string): string {

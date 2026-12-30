@@ -192,7 +192,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(getCollectibleById('twfs-springroll-bunny')?.lore?.zhZhuyin).toContain('ㄍㄠ ㄌㄧˊ ㄘㄞˋ');
   });
 
-  it('verifies all 205 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
+  it('verifies all 221 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
     const publicArtDir = path.resolve(process.cwd(), 'public/art');
 
     // Guard against stray files or subdirectories directly under public/art/
@@ -225,7 +225,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect([hdr.width, hdr.height], `scenes/${file} must be 1200x675`).toEqual([1200, 675]);
     }
 
-    // 2. 16 Transparent watercolor room decors: mandatory alpha flag, longest edge 240px, < 50 kB, zero orphans
+    // 2. 28 Transparent watercolor room decors: mandatory alpha flag, longest edge 240px, < 50 kB, zero orphans
     const expectedDecorFiles = ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort();
     const actualDecorFiles = fs.readdirSync(path.join(publicArtDir, 'decor')).sort();
     expect(actualDecorFiles).toEqual(expectedDecorFiles);
@@ -293,7 +293,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     }
   });
 
-  it('keeps .github/workflows/deploy-pages.yml 209-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
+  it('keeps .github/workflows/deploy-pages.yml 221-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
     const ciPath = path.resolve(process.cwd(), '.github/workflows/deploy-pages.yml');
     const yml = fs.readFileSync(ciPath, 'utf8');
 
