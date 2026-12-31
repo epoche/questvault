@@ -46,7 +46,6 @@ const SRC_DIR = path.resolve(process.cwd(), 'src');
 const ARTWORK_DIR = path.resolve(process.cwd(), 'src/ui/artwork');
 const INDEX_CSS_PATH = path.resolve(process.cwd(), 'src/index.css');
 const DESIGN_MD_PATH = path.resolve(process.cwd(), 'DESIGN.md');
-const AGENTS_MD_PATH = path.resolve(process.cwd(), 'AGENTS.md');
 
 const FORBIDDEN_COLOR_TOKEN_RE =
   /(?:#000000|#000(?![0-9a-fA-F])|['"]black['"]|#1[cC]1917|#0[fF]172[aA])/;
@@ -60,7 +59,8 @@ const FORBIDDEN_DEFAULT_PARAM_STROKE_RE =
   /\b[A-Za-z_$]*[Ss]troke[A-Za-z0-9_$]*\s*(?::[^=,\n)]+)?=\s*["'](?:#000000|#000|black|#1[cC]1917|#0[fF]172[aA])["']/g;
 const VAR_DECL_RE = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g;
 const STROKE_EXPR_RE = /\bstroke\s*=\s*\{([^}]+)\}/g;
-const FORBIDDEN_STATIC_ID_RE = /\bid="[^"$]+"/g;
+const FORBIDDEN_STATIC_ID_RE =
+  /(?:^|[\s<])id\s*=\s*(?:["'][^"'$]+["']|\{\s*["'][^"'$]+["']\s*\})|\bdata-testid\s*=\s*(?:["']|\{\s*["'])/g;
 const FORBIDDEN_ROOT_ART_PATH_RE = /['"`]\/art\//g;
 
 afterEach(() => {
@@ -78,6 +78,48 @@ function walkSourceFiles(dir: string): string[] {
     }
   }
   return out.sort();
+}
+
+function extractTagBlocks(src: string, tagName: string): string[] {
+  const blocks: string[] = [];
+  const openRe = new RegExp(`<${tagName}\\b`, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = openRe.exec(src)) !== null) {
+    let idx = match.index + match[0].length;
+    let braceDepth = 0;
+    let quote: '"' | "'" | '`' | null = null;
+    while (idx < src.length) {
+      const ch = src[idx];
+      if (quote) {
+        if (ch === '\\') {
+          idx += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        else if (ch === '{') braceDepth += 1;
+        else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+        else if (ch === '>' && braceDepth === 0) {
+          blocks.push(src.slice(match.index, idx + 1));
+          break;
+        }
+      }
+      idx += 1;
+    }
+  }
+  return blocks;
+}
+
+function extractAnimatedCssClasses(cssSrc: string): string[] {
+  const classes = new Set<string>();
+  for (const m of cssSrc.matchAll(/\.([a-zA-Z0-9_-]+)\s*\{([^{}]*)\}/g)) {
+    const [, cls, body] = m;
+    if (/\banimation\s*:\s*(?!none\b)/.test(body)) {
+      classes.add(cls);
+    }
+  }
+  return Array.from(classes).sort();
 }
 
 function collectUniqueIdsAndRefs(container: HTMLElement): {
@@ -98,17 +140,21 @@ function collectUniqueIdsAndRefs(container: HTMLElement): {
 }
 
 describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwork Guards', () => {
-  it('bans stark black / harsh slate SVG strokes (inline, variable, object prop, or default param) and un-namespaced static IDs across all src/ui/artwork/ modules', () => {
-    const files = fs
-      .readdirSync(ARTWORK_DIR)
-      .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
-      .sort();
+  it('bans stark black / harsh slate SVG strokes (inline, variable, object prop, or default param), static IDs / literal data-testid, and <g> transform+animation conflicts across all src/ui/artwork/ modules (recursive)', () => {
+    const files = walkSourceFiles(ARTWORK_DIR);
+    const animatedClasses = extractAnimatedCssClasses(fs.readFileSync(INDEX_CSS_PATH, 'utf8'));
 
     expect(files.length).toBeGreaterThanOrEqual(25);
+    expect(animatedClasses.length).toBeGreaterThanOrEqual(10);
+
+    const animatedClassRe = new RegExp(
+      `\\b(?:animate-[a-z0-9-]+|${animatedClasses.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`,
+    );
 
     const violations: string[] = [];
-    for (const file of files) {
-      const src = fs.readFileSync(path.join(ARTWORK_DIR, file), 'utf8');
+    for (const fullPath of files) {
+      const file = path.relative(ARTWORK_DIR, fullPath);
+      const src = fs.readFileSync(fullPath, 'utf8');
 
       for (const m of src.matchAll(FORBIDDEN_STATIC_STROKE_RE)) {
         violations.push(`${file}: forbidden static stroke ${m[0]}`);
@@ -143,7 +189,14 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
       }
 
       for (const m of src.matchAll(FORBIDDEN_STATIC_ID_RE)) {
-        violations.push(`${file}: forbidden static id ${m[0]}`);
+        violations.push(`${file}: forbidden static id or literal data-testid ${m[0].trim()}`);
+      }
+
+      // Catch SVG <g> mixing transform= with a CSS animation class (CSS overrides SVG transform and teleports to (0,0))
+      for (const tag of extractTagBlocks(src, 'g')) {
+        if (/\btransform\s*=/.test(tag) && /\bclassName\s*=/.test(tag) && animatedClassRe.test(tag)) {
+          violations.push(`${file}: SVG <g> combines transform= with CSS animation class (separate positioning <g> and animated <g>)`);
+        }
       }
     }
 
@@ -246,10 +299,7 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     expect(designMd).toContain(`${QV_STORYBOOK_SCENE_FILES.length} Storybook Scene Backdrops`);
     expect(designMd).toContain(`${ROOM_DECOR_ITEMS.length} Transparent Decor Props`);
 
-    // AGENTS.md + ROOM_DECOR_ART_META 1:1 parity against live catalogs (anti-drift)
-    const agentsMd = fs.readFileSync(AGENTS_MD_PATH, 'utf8');
-    expect(agentsMd).toContain(`${totalWebpCount} 張獨立 WebP`);
-    expect(agentsMd).toContain(`${ROOM_DECOR_ITEMS.length} 件擺飾`);
+    // ROOM_DECOR_ART_META 1:1 parity against live catalogs (AGENTS.md size/structure is guarded in tests/engineeringGuard.test.ts)
     expect(Object.keys(ROOM_DECOR_ART_META).sort()).toEqual(
       ROOM_DECOR_ITEMS.map((d) => d.id).sort(),
     );
@@ -443,42 +493,8 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     }
   });
 
-  it('guards every axis-aligned SVG <line> using url(#linearGradient) across src/ui/artwork/ against zero-height objectBoundingBox invisibility', () => {
-    const files = fs
-      .readdirSync(ARTWORK_DIR)
-      .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
-      .sort();
-
-    const extractTagBlocks = (src: string, tagName: string): string[] => {
-      const blocks: string[] = [];
-      const openRe = new RegExp(`<${tagName}\\b`, 'g');
-      let match: RegExpExecArray | null;
-      while ((match = openRe.exec(src)) !== null) {
-        let idx = match.index + match[0].length;
-        let braceDepth = 0;
-        let quote: '"' | "'" | '`' | null = null;
-        while (idx < src.length) {
-          const ch = src[idx];
-          if (quote) {
-            if (ch === '\\') {
-              idx += 2;
-              continue;
-            }
-            if (ch === quote) quote = null;
-          } else {
-            if (ch === '"' || ch === "'" || ch === '`') quote = ch;
-            else if (ch === '{') braceDepth += 1;
-            else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
-            else if (ch === '>' && braceDepth === 0) {
-              blocks.push(src.slice(match.index, idx + 1));
-              break;
-            }
-          }
-          idx += 1;
-        }
-      }
-      return blocks;
-    };
+  it('guards every axis-aligned SVG <line> using url(#linearGradient) across src/ui/artwork/ (recursive) against zero-height objectBoundingBox invisibility', () => {
+    const files = walkSourceFiles(ARTWORK_DIR);
 
     // Balanced JSX attribute value reader (handles template literals `${uid}-suffix` without truncating at first `}` or matching `data-id=`)
     const readAttrValue = (tag: string, attr: string): string | null => {
@@ -586,8 +602,9 @@ describe('Design System v2.0 — Automated Style, Token, Typography & SVG Artwor
     const violations: string[] = [];
     let checkedStaticLines = 0;
 
-    for (const file of files) {
-      const src = fs.readFileSync(path.join(ARTWORK_DIR, file), 'utf8');
+    for (const fullPath of files) {
+      const file = path.relative(ARTWORK_DIR, fullPath);
+      const src = fs.readFileSync(fullPath, 'utf8');
       const lines = extractTagBlocks(src, 'line');
       if (lines.length === 0) continue;
       const linearGrads = extractTagBlocks(src, 'linearGradient');

@@ -1,67 +1,80 @@
 # QuestVault Domain Glossary (GLOSSARY.md)
 
-QuestVault is a zero-login, offline-capable multi-subject learning web application built around a shared Token, Mystery Pack (48 themed packs / 390 Collectibles), Vault, Critter Room, and 5-Arcade reward economy spanning **Grade 2 through Grade 5** (`DifficultyTier = 1 | 2 | 3 | 4`).
+QuestVault is an offline-first, zero-login multi-subject learning PWA spanning **Grade 2 through Grade 6** (`DifficultyTier = 1 | 2 | 3 | 4 | 5`, bridging US Grade 4 learners smoothly to Taiwan Junior High Grade 7), built around a unified Token & Star Dust economy, **58 Mystery Packs / 470 Collectibles** (48 Classic SVG packs + 10 Storybook Watercolor Editions), Hardcover Vault, **Critter Room 5.0**, **5-Arcade Hall**, **Weekly Gatekeeper Exams**, **OneStudy+ Return-to-Taiwan Hub**, and optional **Family Private Cloud Sync (ADR-0009)**.
 
-## Platform & Subjects
+---
+
+## Platform, Grade Calibration & Bilingual Modes
 
 **Subject**:
-A top-level learning track (`english`, `math`, `chinese`) with its own calibrated Grade level (`subjectTiers`), Quest Sets, specialized skill labs, and shared Token/Vault progression.
+A top-level learning track (`english`, `math`, `chinese`) with independent Grade calibration (`subjectTiers`), baseline anti-farming floor (`subjectBaselineTiers`), Quest Sets, specialized labs, and shared progression.
 _Avoid_: Course, app
 
 **Difficulty Tier / Grade Level**:
-Underlying `DifficultyTier = 1 | 2 | 3 | 4` presented to players and parents as **Grade 2 (小二)**, **Grade 3 (小三)**, **Grade 4 (小四)**, and **Grade 5 (小五)** so each subject calibrates independently without save-format migration risk.
+Underlying `DifficultyTier = 1 | 2 | 3 | 4 | 5` presented as **Grade 2 (小二)** through **Grade 6 (小六)** without save-format migration risk.
+
+**Child UI Language (`childUiLanguage`)**:
+Toggleable child-facing UI mode: default **English-first bilingual (`'en-bilingual'`)** tailored for US-raised learners, or one-tap **Full Taiwan Traditional Chinese immersion (`'zh-TW'`)**. Parent Corner and reports are always Taiwan Traditional Chinese.
 
 **Quest Set**:
-A subject-tagged playable unit that powers a Run (Word Set in English/Chinese, Dynamic Math Unit in Math, or specialized lab set).
+A subject-tagged playable unit powering a Run (Word Set, Dynamic Math Unit, Reading Quest, or Lab Set).
 _Avoid_: Deck, pack (reserve "Pack" for Mystery Packs)
 
+---
+
+## Curriculum Arenas & Labs
+
+**English ELA (G2–G6)**:
+112 Word Sets (560 words; Stages 0–2 complete the quest, Stage 3 zero-fear 3-step Sentence Studio is optional bonus), 20 Readings, 23 Grammar Sets, 5 Chapter Novel Series, 20 Root Families, and 18 Figurative Language Labs.
+
+**Spelling Bee Arena & Exam Prep**:
+Dedicated Scripps-style studio covering **92 built-in sets / 460 words** (`One Bee` 160 / `Two Bee` 200 incl. Homophone Twins / `Three Bee` 100 + 10 Etymology Origin Guides + Taiwan TC meanings & `zh-TW` TTS + stressed syllables) PLUS **up to 500-word school list import**, **Exam Countdown & Exam-Aware SRS (`spellingExamEngine.ts`)**, **Multi-Voice Pronouncer & Mock Bee Stage (`SpellingPronouncerView`)**, 4-state mastery (`verified`, `need-review`, `self-known`, `unseen`), Full-Level Sweep & Quick Check (`SpellingDiagnosticView`), Study List Quick Triage, and 90s Spell-Off.
+
+**Math Visual Engine (G2–G6)**:
+56 dynamic visual units (224 unique skills) with textbook stacked fractions (`MathText` / `SvgFraction`), 56-unit Taiwan 108 bilingual math terminology (`mathZhTerms.ts`), anti-spoiler 3-stage Math Coach, iPad Math Scratchpad Canvas, 13 Clock & Measurement units, Fact Fluency heatmap, and Bar-Model word problems.
+
+**Traditional Chinese & Practical Workshop (小二～小六)**:
+112 Word Sets (560 words, Taiwan MOE orthography & toggleable 1:1 Zhuyin on by default), 20 read-along Readings, 10 Chapter Series, 28 Radical Families (140 unique characters), 20 Sentence Pattern sets, 20 Look-Alike sets, 35 Measure & Idiom sets, Apple Pencil Mi-zi-ge Handwriting Practice (`handwritingMemoStore.ts`), plus **Taiwan Practical Workshop** (16 Typo/Punctuation sets, 12 Chinese Rhetoric sets, 10 3-step Short Essay prompts).
+
 **Explore Lab (自然與社會探索館)**:
-Taiwan 108-curriculum Science (16 units / 96 questions) and Taiwan Social Studies & History/Geography (16 units / 96 questions) arena with interactive anti-spoiler SVGs, feeding into `wordMastery`, Mistake Clinic, daily Chinese streaks, and Parent Weak-Spot Radar.
+Taiwan 108-curriculum **Science (25 units / 150 questions)** and **Taiwan Social Studies & History/Geography (24 units / 144 questions)** with anti-spoiler encyclopedia SVGs, **Interactive Taiwan Map & History Timeline**, and **6 Hands-on Science Mini-Labs**, feeding into `wordMastery`, Mistake Clinic, and Parent Radar.
 
 **Logic & Spatial Lab (邏輯與空間實驗室)**:
-8 dynamic visual reasoning and 3D spatial modules (`rotation-mirror`, `iso-cubes`, `cube-nets`, `paper-fold`, `balance-algebra`, `pattern-matrix`, `grid-detective`, `code-blocks`) supporting direct `moduleId` deep-linking from Weekly Focus Auto-Pilot.
+8 dynamic visual reasoning and 3D spatial modules (`rotation-mirror`, `iso-cubes`, `cube-nets`, `paper-folding`, `balance-scale`, `pattern-matrix`, `logic-grid`, `robot-coding`) supporting deep-linking from Weekly Focus Auto-Pilot.
 
-## Player, Progression & Sync
+---
 
-**Player**:
-The child using QuestVault locally on a device, stored under `localStorage` key `questvault.player.v1` with optional v1/v2 JSON backup export/import, automatic pre-restore rollback snapshots, and compact `QV1` cross-device sync codes.
+## Progression, Persistence & Family Sync
+
+**Player & Local Save (`questvault.player.v1`)**:
+The child's authoritative offline-first `PlayerState` in `localStorage` (`116+` fields synchronized across `repository.ts` and `stateMerge.ts`), backed by automatic pre-restore rollback snapshots, corrupt-storage protection, v1/v2 JSON backup export/import, compact offline `QV1` / QR sync codes, and local IndexedDB media stores (`voiceMemoStore.ts`, `handwritingMemoStore.ts`).
 _Avoid_: User, account
 
-**Token**:
-Cross-subject currency earned from Quest Runs, Spelling Bee & Level Tests, Reading & Chapter Series, Labs, Daily Tri-Subject Chests, 7-Day Adventure Map milestones, 44 Achievements, Critter Room care, and 5 Arcades (all protected by daily anti-farm caps and synchronous re-entry locks), spent in the Pack Market.
-_Avoid_: Coin, credit
+**Family Private Cloud Sync (ADR-0009)**:
+Optional, zero-cost, user-owned bidirectional sync via a single personal Google Apps Script Web App (`script.google.com` locked) storing snapshots in private Google Drive (`questvault-family-sync.json` + N-1 `prev.json`), with optional Google Sheet log (`docs.google.com` locked) and nightly email digest. Sync credentials & 32-char secret live strictly in device-local `questvault.cloudSync.v1` (never inside `PlayerState`), paired via `#qv-pair=` hash QR (stripped immediately on load) and merged with `LockService` + mandatory `baseRev` (no `force` bypass) + `mutationId` idempotency + PN-Counter token/starDust deltas.
 
-**Star Dust (星塵)**:
-Secondary crafting currency earned by melting duplicate Collectibles (scaled proportionally on 20-Token Mini Packs), claiming full-pack completion rewards, or reaching Lv.5 Soulmate Friendship (`+15 Star Dust`), spent on Star Dust Wishes to unlock any unowned Collectible directly.
+**Token & Star Dust (代幣與星塵)**:
+Unified cross-subject reward currencies protected by synchronous re-entry locks, daily caps, grade-scaled anti-farming, and `realDoneTodayCount > 0` Daily Mission Chest gating. Star Dust melts duplicates, awards full-pack & Lv.5 Soulmate bonuses, and unlocks unowned Collectibles via Star Dust Wishes.
 
-**Placement Quest**:
-Short adaptive warm-up Run per subject (English, Math, Chinese) unified on `PlacementShell` that calibrates the starting Grade level and awards a one-time starter Token bonus.
+**Placement Quest & Mastery Queue**:
+Adaptive per-subject calibration (`PlacementShell`) and anti-brute-force re-queue engine (`useMasteryQueue`) that teaches missed items with zero Tokens until answered cleanly, feeding `1 → 3 → 7 → 21`-day SRS, Mistake Clinic (`🩺`), and Arcade tricky-word injection.
 
-**Word Mastery & SRS**:
-Per-item mastery record (`seen`, `correctFirstTry`, `missed`, `srsLevel`, `nextReviewAt`) following a `1 → 3 → 7 → 21`-day spaced repetition schedule powering SRS Review banners, Mistake Clinic (`🩺`), and 36% Arcade tricky-word injection.
+**Weekly Gatekeeper Exam (每週黃金把關考卷)**:
+Auto-assembled non-repeating weekly exam drawing from a **426-item held-out bank** (100% Pool A/B coverage across 213 static units) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
 
-**Spelling Bee Arena (450 Words)**:
-Dedicated 90-set / 450-word Scripps-style spelling studio (`One Bee` / `Two Bee` / `Three Bee`, 10 etymology origin guides, Taiwan Traditional Chinese meanings + `zh-TW` TTS) featuring a 4-state mastery loop (`verified`, `need-review`, `self-known`, `unseen`), Full-Level Sweep & Quick Check (`SpellingDiagnosticView`), Study List Quick Triage, 90-second Spell-Off, and Weekly List Import.
+---
 
-## Gameplay, Arcades & Collection
-
-**Mastery Queue**:
-Anti-brute-force answer queue (`useMasteryQueue`) where a missed question pauses to teach the meaning, awards zero Tokens, and re-queues at the tail until answered cleanly.
+## Gameplay, Collection & Parent Corner
 
 **Arcade Hall (5 Games)**:
-Five fast Blooket-style cross-subject games sharing a `150` Token daily Arcade pool (`Blitz` sub-cap `120`), in-session question deduplication, SRS tricky-word injection, Chinese `englishPeek` anti-spoiler toggle, and closed-loop `wordMastery` + `runHistory` recording:
-1. **Endless Blitz** (60s combo sprint + 5× Fever 2× score)
-2. **Boba Café** (2-min café shift, 20-question restock cap, `$`/VIP Token bonus)
-3. **Star Sea Fishing** (1-tap Timing Reel Bar + permanent 14-species Star Sea Aquarium)
-4. **Critter Boss Battle** (4 player hearts, Boss counter-attacks, Friendship/Rarity squad bonuses)
-5. **Critter Tower Defense** (real `CollectibleArt` defenders on pads, 4-charge/wave cap, squad traits)
+Endless Blitz, Boba Café, Star Sea Fishing (14-species aquarium), Critter Boss Battle, and Critter Tower Defense — sharing a daily Arcade Token pool (`150`, Blitz sub-cap `120`), in-session deduplication, and full `wordMastery` / `runHistory` integration.
 
-**Pack Market & Mystery Pack**:
-The 48-pack themed shop with Pack Preview Modals, `Almost Complete` / `Price` sorting, Soft Pity & independent Legendary+ Pity tracking, `×5` Multi-Open burst reveals, and one-time Pack Completion rewards (`+Tokens` & `+Star Dust`).
+**Two-Wing Boutique Market & Hardcover Vault**:
+- **Market**: Defaults to `🎨 繪本典藏館` (**10 Storybook Editions**, 35 Tokens, 80 full-art 3:4 watercolor flip-lore cards + 80 transparent figurines) with one-tap switch to `✨ 經典盲盒館` (**48 Classic Packs**, 390 SVG collectibles, Taiwan TC search aliases), Soft Pity (10/15) + independent Legendary+ Pity (35), `×5` burst opens, and anti-accidental `ConfirmOpenPackModal`.
+- **Vault**: Paginated binder (`24/page`), collapsible Fusion Workshop (3→1 Shiny, 5→1 Fusion, Star Dust Wish), multi-select 6-rarity filters, 6-slot Favorites shelf, 3D flip inspection modal, and room residency badges.
 
-**Vault & Critter Room**:
-- **Vault**: Paginated 390-Collectible collection gallery with search, `Owned Only`, multi-select 6-rarity filters, 6-slot Favorites showcase, 3→1 Shiny Foil crafting, 5→1 Fusion (with 100%-owned safety warning), and Star Dust Wish studio.
-- **Critter Room**: 8 free animated room themes with 16 decor stickers, strict global 1-room residency per Collectible species, persisted Cozy Night Lights, Party Dance, Theme Magic Toys, and Lv.1→Lv.5 Friendship care (Pet, 3 daily Treats, Pop-Quiz capped at 12 XP/day, Lv.5 Golden Crown aura, `+15 Star Dust`, exclusive cheer lines, and Boss/TD battle boosts).
+**Critter Room 5.0 (我的盲盒小屋)**:
+8 2.5D watercolor diorama WebPs (`1600×900`) + **28 transparent watercolor decor WebPs** (12 starter + 4 Adventure exclusives + 12 Boutique Furniture Workshop items) + 80 transparent Storybook figurines & 390 Classic acrylic standees (`ambientMood` day/night fusion), strict 1-room residency per species, 3 layout presets/room, Daily Buddy Quest, offline Polaroid PNG export (`RoomPostcardExporter.ts`), Web Audio cozy sound box (`ambientSound.ts`), night lights, party dance, and Lv.1→Lv.5 Friendship care (including Storybook cross-lingual lore pop-quizzes).
 
-**Parent Corner (家長檢視室)**:
-PIN-locked / adult-math-gated modular parent dashboard (`ParentPinGate`, `ParentWeeklyPlanner`, `ParentSpellingRadar`, `ParentWeakSpotAndSecurityPanel`) featuring 7-day & 14-day trend charts, dynamic 5-hall progress, Weekly Focus Auto-Pilot, Weekly Goal & Real-World Reward Vouchers, Weak-Spot Radar, Custom Word/Spelling Importers, Printable Honor Certificates, and `DeviceVoiceSyncPanel`.
+**6-Tab Parent Corner & Return-to-Taiwan Hub (`src/ui/views/parent/`)**:
+PIN / adult-math-gated dashboard (**總覽 / OneStudy+ / 每週排課 / 每週考卷 / 學習紀錄 / 設定**) featuring **Today Digest Card**, 2-year flexible trend ledger (`dailyLedger.ts`), **47 Achievements**, solo re-verification queue (`soloCheck.ts`), **OneStudy+ 114 official Taiwan 115-year textbooks** (南一／康軒／翰林 G2–G6, 60s voice memos, +3-day delayed reviews, Return-to-Taiwan realistic buffer blueprint, and zero-pollution `priorCompleted` batch marking), Mon–Fri Smart Schedule + Sat–Sun Weekend Buffer, Family Cloud Sync panel, and A4 PDF / 3-layer hardened Apps Script Weekly Report.

@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "tsc -b && vite build",
     "build:single": "tsc -b && SINGLE_FILE=1 vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "verify:dist": "node scripts/verify_dist.mjs",
+    "verify:gate": "npm run typecheck && npm test",
+    "verify:all": "npm run verify:gate && npm run build && npm run verify:dist"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

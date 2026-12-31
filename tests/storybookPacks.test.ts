@@ -32,7 +32,7 @@ import {
   getPackCoverUrl,
   getPackFoilTier,
 } from '../src/ui/artwork/packFoilDetails';
-import { QV_STORYBOOK_SCENE_FILES } from '../src/ui/designTokens';
+import { QV_STORYBOOK_SCENE_FILES, QV_WEBP_BUDGETS } from '../src/ui/designTokens';
 
 const CJK_CHAR_RE = /[\u4E00-\u9FFF]/;
 const FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE = /[这说为国湾龙鸟猫鱼饼馆]|单词|摸底|清仓|覆盖率|视频/;
@@ -80,19 +80,6 @@ function parseWebpHeader(buf: Buffer, label: string): WebpHeaderInfo {
     return { chunk, width, height, hasAlpha: false };
   }
   throw new Error(`Unsupported WebP chunk "${chunk}" in ${label}`);
-}
-
-/** Extract a JS string-literal array (`const <name> = [ ... ];`) from deploy-pages.yml. */
-function extractCiStringArray(ymlText: string, varName: string): string[] {
-  const match = ymlText.match(new RegExp(`const\\s+${varName}\\s*=\\s*\\[([\\s\\S]*?)\\];`));
-  if (!match) {
-    throw new Error(`Missing CI array "const ${varName} = [...]" in .github/workflows/deploy-pages.yml`);
-  }
-  const items: string[] = [];
-  for (const m of match[1].matchAll(/"([^"]+)"/g)) {
-    items.push(m[1]);
-  }
-  return items;
 }
 
 describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
@@ -293,29 +280,33 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     }
   });
 
-  it('keeps .github/workflows/deploy-pages.yml 221-WebP asset lists 100% synced with live catalogs (anti-drift)', () => {
+  it('keeps single-source scripts/verify_dist.mjs WebP budgets synced with QV_WEBP_BUDGETS and wired into CI (transitive anti-drift)', () => {
+    const verifyScriptPath = path.resolve(process.cwd(), 'scripts/verify_dist.mjs');
     const ciPath = path.resolve(process.cwd(), '.github/workflows/deploy-pages.yml');
+    const scriptSrc = fs.readFileSync(verifyScriptPath, 'utf8');
     const yml = fs.readFileSync(ciPath, 'utf8');
 
-    const ciRooms = extractCiStringArray(yml, 'expectedRooms');
-    const ciScenes = extractCiStringArray(yml, 'expectedScenes');
-    const ciDecors = extractCiStringArray(yml, 'expectedDecors');
-    const ciPacks = extractCiStringArray(yml, 'expectedPackCats');
-    const ciStorybookIds = extractCiStringArray(yml, 'expectedStorybookIds');
+    const budgetsBlock = scriptSrc.match(/export const DIST_WEBP_BUDGETS\s*=\s*\{([\s\S]*?)\};/);
+    expect(budgetsBlock, 'Missing DIST_WEBP_BUDGETS in scripts/verify_dist.mjs').not.toBeNull();
 
-    // Enforce zero duplicates in every CI array
-    expect(new Set(ciRooms).size).toBe(ciRooms.length);
-    expect(new Set(ciScenes).size).toBe(ciScenes.length);
-    expect(new Set(ciDecors).size).toBe(ciDecors.length);
-    expect(new Set(ciPacks).size).toBe(ciPacks.length);
-    expect(new Set(ciStorybookIds).size).toBe(ciStorybookIds.length);
+    const parsedBudgets: Record<string, number> = {};
+    for (const m of budgetsBlock![1].matchAll(/([a-zA-Z]+)\s*:\s*(\d+)/g)) {
+      parsedBudgets[m[1]] = Number(m[2]);
+    }
 
-    // Exact 1:1 parity against live TypeScript single sources of truth
-    expect([...ciRooms].sort()).toEqual(CRITTER_ROOM_THEMES.map((r) => `${r.id}.webp`).sort());
-    expect([...ciScenes].sort()).toEqual([...QV_STORYBOOK_SCENE_FILES].sort());
-    expect([...ciDecors].sort()).toEqual(ROOM_DECOR_ITEMS.map((d) => `${d.id}.webp`).sort());
-    expect([...ciPacks].sort()).toEqual([...ALL_CLASSIC_PACK_TEXTURES, ...STORYBOOK_PACK_IDS].sort());
-    expect([...ciStorybookIds].sort()).toEqual(STORYBOOK_COLLECTIBLES.map((c) => c.id).sort());
+    expect(parsedBudgets).toEqual({
+      rooms: QV_WEBP_BUDGETS.rooms.maxKb,
+      scenes: QV_WEBP_BUDGETS.scenes.maxKb,
+      decor: QV_WEBP_BUDGETS.decor.maxKb,
+      packs: QV_WEBP_BUDGETS.packsClassic.maxKb,
+      cards: QV_WEBP_BUDGETS.cards.maxKb,
+      figurines: QV_WEBP_BUDGETS.figurines.maxKb,
+    });
+    expect(QV_WEBP_BUDGETS.packsStorybook.maxKb).toBe(QV_WEBP_BUDGETS.packsClassic.maxKb);
+
+    // CI must invoke the unified verifier instead of duplicating hardcoded filename arrays
+    expect(yml).toContain('npm run verify:dist');
+    expect(yml).not.toContain('expectedStorybookIds');
   });
 
   it('supports opening, 5-pack bursts, set completion bonuses, shiny crafting, room housing & JSON backup roundtrip', () => {

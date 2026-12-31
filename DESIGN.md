@@ -57,7 +57,7 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
 ## 3. Bilingual Surface Contract
 
 - **English & Shared Game Arenas** (`HomeView` English/Math, `SpellingHubView`, `SpellingDiagnosticView`, `SpellingStudyListView`, `MarketView`, `VaultView`, `CritterRoomPanel`, `AchievementWall`, and `LogicLabView` launched from English/Math): Default **English-first** UI with optional Traditional Chinese (`zh-TW`) meanings/hints.
-- **Traditional Chinese, Taiwan 108 Explore & Parent Corner** (`HomeView` Chinese, `ChineseRunView`, `ExploreLabView`, `ParentView`, `WeeklyReportModal`, `ExternalLessonCheckInModal`, and `LogicLabView` launched from Chinese): Natural **Taiwan Traditional Chinese（台灣繁體中文）** with optional toggleable 1:1 Taiwan MOE Zhuyin (`注音：開/關`, off by default) and plain-English bridges. Zero Simplified Chinese and zero Mainland idioms.
+- **Traditional Chinese, Taiwan 108 Explore & Parent Corner** (`HomeView` Chinese, `ChineseRunView`, `ExploreLabView`, `ParentView`, `WeeklyReportModal`, `ExternalLessonCheckInModal`, and `LogicLabView` launched from Chinese): Natural **Taiwan Traditional Chinese（台灣繁體中文）** with optional toggleable 1:1 Taiwan MOE Zhuyin (`注音：開/關`, on by default) and plain-English bridges. Zero Simplified Chinese and zero Mainland idioms.
 
 ---
 
