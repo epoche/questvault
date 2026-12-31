@@ -88,9 +88,18 @@ import {
   type SpellingItem,
 } from './subjects/english/spellingTypes';
 import type { LogicModuleId } from './subjects/logic/logicTypes';
+import {
+  decodeCloudPairingHash,
+  generateDeviceId,
+  generateMutationId,
+  loadCloudSyncConfig,
+  resetCloudSyncBaselineAfterRecovery,
+  type CloudPairingPayload,
+} from './core/cloudSyncConfig';
 import { ConfirmOpenPackModal } from './ui/components/ConfirmOpenPackModal';
 import { PackOpeningModal } from './ui/components/PackOpeningModal';
 import { type NavTab, TopBar } from './ui/components/TopBar';
+import { useCloudSync } from './ui/hooks/useCloudSync';
 import { useDialogA11y } from './ui/hooks/useDialogA11y';
 import { useEconomyHandlers } from './ui/hooks/useEconomyHandlers';
 import { useExternalCourseHandlers } from './ui/hooks/useExternalCourseHandlers';
@@ -179,6 +188,11 @@ const ExternalLessonCheckInModal = lazy(() =>
     default: m.ExternalLessonCheckInModal,
   })),
 );
+const CloudSyncPairModal = lazy(() =>
+  import('./ui/components/CloudSyncPairModal').then((m) => ({
+    default: m.CloudSyncPairModal,
+  })),
+);
 const DelayedRecallModal = lazy(() =>
   import('./ui/components/DelayedRecallModal').then((m) => ({ default: m.DelayedRecallModal })),
 );
@@ -195,14 +209,19 @@ export const App: React.FC = () => {
   const [player, setPlayer] = useState<PlayerState>(() => repository.load());
   const playerRef = useRef<PlayerState>(player);
   const hasMountedRef = useRef(false);
+  const notifyCloudMutationRef = useRef<((prev: PlayerState, next: PlayerState) => void) | null>(
+    null,
+  );
 
   /** Single synchronous commit path: playerRef.current is NEVER out of sync with React state. */
   const commitPlayer = useCallback(
     (updater: (prev: PlayerState) => PlayerState): PlayerState => {
-      const next = updater(playerRef.current);
-      if (next !== playerRef.current) {
+      const prev = playerRef.current;
+      const next = updater(prev);
+      if (next !== prev) {
         playerRef.current = next;
         setPlayer(next);
+        notifyCloudMutationRef.current?.(prev, next);
       }
       return next;
     },
@@ -210,7 +229,27 @@ export const App: React.FC = () => {
   );
 
   const [activeTab, setActiveTab] = useState<NavTab>('quests');
-  const [session, setSession] = useState<ActiveSession | null>(null);
+  const [session, setSession] = useState<ActiveSession | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('view') === 'parent') {
+          return { kind: 'parent' };
+        }
+      } catch {
+        // Ignore malformed search params
+      }
+    }
+    const cloudCfg = loadCloudSyncConfig();
+    if (cloudCfg?.enabled && cloudCfg.deviceRole === 'parent-remote' && cloudCfg.startInParentView) {
+      return { kind: 'parent' };
+    }
+    return null;
+  });
+  const [pendingPairing, setPendingPairing] = useState<CloudPairingPayload | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return decodeCloudPairingHash(window.location.hash);
+  });
   const {
     activePull,
     activeMultiPull,
@@ -309,6 +348,14 @@ export const App: React.FC = () => {
     lessonId: string;
   } | null>(null);
   const [delayedRecallId, setDelayedRecallId] = useState<string | null>(null);
+  const [storageLocked, setStorageLocked] = useState<boolean>(() => {
+    const diag = repository.getDiagnostics?.();
+    if (diag?.recoveredFromRollback) {
+      resetCloudSyncBaselineAfterRecovery('rollback-restore');
+      return false;
+    }
+    return Boolean(diag?.corruptRawBackup);
+  });
   const [storageWarning, setStorageWarning] = useState<string | null>(() => {
     const diag = repository.getDiagnostics?.();
     if (diag?.recoveredFromRollback) {
@@ -426,6 +473,90 @@ export const App: React.FC = () => {
     persistNow(player);
   }, [player, persistNow]);
 
+  const handleApplyRemoteCloudPlayer = useCallback(
+    (remotePlayer: PlayerState) => {
+      const next = commitPlayer((prev) => mergePreservedLocalSecurity(prev, remotePlayer));
+      persistNow(next);
+    },
+    [commitPlayer, persistNow],
+  );
+
+  const { cloudSync, notifyLocalPlayerMutation } = useCloudSync({
+    playerRef,
+    isProtectedQuizSession,
+    storageLocked,
+    onApplyRemotePlayer: handleApplyRemoteCloudPlayer,
+  });
+  notifyCloudMutationRef.current = notifyLocalPlayerMutation;
+
+  // Immediately clear #qv-pair=... from URL address bar & browser history after capturing payload
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const scrubPairHash = () => {
+      if (window.location.hash.startsWith('#qv-pair=')) {
+        try {
+          const clean = `${window.location.pathname}${window.location.search}`;
+          window.history.replaceState(null, '', clean);
+        } catch {
+          // Ignore restricted history API in sandboxed iframes
+        }
+      }
+    };
+    scrubPairHash();
+    const onHashChange = () => {
+      const decoded = decodeCloudPairingHash(window.location.hash);
+      if (decoded) {
+        setPendingPairing(decoded);
+        scrubPairHash();
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleConfirmCloudPairing = useCallback(
+    async (confirmed: CloudPairingPayload): Promise<{ ok: boolean; message: string }> => {
+      const { pingCloudSync } = await import('./core/cloudSync');
+      const ping = await pingCloudSync(confirmed.endpointUrl, confirmed.secret);
+      if (!ping.ok) {
+        return { ok: false, message: ping.message };
+      }
+      repository.clearCorruptLock?.();
+      setStorageLocked(false);
+      saveRollbackSnapshot(playerRef.current);
+      const nextCfg = {
+        version: 1 as const,
+        enabled: true,
+        endpointUrl: confirmed.endpointUrl,
+        secret: confirmed.secret,
+        deviceId: cloudSync.config?.deviceId ?? generateDeviceId(),
+        deviceName: confirmed.deviceName,
+        deviceRole: confirmed.deviceRole,
+        autoSync: true,
+        startInParentView: confirmed.deviceRole === 'parent-remote',
+        lastSyncedRev: 0,
+        hasLocalChanges: false,
+        localVaultTouched: false,
+        pendingTokenDelta: 0,
+        pendingStarDustDelta: 0,
+        ...(ping.sheetUrl ? { sheetUrl: ping.sheetUrl } : {}),
+      };
+      const outcome = await cloudSync.saveAndEnableConfig(nextCfg, {
+        syncImmediately: true,
+        unlockStorage: true,
+      });
+      if (outcome && !outcome.ok) {
+        return { ok: false, message: outcome.message };
+      }
+      setPendingPairing(null);
+      if (confirmed.deviceRole === 'parent-remote') {
+        setSession({ kind: 'parent' });
+      }
+      return { ok: true, message: outcome?.message ?? ping.message };
+    },
+    [cloudSync, repository],
+  );
+
   useEffect(() => {
     audioService.setMuted(player.muted);
   }, [player.muted]);
@@ -464,11 +595,22 @@ export const App: React.FC = () => {
     (incomingState: PlayerState) => {
       setPendingPackOpenSynced(null);
       repository.clearCorruptLock?.();
+      setStorageLocked(false);
       saveRollbackSnapshot(playerRef.current);
       const merged = commitPlayer((prev) => mergePreservedLocalSecurity(prev, incomingState));
       persistNow(merged);
+      if (cloudSync.config?.enabled) {
+        cloudSync.updateConfigPatch({
+          lastSyncedRev: 0,
+          hasLocalChanges: true,
+          localVaultTouched: true,
+          pendingTokenDelta: 0,
+          pendingStarDustDelta: 0,
+          pendingMutationId: generateMutationId(),
+        });
+      }
     },
-    [commitPlayer, persistNow, repository, setPendingPackOpenSynced],
+    [cloudSync, commitPlayer, persistNow, repository, setPendingPackOpenSynced],
   );
 
   const handleEmergencyExport = useCallback(() => {
@@ -2239,6 +2381,7 @@ export const App: React.FC = () => {
                 mathFluencyDailyEarned={mathFluencyDailyEarned}
                 getSubjectTier={getSubjectTier}
                 getSubjectPlacementCompleted={getSubjectPlacementCompleted}
+                cloudSync={cloudSync}
                 handlers={sessionHandlers}
               />
             ) : activeTab === 'quests' ? (
@@ -2332,6 +2475,7 @@ export const App: React.FC = () => {
                 onApplyAdventureMakeup={handleApplyAdventureMakeup}
                 onGoToProgress={() => setActiveTab('writing')}
                 onSaveHandwritingRecord={handleSaveHandwritingRecord}
+                cloudSync={cloudSync}
               />
             ) : activeTab === 'market' ? (
               <MarketView
@@ -2569,6 +2713,16 @@ export const App: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {pendingPairing && (
+          <Suspense fallback={null}>
+            <CloudSyncPairModal
+              payload={pendingPairing}
+              onCancel={() => setPendingPairing(null)}
+              onConfirm={handleConfirmCloudPairing}
+            />
+          </Suspense>
         )}
       </div>
       </ChildLangProvider>

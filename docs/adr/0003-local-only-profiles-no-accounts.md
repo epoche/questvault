@@ -14,3 +14,4 @@ We will store Player profiles, Token balances, Vault collections, Writing Log en
 ## Consequences
 
 - All persistence goes through a `PlayerRepository` interface so swapping in cloud sync later requires zero domain or UI rewrites.
+- **Addendum (ADR-0009)**: Extended with optional, user-owned Google Apps Script + private Google Drive bidirectional sync (`questvault.cloudSync.v1`) while strictly preserving zero-login offline-first defaults and zero third-party data collection.

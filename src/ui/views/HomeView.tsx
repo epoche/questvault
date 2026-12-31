@@ -169,6 +169,7 @@ interface HomeViewProps {
   ) => { tokensAwarded: number; unlockedDecorId: string | null } | void;
   onApplyAdventureMakeup?: (targetDateKey: string) => boolean | void;
   onSaveHandwritingRecord?: (record: import('../../core/types').HandwritingRecord) => void;
+  cloudSync?: import('../hooks/useCloudSync').CloudSyncController;
 }
 
 type QuestMode = 'words' | EnglishExtraMode | MathShelfMode | ChineseShelfMode;
@@ -271,6 +272,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onClaimAdventureMilestone,
   onApplyAdventureMakeup,
   onSaveHandwritingRecord,
+  cloudSync,
 }) => {
   const [questMode, setQuestMode] = useState<QuestMode>('words');
   const [showArcadeDrawer, setShowArcadeDrawer] = useState(false);
@@ -691,8 +693,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
         : 'text-[#57534E] hover:text-[#1C1917]'
     }`;
 
+  const showHomeCloudPill = Boolean(
+    cloudSync?.config?.enabled &&
+      (cloudSync.status === 'syncing' ||
+        cloudSync.status === 'offline' ||
+        cloudSync.status === 'error' ||
+        cloudSync.hasPendingRemoteUpdate),
+  );
+
   return (
     <div className="space-y-4">
+      {showHomeCloudPill && cloudSync && (
+        <div
+          data-testid="home-cloud-sync-pill"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs font-bold ${
+            cloudSync.status === 'error'
+              ? 'border-[#FECDD3] bg-[#FFF1F2] text-[#BE123C]'
+              : cloudSync.status === 'offline'
+                ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
+                : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+          }`}
+        >
+          <span>
+            {cloudSync.status === 'syncing'
+              ? '☁️ 正在背景同步家庭學習進度…'
+              : cloudSync.status === 'offline'
+                ? '📡 目前離線：進度已安全存於本機，恢復連線後自動同步'
+                : cloudSync.status === 'error'
+                  ? `☁️ 雲端同步暫時未成功（本機進度安全無虞）`
+                  : '☁️ 收到家長更新的雲端進度，已同步就緒'}
+          </span>
+          {cloudSync.status === 'error' && (
+            <button
+              type="button"
+              onClick={() => void cloudSync.syncNow('sync')}
+              className="qv-btn rounded-lg border border-[#FDA4AF] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#BE123C]"
+            >
+              重試同步
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Streamlined Top Strip: Subject Switcher (with Daily Checkmarks) + Streak & Daily Chest */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="inline-flex items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-[#F3EFE7] p-1">

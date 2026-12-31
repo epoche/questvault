@@ -292,6 +292,9 @@ export default defineConfig({
                 ) {
                   return 'shared-core';
                 }
+                if (id.includes('/src/core/cloudSyncScript')) {
+                  return 'cloud-sync-tools';
+                }
                 if (id.includes('/src/core/roomCatalog')) return 'shared-core';
                 if (
                   id.includes('/src/core/packs.ts') ||

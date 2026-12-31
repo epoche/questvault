@@ -1080,6 +1080,69 @@ def main() -> int:
                     page.wait_for_selector("[data-testid='handwriting-gallery-section']", timeout=10000)
                     page.wait_for_selector("[data-testid='handwriting-gallery-item-hw-e2e-1']", timeout=5000)
 
+                    # Family Cloud Sync E2E: #qv-pair= modal + immediate URL hash scrub + ?view=parent Today Digest + Cloud Sync Panel QR
+                    pair_b64 = page.evaluate("""() => {
+                        const json = JSON.stringify({
+                            v: 1,
+                            u: 'https://script.google.com/macros/s/e2e-family-demo/exec',
+                            s: 'QvE2eDemoSecret_2026_1234567890AB',
+                            r: 'parent-remote',
+                            n: '媽媽手機'
+                        });
+                        const bytes = new TextEncoder().encode(json);
+                        let bin = '';
+                        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+                        return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+                    }""")
+                    page.evaluate(f"() => {{ window.location.hash = '#qv-pair={pair_b64}'; }}")
+                    page.wait_for_selector("[data-testid='cloud-sync-pair-modal']", timeout=10000)
+                    if page.evaluate("() => window.location.hash") != "":
+                        errors.append("[ipad-cloud-sync] #qv-pair hash was not scrubbed from URL immediately")
+                    page.keyboard.press("Escape")
+                    page.locator("[data-testid='cloud-sync-pair-modal']").wait_for(state="detached", timeout=5000)
+
+                    # Verify ?view=parent direct shortcut + ParentTodayDigestCard + ParentCloudSyncPanel (zero overflow, offline QR)
+                    page.route(
+                        "https://script.google.com/macros/s/e2e-family-demo/exec",
+                        lambda route: route.fulfill(
+                            status=200,
+                            content_type="application/json",
+                            body='{"ok":true,"unchanged":true,"rev":3,"updatedByDevice":"小孩電腦","sheetUrl":"https://docs.google.com/spreadsheets/d/e2e_demo"}',
+                        ),
+                    )
+                    page.evaluate("""() => {
+                        localStorage.setItem('questvault.cloudSync.v1', JSON.stringify({
+                            version: 1,
+                            enabled: true,
+                            endpointUrl: 'https://script.google.com/macros/s/e2e-family-demo/exec',
+                            secret: 'QvE2eDemoSecret_2026_1234567890AB',
+                            deviceId: 'dev_e2e_parent',
+                            deviceName: '媽媽手機',
+                            deviceRole: 'parent-remote',
+                            autoSync: true,
+                            startInParentView: true,
+                            lastSyncedRev: 3,
+                            lastSyncedAt: new Date().toISOString(),
+                            lastRemoteDeviceName: '小孩電腦',
+                            hasLocalChanges: false,
+                            localVaultTouched: false,
+                            pendingTokenDelta: 0,
+                            pendingStarDustDelta: 0
+                        }));
+                    }""")
+                    page.goto(f"{base_url}?view=parent", wait_until="load")
+                    page.wait_for_selector("[data-testid='parent-today-digest-card']", timeout=10000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-cloud-sync] Horizontal overflow detected on Parent Overview Today Digest")
+                    page.locator("[data-testid='parent-tab-settings']").click()
+                    page.wait_for_selector("[data-testid='parent-cloud-sync-panel']", timeout=10000)
+                    page.locator("[data-testid='cloud-toggle-pair-qr-btn']").click()
+                    page.wait_for_selector("[data-testid='cloud-pair-qr-box'] svg path", timeout=5000)
+                    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+                        errors.append("[ipad-cloud-sync] Horizontal overflow detected on Parent Cloud Sync Settings")
+                    page.unroute("https://script.google.com/macros/s/e2e-family-demo/exec")
+                    page.evaluate("() => localStorage.removeItem('questvault.cloudSync.v1')")
+
                 if stress_errs:
                     errors.append(f"[{label}-stress] page/console errors: {stress_errs}")
                 ctx.close()

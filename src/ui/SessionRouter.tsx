@@ -514,6 +514,7 @@ export interface SessionRouterProps {
   mathFluencyDailyEarned: number;
   getSubjectTier: (subj: SubjectId) => DifficultyTier;
   getSubjectPlacementCompleted: (subj: SubjectId) => boolean;
+  cloudSync?: import('./hooks/useCloudSync').CloudSyncController;
   handlers: SessionRouterHandlers;
 }
 
@@ -527,6 +528,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
   mathFluencyDailyEarned,
   getSubjectTier,
   getSubjectPlacementCompleted,
+  cloudSync,
   handlers,
 }) => {
   const key = getSessionKey(active);
@@ -538,6 +540,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
         <ParentView
           key={key}
           player={player}
+          cloudSync={cloudSync}
           onExit={handlers.clearActiveSession}
           onStartEnglishRun={(set) => handlers.setSession({ kind: 'english-run', set })}
           onStartChineseRun={(set) => handlers.setSession({ kind: 'chinese-run', set })}

@@ -1048,29 +1048,58 @@ function mergeWeeklyGoal(
   };
 }
 
+export interface StateMergeOptions {
+  /**
+   * - 'max' (default): Conservative manual-backup merge taking Math.max(local, incoming).
+   * - 'delta-over-incoming': Cloud optimistic-lock conflict mode taking incoming (cloud) balance
+   *   plus exact net local deltas accumulated since baseRev (prevents token refund inflation).
+   */
+  economyMode?: 'max' | 'delta-over-incoming';
+  localTokenDelta?: number;
+  localStarDustDelta?: number;
+  /**
+   * When true (e.g., parent-remote edited schedule/courses without touching vault or room),
+   * trust incoming vault/shinyVault/room/pity verbatim so child's duplicate melts & fusions
+   * are never resurrected by a stale parent device cache.
+   */
+  trustIncomingVaultAndRoom?: boolean;
+}
+
 /**
- * Pure two-way Smart Merge for serverless cross-device sync (e.g., parent phone <-> child iPad).
+ * Pure two-way Smart Merge for serverless & cloud cross-device sync (e.g., parent phone <-> child computer).
  * - Preserves all unique collectibles, shiny unlocks, completed quests, OneStudy+ lessons, schedules, and custom sets from both sides.
- * - Uses monotonic max for Tokens & Star Dust (preventing duplicate-import currency farming) and daily caps (preventing daily cap resets).
+ * - Uses monotonic max for Tokens & Star Dust by default (or exact PN-Counter delta in cloud conflict mode).
  * - Enforces global Critter Room uniqueness and strictly preserves local device security credentials.
  */
 export function mergePlayerStates(
   local: PlayerState,
   incoming: PlayerState,
+  options?: StateMergeOptions,
 ): StateMergeResult {
   const conflictsResolved: string[] = [];
   const incomingIsNewer = getLatestActivityMs(incoming) > getLatestActivityMs(local);
+  const trustIncomingVaultAndRoom = Boolean(options?.trustIncomingVaultAndRoom);
 
   // 1. Vault & Shiny Vault
   const mergedVault: Record<string, number> = {};
   let newCollectiblesCount = 0;
-  for (const id of unionStrings(Object.keys(local.vault), Object.keys(incoming.vault))) {
-    const lc = Math.max(0, Math.floor(local.vault[id] ?? 0));
-    const ic = Math.max(0, Math.floor(incoming.vault[id] ?? 0));
-    const next = Math.max(lc, ic);
-    if (next > 0) {
-      mergedVault[id] = next;
-      if (lc === 0 && ic > 0) newCollectiblesCount += 1;
+  if (trustIncomingVaultAndRoom) {
+    for (const [id, rawCount] of Object.entries(incoming.vault)) {
+      const ic = Math.max(0, Math.floor(rawCount ?? 0));
+      if (ic > 0) {
+        mergedVault[id] = ic;
+        if ((local.vault[id] ?? 0) === 0) newCollectiblesCount += 1;
+      }
+    }
+  } else {
+    for (const id of unionStrings(Object.keys(local.vault), Object.keys(incoming.vault))) {
+      const lc = Math.max(0, Math.floor(local.vault[id] ?? 0));
+      const ic = Math.max(0, Math.floor(incoming.vault[id] ?? 0));
+      const next = Math.max(lc, ic);
+      if (next > 0) {
+        mergedVault[id] = next;
+        if (lc === 0 && ic > 0) newCollectiblesCount += 1;
+      }
     }
   }
   if (Object.keys(mergedVault).length === 0) {
@@ -1079,27 +1108,52 @@ export function mergePlayerStates(
 
   const mergedShinyVault: Record<string, boolean> = {};
   let newShinyCount = 0;
-  for (const id of unionStrings(
-    Object.keys(local.shinyVault ?? {}),
-    Object.keys(incoming.shinyVault ?? {}),
-  )) {
-    const ls = Boolean(local.shinyVault?.[id]);
-    const is = Boolean(incoming.shinyVault?.[id]);
-    if ((ls || is) && (mergedVault[id] ?? 0) > 0) {
-      mergedShinyVault[id] = true;
-      if (!ls && is) newShinyCount += 1;
+  if (trustIncomingVaultAndRoom) {
+    for (const [id, flag] of Object.entries(incoming.shinyVault ?? {})) {
+      if (Boolean(flag) && (mergedVault[id] ?? 0) > 0) {
+        mergedShinyVault[id] = true;
+        if (!local.shinyVault?.[id]) newShinyCount += 1;
+      }
+    }
+  } else {
+    for (const id of unionStrings(
+      Object.keys(local.shinyVault ?? {}),
+      Object.keys(incoming.shinyVault ?? {}),
+    )) {
+      const ls = Boolean(local.shinyVault?.[id]);
+      const is = Boolean(incoming.shinyVault?.[id]);
+      if ((ls || is) && (mergedVault[id] ?? 0) > 0) {
+        mergedShinyVault[id] = true;
+        if (!ls && is) newShinyCount += 1;
+      }
     }
   }
 
-  // 2. Tokens & Star Dust (anti-farming conservative max)
+  // 2. Tokens & Star Dust (conservative max for manual backups, or exact PN-Counter delta for cloud conflicts)
   const tokensBefore = local.tokens;
-  const tokensAfter = Math.max(local.tokens, incoming.tokens);
   const starDustBefore = local.starDust ?? 0;
-  const starDustAfter = Math.max(local.starDust ?? 0, incoming.starDust ?? 0);
-  if (local.tokens !== incoming.tokens) {
-    conflictsResolved.push(
-      `代幣採較高餘額防重複計算（本機 ${local.tokens} / 匯入 ${incoming.tokens} → ${tokensAfter}）`,
-    );
+  let tokensAfter: number;
+  let starDustAfter: number;
+  if (options?.economyMode === 'delta-over-incoming') {
+    const tokenDelta = Number.isFinite(options.localTokenDelta) ? Math.trunc(options.localTokenDelta!) : 0;
+    const dustDelta = Number.isFinite(options.localStarDustDelta)
+      ? Math.trunc(options.localStarDustDelta!)
+      : 0;
+    tokensAfter = Math.max(0, Math.floor(incoming.tokens + tokenDelta));
+    starDustAfter = Math.max(0, Math.floor((incoming.starDust ?? 0) + dustDelta));
+    if (local.tokens !== tokensAfter || incoming.tokens !== tokensAfter) {
+      conflictsResolved.push(
+        `代幣採雲端淨變動精確合併（雲端 ${incoming.tokens} ${tokenDelta >= 0 ? '+' : ''}${tokenDelta} → ${tokensAfter}）`,
+      );
+    }
+  } else {
+    tokensAfter = Math.max(local.tokens, incoming.tokens);
+    starDustAfter = Math.max(local.starDust ?? 0, incoming.starDust ?? 0);
+    if (local.tokens !== incoming.tokens) {
+      conflictsResolved.push(
+        `代幣採較高餘額防重複計算（本機 ${local.tokens} / 匯入 ${incoming.tokens} → ${tokensAfter}）`,
+      );
+    }
   }
 
   // 3. Completed quest arrays (union all 14 progress lists)
@@ -1203,9 +1257,10 @@ export function mergePlayerStates(
     filteredUnlockedDecor && filteredUnlockedDecor.length > 0 ? filteredUnlockedDecor : undefined;
   const claimedLv5BonusIds = mergeOptionalUnion(local.claimedLv5BonusIds, incoming.claimedLv5BonusIds);
 
-  const mergedFavorites = unionStrings(
-    local.favoriteCollectibleIds,
-    incoming.favoriteCollectibleIds,
+  const mergedFavorites = (
+    trustIncomingVaultAndRoom
+      ? [...(incoming.favoriteCollectibleIds ?? [])]
+      : unionStrings(local.favoriteCollectibleIds, incoming.favoriteCollectibleIds)
   )
     .filter((id) => (mergedVault[id] ?? 0) > 0 && Boolean(getCollectibleById(id)))
     .slice(0, MAX_FAVORITE_COLLECTIBLES);
@@ -1235,7 +1290,7 @@ export function mergePlayerStates(
     incoming.critterRoom,
     mergedVault,
     unlockedRoomDecorIds,
-    incomingIsNewer,
+    incomingIsNewer || trustIncomingVaultAndRoom,
   );
 
   // 5. Run history + Archived daily log (dedupe by ID, fold evicted runs into 2-year ledger)
@@ -1624,8 +1679,13 @@ export function mergePlayerStates(
     }
   }
 
-  const equippedCollectibleId =
-    (mergedVault[local.equippedCollectibleId] ?? 0) > 0
+  const equippedCollectibleId = trustIncomingVaultAndRoom
+    ? (mergedVault[incoming.equippedCollectibleId] ?? 0) > 0
+      ? incoming.equippedCollectibleId
+      : (mergedVault[local.equippedCollectibleId] ?? 0) > 0
+        ? local.equippedCollectibleId
+        : STARTER_COLLECTIBLE_ID
+    : (mergedVault[local.equippedCollectibleId] ?? 0) > 0
       ? local.equippedCollectibleId
       : (mergedVault[incoming.equippedCollectibleId] ?? 0) > 0
         ? incoming.equippedCollectibleId
@@ -1650,24 +1710,25 @@ export function mergePlayerStates(
       ? local.displayName
       : incoming.displayName || local.displayName;
 
+  const preferIncomingEconomy = incomingIsNewer || trustIncomingVaultAndRoom;
+  const resolvedCozyLights = trustIncomingVaultAndRoom
+    ? incoming.roomCozyLights ?? local.roomCozyLights
+    : local.roomCozyLights ?? incoming.roomCozyLights;
+
   const rawMerged: PlayerState = {
     version: 1,
     displayName: mergedDisplayName,
     tokens: tokensAfter,
     starDust: starDustAfter,
-    packPityCounter: incomingIsNewer
+    packPityCounter: preferIncomingEconomy
       ? incoming.packPityCounter ?? local.packPityCounter ?? 0
       : local.packPityCounter ?? incoming.packPityCounter ?? 0,
-    packLegendaryPityCounter: incomingIsNewer
+    packLegendaryPityCounter: preferIncomingEconomy
       ? incoming.packLegendaryPityCounter ?? local.packLegendaryPityCounter ?? 0
       : local.packLegendaryPityCounter ?? incoming.packLegendaryPityCounter ?? 0,
     ...(claimedPackCompletionIds ? { claimedPackCompletionIds } : {}),
     ...(caughtFishIds ? { caughtFishIds } : {}),
-    ...(local.roomCozyLights !== undefined
-      ? { roomCozyLights: local.roomCozyLights }
-      : incoming.roomCozyLights !== undefined
-        ? { roomCozyLights: incoming.roomCozyLights }
-        : {}),
+    ...(resolvedCozyLights !== undefined ? { roomCozyLights: resolvedCozyLights } : {}),
     ...(claimedLv5BonusIds ? { claimedLv5BonusIds } : {}),
     activeSubjectId: local.activeSubjectId ?? incoming.activeSubjectId ?? 'english',
     activeTier: mergedSubjectTiers.english,
@@ -1734,9 +1795,10 @@ export function mergePlayerStates(
 
       const mergedPresets: Partial<Record<CritterRoomThemeId, RoomLayoutPreset[]>> = {};
       for (const theme of CRITTER_ROOM_THEMES) {
-        const localList = Array.isArray(local.roomPresets?.[theme.id])
-          ? local.roomPresets![theme.id]!
-          : [];
+        const localList =
+          !trustIncomingVaultAndRoom && Array.isArray(local.roomPresets?.[theme.id])
+            ? local.roomPresets![theme.id]!
+            : [];
         const incList = Array.isArray(incoming.roomPresets?.[theme.id])
           ? incoming.roomPresets![theme.id]!
           : [];

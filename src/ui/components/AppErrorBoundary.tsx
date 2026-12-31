@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Download, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import { resetCloudSyncBaselineAfterRecovery } from '../../core/cloudSyncConfig';
 import {
   importPlayerStateJson,
   loadRollbackSnapshot,
@@ -104,6 +105,7 @@ export class AppErrorBoundary extends React.Component<
         }
       }
       window.localStorage?.setItem(STORAGE_KEY, JSON.stringify(nextToWrite));
+      resetCloudSyncBaselineAfterRecovery('rollback-restore');
       window.location.reload();
     } catch {
       this.setState({ statusNote: '還原上一份自動備份時發生錯誤。' });
@@ -121,6 +123,7 @@ export class AppErrorBoundary extends React.Component<
         window.localStorage?.setItem(ROLLBACK_STORAGE_KEY, existing);
       }
       window.localStorage?.removeItem(STORAGE_KEY);
+      resetCloudSyncBaselineAfterRecovery('blank-reset');
     } catch {
       // Ignore restricted storage environments
     }

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -58,6 +58,7 @@ import { getIsoWeekKey } from '../../core/playerHelpers';
 import { SCHEDULE_DAY_LABELS } from '../../core/weeklySchedule';
 import { PrintableCertificateModal } from '../components/PrintableCertificateModal';
 import { WeeklyReportModal } from '../components/WeeklyReportModal';
+import type { CloudSyncController } from '../hooks/useCloudSync';
 import { useSafeTimers } from '../hooks/useSafeTimers';
 import { ParentActivityReviewTab } from './parent/ParentActivityReviewTab';
 import { ParentCustomListsPanel } from './parent/ParentCustomListsPanel';
@@ -65,6 +66,7 @@ import { ParentExternalCoursesPanel } from './parent/ParentExternalCoursesPanel'
 import { ParentLabAccordion, type LabAccordionId } from './parent/ParentLabAccordion';
 import { ParentPinGate } from './parent/ParentPinGate';
 import { ParentPinSettingsPanel } from './parent/ParentPinSettingsPanel';
+import { ParentTodayDigestCard } from './parent/ParentTodayDigestCard';
 import { ParentTrendDashboard } from './parent/ParentTrendDashboard';
 import { ParentWeeklyPlanner } from './parent/ParentWeeklyPlanner';
 import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor';
@@ -72,11 +74,15 @@ import { ParentWeeklyScheduleEditor } from './parent/ParentWeeklyScheduleEditor'
 const ParentWeeklyExamPanel = lazy(() =>
   import('./parent/ParentWeeklyExamPanel').then((m) => ({ default: m.ParentWeeklyExamPanel })),
 );
+const ParentCloudSyncPanel = lazy(() =>
+  import('./parent/ParentCloudSyncPanel').then((m) => ({ default: m.ParentCloudSyncPanel })),
+);
 
 export type ParentTabId = 'overview' | 'onestudy' | 'planner' | 'exam' | 'activity' | 'settings';
 
 interface ParentViewProps {
   player: PlayerState;
+  cloudSync?: CloudSyncController;
   onExit: () => void;
   onStartEnglishRun: (wordSet: WordSet) => void;
   onStartChineseRun: (wordSet: ChineseWordSet) => void;
@@ -147,6 +153,7 @@ const LAB_ID_TO_ACCORDION: Record<string, LabAccordionId> = {
 
 export const ParentView: React.FC<ParentViewProps> = ({
   player,
+  cloudSync,
   onExit,
   onStartEnglishRun,
   onStartChineseRun,
@@ -199,7 +206,17 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const hasSavedPin = Boolean(
     player.parentPinHash && PARENT_PIN_HASH_RE.test(player.parentPinHash),
   );
-  const [unlocked, setUnlocked] = useState(false);
+  const isAutoUnlockParentRemote = Boolean(
+    !hasSavedPin &&
+      cloudSync?.config?.enabled &&
+      cloudSync.config.deviceRole === 'parent-remote',
+  );
+  const [unlocked, setUnlocked] = useState<boolean>(() => isAutoUnlockParentRemote);
+  useEffect(() => {
+    if (isAutoUnlockParentRemote) {
+      setUnlocked(true);
+    }
+  }, [isAutoUnlockParentRemote]);
   const [unlockedViaMathReset, setUnlockedViaMathReset] = useState(false);
   const [activeTab, setActiveTab] = useState<ParentTabId>('overview');
   const [focusedAccordion, setFocusedAccordion] = useState<LabAccordionId | null>(null);
@@ -208,6 +225,17 @@ export const ParentView: React.FC<ParentViewProps> = ({
   const [weeklyReportInitialSettings, setWeeklyReportInitialSettings] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFallbackText, setCopyFallbackText] = useState<string | null>(null);
+
+  const cloudSyncRef = useRef(cloudSync);
+  cloudSyncRef.current = cloudSync;
+  const didMountSyncRef = useRef(false);
+  useEffect(() => {
+    if (didMountSyncRef.current) return;
+    const cs = cloudSyncRef.current;
+    if (!cs?.config?.enabled) return;
+    didMountSyncRef.current = true;
+    void cs.syncNow(cs.config.hasLocalChanges ? 'sync' : 'pull-only');
+  }, []);
 
   const openWeeklyReportModal = (openSettings = false) => {
     setWeeklyReportInitialSettings(openSettings);
@@ -548,6 +576,14 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-5"
           data-testid="parent-tab-panel-overview"
         >
+          {/* Daily Progress Digest + Cloud Sync Control Card */}
+          <ParentTodayDigestCard
+            player={player}
+            cloudSync={cloudSync}
+            onOpenCloudSettings={() => setActiveTab('settings')}
+            onJumpToTab={(t) => setActiveTab(t)}
+          />
+
           {/* 30-Second Weekend 3-Action Checklist */}
           <section
             data-testid="parent-weekend-checklist"
@@ -1154,6 +1190,22 @@ export const ParentView: React.FC<ParentViewProps> = ({
           className="space-y-5"
           data-testid="parent-tab-panel-settings"
         >
+          {cloudSync && (
+            <Suspense
+              fallback={
+                <div className="qv-surface rounded-3xl p-6 text-center text-sm font-bold text-[#57534E]">
+                  載入家庭私有雲同步設定...
+                </div>
+              }
+            >
+              <ParentCloudSyncPanel
+                player={player}
+                cloudSync={cloudSync}
+                onUpdateWeeklyReportEmailConfig={onUpdateWeeklyReportEmailConfig}
+              />
+            </Suspense>
+          )}
+
           <section
             data-testid="settings-weekly-report-email-card"
             className="qv-surface rounded-3xl p-5 border-2 border-[#C7D2FE] bg-[#F8FAFF] flex flex-wrap items-center justify-between gap-3"
