@@ -499,7 +499,7 @@ ${emailDispatchBranch}
           });
         }
         var baseRev = Number(data.baseRev || 0);
-        if (!data.force && currentRev > 0 && baseRev !== currentRev) {
+        if (currentRev > 0 && baseRev !== currentRev) {
           return jsonOut({
             ok: false,
             conflict: true,

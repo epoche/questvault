@@ -9,6 +9,47 @@ const CLOUD_SECRET_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const DEVICE_ID_RE = /^[A-Za-z0-9_-]{6,48}$/;
 const MUTATION_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const TIMEZONE_RE = /^[A-Za-z0-9_/+.-]{2,64}$/;
+// Allows only official Google Apps Script Web App deployments:
+// - Personal Google account: https://script.google.com/macros/s/<deploymentId>/exec
+// - Google Workspace domain: https://script.google.com/a/macros/<domain>/s/<deploymentId>/exec
+const CLOUD_ENDPOINT_PATH_RE =
+  /^\/(?:macros\/s\/|a\/macros\/[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\/s\/)[A-Za-z0-9_-]{3,200}\/exec$/;
+const GOOGLE_SHEET_PATH_RE = /^\/spreadsheets\/d\/[A-Za-z0-9_-]{4,160}(?:\/(?:edit|view)?)?$/;
+
+export function sanitizeCloudSyncEndpointUrl(raw: unknown): string | undefined {
+  const clean = sanitizeWebhookUrl(raw);
+  if (!clean) return undefined;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return undefined;
+    if (parsed.port || parsed.username || parsed.password) return undefined;
+    if (parsed.hostname.toLowerCase() !== 'script.google.com') return undefined;
+    if (parsed.search || parsed.hash) return undefined;
+    if (parsed.pathname.includes('..')) return undefined;
+    if (!CLOUD_ENDPOINT_PATH_RE.test(parsed.pathname)) return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export function sanitizeGoogleSheetUrl(raw: unknown): string | undefined {
+  const clean = sanitizeWebhookUrl(raw);
+  if (!clean) return undefined;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'https:') return undefined;
+    if (parsed.port || parsed.username || parsed.password) return undefined;
+    if (parsed.hostname.toLowerCase() !== 'docs.google.com') return undefined;
+    if (parsed.search) return undefined;
+    if (parsed.hash && !/^#gid=\d+$/.test(parsed.hash)) return undefined;
+    if (parsed.pathname.includes('..')) return undefined;
+    if (!GOOGLE_SHEET_PATH_RE.test(parsed.pathname)) return undefined;
+    return parsed.toString();
+  } catch {
+    return undefined;
+  }
+}
 
 export type CloudSyncDeviceRole = 'child-primary' | 'parent-remote';
 
@@ -149,7 +190,7 @@ export function sanitizeCloudSyncScriptOptions(raw: unknown): CloudSyncScriptOpt
 export function sanitizeCloudSyncConfig(raw: unknown): CloudSyncLocalConfig | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  const endpointUrl = sanitizeWebhookUrl(obj.endpointUrl);
+  const endpointUrl = sanitizeCloudSyncEndpointUrl(obj.endpointUrl);
   const secret = sanitizeCloudSyncSecret(obj.secret);
   if (!endpointUrl || !secret) return null;
 
@@ -191,7 +232,7 @@ export function sanitizeCloudSyncConfig(raw: unknown): CloudSyncLocalConfig | nu
     typeof obj.lastRemoteDeviceName === 'string' && obj.lastRemoteDeviceName.trim()
       ? sanitizeDeviceName(obj.lastRemoteDeviceName, '')
       : undefined;
-  const sheetUrl = sanitizeWebhookUrl(obj.sheetUrl);
+  const sheetUrl = sanitizeGoogleSheetUrl(obj.sheetUrl);
   const scriptOptions = sanitizeCloudSyncScriptOptions(obj.scriptOptions);
 
   return {
@@ -325,7 +366,7 @@ export function encodeCloudPairingUrl(
   baseHref: string,
   payload: CloudPairingPayload,
 ): string | null {
-  const cleanUrl = sanitizeWebhookUrl(payload.endpointUrl);
+  const cleanUrl = sanitizeCloudSyncEndpointUrl(payload.endpointUrl);
   const cleanSecret = sanitizeCloudSyncSecret(payload.secret);
   if (!cleanUrl || !cleanSecret) return null;
   const role: CloudSyncDeviceRole =
@@ -365,7 +406,7 @@ export function decodeCloudPairingHash(rawHash: string): CloudPairingPayload | n
   try {
     const obj = JSON.parse(decodedText) as Record<string, unknown>;
     if (!obj || typeof obj !== 'object' || obj.v !== 1) return null;
-    const endpointUrl = sanitizeWebhookUrl(obj.u);
+    const endpointUrl = sanitizeCloudSyncEndpointUrl(obj.u);
     const secret = sanitizeCloudSyncSecret(obj.s);
     if (!endpointUrl || !secret) return null;
     const deviceRole: CloudSyncDeviceRole =

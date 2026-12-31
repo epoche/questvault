@@ -960,4 +960,38 @@ describe('Cloud Sync & Today Progress Digest UI', () => {
     expect(unlockedOutcome?.ok).toBe(true);
     expect(mockFetch4).toHaveBeenCalledTimes(1);
   });
+
+  it('Security hardening UI: masks 32-char sync secret by default with reveal toggle and rejects non-Google HTTPS endpoints', async () => {
+    const secret = generateCloudSyncSecret();
+    const ctrl = makeMockController(null);
+    render(<ParentCloudSyncPanel player={createInitialPlayerState('Mina')} cloudSync={ctrl} />);
+
+    // 1. Secret input MUST default to type="password" and toggle cleanly via accessible button
+    const secretInput = screen.getByTestId('cloud-secret-input') as HTMLInputElement;
+    const toggleBtn = screen.getByTestId('cloud-toggle-secret-visibility-btn');
+    expect(secretInput.type).toBe('password');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(toggleBtn);
+    expect(secretInput.type).toBe('text');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(toggleBtn);
+    expect(secretInput.type).toBe('password');
+    expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // 2. Non-Google HTTPS phishing URL must NOT render pairing card and must show strict rejection notice on test/save
+    fireEvent.change(screen.getByTestId('cloud-endpoint-url-input'), {
+      target: { value: 'https://evil.example/macros/s/fake/exec' },
+    });
+    fireEvent.change(secretInput, { target: { value: secret } });
+    expect(screen.queryByTestId('cloud-sync-pairing-card')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('cloud-test-and-enable-btn'));
+    await waitFor(() => {
+      const notice = screen.getByTestId('cloud-sync-panel-notice');
+      expect(notice.textContent).toContain('script.google.com');
+    });
+    expect(ctrl.saveAndEnableConfig).not.toHaveBeenCalled();
+  });
 });

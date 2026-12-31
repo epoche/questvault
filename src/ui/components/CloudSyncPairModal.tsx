@@ -191,7 +191,7 @@ export const CloudSyncPairModal: React.FC<CloudSyncPairModalProps> = ({
         <div className="flex items-start gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2.5 text-[11px] font-semibold text-[#92400E]">
           <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-[#D97706]" />
           <span>
-            網址列中的私密配對參數已自動清除。僅確認是您自己家庭產生的配對碼時再按下綁定。
+            網址列中的私密配對參數已自動清除，且系統僅接受官方 Google Apps Script（script.google.com）端點。僅確認是您自己家庭產生的配對碼時再按下綁定。
           </span>
         </div>
 

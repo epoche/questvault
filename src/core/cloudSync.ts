@@ -1,8 +1,10 @@
 import type { CloudSyncLocalConfig } from './cloudSyncConfig';
 import {
   generateMutationId,
+  sanitizeCloudSyncEndpointUrl,
   sanitizeCloudSyncSecret,
   sanitizeDeviceName,
+  sanitizeGoogleSheetUrl,
 } from './cloudSyncConfig';
 import { buildDailyProgressDigest, type DailyProgressDigest } from './dailyProgressDigest';
 import {
@@ -12,7 +14,6 @@ import {
 } from './repository';
 import { mergePlayerStates } from './stateMerge';
 import type { PlayerState } from './types';
-import { sanitizeWebhookUrl } from './weeklyReportConfig';
 
 export const CLOUD_SYNC_TIMEOUT_MS = 15_000;
 const MAX_CONFLICT_RETRIES = 2;
@@ -87,11 +88,11 @@ async function postCloudJson(
   payload: Record<string, unknown>,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
-  const safeUrl = sanitizeWebhookUrl(endpointUrl);
+  const safeUrl = sanitizeCloudSyncEndpointUrl(endpointUrl);
   if (!safeUrl) {
     return {
       ok: false,
-      error: '同步端點網址格式不正確，須為 https:// 開頭的正式網址。',
+      error: '同步端點須為官方 Google Apps Script 網址（https://script.google.com/macros/s/.../exec）。',
     };
   }
   const controller = new AbortController();
@@ -167,7 +168,7 @@ export async function pingCloudSync(
     };
   }
   const rev = typeof d.rev === 'number' && Number.isFinite(d.rev) ? Math.max(0, Math.floor(d.rev)) : 0;
-  const sheetUrl = sanitizeWebhookUrl(d.sheetUrl);
+  const sheetUrl = sanitizeGoogleSheetUrl(d.sheetUrl);
   const updatedAt = typeof d.updatedAt === 'string' ? d.updatedAt : undefined;
   const updatedByDevice = typeof d.updatedByDevice === 'string' ? d.updatedByDevice : undefined;
   const hasData = Boolean(d.hasData || rev > 0);
@@ -218,7 +219,7 @@ export async function pullCloudSync(
       error: typeof d.error === 'string' && d.error.trim() ? d.error : '拉取雲端進度失敗。',
     };
   }
-  const sheetUrl = sanitizeWebhookUrl(d.sheetUrl);
+  const sheetUrl = sanitizeGoogleSheetUrl(d.sheetUrl);
   const rev = typeof d.rev === 'number' && Number.isFinite(d.rev) ? Math.max(0, Math.floor(d.rev)) : 0;
   const updatedAt = typeof d.updatedAt === 'string' ? d.updatedAt : undefined;
   const updatedByDevice = typeof d.updatedByDevice === 'string' ? d.updatedByDevice : undefined;
@@ -263,7 +264,6 @@ export async function pushCloudSync(
     state: PlayerState;
     deviceName: string;
     mutationId?: string;
-    force?: boolean;
     now?: Date;
     dailySummary?: DailyProgressDigest;
   },
@@ -286,7 +286,6 @@ export async function pushCloudSync(
       baseRev: Math.max(0, Math.floor(params.baseRev)),
       deviceName: sanitizeDeviceName(params.deviceName, 'QuestVault 裝置'),
       ...(params.mutationId ? { mutationId: params.mutationId } : {}),
-      ...(params.force ? { force: true } : {}),
       stateJson,
       dailySummary,
     },
@@ -294,7 +293,7 @@ export async function pushCloudSync(
   );
   if (!resp.ok) return { ok: false, error: resp.error };
   const d = resp.data;
-  const sheetUrl = sanitizeWebhookUrl(d.sheetUrl);
+  const sheetUrl = sanitizeGoogleSheetUrl(d.sheetUrl);
   const rev = typeof d.rev === 'number' && Number.isFinite(d.rev) ? Math.max(0, Math.floor(d.rev)) : 0;
   const updatedAt = typeof d.updatedAt === 'string' ? d.updatedAt : undefined;
   const updatedByDevice = typeof d.updatedByDevice === 'string' ? d.updatedByDevice : undefined;

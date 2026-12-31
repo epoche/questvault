@@ -8,6 +8,8 @@ import {
   CloudOff,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   KeyRound,
   Link2,
   QrCode,
@@ -23,6 +25,7 @@ import {
   encodeCloudPairingUrl,
   generateCloudSyncSecret,
   generateDeviceId,
+  sanitizeCloudSyncEndpointUrl,
   sanitizeCloudSyncSecret,
   sanitizeDeviceName,
   type CloudSyncDeviceRole,
@@ -30,7 +33,7 @@ import {
 } from '../../../core/cloudSyncConfig';
 import { buildUnifiedFamilyCloudAppsScript } from '../../../core/cloudSyncScript';
 import type { PlayerState, WeeklyReportEmailConfig } from '../../../core/types';
-import { parseRecipientsInput, sanitizeWebhookUrl } from '../../../core/weeklyReportConfig';
+import { parseRecipientsInput } from '../../../core/weeklyReportConfig';
 import type { CloudSyncController } from '../../hooks/useCloudSync';
 import { useSafeTimers } from '../../hooks/useSafeTimers';
 
@@ -61,6 +64,7 @@ export const ParentCloudSyncPanel: React.FC<ParentCloudSyncPanelProps> = ({
   const [secretDraft, setSecretDraft] = useState<string>(
     () => initialCfg?.secret ?? generateCloudSyncSecret(32),
   );
+  const [showSecret, setShowSecret] = useState<boolean>(false);
   const [recipientsDraft, setRecipientsDraft] = useState<string>(
     () => (player.weeklyReportEmailConfig?.recipients ?? []).join(', '),
   );
@@ -162,7 +166,7 @@ export const ParentCloudSyncPanel: React.FC<ParentCloudSyncPanelProps> = ({
       : 'https://epoche.github.io/questvault/';
 
   const pairingUrl = useMemo(() => {
-    const activeUrl = sanitizeWebhookUrl(endpointDraft);
+    const activeUrl = sanitizeCloudSyncEndpointUrl(endpointDraft);
     if (!activeUrl || !cleanSecretDraft) return null;
     return encodeCloudPairingUrl(activeBaseHref, {
       endpointUrl: activeUrl,
@@ -209,11 +213,11 @@ export const ParentCloudSyncPanel: React.FC<ParentCloudSyncPanelProps> = ({
   );
 
   const validateDraftInputs = (): { cleanUrl: string; cleanSec: string } | null => {
-    const cleanUrl = sanitizeWebhookUrl(endpointDraft);
+    const cleanUrl = sanitizeCloudSyncEndpointUrl(endpointDraft);
     if (!cleanUrl) {
       setNotice({
         tone: 'err',
-        text: 'Apps Script 網址格式不正確，須為 https:// 開頭的正式網域網址（例如 https://script.google.com/macros/s/.../exec）。',
+        text: 'Apps Script 網址僅接受官方 Google Apps Script 端點（https://script.google.com/macros/s/.../exec），不接受其他第三方網域。',
       });
       return null;
     }
@@ -568,7 +572,7 @@ export const ParentCloudSyncPanel: React.FC<ParentCloudSyncPanelProps> = ({
             className="w-full rounded-xl border border-[#D6C7B2] bg-[#FAF7F2] px-3 py-2 text-xs font-semibold text-[#1C1917] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
           />
           <p className="mt-1 text-[11px] font-semibold text-[#78716C]">
-            網址與密鑰獨立存放於本機（<code className="font-mono">questvault.cloudSync.v1</code>），絕不寫入雲端 JSON、匯出備份檔或緊急救援檔。
+            系統嚴格鎖定僅允許官方 <code className="font-mono">script.google.com</code> 端點；網址與密鑰獨立存放於本機（<code className="font-mono">questvault.cloudSync.v1</code>），絕不寫入雲端 JSON、匯出備份檔或緊急救援檔。
           </p>
         </div>
 
@@ -579,29 +583,44 @@ export const ParentCloudSyncPanel: React.FC<ParentCloudSyncPanelProps> = ({
               className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#065F46]"
             >
               <ShieldCheck className="h-4 w-4 text-[#059669]" />
-              <span>家庭專屬 32 碼同步密鑰（自動寫入下方 Apps Script）</span>
+              <span>家庭專屬 32 碼同步密鑰（預設遮罩保護，自動寫入下方 Apps Script）</span>
             </label>
-            <button
-              type="button"
-              data-testid="cloud-generate-secret-btn"
-              onClick={() => {
-                setSecretDraft(generateCloudSyncSecret(32));
-                setGuideOpen(true);
-                setNotice({
-                  tone: 'ok',
-                  text: '已產生全新 32 碼同步密鑰並更新下方程式碼！記得同步貼到 Apps Script 部署新版本。',
-                });
-              }}
-              className="qv-btn inline-flex items-center gap-1 rounded-lg border border-[#6EE7B7] bg-white hover:bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-extrabold text-[#047857]"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span>重產 32 碼密鑰</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="cloud-toggle-secret-visibility-btn"
+                aria-pressed={showSecret}
+                aria-label={showSecret ? '隱藏同步密鑰' : '顯示同步密鑰'}
+                onClick={() => setShowSecret((v) => !v)}
+                className="qv-btn inline-flex items-center gap-1 rounded-lg border border-[#6EE7B7] bg-white hover:bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-extrabold text-[#047857]"
+              >
+                {showSecret ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <span>{showSecret ? '隱藏密鑰' : '顯示密鑰'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="cloud-generate-secret-btn"
+                onClick={() => {
+                  setSecretDraft(generateCloudSyncSecret(32));
+                  setGuideOpen(true);
+                  setNotice({
+                    tone: 'ok',
+                    text: '已產生全新 32 碼同步密鑰並更新下方程式碼！記得同步貼到 Apps Script 部署新版本。',
+                  });
+                }}
+                className="qv-btn inline-flex items-center gap-1 rounded-lg border border-[#6EE7B7] bg-white hover:bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-extrabold text-[#047857]"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span>重產 32 碼密鑰</span>
+              </button>
+            </div>
           </div>
           <input
             id="cloud-secret-input"
             data-testid="cloud-secret-input"
-            type="text"
+            type={showSecret ? 'text' : 'password'}
+            autoComplete="off"
+            spellCheck={false}
             value={secretDraft}
             onChange={(e) => setSecretDraft(e.target.value)}
             className="w-full rounded-xl border border-[#6EE7B7] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#059669]"

@@ -15,7 +15,9 @@ import {
   generateCloudSyncSecret,
   loadCloudSyncConfig,
   sanitizeCloudSyncConfig,
+  sanitizeCloudSyncEndpointUrl,
   sanitizeCloudSyncSecret,
+  sanitizeGoogleSheetUrl,
   saveCloudSyncConfig,
   type CloudSyncLocalConfig,
 } from '../src/core/cloudSyncConfig';
@@ -1158,5 +1160,116 @@ describe('Unified Hardened Google Apps Script Sandbox Execution', () => {
     expect(retryRes.nextPlayer?.completedQuestSetIds).toContain('parent-remote-unit');
     expect(retryRes.nextPlayer?.completedQuestSetIds).toContain('kid-local-unit');
     expect(retryRes.nextPlayer?.tokens).toBe(120);
+  });
+
+  it('Security hardening: strictly locks cloud endpoints to script.google.com, Sheet links to docs.google.com, and rejects GAS force overwrite', async () => {
+    const secret = generateCloudSyncSecret();
+
+    // 1. Official personal & Workspace GAS URLs are accepted
+    expect(
+      sanitizeCloudSyncEndpointUrl('https://script.google.com/macros/s/AKfycb12345_abc/exec'),
+    ).toBe('https://script.google.com/macros/s/AKfycb12345_abc/exec');
+    expect(
+      sanitizeCloudSyncEndpointUrl(
+        'https://script.google.com/a/macros/myfamily.org/s/AKfycb12345_abc/exec',
+      ),
+    ).toBe('https://script.google.com/a/macros/myfamily.org/s/AKfycb12345_abc/exec');
+
+    // 2. Non-Google HTTPS phishing domains, suffix-spoofed domains, custom ports, query strings & non-/exec paths are rejected
+    for (const badUrl of [
+      'https://evil.example/macros/s/AKfycb12345/exec',
+      'https://script.google.com.evil.example/macros/s/AKfycb12345/exec',
+      'https://script.google.com:8443/macros/s/AKfycb12345/exec',
+      'https://script.google.com/macros/s/AKfycb12345/dev',
+      'https://script.google.com/macros/s/AKfycb12345/exec?x=1',
+      'https://script.google.com/macros/s/AKfycb12345/exec#frag',
+      'https://script.google.com/a/macros/bad..domain/s/AKfycb12345/exec',
+      'https://script.google.com/home',
+    ]) {
+      expect(sanitizeCloudSyncEndpointUrl(badUrl)).toBeUndefined();
+      expect(
+        encodeCloudPairingUrl('https://epoche.github.io/questvault/', {
+          endpointUrl: badUrl,
+          secret,
+          deviceRole: 'parent-remote',
+          deviceName: 'Test',
+        }),
+      ).toBeNull();
+    }
+
+    // Crafted phishing #qv-pair= hash pointing to evil.example MUST be rejected by decodeCloudPairingHash
+    const evilPayloadJson = JSON.stringify({
+      v: 1,
+      u: 'https://evil.example/macros/s/steal/exec',
+      s: secret,
+      r: 'parent-remote',
+      n: 'Fake',
+    });
+    const evilHash =
+      '#qv-pair=' +
+      Buffer.from(evilPayloadJson, 'utf8')
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    expect(decodeCloudPairingHash(evilHash)).toBeNull();
+
+    // pingCloudSync refuses to even call fetch for non-script.google.com endpoints
+    const spyFetch = vi.fn();
+    const blockedPing = await pingCloudSync(
+      'https://evil.example/macros/s/steal/exec',
+      secret,
+      spyFetch as unknown as typeof fetch,
+    );
+    expect(blockedPing.ok).toBe(false);
+    expect(spyFetch).not.toHaveBeenCalled();
+
+    // 3. Google Sheet URL lock strictly allows docs.google.com/spreadsheets/d/... only
+    expect(sanitizeGoogleSheetUrl('https://docs.google.com/spreadsheets/d/sheet_123')).toBe(
+      'https://docs.google.com/spreadsheets/d/sheet_123',
+    );
+    expect(
+      sanitizeGoogleSheetUrl('https://docs.google.com/spreadsheets/d/sheet_123/edit#gid=0'),
+    ).toBe('https://docs.google.com/spreadsheets/d/sheet_123/edit#gid=0');
+    expect(sanitizeGoogleSheetUrl('https://evil.example/spreadsheets/d/sheet_123')).toBeUndefined();
+    expect(sanitizeGoogleSheetUrl('https://docs.google.com/document/d/sheet_123')).toBeUndefined();
+    expect(
+      sanitizeGoogleSheetUrl('https://docs.google.com/spreadsheets/d/sheet_123?redirect=evil'),
+    ).toBeUndefined();
+
+    // 4. Generated GAS strictly ignores `force: true` and still returns conflict when baseRev !== currentRev
+    const script = buildUnifiedFamilyCloudAppsScript({
+      secret,
+      options: { enableDailySheet: false, enableDailyEmail: false },
+    });
+    expect(script).not.toContain('data.force');
+    const gas = makeGasSandbox(script, { value: '2026-12-31' });
+    const s1 = exportPlayerStateCompactJson({
+      ...createInitialPlayerState('Mina'),
+      tokens: 200,
+    });
+    const seed = gas.post({
+      action: 'push',
+      secret,
+      baseRev: 0,
+      deviceName: '小孩電腦',
+      mutationId: 'mut_seed_1',
+      stateJson: s1,
+    });
+    expect(seed.ok).toBe(true);
+    expect(seed.rev).toBe(1);
+
+    const attemptedForce = gas.post({
+      action: 'push',
+      secret,
+      baseRev: 0,
+      force: true,
+      deviceName: 'Attacker',
+      mutationId: 'mut_force_bad',
+      stateJson: exportPlayerStateCompactJson(createInitialPlayerState('Wiped')),
+    });
+    expect(attemptedForce.ok).toBe(false);
+    expect(attemptedForce.conflict).toBe(true);
+    expect(attemptedForce.rev).toBe(1);
   });
 });
