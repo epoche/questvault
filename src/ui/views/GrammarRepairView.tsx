@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import {
   applyQuestRewardMultiplier,
   calculateQuestionTokens,
@@ -210,6 +211,8 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
     setCompleted(false);
   };
 
+  const choiceOrder = currentQ ? shuffleChoiceIndices(currentQ.id, currentQ.choices.length) : [];
+
   useEffect(() => {
     if (completed) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -220,10 +223,14 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
         }
         return;
       }
-      const idx = ['1', '2', '3', '4'].indexOf(e.key);
-      if (idx >= 0 && currentQ?.choices[idx]) {
-        e.preventDefault();
-        handlePickChoice(idx);
+      const displayIdx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (displayIdx >= 0 && currentQ) {
+        const order = shuffleChoiceIndices(currentQ.id, currentQ.choices.length);
+        const origIdx = order[displayIdx];
+        if (origIdx !== undefined && currentQ.choices[origIdx]) {
+          e.preventDefault();
+          handlePickChoice(origIdx);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -323,16 +330,18 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {currentQ.choices.map((choice, idx) => {
-              const st = CHOICE_STYLES[idx % CHOICE_STYLES.length];
-              const isWrong = wrongFeedback?.chosenIdx === idx;
-              const isRightReveal = Boolean(wrongFeedback || correctBanner) && idx === currentQ.correctIndex;
+            {choiceOrder.map((origIdx, displayIdx) => {
+              const choice = currentQ.choices[origIdx];
+              const st = CHOICE_STYLES[displayIdx % CHOICE_STYLES.length];
+              const isWrong = wrongFeedback?.chosenIdx === origIdx;
+              const isRightReveal =
+                Boolean(wrongFeedback || correctBanner) && origIdx === currentQ.correctIndex;
               return (
                 <button
                   key={`${currentQ.id}-${choice}`}
                   type="button"
                   disabled={Boolean(wrongFeedback || correctBanner)}
-                  onClick={() => handlePickChoice(idx)}
+                  onClick={() => handlePickChoice(origIdx)}
                   className={`qv-arcade-btn min-h-[68px] rounded-2xl border-2 border-[#1C1917] px-4 py-3 font-display text-base sm:text-lg font-extrabold text-white text-left ${
                     isWrong ? 'opacity-45 scale-95' : isRightReveal ? 'ring-4 ring-[#FDE047]' : ''
                   }`}

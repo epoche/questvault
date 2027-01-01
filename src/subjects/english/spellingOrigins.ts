@@ -95,8 +95,8 @@ export const BEE_LEVEL_META: Record<SpellingBeeLevel, SpellingBeeLevelMeta> = {
     id: 'three-bee',
     label: 'Three Bee',
     bees: '🐝🐝🐝',
-    gradeTag: 'Grade 5+ Finals',
-    zhTag: '冠軍字源挑戰',
+    gradeTag: 'Grade 6 / Finals',
+    zhTag: '小六冠軍字源挑戰',
     accentHex: '#7C3AED',
     bgHex: '#F5F3FF',
   },
@@ -237,7 +237,7 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     accentHex: '#0D9488',
     bgHex: '#F0FDFA',
     signatureClues: [
-      'Clean vowel beats (o-ri-ga-mi, tsu-na-mi, kar-a-o-ke)',
+      'Clean vowel beats (o-ri-ga-mi, tsu-na-mi, ka-ra-o-ke)',
       'Hard K instead of C, and pure vowels: a (/ah/), i (/ee/), u (/oo/), e (/eh/), o (/oh/)',
       'Arts, nature, martial arts, and culinary words with ts- or -ki endings',
     ],
@@ -269,12 +269,12 @@ export const SPELLING_ORIGIN_GUIDES: Record<SpellingOriginId, SpellingOriginGuid
     accentHex: '#9333EA',
     bgHex: '#FAF5FF',
     signatureClues: [
-      'Often features -oo, -a, -ow, or soft -j sounds (shampoo, veranda, bungalow, maharaja)',
+      'Often features -oo, -a, -ow, or soft -j sounds (shampoo, bungalow, maharaja, nirvana)',
       'Nature, shelter, spice, and mindfulness words borrowed via South Asian trade',
       'Watch for smooth ending vowels like -a, -ah, -oo, or -ow',
     ],
     decodingTip:
       'Listen for smooth ending vowels (-a, -oo, -i) and rich nature or heritage words from South Asia!',
-    exampleWords: ['veranda', 'shampoo', 'juggernaut', 'nirvana'],
+    exampleWords: ['bungalow', 'shampoo', 'juggernaut', 'nirvana'],
   },
 };

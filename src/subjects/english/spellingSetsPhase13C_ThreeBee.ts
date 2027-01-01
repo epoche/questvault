@@ -11,7 +11,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 1: GREEK SILENT P & PN ═══════════
   {
     id: 'en-spell-p13c-3b-01',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Greek Silent P & PN',
     subtitle: 'Master silent P openings in Greek pn-, ps-, and pt- words',
@@ -99,7 +99,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 2: GREEK CH = /k/ & Y ═══════════
   {
     id: 'en-spell-p13c-3b-02',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Greek CH = /k/ & Y',
     subtitle: 'Decode championship Greek roots packed with hard CH and middle Y',
@@ -187,7 +187,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 3: GREEK GRAND WORDS ═══════════
   {
     id: 'en-spell-p13c-3b-03',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Greek Grand Words',
     subtitle: 'Conquer sprawling multi-syllable classics from Greek myth and science',
@@ -275,7 +275,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 4: GREEK SCIENCE & SOUND ═══════════
   {
     id: 'en-spell-p13c-3b-04',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Greek Science & Sound',
     subtitle: 'Tackle sharp academic words from botany, math, and acoustics',
@@ -363,7 +363,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 5: FRENCH -ETTE ELEGANCE ═══════════
   {
     id: 'en-spell-p13c-3b-05',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'French -ette Elegance',
     subtitle: 'Spot stylish French endings with twin T\'s and hidden letter teams',
@@ -451,7 +451,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 6: FRENCH -EAU FLAIR ═══════════
   {
     id: 'en-spell-p13c-3b-06',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'French -eau Flair',
     subtitle: 'Let the three-vowel French team -eau sing a smooth long /oh/',
@@ -539,7 +539,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 7: FRENCH -IQUE MASTERY ═══════════
   {
     id: 'en-spell-p13c-3b-07',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'French -ique Mastery',
     subtitle: 'Spell crisp /eek/ endings with the signature French -ique pattern',
@@ -627,7 +627,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 8: FRENCH CHAMPIONSHIP CLASSICS ═══════════
   {
     id: 'en-spell-p13c-3b-08',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'French Championship Classics',
     subtitle: 'Defeat silent endings, soft -age, and double-letter French -eur traps',
@@ -715,7 +715,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 9: LATIN FINALS I ═══════════
   {
     id: 'en-spell-p13c-3b-09',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Latin Finals I',
     subtitle: 'Crack Latin prefixes, silent letters, and championship -tious endings',
@@ -803,7 +803,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 10: LATIN FINALS II ═══════════
   {
     id: 'en-spell-p13c-3b-10',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Latin Finals II',
     subtitle: 'Unlock expressive Latin adjectives and dramatic QU roots',
@@ -891,7 +891,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 11: LATIN FINALS III ═══════════
   {
     id: 'en-spell-p13c-3b-11',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Latin Finals III',
     subtitle: 'Beat notorious bee traps including the lone -sede verb and I-before-E flips',
@@ -979,7 +979,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 12: ITALIAN MUSIC HALL ═══════════
   {
     id: 'en-spell-p13c-3b-12',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Italian Music Hall',
     subtitle: 'Hear Italian double consonants, soft C/SC, and singing -o endings',
@@ -1067,7 +1067,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 13: ITALIAN KITCHEN & COAST ═══════════
   {
     id: 'en-spell-p13c-3b-13',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Italian Kitchen & Coast',
     subtitle: 'Spot Italian twin consonants, hard CCH, and crisp vowel endings',
@@ -1155,7 +1155,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 14: SPANISH TREASURES ═══════════
   {
     id: 'en-spell-p13c-3b-14',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Spanish Treasures',
     subtitle: 'Spell sun-drenched Spanish words with pure vowels and twin L\'s',
@@ -1243,7 +1243,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 15: GERMAN COMPOUNDS & EI ═══════════
   {
     id: 'en-spell-p13c-3b-15',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'German Compounds & EI',
     subtitle: 'Join crisp German noun blocks and spot E-I saying long /i/',
@@ -1331,7 +1331,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 16: JAPANESE CLEAN VOWELS ═══════════
   {
     id: 'en-spell-p13c-3b-16',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Japanese Clean Vowels',
     subtitle: 'Sound out open Japanese syllables using pure vowels and crisp K\'s',
@@ -1419,7 +1419,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 17: ARABIC STARS & SPICES ═══════════
   {
     id: 'en-spell-p13c-3b-17',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Arabic Stars & Spices',
     subtitle: 'Decode Arabic al- prefixes, astronomy terms, and golden trade words',
@@ -1431,7 +1431,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         word: 'algorithm',
         partOfSpeech: 'noun',
         languageOfOrigin: 'arabic',
-        syllables: 'al-go-rithm',
+        syllables: 'al-go-ri-thm',
         ruleTag: 'Arabic al- + -rithm',
         trickyPart: 'rithm',
         definition:
@@ -1507,7 +1507,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 18: SANSKRIT & HINDI GEMS ═══════════
   {
     id: 'en-spell-p13c-3b-18',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'Sanskrit & Hindi Gems',
     subtitle: 'Explore South Asian loanwords packed with vivid nature and story imagery',
@@ -1542,7 +1542,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         contextSentence:
           'Every summer evening, Grandpa sipped iced oolong tea on the shady wooden ___ overlooking the garden.',
         memoryTip:
-          'From Hindi/Sanskrit via Portuguese! Just ONE R and crisp vowels: VE-RAN-DA!',
+          'Originally from Portuguese "varanda," borrowed into Hindi and Bengali before reaching English! Just ONE R and crisp vowels: VE-RAN-DA!',
       },
       {
         id: 'sp-438',
@@ -1595,7 +1595,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 19: NATIONAL FINALS LEGENDS I ═══════════
   {
     id: 'en-spell-p13c-3b-19',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'National Finals Legends I',
     subtitle: 'Master five iconic bee stumpers named for kings, explorers, and botanists',
@@ -1675,7 +1675,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
         contextSentence:
           'Cascades of bright pink ___ spilled over the stucco garden wall in the warm summer breeze.',
         memoryTip:
-          'Named for French navigator Bougainville! Snap BOU + GAIN + VILLE together, then add one final A: BOU-GAIN-VILLE-A!',
+          'Named for French navigator Bougainville! Spell BOU-GAIN-VILLE, then add a final A (syllables: bou-gain-vil-lea)!',
       },
     ],
   },
@@ -1683,7 +1683,7 @@ export const SPELLING_SETS_PHASE13C_THREE_BEE: SpellingSet[] = [
   // ═══════════ SET 20: NATIONAL FINALS LEGENDS II ═══════════
   {
     id: 'en-spell-p13c-3b-20',
-    tier: 4,
+    tier: 5,
     beeLevel: 'three-bee',
     title: 'National Finals Legends II',
     subtitle: 'Step onto the championship microphone with five unforgettable grand-finale words',

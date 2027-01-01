@@ -704,7 +704,7 @@ export const BUILTIN_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         explanationEn:
           '"Although" sets up a contrast: while the canyon was moist, the arid desert trail was the opposite—extremely dry.',
         explanationZh:
-          'Although（雖然）帶出前後對比：後面是「綠意盎然又濕潤（moist）」，所以前面 arid 就是相反的「極度乾燥的」。',
+          'Although（雖然）帶出前後對比：後面是「綠意盎然又溼潤（moist）」，所以前面 arid 就是相反的「極度乾燥的」。',
       },
       {
         id: 'en-fig-06-q5',
@@ -1339,7 +1339,7 @@ export const BUILTIN_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         choices: [
           'Happening right now in the present time',
           'A steady flow of moving water in a river or ocean',
-          'A small dried berry baked into warm scones',
+          'A rising column of warm air lifting a soaring hawk',
           'A stream of electricity running through a wire',
         ],
         correctIndex: 1,

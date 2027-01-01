@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import {
   calculateChapterEpisodeTokens,
   CHAPTER_SERIES_CHEST_BONUS,
@@ -270,10 +271,14 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
         }
         return;
       }
-      const idx = ['1', '2', '3', '4'].indexOf(e.key);
-      if (idx >= 0 && currentQ && idx < currentQ.choices.length) {
-        e.preventDefault();
-        handlePickChoice(idx);
+      const displayIdx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (displayIdx >= 0 && currentQ && displayIdx < currentQ.choices.length) {
+        const order = shuffleChoiceIndices(currentQ.id, currentQ.choices.length);
+        const origIdx = order[displayIdx];
+        if (origIdx !== undefined) {
+          e.preventDefault();
+          handlePickChoice(origIdx);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -669,18 +674,19 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {currentQ.choices.map((ch, idx) => {
-              const style = CHOICE_STYLES[idx % CHOICE_STYLES.length];
-              const isCorrectChoice = idx === currentQ.correctIndex;
-              const isWrongPicked = wrongFeedback?.chosenIndex === idx;
+            {shuffleChoiceIndices(currentQ.id, currentQ.choices.length).map((origIdx, displayIdx) => {
+              const ch = currentQ.choices[origIdx];
+              const style = CHOICE_STYLES[displayIdx % CHOICE_STYLES.length];
+              const isCorrectChoice = origIdx === currentQ.correctIndex;
+              const isWrongPicked = wrongFeedback?.chosenIndex === origIdx;
               const dimmed = Boolean(wrongFeedback) && !isCorrectChoice && !isWrongPicked;
 
               return (
                 <button
-                  key={`${currentQ.id}-${idx}`}
+                  key={`${currentQ.id}-${origIdx}`}
                   type="button"
                   disabled={Boolean(wrongFeedback) || Boolean(correctBanner)}
-                  onClick={() => handlePickChoice(idx)}
+                  onClick={() => handlePickChoice(origIdx)}
                   className={`qv-arcade-btn min-h-[64px] rounded-2xl border-2 border-[#1C1917] px-4 py-3 text-white flex items-center justify-between gap-2 text-left transition-opacity ${
                     dimmed ? 'opacity-40' : 'opacity-100'
                   } ${

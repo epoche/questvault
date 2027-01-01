@@ -33,6 +33,7 @@ const MIN_OWN_WORDS_WITH_STARTER = 4;
 const MIN_OWN_WORDS_NO_STARTER = 4;
 
 const IRREGULAR_FAMILIES: string[][] = [
+  ['be', 'am', 'is', 'are', 'was', 'were', 'been', 'being'],
   ['rebuild', 'rebuilds', 'rebuilt', 'rebuilding'],
   ['build', 'builds', 'built', 'building'],
   ['nap', 'naps', 'napped', 'napping'],
@@ -41,6 +42,87 @@ const IRREGULAR_FAMILIES: string[][] = [
   ['write', 'writes', 'wrote', 'written', 'writing'],
   ['break', 'breaks', 'broke', 'broken', 'breaking'],
   ['leap', 'leaps', 'leaped', 'leapt', 'leaping'],
+  ['go', 'goes', 'went', 'gone', 'going'],
+  ['come', 'comes', 'came', 'coming'],
+  ['see', 'sees', 'saw', 'seen', 'seeing'],
+  ['make', 'makes', 'made', 'making'],
+  ['take', 'takes', 'took', 'taken', 'taking'],
+  ['give', 'gives', 'gave', 'given', 'giving'],
+  ['get', 'gets', 'got', 'gotten', 'getting'],
+  ['have', 'has', 'had', 'having'],
+  ['do', 'does', 'did', 'done', 'doing'],
+  ['say', 'says', 'said', 'saying'],
+  ['tell', 'tells', 'told', 'telling'],
+  ['speak', 'speaks', 'spoke', 'spoken', 'speaking'],
+  ['think', 'thinks', 'thought', 'thinking'],
+  ['know', 'knows', 'knew', 'known', 'knowing'],
+  ['feel', 'feels', 'felt', 'feeling'],
+  ['find', 'finds', 'found', 'finding'],
+  ['keep', 'keeps', 'kept', 'keeping'],
+  ['leave', 'leaves', 'left', 'leaving'],
+  ['bring', 'brings', 'brought', 'bringing'],
+  ['buy', 'buys', 'bought', 'buying'],
+  ['catch', 'catches', 'caught', 'catching'],
+  ['teach', 'teaches', 'taught', 'teaching'],
+  ['hold', 'holds', 'held', 'holding'],
+  ['lose', 'loses', 'lost', 'losing'],
+  ['meet', 'meets', 'met', 'meeting'],
+  ['pay', 'pays', 'paid', 'paying'],
+  ['put', 'puts', 'putting'],
+  ['read', 'reads', 'reading'],
+  ['run', 'runs', 'ran', 'running'],
+  ['swim', 'swims', 'swam', 'swum', 'swimming'],
+  ['fly', 'flies', 'flew', 'flown', 'flying'],
+  ['ride', 'rides', 'rode', 'ridden', 'riding'],
+  ['drive', 'drives', 'drove', 'driven', 'driving'],
+  ['eat', 'eats', 'ate', 'eaten', 'eating'],
+  ['drink', 'drinks', 'drank', 'drunk', 'drinking'],
+  ['sleep', 'sleeps', 'slept', 'sleeping'],
+  ['sit', 'sits', 'sat', 'sitting'],
+  ['stand', 'stands', 'stood', 'standing'],
+  ['fall', 'falls', 'fell', 'fallen', 'falling'],
+  ['grow', 'grows', 'grew', 'grown', 'growing'],
+  ['draw', 'draws', 'drew', 'drawn', 'drawing'],
+  ['choose', 'chooses', 'chose', 'chosen', 'choosing'],
+  ['begin', 'begins', 'began', 'begun', 'beginning'],
+  ['win', 'wins', 'won', 'winning'],
+  ['wear', 'wears', 'wore', 'worn', 'wearing'],
+  ['throw', 'throws', 'threw', 'thrown', 'throwing'],
+  ['send', 'sends', 'sent', 'sending'],
+  ['spend', 'spends', 'spent', 'spending'],
+  ['sing', 'sings', 'sang', 'sung', 'singing'],
+  ['show', 'shows', 'showed', 'shown', 'showing'],
+  ['shine', 'shines', 'shone', 'shining'],
+  ['blow', 'blows', 'blew', 'blown', 'blowing'],
+  ['let', 'lets', 'letting'],
+  ['hide', 'hides', 'hid', 'hidden', 'hiding'],
+  ['hit', 'hits', 'hitting'],
+  ['cut', 'cuts', 'cutting'],
+  ['shut', 'shuts', 'shutting'],
+  ['set', 'sets', 'setting'],
+  ['feed', 'feeds', 'fed', 'feeding'],
+  ['lead', 'leads', 'led', 'leading'],
+  ['shake', 'shakes', 'shook', 'shaken', 'shaking'],
+  ['wake', 'wakes', 'woke', 'woken', 'waking'],
+  ['bite', 'bites', 'bit', 'bitten', 'biting'],
+  ['freeze', 'freezes', 'froze', 'frozen', 'freezing'],
+  ['steal', 'steals', 'stole', 'stolen', 'stealing'],
+  ['swing', 'swings', 'swung', 'swinging'],
+  ['hang', 'hangs', 'hung', 'hanging'],
+  ['dig', 'digs', 'dug', 'digging'],
+  ['stick', 'sticks', 'stuck', 'sticking'],
+  ['ring', 'rings', 'rang', 'rung', 'ringing'],
+  ['rise', 'rises', 'rose', 'risen', 'rising'],
+  ['sink', 'sinks', 'sank', 'sunk', 'sinking'],
+  ['tear', 'tears', 'tore', 'torn', 'tearing'],
+  ['slide', 'slides', 'slid', 'sliding'],
+  ['bend', 'bends', 'bent', 'bending'],
+  ['spin', 'spins', 'spun', 'spinning'],
+  ['burn', 'burns', 'burned', 'burnt', 'burning'],
+  ['spill', 'spills', 'spilled', 'spilt', 'spilling'],
+  ['strike', 'strikes', 'struck', 'striking'],
+  ['kneel', 'kneels', 'knelt', 'kneeled', 'kneeling'],
+  ['knit', 'knits', 'knitted', 'knitting'],
   ['phenomenon', 'phenomena', 'phenomenons'],
   ['oasis', 'oases'],
   ['hypothesis', 'hypotheses'],
@@ -89,12 +171,21 @@ const IRREGULAR_AND_CORE_VERBS: readonly string[] = [
   'forget', 'forgets', 'forgot', 'forgotten', 'forgive', 'forgives', 'forgave', 'forgiven',
   'understand', 'understands', 'understood', 'spin', 'spins', 'spun', 'bend', 'bends', 'bent',
   'lay', 'lays', 'laid', 'lie', 'lies', 'burn', 'burns', 'burnt', 'leap', 'leaps', 'leapt',
+  'kneel', 'kneels', 'knelt', 'knit', 'knits', 'knitted', 'knitting', 'strike', 'strikes', 'struck',
+  'rise', 'rises', 'rose', 'risen', 'sell', 'sells', 'sold',
   'use', 'uses', 'used', 'cry', 'cries', 'cried', 'try', 'tries', 'tried',
   'die', 'dies', 'died', 'tie', 'ties', 'tied', 'fry', 'fries', 'fried', 'dry', 'dries', 'dried',
   'carry', 'carries', 'carried', 'study', 'studies', 'studied', 'tidy', 'tidies', 'tidied',
   'verify', 'verifies', 'verified', 'classify', 'classifies', 'classified',
   'justify', 'justifies', 'justified', 'reply', 'replies', 'replied',
   'nap', 'naps', 'napped', 'napping', 'skip', 'skips', 'skipped', 'skipping',
+  'chop', 'chops', 'chopped', 'chopping', 'clap', 'claps', 'clapped', 'clapping',
+  'flap', 'flaps', 'flapped', 'flapping', 'grin', 'grins', 'grinned', 'grinning',
+  'hum', 'hums', 'hummed', 'humming', 'nod', 'nods', 'nodded', 'nodding',
+  'scrub', 'scrubs', 'scrubbed', 'scrubbing', 'sip', 'sips', 'sipped', 'sipping',
+  'snap', 'snaps', 'snapped', 'snapping', 'tap', 'taps', 'tapped', 'tapping',
+  'trot', 'trots', 'trotted', 'trotting', 'tug', 'tugs', 'tugged', 'tugging',
+  'wag', 'wags', 'wagged', 'wagging',
 ];
 
 /**
@@ -103,24 +194,24 @@ const IRREGULAR_AND_CORE_VERBS: readonly string[] = [
  */
 const REGULAR_VERB_STEMS: readonly string[] = [
   // Everyday Grade 1–5 actions
-  'accept', 'add', 'agree', 'allow', 'answer', 'appear', 'arrive', 'ask', 'avoid',
-  'bake', 'bark', 'believe', 'belong', 'bloom', 'borrow', 'call', 'cause', 'change',
-  'chase', 'check', 'chirp', 'clean', 'climb', 'close', 'collect', 'cook', 'count',
-  'crawl', 'create', 'cross', 'dance', 'decide', 'decorate', 'describe', 'design', 'dive',
-  'drop', 'earn', 'enjoy', 'enter', 'escape', 'expect', 'explain', 'finish', 'fix',
-  'float', 'fold', 'follow', 'giggle', 'glow', 'grab', 'greet', 'guard', 'guess',
-  'happen', 'help', 'hope', 'hug', 'imagine', 'improve', 'invent', 'invest', 'invite', 'join',
+  'accept', 'add', 'agree', 'allow', 'amaze', 'answer', 'appear', 'arrive', 'ask', 'avoid',
+  'bake', 'bark', 'believe', 'belong', 'bloom', 'boil', 'borrow', 'call', 'cause', 'change',
+  'chase', 'check', 'chew', 'chirp', 'clean', 'climb', 'close', 'collect', 'confuse', 'cook', 'count',
+  'crawl', 'create', 'cross', 'dance', 'decide', 'decorate', 'delight', 'describe', 'design', 'disappoint', 'dive',
+  'drift', 'drop', 'earn', 'enjoy', 'enter', 'escape', 'expect', 'explain', 'fascinate', 'finish', 'fix',
+  'float', 'fold', 'follow', 'frighten', 'giggle', 'glow', 'grab', 'greet', 'guard', 'guess',
+  'happen', 'help', 'hoot', 'hope', 'hug', 'imagine', 'improve', 'invent', 'invest', 'invite', 'join',
   'jump', 'kick', 'knock', 'laugh', 'learn', 'lift', 'like', 'live', 'look', 'love',
   'matter', 'measure', 'melt', 'miss', 'mix', 'monitor', 'move', 'need', 'notice', 'offer',
-  'open', 'pack', 'paint', 'pass', 'pet', 'pick', 'plan', 'plant', 'play', 'pour',
+  'open', 'pack', 'paint', 'pass', 'peel', 'pet', 'pick', 'plan', 'plant', 'play', 'please', 'poke', 'pour',
   'practice', 'prefer', 'pretend', 'prevent', 'promise', 'pull', 'push', 'rain',
   'reach', 'realize', 'recognize', 'refuse', 'remember', 'repair', 'return', 'roam',
-  'roar', 'roll', 'save', 'scream', 'search', 'seem', 'shimmer', 'shout', 'sigh',
-  'slip', 'smell', 'smile', 'solve', 'sound', 'sparkle', 'spill', 'splash', 'squeeze',
-  'stare', 'start', 'stay', 'stir', 'stop', 'stretch', 'succeed', 'survive', 'talk',
-  'taste', 'tend', 'thank', 'touch', 'travel', 'trip', 'turn', 'visit', 'wait',
-  'walk', 'want', 'warn', 'wash', 'watch', 'wave', 'weather', 'wish', 'wonder',
-  'work', 'wrap', 'yell',
+  'roar', 'roll', 'save', 'scoop', 'scream', 'search', 'seem', 'shimmer', 'shout', 'sigh',
+  'sketch', 'slip', 'smell', 'smile', 'sniff', 'solve', 'sound', 'sparkle', 'spill', 'splash', 'squeeze',
+  'stare', 'start', 'stay', 'stir', 'stomp', 'stop', 'stretch', 'succeed', 'surprise', 'survive', 'talk',
+  'taste', 'tend', 'terrify', 'thank', 'thrill', 'touch', 'travel', 'trip', 'turn', 'visit', 'wait',
+  'walk', 'want', 'warn', 'wash', 'watch', 'wave', 'weather', 'wish', 'wobble', 'wonder',
+  'work', 'worry', 'wrap', 'yawn', 'yell',
   // All built-in English word-set verbs (base stems, Phases 1–11)
   'acknowledge', 'advocate', 'analyze', 'anticipate', 'apologize', 'applaud', 'approximate',
   'arrange', 'attract', 'blaze', 'bounce', 'celebrate', 'chatter', 'cheer', 'clamber',
@@ -144,31 +235,6 @@ const REGULAR_VERB_STEMS: readonly string[] = [
   'reconcile', 'reform', 'scrutinize', 'substantiate', 'symbolize',
 ];
 
-function buildCommonVerbsSet(): Set<string> {
-  const verbs = new Set<string>(IRREGULAR_AND_CORE_VERBS);
-  for (const stem of REGULAR_VERB_STEMS) {
-    verbs.add(stem);
-    if (/(?:s|sh|ch|x|z|o)$/.test(stem)) {
-      verbs.add(`${stem}es`);
-    } else if (stem.endsWith('y') && !/[aeiou]y$/.test(stem)) {
-      verbs.add(`${stem.slice(0, -1)}ies`);
-      verbs.add(`${stem.slice(0, -1)}ied`);
-    } else {
-      verbs.add(`${stem}s`);
-    }
-    if (stem.endsWith('e')) {
-      verbs.add(`${stem}d`);
-      verbs.add(`${stem.slice(0, -1)}ing`);
-    } else {
-      verbs.add(`${stem}ed`);
-      verbs.add(`${stem}ing`);
-    }
-  }
-  return verbs;
-}
-
-const COMMON_VERBS = buildCommonVerbsSet();
-
 /**
  * Common non-verb nouns/adjectives ending in -ing or -ed so they never falsely
  * pass the verb-presence check on verbless fragments.
@@ -177,7 +243,47 @@ const NON_VERB_ING_ED = new Set<string>([
   'morning', 'evening', 'spring', 'thing', 'nothing', 'something', 'everything', 'anything',
   'ceiling', 'wedding', 'pudding', 'lightning', 'string', 'hundred', 'wicked', 'sacred',
   'crooked', 'ragged', 'jagged', 'rugged', 'speed', 'greed', 'creed', 'steed', 'shred',
+  'talented', 'skilled', 'experienced', 'beloved', 'gifted', 'winged', 'striped', 'spotted',
+  'retired', 'crowded', 'determined', 'exhausted', 'excited', 'tired', 'bored',
+  'building', 'painting', 'drawing', 'feeling', 'meaning', 'meeting', 'setting',
+  'sibling', 'darling', 'duckling', 'seedling', 'sapling', 'starling', 'railing',
+  'bedding', 'frosting', 'icing', 'clothing',
+  'exciting', 'interesting', 'amazing', 'boring', 'surprising', 'frightening',
+  'confusing', 'disappointing', 'fascinating', 'thrilling', 'terrifying', 'exhausting',
+  'tiring', 'worrying',
 ]);
+
+function buildCommonVerbsSet(): Set<string> {
+  const verbs = new Set<string>(IRREGULAR_AND_CORE_VERBS);
+  for (const stem of REGULAR_VERB_STEMS) {
+    verbs.add(stem);
+    const isConsonantY = stem.endsWith('y') && !/[aeiou]y$/.test(stem);
+    if (/(?:s|sh|ch|x|z|o)$/.test(stem)) {
+      verbs.add(`${stem}es`);
+    } else if (isConsonantY) {
+      verbs.add(`${stem.slice(0, -1)}ies`);
+      verbs.add(`${stem.slice(0, -1)}ied`);
+    } else {
+      verbs.add(`${stem}s`);
+    }
+    if (stem.endsWith('e')) {
+      verbs.add(`${stem}d`);
+      verbs.add(`${stem.slice(0, -1)}ing`);
+    } else if (isConsonantY) {
+      verbs.add(`${stem}ing`);
+    } else {
+      verbs.add(`${stem}ed`);
+      verbs.add(`${stem}ing`);
+    }
+  }
+  // Ensure adjectival/nominal -ing/-ed words cannot bypass verbless-fragment detection via COMMON_VERBS
+  for (const nonVerb of NON_VERB_ING_ED) {
+    verbs.delete(nonVerb);
+  }
+  return verbs;
+}
+
+const COMMON_VERBS = buildCommonVerbsSet();
 
 /**
  * Pronouns/wh-words where "'s" represents the contraction "is"/"has" rather than
@@ -202,8 +308,9 @@ const FALLBACK_STARTER_PATTERNS: readonly string[] = [
 ];
 
 function addSuffixesForStem(stem: string, forms: Set<string>): void {
-  if (stem.length < 2) return;
+  if (!stem) return;
   forms.add(stem);
+  if (stem.length < 2) return;
   forms.add(`${stem}s`);
   forms.add(`${stem}es`);
   forms.add(`${stem}ed`);
@@ -214,13 +321,25 @@ function addSuffixesForStem(stem: string, forms: Set<string>): void {
   forms.add(`${stem}est`);
   forms.add(`${stem}ness`);
 
+  if (stem.endsWith('le') && stem.length > 3 && !/[aeiou]le$/.test(stem)) {
+    // gentle -> gently, comfortable -> comfortably, capable -> capably
+    forms.add(`${stem.slice(0, -1)}y`);
+  }
+
+  if (stem.endsWith('ic') && stem.length > 3) {
+    // ecstatic -> ecstatically, dramatic -> dramatically, frantic -> frantically
+    forms.add(`${stem}ally`);
+  }
+
   if (stem.endsWith('e') && stem.length > 2) {
     const noE = stem.slice(0, -1);
     forms.add(`${noE}ing`);
     forms.add(`${noE}ed`);
     forms.add(`${noE}er`);
     forms.add(`${noE}est`);
-    forms.add(`${noE}ly`);
+    if (!stem.endsWith('le')) {
+      forms.add(`${noE}ly`);
+    }
   }
 
   if (stem.endsWith('y') && stem.length > 2) {
@@ -305,13 +424,44 @@ function looksLikePromptCopy(tokens: string[], promptScenario?: string): boolean
   return tokens.length >= MIN_WORD_COUNT && originalWords.length < 3;
 }
 
+function matchMultiWordTarget(
+  tokens: string[],
+  normalizedTarget: string,
+  mask?: boolean[],
+): boolean {
+  const phraseTokens = tokenizeWords(normalizedTarget);
+  if (phraseTokens.length === 0 || phraseTokens.length > tokens.length) return false;
+  // Allow inflecting the first word of a multi-word verb idiom (e.g. "break the ice" -> "broke the ice",
+  // "spill the beans" -> "spilled the beans", "go the extra mile" -> "went the extra mile").
+  const leadForms = new Set(buildInflectionForms(phraseTokens[0]));
+  let matchedAny = false;
+  for (let i = 0; i <= tokens.length - phraseTokens.length; i += 1) {
+    if (!leadForms.has(tokens[i])) continue;
+    let ok = true;
+    for (let j = 1; j < phraseTokens.length; j += 1) {
+      if (tokens[i + j] !== phraseTokens[j]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
+      matchedAny = true;
+      if (mask) {
+        for (let j = 0; j < phraseTokens.length; j += 1) {
+          mask[i + j] = true;
+        }
+      }
+    }
+  }
+  return matchedAny;
+}
+
 function matchesTargetWord(tokens: string[], targetWord: string): boolean {
   const normalizedTarget = targetWord.trim().toLowerCase();
   if (!normalizedTarget) return false;
 
   if (normalizedTarget.includes(' ')) {
-    const joined = tokens.join(' ');
-    return joined.includes(normalizedTarget);
+    return matchMultiWordTarget(tokens, normalizedTarget);
   }
 
   const forms = new Set(buildInflectionForms(normalizedTarget));
@@ -463,7 +613,7 @@ export function evaluateWritingSubmission(
   for (const tw of matchedWords) {
     const norm = tw.trim().toLowerCase();
     if (norm.includes(' ')) {
-      markSubsequenceMatches(validTokens, tokenizeWords(norm), targetMask);
+      matchMultiWordTarget(validTokens, norm, targetMask);
     } else {
       const forms = new Set(buildInflectionForms(norm));
       for (let i = 0; i < validTokens.length; i += 1) {

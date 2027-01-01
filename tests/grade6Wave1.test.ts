@@ -200,7 +200,7 @@ function verifyGrade6MathSemantics(id: string, prompt: string, answer: string): 
         : `Bad chicken/rabbit solution: ${answer} for ${heads} heads, ${legs} legs`;
     }
     case 'm-g6-tree-planting': {
-      const m = prompt.match(/every (\d+) m along one side of a (\d+) m road/);
+      const m = prompt.match(/every (\d+) m along one side of an? (\d+) m road/);
       if (!m) return `Unmatched tree-planting prompt: ${prompt}`;
       const expected = `${Number(m[2]) / Number(m[1]) + 1} trees`;
       return answer === expected ? null : `Expected ${expected}, got ${answer}`;

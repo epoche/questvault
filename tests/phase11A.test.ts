@@ -86,16 +86,20 @@ describe('Phase 11A — Grade 2–5 Architecture & Math G2/G5 Dynamic Engine (9,
             expect(item.correctAnswer).toBe(`${sum}¢`);
           }
           if (item.id === 'm-g5-dec-add') {
-            const m = item.sprintPrompt.match(/^What is (\d+\.\d{2}) \+ (\d+\.\d{2})\?$/);
+            const m = item.sprintPrompt.match(/^What is (\d+(?:\.\d+)?) \+ (\d+(?:\.\d+)?)\?$/);
             expect(m).toBeTruthy();
-            const expected = ((Math.round(Number(m![1]) * 100) + Math.round(Number(m![2]) * 100)) / 100).toFixed(2);
+            const sumH = Math.round(Number(m![1]) * 100) + Math.round(Number(m![2]) * 100);
+            const expected = sumH % 100 === 0 ? String(sumH / 100) : (sumH / 100).toFixed(2).replace(/0+$/, '');
             expect(item.correctAnswer).toBe(expected);
+            expect(item.correctAnswer).not.toMatch(/\.\d*0$/);
           }
           if (item.id === 'm-g5-dec-sub') {
-            const m = item.sprintPrompt.match(/^What is (\d+\.\d{2}) − (\d+\.\d{2})\?$/);
+            const m = item.sprintPrompt.match(/^What is (\d+(?:\.\d+)?) − (\d+(?:\.\d+)?)\?$/);
             expect(m).toBeTruthy();
-            const expected = ((Math.round(Number(m![1]) * 100) - Math.round(Number(m![2]) * 100)) / 100).toFixed(2);
+            const diffH = Math.round(Number(m![1]) * 100) - Math.round(Number(m![2]) * 100);
+            const expected = diffH % 100 === 0 ? String(diffH / 100) : (diffH / 100).toFixed(2).replace(/0+$/, '');
             expect(item.correctAnswer).toBe(expected);
+            expect(item.correctAnswer).not.toMatch(/\.\d*0$/);
           }
           if (item.id === 'm-g5-vol-prism' && item.sprintVisual?.kind === 'volume-prism') {
             const { length, width, height, showVolume } = item.sprintVisual;

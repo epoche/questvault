@@ -1075,7 +1075,7 @@ export const PHASE11_CHINESE_SETS: ChineseWordSet[] = [
         plainBridge: '心胸開闊，願意體諒和包容別人的小過錯',
         contextSentence: '同學不小心撞倒我的水彩盤，我選擇用___的心一笑置之。',
         sprintSentence: '學會尊重並___與自己不同的文化，世界會變得更友善。',
-        upgradeBefore: '姐姐擁有溫柔又',
+        upgradeBefore: '姊姊擁有溫柔又',
         upgradePlainSpan: '心胸開闊願意包容',
         upgradeAfter: '的氣度，從不為小事斤斤計較。',
       },

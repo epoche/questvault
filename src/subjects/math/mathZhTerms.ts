@@ -11,7 +11,7 @@ const SET_ID_TO_ZH_TERM: Record<string, string> = {
   'math-g2-regrouping-add-sub': '二位數進位加法與退位減法',
   'math-g2-skip-count-arrays': '連加、倍數與乘法陣列',
   'math-g2-shapes-halves': '平面圖形與平分（二分之一／四分之一）',
-  'math-g2-picture-bar-data': '象形統計圖與長條圖',
+  'math-g2-picture-bar-data': '圖像表與長條圖',
   'math-g2-one-step-stories': '錢幣換算與一步驟應用題',
 
   // Grade 3 (tier 2) & foundational sets — questSets / questSetsExpansion / questSetsPhase2 / questSetsExpansion2
@@ -31,7 +31,7 @@ const SET_ID_TO_ZH_TERM: Record<string, string> = {
   'math-t2-area-perim-mix': '面積、周長與未知邊長',
   'math-t2-money': '錢幣計算與找零應用',
   'math-t2-angles-lines': '銳角／直角／鈍角與垂直平行',
-  'math-t2-remainders': '有餘數的除法與進一／去尾',
+  'math-t2-remainders': '有餘數的除法與無條件進入／捨去',
   'math-t2-mixed-numbers': '帶分數與假分數互換',
 
   // Grade 4 (tier 3)
@@ -53,13 +53,13 @@ const SET_ID_TO_ZH_TERM: Record<string, string> = {
   'math-t4-pro-word-probs': '進階線段圖多步驟應用題',
   'math-t4-angle-measure': '量角器測角與角度加減',
   'math-t4-line-plots': '分數折線點圖與資料分析',
-  'math-t4-coord-grid': '平面直角座標與位置表示',
+  'math-t4-coord-grid': '坐標平面與數對位置',
   'math-t4-decimal-ops': '二位小數與百分位運算',
   'math-g5-decimal-ops': '小數加減與小數乘法',
   'math-g5-unlike-fractions': '異分母分數通分與加減',
   'math-g5-volume-prisms': '長方體與正方體體積（立方公分）',
   'math-g5-order-of-ops': '整數四則運算順序（先乘除後加減）',
-  'math-g5-coord-patterns': '座標規律與數對關係',
+  'math-g5-coord-patterns': '坐標規律與數對關係',
   'math-g5-multi-step-ratios': '單位量、單價與多步驟比率問題',
 
   // Grade 6 (tier 5) — questSetsGrade6
@@ -76,7 +76,7 @@ const SET_ID_TO_ZH_TERM: Record<string, string> = {
 };
 
 const CONCEPT_KEYWORD_ZH: ReadonlyArray<readonly [RegExp, string]> = [
-  [/greatest common factor|\bgcf\b/i, '最大公因數（GCF）'],
+  [/greatest common factor|\bgcf\b|\bgcd\b/i, '最大公因數（GCF）'],
   [/least common multiple|\blcm\b/i, '最小公倍數（LCM）'],
   [/prime factor/i, '質因數分解'],
   [/equivalent fraction/i, '等值分數'],
@@ -94,12 +94,17 @@ const CONCEPT_KEYWORD_ZH: ReadonlyArray<readonly [RegExp, string]> = [
   [/rhombus/i, '菱形（四邊等長、對邊平行）'],
   [/diameter|radius/i, '圓心、半徑與直徑（直徑＝2 × 半徑）'],
   [/pie chart|circle graph/i, '圓形圖與百分率'],
-  [/\bspeed\b|distance\s*[÷=]|unit rate/i, '速率＝距離 ÷ 時間（單位速率）'],
+  [/unit rate|unit price/i, '單位量與單價'],
+  [/distance\s*÷\s*speed|\bfind\s+(?:the\s+|elapsed\s+|total\s+)?time\b/i, '時間＝距離 ÷ 速率'],
+  [/speed\s*×\s*time|\bfind\s+(?:the\s+|total\s+)?distance\b/i, '距離＝速率 × 時間'],
+  [/\bspeed\b|distance\s*[÷=]/i, '速率＝距離 ÷ 時間'],
   [/order of operations|pemdas/i, '四則運算順序（括號優先、先乘除後加減）'],
+  [/simplify.*ratio|simplest.*ratio/i, '最簡整數比'],
   [/\bratio\b|proportion/i, '比、比值與比例式'],
+  [/surface area/i, '柱體表面積'],
   [/volume|prism|cylinder/i, '柱體體積（底面積 × 高）'],
   [/scale factor|scale map/i, '縮圖與比例尺'],
-  [/coordinate/i, '直角座標（橫軸 x, 縱軸 y）'],
+  [/coordinate/i, '坐標平面（橫軸 x, 縱軸 y）'],
   [/symmetry/i, '線對稱圖形與對稱軸'],
   [/perimeter/i, '周長與面積'],
   [/萬|億|billion|million/i, '台灣四位分節（萬／億）vs 英文三位分節'],

@@ -51,6 +51,8 @@ import {
   MAX_SPELLING_MOCK_HISTORY,
 } from '../subjects/english/spellingStateHelpers';
 import {
+  CUSTOM_SPELLING_WORD_RE,
+  escapeSpellingRegExp,
   MAX_COMPETITION_SPELLING_WORDS,
   MAX_WEEKLY_SPELLING_WORDS,
   sanitizeCustomSyllables,
@@ -1057,8 +1059,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           for (const rawWord of rawSet.words) {
             if (cleanWords.length >= wordCap) break;
             if (!isRecord(rawWord) || typeof rawWord.word !== 'string') continue;
-            const w = rawWord.word.trim().toLowerCase();
-            if (!/^[a-z]{2,24}$/.test(w) || seenW.has(w)) continue;
+            const w = rawWord.word.trim().toLowerCase().replace(/[’‘]/g, "'");
+            if (!CUSTOM_SPELLING_WORD_RE.test(w) || seenW.has(w)) continue;
             seenW.add(w);
             const def =
               typeof rawWord.definition === 'string' && rawWord.definition.trim()
@@ -1076,8 +1078,9 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               typeof rawWord.contextSentence === 'string' && rawWord.contextSentence.trim()
                 ? rawWord.contextSentence.trim().slice(0, 200)
                 : undefined;
+            const wordRe = new RegExp(`\\b${escapeSpellingRegExp(w)}\\b`, 'i');
             const contextSentence =
-              rawSent && rawSent.includes('___') && !new RegExp(`\\b${w}\\b`, 'i').test(rawSent)
+              rawSent && rawSent.includes('___') && !wordRe.test(rawSent)
                 ? rawSent
                 : undefined;
             cleanWords.push({

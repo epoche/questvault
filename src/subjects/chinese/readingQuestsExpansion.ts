@@ -233,7 +233,7 @@ export const EXPANSION_CHINESE_READING_QUESTS: ReadingQuestSet[] = [
     id: 'zh-read-g4-tw-wildlife',
     subjectId: 'chinese',
     tier: 3,
-    title: '台灣特有種保育筆記',
+    title: '台灣原生與特有保育筆記',
     shortTag: '生態科普',
     accentHex: '#059669',
     bgHex: '#ECFDF5',

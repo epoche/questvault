@@ -5,6 +5,7 @@ import { recordWordOutcome } from '../mastery';
 import { getIsoWeekKey, ISO_WEEK_KEY_RE } from '../playerHelpers';
 import { clearSoloCheckOnSoloPass } from '../soloCheck';
 import { applySpellingWordOutcomes } from '../../subjects/english/spellingStateHelpers';
+import { getFactHeatmapKey, recordFactAttempt } from '../../subjects/math/factFluencyEngine';
 import type { DifficultyTier, PlayerState } from '../types';
 import {
   DEFAULT_WEEKLY_EXAM_CONFIG,
@@ -359,6 +360,7 @@ export function settleWeeklyOfficialExam(
   const seenFingerprints: string[] = [];
 
   let nextMastery = prev.wordMastery;
+  let nextMathFacts = prev.mathFactMastery;
   const existingOralGrades: Record<string, OralGradeValue> = {
     ...(prev.weeklyExamHistory?.[input.weekKey]?.oralCheckGrades ?? {}),
   };
@@ -422,6 +424,14 @@ export function settleWeeklyOfficialExam(
         outcome: out.correct ? 'clean' : 'missed',
         nowIso,
       });
+    } else if (q.masteryRef?.kind === 'math-fact') {
+      const factKey = getFactHeatmapKey(q.masteryRef.a, q.masteryRef.b);
+      nextMathFacts = recordFactAttempt(
+        nextMathFacts,
+        factKey,
+        out.correct,
+        out.correct ? 3200 : 8000,
+      );
     }
 
     if (!out.correct) {
@@ -433,7 +443,9 @@ export function settleWeeklyOfficialExam(
             ? q.masteryRef.word
             : q.masteryRef?.kind === 'spelling'
               ? q.masteryRef.word
-              : q.id,
+              : q.masteryRef?.kind === 'math-fact'
+                ? getFactHeatmapKey(q.masteryRef.a, q.masteryRef.b)
+                : q.id,
         label: q.sourceBadgeZh,
         tier: q.tier,
       });
@@ -563,6 +575,7 @@ export function settleWeeklyOfficialExam(
     tokens: prev.tokens + tokensAwarded,
     starDust: (prev.starDust ?? 0) + starDustAwarded,
     wordMastery: nextMastery,
+    ...(nextMathFacts ? { mathFactMastery: nextMathFacts } : {}),
     runHistory: runUpdate.runHistory,
     ...(runUpdate.archivedDailyLog ? { archivedDailyLog: runUpdate.archivedDailyLog } : {}),
     weeklyExamHistory: nextHistory,
@@ -621,6 +634,8 @@ export function settleWeeklyOfficialExam(
  * Pure helper: applies parent oral-rubric grading for Tier-3 OneStudy+ exam questions,
  * recomputes that official attempt's score, and safely awards the ONCE-PER-WEEK pass/crown
  * reward if oral points push the student over the threshold.
+ * When a parent grades an oral checkpoint as `'miss'`, the corresponding OneStudy+ lesson
+ * is flagged `'needs-review'` and logged into `weeklyMistakeEvents` so remedial review closes the loop.
  */
 export function applyParentOralGrades(
   prev: PlayerState,
@@ -649,14 +664,19 @@ export function applyParentOralGrades(
       ? new Set(target.oralQuestionIds)
       : null;
 
+  const prevGrades = rec.oralCheckGrades ?? {};
   const cleanGrades: Record<string, OralGradeValue> = {
-    ...(rec.oralCheckGrades ?? {}),
+    ...prevGrades,
   };
+  const newlyMissedOralIds: string[] = [];
   for (const [qid, val] of Object.entries(grades)) {
     const safeKey = qid.trim().slice(0, 80);
     if (!isSafeRecordKey(safeKey)) continue;
     if (allowedOralIds && !allowedOralIds.has(safeKey)) continue;
     if (val === 'pass' || val === 'partial' || val === 'miss') {
+      if (val === 'miss' && prevGrades[safeKey] !== 'miss') {
+        newlyMissedOralIds.push(safeKey);
+      }
       cleanGrades[safeKey] = val;
     }
   }
@@ -770,16 +790,70 @@ export function applyParentOralGrades(
       : r,
   );
 
+  // Close feedback loop: flag missed OneStudy+ oral lessons back to 'needs-review'
+  // and record a weekly mistake event so parents & remedial review surface the gap.
+  const oralMistakeEvents: NewMistakeEventInput[] = [];
+  let nextExternalCourses = prev.externalCourses;
+  if (newlyMissedOralIds.length > 0) {
+    const matchedIds = new Set<string>();
+    if (prev.externalCourses && prev.externalCourses.length > 0) {
+      let coursesChanged = false;
+      const clonedCourses = prev.externalCourses.map((course) => {
+        let lessonsChanged = false;
+        const nextLessons = course.lessons.map((lesson) => {
+          const prefix = `exam-oral-${course.id}-${lesson.id}-`;
+          const hitIds = newlyMissedOralIds.filter(
+            (id) => id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length)),
+          );
+          if (hitIds.length === 0) return lesson;
+          for (const hitId of hitIds) {
+            matchedIds.add(hitId);
+            oralMistakeEvents.push({
+              subjectTag: 'onestudy',
+              sourceQuestId: `ext:${course.id}:${lesson.id}`,
+              itemKey: hitId,
+              label: `OneStudy+ 口述檢核 · ${lesson.title.slice(0, 18)}`,
+            });
+          }
+          if (lesson.reviewStatus === 'needs-review') return lesson;
+          lessonsChanged = true;
+          return { ...lesson, reviewStatus: 'needs-review' as const };
+        });
+        if (!lessonsChanged) return course;
+        coursesChanged = true;
+        return { ...course, lessons: nextLessons };
+      });
+      if (coursesChanged) {
+        nextExternalCourses = clonedCourses;
+      }
+    }
+    for (const qid of newlyMissedOralIds) {
+      if (matchedIds.has(qid)) continue;
+      oralMistakeEvents.push({
+        subjectTag: 'onestudy',
+        sourceQuestId: 'onestudy-oral',
+        itemKey: qid,
+        label: 'OneStudy+ 口述檢核待補強',
+      });
+    }
+  }
+
   let nextState: PlayerState = {
     ...prev,
     tokens: prev.tokens + tokensAwarded,
     starDust: (prev.starDust ?? 0) + starDustAwarded,
     runHistory: nextRunHistory,
+    ...(nextExternalCourses !== prev.externalCourses
+      ? { externalCourses: nextExternalCourses }
+      : {}),
     weeklyExamHistory: {
       ...(prev.weeklyExamHistory ?? {}),
       [weekKey]: nextRecord,
     },
   };
+  if (oralMistakeEvents.length > 0) {
+    nextState = recordWeeklyMistakeEvents(nextState, oralMistakeEvents, nowIso);
+  }
   if (firstPass) {
     const dt = Number.isFinite(Date.parse(nowIso)) ? new Date(nowIso) : new Date();
     nextState = recordAdventureStamp(nextState, getLocalDateKey(dt), 'weekly-exam');
@@ -795,7 +869,7 @@ export function applyParentOralGrades(
 
 /**
  * Pure settlement for Pre-Exam Targeted Review Paper:
- * - Heals mastered items in `wordMastery` & updates Spelling flags
+ * - Updates `wordMastery`, `mathFactMastery`, and Spelling flags using genuine first-try outcomes
  * - Records fingerprints so the Official Weekly Exam will NOT repeat Pool A review items
  * - Marks `lastRemedialReviewAt` (unlocks fresh confidence before official retake)
  * - Grants 0 extra tokens to prevent farming while preserving genuine learning progress
@@ -815,9 +889,11 @@ export function settlePreExamReviewPaper(
   const safeElapsed = Math.max(0, Math.min(7200, Math.round(input.elapsedSec || 0)));
 
   let nextMastery = prev.wordMastery;
+  let nextMathFacts = prev.mathFactMastery;
   let healedCount = 0;
   const fingerprints: string[] = [];
   const spellingOutcomes: { word: string; correct: boolean }[] = [];
+  const mistakeEvents: NewMistakeEventInput[] = [];
   const subjectBreakdown: Partial<Record<ExamSubjectTag, WeeklyExamSubjectScore>> = {};
 
   for (const out of input.outcomes) {
@@ -833,13 +909,39 @@ export function settlePreExamReviewPaper(
         word: q.masteryRef.word,
         subjectId: q.masteryRef.subjectId,
         tier: q.masteryRef.tier,
-        outcome: 'clean', // Review paper uses mastery queue until understood
+        outcome: out.firstTryCorrect ? 'clean' : 'missed',
         nowIso,
       });
-      healedCount += 1;
+      if (out.firstTryCorrect) healedCount += 1;
     } else if (q.masteryRef?.kind === 'spelling') {
       spellingOutcomes.push({ word: q.masteryRef.word, correct: out.firstTryCorrect });
       if (out.firstTryCorrect) healedCount += 1;
+    } else if (q.masteryRef?.kind === 'math-fact') {
+      const factKey = getFactHeatmapKey(q.masteryRef.a, q.masteryRef.b);
+      nextMathFacts = recordFactAttempt(
+        nextMathFacts,
+        factKey,
+        out.firstTryCorrect,
+        out.firstTryCorrect ? 3200 : 8000,
+      );
+      if (out.firstTryCorrect) healedCount += 1;
+    }
+
+    if (!out.firstTryCorrect) {
+      mistakeEvents.push({
+        subjectTag: q.subjectTag,
+        sourceQuestId: q.sourceQuestId ?? `exam-review-${q.subjectTag}`,
+        itemKey:
+          q.masteryRef?.kind === 'word'
+            ? q.masteryRef.word
+            : q.masteryRef?.kind === 'spelling'
+              ? q.masteryRef.word
+              : q.masteryRef?.kind === 'math-fact'
+                ? getFactHeatmapKey(q.masteryRef.a, q.masteryRef.b)
+                : q.id,
+        label: q.sourceBadgeZh,
+        tier: q.tier,
+      });
     }
   }
 
@@ -888,6 +990,7 @@ export function settlePreExamReviewPaper(
   let nextState: PlayerState = {
     ...prev,
     wordMastery: nextMastery,
+    ...(nextMathFacts ? { mathFactMastery: nextMathFacts } : {}),
     weeklyExamHistory: trimExamHistoryMap({
       ...(prev.weeklyExamHistory ?? {}),
       [input.weekKey]: nextRecord,
@@ -902,6 +1005,10 @@ export function settlePreExamReviewPaper(
       nowIso,
     );
     nextState = spRes.state;
+  }
+
+  if (mistakeEvents.length > 0) {
+    nextState = recordWeeklyMistakeEvents(nextState, mistakeEvents, nowIso);
   }
 
   nextState = appendSeenExamFingerprints(nextState, input.weekKey, fingerprints);

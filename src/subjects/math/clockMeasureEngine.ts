@@ -1304,23 +1304,62 @@ function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuesti
   const mode = rng() < 0.5 ? 'to-24h' : 'multi-hour';
 
   if (mode === 'to-24h') {
-    const isPm = rng() < 0.72; // PM hours (13:00–23:55) are the key Grade 5 conversion skill
-    const hour12 = pickInt(1, 11, rng);
+    const isPm = rng() < 0.65;
+    // Include 12:xx AM (00:xx) and 12:xx PM (12:xx) edge cases alongside 1–11
+    const hour12 = pickInt(1, 12, rng);
     const minute = pickInt(0, 11, rng) * 5;
-    const h24 = isPm ? hour12 + 12 : hour12;
+    const h24 = isPm
+      ? hour12 === 12
+        ? 12
+        : hour12 + 12
+      : hour12 === 12
+        ? 0
+        : hour12;
     const meridiem: 'AM' | 'PM' = isPm ? 'PM' : 'AM';
     const time12 = `${formatClockTime(hour12, minute)} ${meridiem}`;
     const time24 = `${String(h24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 
-    const wrongHours = [
-      isPm ? hour12 : hour12 + 12,
-      (h24 + 1) % 24,
-      (h24 + 23) % 24,
-      isPm ? Math.max(13, h24 - 2) : (h24 + 10) % 24,
-    ];
+    const wrongHours =
+      hour12 === 12
+        ? isPm
+          ? [0, 13, 11, 22]
+          : [12, 1, 23, 13]
+        : [
+            isPm ? hour12 : hour12 + 12,
+            (h24 + 1) % 24,
+            (h24 + 23) % 24,
+            isPm ? Math.max(13, h24 - 2) : (h24 + 10) % 24,
+          ];
     const candidates = wrongHours.map(
       (wh) => `${String(wh).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     );
+
+    const zhHint =
+      hour12 === 12
+        ? isPm
+          ? '中午 12:00–12:59 PM 轉 24 小時制維持 12 開頭（不要再加 12）！'
+          : '半夜 12:00–12:59 AM 是一天的開始，24 小時制要寫成 00 開頭喔！'
+        : isPm
+          ? '下午 PM（1:00–11:59）轉 24 小時制要「小時＋12」喔！'
+          : '上午 AM（1:00–11:59）轉 24 小時制直接補兩位數（例如 08:15）！';
+
+    const expSuffix =
+      hour12 === 12
+        ? isPm
+          ? ' (noon stays 12)'
+          : ' (midnight hour starts at 00)'
+        : isPm
+          ? ` (${hour12} + 12 = ${h24})`
+          : '';
+
+    const conversionTip =
+      hour12 === 12
+        ? isPm
+          ? '12:xx PM (Noon) → Keep 12:xx!'
+          : '12:xx AM (Midnight) → Write 00:xx!'
+        : isPm
+          ? 'PM (1:00–11:59) → Add 12 to the hour!'
+          : 'AM (1:00–11:59) → Keep the hour as 01–11!';
 
     return {
       id: `cm-24h-${idx}-${h24}-${minute}`,
@@ -1328,9 +1367,7 @@ function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuesti
       skillKey: `24h Time: ${time12} -> ${time24}`,
       inputKind: 'mcq',
       prompt: `Look at the clock (${meridiem}). How is this time written on a 24-hour airport/train clock?`,
-      zhHint: isPm
-        ? '下午 PM（1:00–11:59）轉 24 小時制要「小時＋12」喔！'
-        : '上午 AM（1:00–11:59）轉 24 小時制直接補兩位數（例如 08:15）！',
+      zhHint,
       visual: {
         kind: 'analog-clock',
         hour: hour12,
@@ -1340,9 +1377,9 @@ function genClock24hDuration(idx: number, rng: () => number): ClockMeasureQuesti
       },
       choices: buildUniqueChoices(time24, candidates, rng),
       correctChoice: time24,
-      explanation: `${time12} on a 24-hour clock is ${time24}${isPm ? ` (${hour12} + 12 = ${h24})` : ''}!`,
+      explanation: `${time12} on a 24-hour clock is ${time24}${expSuffix}!`,
       zhExplanation: `${time12} 換算成 24 小時制是 ${time24}！`,
-      conversionTip: isPm ? 'PM (1:00–11:59) → Add 12 to the hour!' : 'AM (1:00–11:59) → Keep the hour as 01–11!',
+      conversionTip,
     };
   }
 
@@ -1657,7 +1694,7 @@ function genClockG6AnglesMidnight(
     choices: buildUniqueChoices(correct, candidates, rng),
     correctChoice: correct,
     explanation: `From ${start24} to 24:00 is ${formatDurationHrMin(toMidnight)}, plus ${formatDurationHrMin(endTotal)} after midnight = ${correct}!`,
-    zhExplanation: `這趟${sc.zh}先到 24:00 經過 ${formatDurationHrMin(toMidnight)}，再加上隔天的 ${formatDurationHrMin(endTotal)}，共 ${correct}！`,
+    zhExplanation: `這趟${sc.zh}先到 24:00 經過 ${formatZhDuration(toMidnight)}，再加上隔天的 ${formatZhDuration(endTotal)}，共 ${formatZhDuration(elapsedMin)}（${correct}）！`,
     conversionTip: 'Cross midnight: (24:00 − start) + next-day arrival',
   };
 }

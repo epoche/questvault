@@ -170,7 +170,7 @@ describe('Wave E4: Interactive Explore Lab SVGs & Dual-Instance Isolation', () =
     // 2. Circuits (also verifies parallel open-switch turns off Bulb 1 label when Bulb 1 is installed)
     const cir = render(<InteractiveScienceLabSvg kind="circuits" />);
     fireEvent.click(cir.container.querySelector('[data-lab-circuit-mode="parallel"]')!);
-    expect(cir.container.textContent).toContain('燈泡 1（超亮）');
+    expect(cir.container.textContent).toContain('燈泡 1（正常亮度）');
     fireEvent.click(cir.container.querySelector('[data-lab-toggle-switch="true"]')!);
     expect(cir.container.textContent).toContain('斷路（打開）');
     expect(cir.container.textContent).toContain('燈泡 1（熄滅）');
@@ -178,7 +178,7 @@ describe('Wave E4: Interactive Explore Lab SVGs & Dual-Instance Isolation', () =
     // Re-close switch, remove Bulb 1 in parallel -> Bulb 2 remains bright, switch to series -> Bulb 2 turns off
     fireEvent.click(cir.container.querySelector('[data-lab-toggle-switch="true"]')!);
     fireEvent.click(cir.container.querySelector('[data-lab-toggle-bulb="1"]')!);
-    expect(cir.container.textContent).toContain('依然超亮');
+    expect(cir.container.textContent).toContain('維持正常亮度');
     fireEvent.click(cir.container.querySelector('[data-lab-circuit-mode="series"]')!);
     expect(cir.container.textContent).toContain('燈泡 2 也跟著熄滅');
     cir.unmount();

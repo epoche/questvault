@@ -128,10 +128,30 @@ function deterministicShuffle<T>(arr: readonly T[], seed: number): T[] {
   return out;
 }
 
+export function escapeSpellingRegExp(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export const CUSTOM_SPELLING_WORD_RE = /^[a-z](?:[a-z\s'-]{0,28}[a-z])$/;
+
+export function normalizeCustomSpellingWord(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[–—]/g, '-')
+    .replace(/[^a-z\s'-]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/-+/g, '-')
+    .replace(/'+/g, "'")
+    .replace(/^[\s'-]+|[\s'-]+$/g, '');
+}
+
 /**
  * Generates deterministic Scripps-style Vocabulary Round MCQs (listen to word -> pick definition).
- * Guarantees 4 distinct definitions, zero literal word spoilers, excludes generic custom placeholders,
- * and ensures valid correctIndex in 0..3.
+ * Guarantees 4 distinct definitions, prioritizes same part-of-speech distractors to prevent
+ * grammatical giveaway clues ("To ..." vs "A/An ..."), zero literal word spoilers,
+ * excludes generic custom placeholders, and ensures valid correctIndex in 0..3.
  */
 export function buildVocabularyRoundQuestions(
   set: SpellingSet,
@@ -142,10 +162,11 @@ export function buildVocabularyRoundQuestions(
   const genericNorm = GENERIC_CUSTOM_SPELLING_DEF.toLowerCase();
   const usableTargets = set.items.filter((it) => {
     const def = it.definition.trim();
+    const escapedWord = escapeSpellingRegExp(it.word);
     return (
       def.length > 0 &&
       def.toLowerCase() !== genericNorm &&
-      !new RegExp(`\\b${it.word}\\b`, 'i').test(def)
+      !new RegExp(`\\b${escapedWord}\\b`, 'i').test(def)
     );
   });
   if (usableTargets.length === 0) return [];
@@ -161,7 +182,7 @@ export function buildVocabularyRoundQuestions(
 
   return pickedTargets.map((target, qIdx) => {
     const targetDefNorm = target.definition.trim().toLowerCase();
-    const wordRe = new RegExp(`\\b${target.word}\\b`, 'i');
+    const wordRe = new RegExp(`\\b${escapeSpellingRegExp(target.word)}\\b`, 'i');
     const seenNorm = new Set<string>([targetDefNorm, genericNorm]);
     const distractors: string[] = [];
 
@@ -169,14 +190,30 @@ export function buildVocabularyRoundQuestions(
       combinedPool,
       seed * 31 + qIdx * 17 + target.word.length,
     );
+
+    // Pass 1: strictly same part of speech to eliminate syntactic cues
     for (const candidate of shuffledPool) {
       if (distractors.length >= 3) break;
+      if (candidate.partOfSpeech !== target.partOfSpeech) continue;
       if (candidate.word.toLowerCase() === target.word.toLowerCase()) continue;
       const def = candidate.definition.trim();
       const norm = def.toLowerCase();
       if (!def || seenNorm.has(norm) || wordRe.test(def)) continue;
       seenNorm.add(norm);
       distractors.push(def);
+    }
+
+    // Pass 2: cross-POS fallback only when pool lacks 3 same-POS candidates
+    if (distractors.length < 3) {
+      for (const candidate of shuffledPool) {
+        if (distractors.length >= 3) break;
+        if (candidate.word.toLowerCase() === target.word.toLowerCase()) continue;
+        const def = candidate.definition.trim();
+        const norm = def.toLowerCase();
+        if (!def || seenNorm.has(norm) || wordRe.test(def)) continue;
+        seenNorm.add(norm);
+        distractors.push(def);
+      }
     }
 
     for (const fb of FALLBACK_VOCAB_DEFINITIONS) {
@@ -217,18 +254,18 @@ export interface CustomSpellingParseError {
   error: string;
 }
 
-const CUSTOM_SPELLING_WORD_RE = /^[a-z]{2,24}$/;
-
 export function sanitizeCustomSyllables(word: string, rawSyllables?: string): string | undefined {
   if (!rawSyllables) return undefined;
   const cleaned = rawSyllables
     .trim()
     .toLowerCase()
-    .replace(/[·•・\s]+/g, '-')
+    .replace(/[’‘]/g, "'")
+    .replace(/[·•・]+/g, '-')
+    .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  if (!cleaned || !/^[a-z-]+$/.test(cleaned)) return undefined;
-  if (cleaned.replace(/-/g, '') !== word.toLowerCase()) return undefined;
+  if (!cleaned || !/^[a-z'-]+$/.test(cleaned)) return undefined;
+  if (cleaned.replace(/[-']/g, '') !== word.toLowerCase().replace(/[\s'-]/g, '')) return undefined;
   return cleaned;
 }
 
@@ -237,6 +274,7 @@ export function sanitizeCustomSyllables(word: string, rawSyllables?: string): st
  * competition study lists (3–500 words) into a sanitized CustomSpellingSetRecord.
  * Supports:
  * - Plain words separated by commas, semicolons, Chinese commas, or newlines
+ * - Hyphenated, spaced, and apostrophe Scripps Bee entries (e.g. `cul-de-sac`, `a cappella`, `jack-o'-lantern`)
  * - `word - definition`, `word : definition`, `word – definition`, or tab-separated lines
  * - Pipe-delimited AI-enriched lines: `word | 中文意思 | definition | contextSentence (with ___)`
  * Auto-detects how many words match the built-in Spelling Bee catalog for rich metadata enrichment.
@@ -275,14 +313,15 @@ export function parseCustomSpellingList(
     // 1. Pipe-delimited format: word | zhMeaning | definition | contextSentence | syllables(optional)
     if (stripped.includes('|')) {
       const cols = stripped.split('|').map((c) => c.trim());
-      const word = (cols[0] ?? '').replace(/[^a-zA-Z]/g, '').toLowerCase();
+      const word = normalizeCustomSpellingWord(cols[0] ?? '');
       if (CUSTOM_SPELLING_WORD_RE.test(word) && !seen.has(word)) {
         seen.add(word);
         const zhMeaning = cols[1] ? cols[1].slice(0, 80) : undefined;
         const definition = cols[2] ? cols[2].slice(0, 160) : undefined;
         const rawSent = cols[3] ? cols[3].slice(0, 200) : undefined;
+        const wordRe = new RegExp(`\\b${escapeSpellingRegExp(word)}\\b`, 'i');
         const contextSentence =
-          rawSent && rawSent.includes('___') && !new RegExp(`\\b${word}\\b`, 'i').test(rawSent)
+          rawSent && rawSent.includes('___') && !wordRe.test(rawSent)
             ? rawSent
             : undefined;
         const syllables = sanitizeCustomSyllables(word, cols[4]);
@@ -297,10 +336,13 @@ export function parseCustomSpellingList(
       continue;
     }
 
-    // 2. Explicit word - definition separator
-    const sepMatch = stripped.match(/^([a-zA-Z]{2,24})\s*(?:\t|\s+[-–—:]\s+|:\s+)(.+)$/);
+    // 2. Explicit word - definition separator (requires whitespace around dash so cul-de-sac stays intact)
+    const normalizedForSep = stripped.replace(/[’‘]/g, "'");
+    const sepMatch = normalizedForSep.match(
+      /^([a-zA-Z][a-zA-Z\s'-]{0,28}[a-zA-Z])\s*(?:\t|\s+[-–—:]\s+|:\s+)(.+)$/,
+    );
     if (sepMatch) {
-      const word = sepMatch[1].toLowerCase();
+      const word = normalizeCustomSpellingWord(sepMatch[1]);
       const definition = sepMatch[2].trim().slice(0, 160);
       if (CUSTOM_SPELLING_WORD_RE.test(word) && !seen.has(word)) {
         seen.add(word);
@@ -309,12 +351,20 @@ export function parseCustomSpellingList(
       continue;
     }
 
-    // 3. Plain word list separated by commas / semicolons / Chinese separators / whitespace
-    const tokens = stripped
-      .split(/[,;、，；\s]+/)
-      .map((t) => t.replace(/[^a-zA-Z]/g, '').toLowerCase())
-      .filter(Boolean);
+    // 3. Plain word list separated by commas / semicolons / Chinese separators,
+    // or one word/multi-word Scripps entry per line (preserving spaces in multi-line lists)
+    const hasExplicitDelimiter = /[,;、，；]/.test(stripped);
+    let rawTokens: string[];
+    if (hasExplicitDelimiter) {
+      rawTokens = stripped.split(/[,;、，；]+/);
+    } else if (lines.length >= 3 && stripped.split(/\s+/).length <= 3) {
+      // Multi-line list with 1 entry per line (supports e.g. "a cappella", "faux pas", "cul-de-sac")
+      rawTokens = [stripped];
+    } else {
+      rawTokens = stripped.split(/\s+/);
+    }
 
+    const tokens = rawTokens.map(normalizeCustomSpellingWord).filter(Boolean);
     for (const word of tokens) {
       if (CUSTOM_SPELLING_WORD_RE.test(word) && !seen.has(word)) {
         seen.add(word);
@@ -326,7 +376,7 @@ export function parseCustomSpellingList(
   if (entries.length < 3) {
     return {
       ok: false,
-      error: `至少需要 3 個有效的英文單字（目前僅辨識到 ${entries.length} 個，純英文字母 2–24 字）。`,
+      error: `至少需要 3 個有效的英文單字（目前僅辨識到 ${entries.length} 個，支援連字號、空格與撇號，2–30 字元）。`,
     };
   }
 
@@ -369,12 +419,12 @@ export function customSpellingRecordToSet(
 ): SpellingSet {
   const isCompetition = record.kind === 'competition';
   const items: SpellingItem[] = record.words.map((entry, idx) => {
-    const word = entry.word.toLowerCase();
+    const word = normalizeCustomSpellingWord(entry.word) || entry.word.toLowerCase();
+    const wordRe = new RegExp(`\\b${escapeSpellingRegExp(word)}\\b`, 'i');
     const matched = knownLookup.get(word);
     if (matched) {
       const parentDef = entry.definition?.trim();
-      const safeParentDef =
-        parentDef && !new RegExp(`\\b${word}\\b`, 'i').test(parentDef) ? parentDef : undefined;
+      const safeParentDef = parentDef && !wordRe.test(parentDef) ? parentDef : undefined;
       return {
         ...matched,
         id: `${record.id}-w${idx + 1}`,
@@ -385,12 +435,10 @@ export function customSpellingRecordToSet(
 
     const customDef = entry.definition?.trim();
     const safeDef =
-      customDef && !new RegExp(`\\b${word}\\b`, 'i').test(customDef)
-        ? customDef
-        : GENERIC_CUSTOM_SPELLING_DEF;
+      customDef && !wordRe.test(customDef) ? customDef : GENERIC_CUSTOM_SPELLING_DEF;
     const customSent = entry.contextSentence?.trim();
     const safeSent =
-      customSent && customSent.includes('___') && !new RegExp(`\\b${word}\\b`, 'i').test(customSent)
+      customSent && customSent.includes('___') && !wordRe.test(customSent)
         ? customSent
         : 'Listen closely to the pronouncer and spell the word ___.';
     const customSyllables = sanitizeCustomSyllables(word, entry.syllables);

@@ -30,12 +30,21 @@ function extractCjkChars(text: string): string[] {
 }
 
 function hasSpamRepetition(text: string, cjk: string[]): boolean {
-  // Reject 3+ identical adjacent CJK/alphanumeric characters (e.g. 的的的), while allowing expressive punctuation like ！！！ / ...
-  if (/([\u4e00-\u9fffA-Za-z0-9])\1{2,}/.test(text.replace(/\s+/g, ''))) return true;
+  // Reject 3+ identical adjacent CJK/Latin characters (e.g. 的的的, aaa) or 4+ identical digits (0000),
+  // while allowing valid numbers/years like 1000, 2000, 2026年 and expressive punctuation like ！！！
+  const compact = text.replace(/\s+/g, '');
+  if (/([\u4e00-\u9fffA-Za-z])\1{2,}/.test(compact)) return true;
+  if (/(\d)\1{3,}/.test(compact)) return true;
   // Reject repeated 2-char chunk 3+ times (e.g. 觀察觀察觀察)
   if (/([\u4e00-\u9fff]{2})\1{2,}/.test(text)) return true;
-  // Reject keyboard mash Latin/digits mixed in as padding
-  if (/qwerty|asdf|zxcv|hjkl|uiop|[a-z]{5,}|\d{4,}/i.test(text)) return true;
+  // Reject keyboard mash Latin runs (qwerty/asdf) or excessive Latin/digit padding (>= 14 chars or 7+ digits)
+  // while allowing natural bilingual proper nouns (Disney, Minecraft, iPhone) and years (2026年)
+  if (/qwerty|asdf|zxcv|hjkl|uiop|\d{7,}/i.test(text)) return true;
+  const latinTokens = text.match(/[A-Za-z]+/g) ?? [];
+  const totalLatinChars = latinTokens.reduce((sum, t) => sum + t.length, 0);
+  if (totalLatinChars > 16 || latinTokens.some((t) => t.length >= 14 && !/[aeiou]/i.test(t))) {
+    return true;
+  }
   if (cjk.length >= MIN_CJK_CHARS && new Set(cjk).size < MIN_UNIQUE_CJK) return true;
   return false;
 }
@@ -95,7 +104,7 @@ export function evaluateChineseWriting(
   const matchedWords = targetWords.filter((w) => w.trim() && trimmed.includes(w.trim()));
   const usedTargetWord = matchedWords.length > 0;
   const hasEnoughLength = charCount >= MIN_CJK_CHARS;
-  const endsWithPunctuation = /[。！？.!?][」』”’)]*$/.test(trimmed);
+  const endsWithPunctuation = /[。！？.!?][」』”’）》】)]*$/.test(trimmed);
 
   // Mask matched starter chips on pure CJK sequences (punctuation-agnostic + 3-char fuzzy overlap guard)
   // so deleting a comma or 1 trailing char cannot bypass starter subtraction!

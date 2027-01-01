@@ -282,7 +282,7 @@ export function completeQuestRun(
       reason: 'guided',
       ...(words && words.length > 0 ? { words } : {}),
     });
-  } else if (!assisted) {
+  } else if (!assisted && input.accuracyPct >= 80) {
     nextState = clearSoloCheckOnSoloPass(nextState, input.questSetId, false);
   }
 

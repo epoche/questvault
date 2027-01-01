@@ -85,7 +85,7 @@ const STRAND_GUIDANCE: Record<
   },
   data: {
     en: 'Read the chart labels and scale carefully — see how much each dot, bar, or slice stands for.',
-    zh: '先看清楚圖表座標與每一格代表多少，再把題目問的項目對應起來算。',
+    zh: '先看清楚圖表坐標與每一格代表多少，再把題目問的項目對應起來算。',
     fallbackEn: 'Charts, Graphs & Data',
     fallbackZh: '統計圖表與資料判讀',
     formulaEn: 'Read each category value using the chart scale, then compare or total',
@@ -98,7 +98,7 @@ const STRAND_GUIDANCE: Record<
 const PROMPT_GLOSSARY: ReadonlyArray<readonly [RegExp, string, string]> = [
   [/\bperimeter\b/i, 'Perimeter', '周長（外框總長）'],
   [/\barea\b/i, 'Area', '面積（內部大小）'],
-  [/\bvolume\b/i, 'Volume', '體積（長×寬×高）'],
+  [/\bvolume\b/i, 'Volume', '體積（底面積 × 高）'],
   [/\bsurface area\b/i, 'Surface area', '表面積'],
   [/\bremainder\b|\bleft over\b/i, 'Remainder', '餘數（剩下的）'],
   [/\bquotient\b/i, 'Quotient', '商（除法結果）'],
@@ -130,7 +130,7 @@ const PROMPT_GLOSSARY: ReadonlyArray<readonly [RegExp, string, string]> = [
   [/\baverage\b|\bmean\b/i, 'Average', '平均數'],
   [/\bround(?:ed|ing)?\b/i, 'Round', '四捨五入取概數'],
   [/\bchange\b/i, 'Change', '找零'],
-  [/\bcoordinate\b/i, 'Coordinate', '座標 (x, y)'],
+  [/\bcoordinate\b/i, 'Coordinate', '坐標 (x, y)'],
 ];
 
 const STOP_WORDS = new Set([
@@ -388,6 +388,106 @@ export function extractMathPromptGlossary(promptText: string): Array<{ en: strin
   return out;
 }
 
+const SET_FORMULA_ZH: Readonly<Record<string, string>> = {
+  'math-g2-place-value-100': '三位數 ＝ 百位（×100）＋ 十位（×10）＋ 個位（×1）',
+  'math-g2-regrouping-add-sub': '先算十位再算個位；滿 10 進 1、不夠減向十位借 1 當 10',
+  'math-g2-skip-count-arrays': '有幾排 × 每排幾個 ＝ 總數（重複連加）',
+  'math-g2-shapes-halves': '數出平分後的總份數當分母，取 1 份為幾分之一',
+  'math-g2-picture-bar-data': '先看圖表每 1 格代表幾人，再比較最多、最少或相差',
+  'math-g2-one-step-stories': '先圈出題目給的兩個量，判斷合起來用加、相差或剩下用減',
+  'math-t1-arrays': '排數 × 每排個數 ＝ 總數（善用乘法交換律）',
+  'math-t1-fractions-intro': '分子 ＝ 塗色份數；分母 ＝ 平分的總份數',
+  'math-t1-shapes': '長方形面積 ＝ 長 × 寬；周長 ＝（長 ＋ 寬）× 2',
+  'math-t1-place-value': '先看最高位比大小；四捨五入看下一位數字是否 ≥ 5',
+  'math-t1-time-clock': '先算整小時、再補分鐘；滿 60 分鐘進 1 小時',
+  'math-t1-patterns': '先找出相鄰兩數的差或倍數規律，再往後推算下一項',
+  'math-t1-symmetry': '對折後左右完全重合的摺線，就是對稱軸',
+  'math-g3-estimation-10k': '先把各數取整十／整百概數，再快速估算總和或差額',
+  'math-g3-circles-radius': '直徑 ＝ 2 × 半徑；半徑 ＝ 直徑 ÷ 2',
+  'math-t2-division': '被除數 ÷ 除數 ＝ 商（可用「商 × 除數 ＝ 被除數」驗算）',
+  'math-t2-equiv-fractions': '分子與分母同乘或同除同一個不為 0 的數，分數大小不變',
+  'math-t2-area-perim-mix': '已知面積求邊長：面積 ÷ 已知邊；已知周長求邊長：周長 ÷ 2 − 已知邊',
+  'math-t2-money': '總金額 ＝ 各幣值相加；找零 ＝ 付出的錢 − 商品總價',
+  'math-t2-angles-lines': '直角 ＝ 90°；銳角 ＜ 90°；鈍角介於 90° 與 180° 之間',
+  'math-t2-remainders': '被除數 ＝ 除數 × 商 ＋ 餘數（依情境決定無條件進入或捨去）',
+  'math-t2-mixed-numbers': '帶分數化假分數：分母不變，分子 ＝ 整數 × 分母 ＋ 原分子',
+  'math-t3-factors-primes': '能整除該數的數就是因數；質數只有 1 和自己兩個因數',
+  'math-t3-fraction-ops': '同分母分數加減：分母不變，分子直接相加或相減',
+  'math-t3-word-problems': '依題意分兩步驟列式：先算乘法或每組總數，再做加減',
+  'math-t3-rounding-big': '找出指定位數的右邊一位：≥ 5 進位，＜ 5 捨去（其餘補 0）',
+  'math-t3-units': '大單位換小單位用乘法；先對齊換算進率（10、100、1000 或 60）',
+  'math-t3-two-digit-mult': '直式乘法分開乘個位與十位（補 0），最後把兩行積相加',
+  'math-t3-frac-times-whole': '分數 × 整數：分母不變，分子 × 整數（必要時化為帶分數）',
+  'math-g4-large-numbers-tw': '台灣四位一節（個／萬／億），由左至右對照各節位值',
+  'math-g4-quadrilaterals': '依平行對邊數、邊長是否等長與是否 90° 直角分類四邊形',
+  'math-g4-polygon-area': '平行四邊形＝底×高；三角形＝底×高÷2；梯形＝(上底＋下底)×高÷2',
+  'math-g4-percent-pie': '百分率（%）＝ 部分 ÷ 全部 × 100%；圓形圖全部合計 100%',
+  'math-t4-area-model': '把兩位數拆成整十＋個位，分區相乘後再把各區面積加總',
+  'math-t4-decimals': '小數點後第 1 位是十分位（0.1），比較或加減先對齊小數點',
+  'math-t4-pro-word-probs': '畫出線段圖標示已知量與倍數／份數，先求 1 份再求目標',
+  'math-t4-angle-measure': '平角 ＝ 180°；直角 ＝ 90°；相鄰角合計等於大角',
+  'math-t4-line-plots': '先讀出點圖橫軸的分數刻度，再計數、相減或連加各點長度',
+  'math-t4-coord-grid': '坐標數對 (x, y)：先向右走 x 格，再向上走 y 格',
+  'math-t4-decimal-ops': '小數加減先對齊小數點；十分位是 0.1、百分位是 0.01',
+  'math-g5-decimal-ops': '小數加減對齊小數點；小數乘整數先當整數乘再點回小數位數',
+  'math-g5-unlike-fractions': '先找兩分母的最小公倍數通分成同分母，再分子加減並約分',
+  'math-g5-volume-prisms': '長方體體積 ＝ 長 × 寬 × 高；正方體體積 ＝ 邊長 × 邊長 × 邊長',
+  'math-g5-order-of-ops': '四則運算順序：括號內優先 → 再算乘除 → 最後由左到右算加減',
+  'math-g5-coord-patterns': '先找 x 與 y 的對應規則（倍數或加減常數），再代入求未知值',
+  'math-g5-multi-step-ratios': '先用除法求出「每 1 單位的量（單價／速率）」，再乘以目標數量',
+  'math-g6-prime-factors': '用短除法反覆除以最小質數（2, 3, 5, 7…），寫成質因數連乘',
+  'math-g6-gcd-lcm': 'GCF 取共同質因數相乘；LCM 取所有質因數最高次方相乘',
+  'math-g6-fraction-divide': '分數除法 ＝ 被除數 × 除數的倒數（先交叉約分再相乘）',
+  'math-g6-decimal-divide': '將除數與被除數同乘 10 或 100 化為整數除數，再依規定取概數',
+  'math-g6-ratios-proportions': '比的前後項同乘或同除不為 0 的數比值不變；按總份數先求 1 份',
+  'math-g6-circles-sectors': '圓周長 ＝ 直徑 × 3.14；圓面積 ＝ 半徑 × 半徑 × 3.14；扇形再乘圓心角占比',
+  'math-g6-speed-distance-time': '速率 ＝ 距離 ÷ 時間；距離 ＝ 速率 × 時間；時間 ＝ 距離 ÷ 速率',
+  'math-g6-prisms-cylinders': '柱體體積 ＝ 底面積 × 高；長方體表面積 ＝ 2 × (長×寬 ＋ 長×高 ＋ 寬×高)',
+  'math-g6-base-compare': '比較量 ＝ 基準量 × 比率；打折後價格 ＝ 原價 × (1 − 折扣率)',
+  'math-g6-algebra-patterns': '移項反算求 x；雞兔假設全同類求差；年齡差不變；植樹看兩端決定間隔 ± 1',
+};
+
+const ITEM_FORMULA_ZH_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^m-g6-prism-volume$/, '三角柱體積 ＝ 三角形底面積（底 × 高 ÷ 2）× 柱高'],
+  [/^m-g6-cylinder-volume$/, '圓柱體積 ＝ 圓底面積（半徑 × 半徑 × 3.14）× 柱高'],
+  [/^m-g6-prism-surface$/, '長方體表面積 ＝ 2 ×（長×寬 ＋ 長×高 ＋ 寬×高）'],
+  [/^m-g6-scale-map$/, '實際長度 ＝ 圖上長度 × 比例尺分母（記得換算公尺／公里）'],
+  [/^m-g6-sector-arc$/, '扇形弧長 ＝（2 × 半徑 × 3.14）×（圓心角 ÷ 360°）'],
+  [/^m-g6-sector-area$/, '扇形面積 ＝（半徑 × 半徑 × 3.14）×（圓心角 ÷ 360°）'],
+  [/^m-g6-circle-circum$/, '圓周長 ＝ 直徑 × 3.14 ＝ 2 × 半徑 × 3.14'],
+  [/^m-g6-circle-area$/, '圓面積 ＝ 半徑 × 半徑 × 3.14'],
+  [/^m-g6-tree-planting$/, '間隔數 ＝ 總長 ÷ 間距；兩端都種 ＋1、兩端都不種 −1'],
+  [/^m-g6-age-gap$/, '兩人年齡差永遠不變：年齡差 ÷（倍數 − 1）＝ 當時較小者的年齡'],
+  [/^m-g6-chicken-rabbit$/, '假設全都是 2 隻腳，用「多出的腳數 ÷ 2」求出 4 隻腳的數量'],
+  [/^m-g6-solve-linear$/, '先用加減消去常數項，再除以係數求未知數 x'],
+  [/^m-e2-area-triangle$/, '三角形面積 ＝（底 × 垂直高）÷ 2'],
+  [/^m-e2-area-trapezoid$/, '梯形面積 ＝（上底 ＋ 下底）× 垂直高 ÷ 2'],
+  [/^m-e2-area-parallelogram$|^m-e2-area-perp-height$/, '平行四邊形面積 ＝ 底 × 垂直高（只用 90° 垂直高，不乘斜邊）'],
+];
+
+function buildZhFormulaSkeleton(
+  setId: string,
+  item: MathSkillItem,
+  strandFormulaZh: string,
+  correctAnswer: string,
+): string {
+  let candidate: string | undefined;
+  for (const [re, zhFormula] of ITEM_FORMULA_ZH_RULES) {
+    if (re.test(item.id)) {
+      candidate = zhFormula;
+      break;
+    }
+  }
+  if (!candidate) {
+    candidate = SET_FORMULA_ZH[setId] ?? strandFormulaZh;
+  }
+  const masked = maskMathAnswer(candidate, correctAnswer);
+  if (containsMathAnswerLeak(masked, correctAnswer) || /[?？]/.test(masked)) {
+    return strandFormulaZh;
+  }
+  return masked;
+}
+
 /**
  * Builds a deterministic, strictly anti-spoiler 2-step coaching hint ladder
  * (Clue 1: Key Concept & Condition, Clue 2: Pre-Answer Formula Skeleton + Scratchpad Action).
@@ -405,7 +505,7 @@ export function buildMathCoachPlan(params: {
   const strandMeta = STRAND_GUIDANCE[item.strand] ?? STRAND_GUIDANCE['word-problems'];
 
   const rawZhTerm =
-    getMathZhTerm(setId, item.conceptTitle) ?? getMathZhTerm(setId, setTitle) ?? setTitle;
+    getMathZhTerm(setId, item.conceptTitle) ?? getMathZhTerm(setId) ?? setTitle;
   const maskedZhTerm = maskMathAnswer(rawZhTerm, correctAnswer);
   const safeZhTerm =
     containsMathAnswerLeak(maskedZhTerm, correctAnswer) || /[?？]/.test(maskedZhTerm)
@@ -424,7 +524,7 @@ export function buildMathCoachPlan(params: {
     /[?？]\s*[?？]/.test(maskedFormula) ||
     /^\s*[?？]/.test(maskedFormula);
   const safeFormulaEn = formulaSpoiled ? strandMeta.formulaEn : maskedFormula;
-  const safeFormulaZh = formulaSpoiled ? strandMeta.formulaZh : maskedFormula;
+  const safeFormulaZh = buildZhFormulaSkeleton(setId, item, strandMeta.formulaZh, correctAnswer);
 
   const safeGuidanceEn = containsMathAnswerLeak(strandMeta.en, correctAnswer)
     ? 'Check the numbers, units, and question goal carefully before computing.'

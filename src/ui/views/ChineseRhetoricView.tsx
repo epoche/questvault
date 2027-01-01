@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/economy';
 import type { WordOutcomeInput } from '../../core/mastery';
 import {
@@ -376,18 +377,19 @@ export const ChineseRhetoricView: React.FC<ChineseRhetoricViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {item.choices.map((choice, idx) => {
-                const st = CHOICE_COLORS[idx % CHOICE_COLORS.length];
-                const isCorrect = idx === item.correctIndex;
-                const isPicked = selectedChoiceIdx === idx;
+              {shuffleChoiceIndices(item.id, item.choices.length).map((origIdx, displayIdx) => {
+                const choice = item.choices[origIdx];
+                const st = CHOICE_COLORS[displayIdx % CHOICE_COLORS.length];
+                const isCorrect = origIdx === item.correctIndex;
+                const isPicked = selectedChoiceIdx === origIdx;
                 const dimmed = selectedChoiceIdx !== null && !isCorrect && !isPicked;
                 return (
                   <button
-                    key={`${item.id}-${idx}-${choice}`}
+                    key={`${item.id}-${origIdx}-${choice}`}
                     type="button"
-                    data-testid={`rh-choice-${idx}`}
+                    data-testid={`rh-choice-${origIdx}`}
                     disabled={selectedChoiceIdx !== null}
-                    onClick={() => handlePickChoice(idx)}
+                    onClick={() => handlePickChoice(origIdx)}
                     className={`qv-arcade-btn min-h-[58px] rounded-2xl border-2 border-[#1C1917] px-4 py-3 text-white font-display text-lg sm:text-xl font-extrabold flex items-center gap-3 transition-opacity ${
                       dimmed ? 'opacity-40' : ''
                     } ${

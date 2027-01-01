@@ -41,74 +41,77 @@ const CHINESE_PLACEMENT_COPY: PlacementShellCopy = {
 export const ChinesePlacementView: React.FC<ChinesePlacementViewProps> = ({
   equippedCollectibleId,
   alreadyCompleted = false,
-  showZhuyin,
-  onToggleZhuyin,
   onExit,
   onComplete,
   onGoToMarket,
-}) => (
-  <PlacementShell
-    equippedCollectibleId={equippedCollectibleId}
-    alreadyCompleted={alreadyCompleted}
-    bonusTokens={CHINESE_PLACEMENT_BONUS_TOKENS}
-    createSession={() => createChinesePlacementSession(BUILTIN_CHINESE_SETS)}
-    submitAnswer={submitChinesePlacementAnswer}
-    getTierInfo={(tier) => CHINESE_TIER_META[tier]}
-    copy={CHINESE_PLACEMENT_COPY}
-    headerLeftExtra={
-      <button
-        type="button"
-        onClick={onToggleZhuyin}
-        className={`qv-btn min-h-[40px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
-          showZhuyin
-            ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
-            : 'border-[#E7E2D8] bg-white text-[#57534E]'
-        }`}
-      >
-        注音：{showZhuyin ? '開' : '關'}
-      </button>
-    }
-    getQuestionModel={(session) => {
-      const q = session.currentQuestion;
-      if (!q) return null;
-      return {
-        index: q.index,
-        tier: q.tier,
-        correctKey: q.correctWord,
-        choices: q.choices.map((c) => ({
-          key: c.word,
-          content: (
-            <RubyWord
-              word={c.word}
-              zhuyin={c.zhuyin}
-              showZhuyin={showZhuyin}
-              zhuyinClassName="text-white/90"
-            />
+}) => {
+  // Default Zhuyin OFF during calibration so strong oral speakers are placed by genuine Hanzi reading
+  const [placementZhuyin, setPlacementZhuyin] = React.useState(false);
+
+  return (
+    <PlacementShell
+      equippedCollectibleId={equippedCollectibleId}
+      alreadyCompleted={alreadyCompleted}
+      bonusTokens={CHINESE_PLACEMENT_BONUS_TOKENS}
+      createSession={() => createChinesePlacementSession(BUILTIN_CHINESE_SETS)}
+      submitAnswer={submitChinesePlacementAnswer}
+      getTierInfo={(tier) => CHINESE_TIER_META[tier]}
+      copy={CHINESE_PLACEMENT_COPY}
+      headerLeftExtra={
+        <button
+          type="button"
+          onClick={() => setPlacementZhuyin((v) => !v)}
+          className={`qv-btn min-h-[40px] rounded-full border-2 px-3 py-1 text-xs font-extrabold ${
+            placementZhuyin
+              ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+              : 'border-[#E7E2D8] bg-white text-[#57534E]'
+          }`}
+        >
+          測驗注音：{placementZhuyin ? '開' : '關（測認字）'}
+        </button>
+      }
+      getQuestionModel={(session) => {
+        const q = session.currentQuestion;
+        if (!q) return null;
+        return {
+          index: q.index,
+          tier: q.tier,
+          correctKey: q.correctWord,
+          choices: q.choices.map((c) => ({
+            key: c.word,
+            content: (
+              <RubyWord
+                word={c.word}
+                zhuyin={c.zhuyin}
+                showZhuyin={placementZhuyin}
+                zhuyinClassName="text-white/90"
+              />
+            ),
+          })),
+          speechText: q.promptText.replace('___', '空格'),
+          speechLang: 'zh-TW',
+          speechAriaLabel: '朗讀題目',
+          correctAnswerDisplay: q.correctWord,
+          wrongFeedbackText: `${q.correctWord} = ${q.targetWord.plainBridge} (${q.targetWord.englishBridge})`,
+          renderPrompt: (revealedAnswer) => (
+            <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-relaxed">
+              {q.promptText.split('___').map((part, i, arr) => (
+                <React.Fragment key={i}>
+                  {part}
+                  {i < arr.length - 1 && (
+                    <span className="mx-1.5 inline-block rounded-xl border-2 border-dashed border-[#2563EB] bg-[#EFF6FF] px-3 py-0.5 text-[#2563EB]">
+                      {revealedAnswer ?? '_____'}
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </p>
           ),
-        })),
-        speechText: q.promptText.replace('___', '空格'),
-        speechLang: 'zh-TW',
-        speechAriaLabel: '朗讀題目',
-        correctAnswerDisplay: q.correctWord,
-        wrongFeedbackText: `${q.correctWord} = ${q.targetWord.plainBridge} (${q.targetWord.englishBridge})`,
-        renderPrompt: (revealedAnswer) => (
-          <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-relaxed">
-            {q.promptText.split('___').map((part, i, arr) => (
-              <React.Fragment key={i}>
-                {part}
-                {i < arr.length - 1 && (
-                  <span className="mx-1.5 inline-block rounded-xl border-2 border-dashed border-[#2563EB] bg-[#EFF6FF] px-3 py-0.5 text-[#2563EB]">
-                    {revealedAnswer ?? '_____'}
-                  </span>
-                )}
-              </React.Fragment>
-            ))}
-          </p>
-        ),
-      };
-    }}
-    onExit={onExit}
-    onComplete={onComplete}
-    onGoToMarket={onGoToMarket}
-  />
-);
+        };
+      }}
+      onExit={onExit}
+      onComplete={onComplete}
+      onGoToMarket={onGoToMarket}
+    />
+  );
+};

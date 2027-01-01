@@ -1,3 +1,4 @@
+import { estimatePlacementTier, stepAdaptiveTier } from '../../core/placementScoring';
 import type { DifficultyTier } from '../../core/types';
 import type { ChineseTargetWord, ChineseWordSet } from './types';
 
@@ -56,6 +57,8 @@ function pickSamePosDistractors(
 ): { word: string; zhuyin: string }[] {
   const all = Object.values(poolByTier).flat();
   const picked: { word: string; zhuyin: string }[] = [];
+  const targetLen = targetWord.word.length;
+  const sameLen = (w: ChineseTargetWord) => w.word.length === targetLen;
 
   const addFrom = (list: ChineseTargetWord[]) => {
     for (const c of shuffle(list, rng)) {
@@ -65,14 +68,26 @@ function pickSamePosDistractors(
     }
   };
 
-  addFrom(poolByTier[tier].filter((w) => w.partOfSpeech === targetWord.partOfSpeech));
+  // Match exact character length first so generic 'word' POS never mixes 1-char particles with 4-char idioms
+  addFrom(poolByTier[tier].filter((w) => w.partOfSpeech === targetWord.partOfSpeech && sameLen(w)));
   addFrom(
-    all.filter((w) => w.partOfSpeech === targetWord.partOfSpeech && Math.abs(w.tier - tier) <= 1),
+    all.filter(
+      (w) =>
+        w.partOfSpeech === targetWord.partOfSpeech && sameLen(w) && Math.abs(w.tier - tier) <= 1,
+    ),
   );
+  addFrom(poolByTier[tier].filter((w) => sameLen(w)));
+  addFrom(all.filter((w) => w.partOfSpeech === targetWord.partOfSpeech && sameLen(w)));
   addFrom(all.filter((w) => w.partOfSpeech === targetWord.partOfSpeech));
   addFrom(poolByTier[tier]);
 
   return picked;
+}
+
+function buildSafePromptText(targetWord: ChineseTargetWord): string {
+  if (targetWord.sprintSentence?.includes('___')) return targetWord.sprintSentence;
+  if (targetWord.contextSentence.includes('___')) return targetWord.contextSentence;
+  return `請選出最適合的詞語：___`;
 }
 
 function buildNextQuestion(
@@ -95,7 +110,7 @@ function buildNextQuestion(
     index,
     tier,
     targetWord,
-    promptText: targetWord.sprintSentence,
+    promptText: buildSafePromptText(targetWord),
     correctWord: targetWord.word,
     choices,
   };
@@ -133,32 +148,30 @@ export function createChinesePlacementSession(
 
 function computeRecommendation(
   history: ChinesePlacementRecord[],
-  finalTier: DifficultyTier,
+  maxTier: DifficultyTier,
 ): { tier: DifficultyTier; reason: string } {
-  const tier5Correct = history.filter((h) => h.tier === 5 && h.correct).length;
-  const tier4Correct = history.filter((h) => h.tier === 4 && h.correct).length;
-  const tier3Correct = history.filter((h) => h.tier === 3 && h.correct).length;
   const totalCorrect = history.filter((h) => h.correct).length;
+  const recTier = estimatePlacementTier(history, maxTier);
 
-  if (finalTier === 5 && tier5Correct >= 1 && totalCorrect >= 7) {
+  if (recTier === 5) {
     return {
       tier: 5,
       reason: `答對 ${totalCorrect}/${history.length} 題（含高年級銜接詞彙）——直接挑戰小六（G6）衝刺國一！`,
     };
   }
-  if (finalTier >= 4 && tier4Correct >= 2 && totalCorrect >= 7) {
+  if (recTier === 4) {
     return {
       tier: 4,
       reason: `答對 ${totalCorrect}/${history.length} 題（含進階詞彙）——直接挑戰小五（G5）進階思辨！`,
     };
   }
-  if (totalCorrect >= 6 && tier3Correct >= 2) {
+  if (recTier === 3) {
     return {
       tier: 3,
       reason: `答對 ${totalCorrect}/${history.length} 題——非常適合從小四（G4）閱讀表達開始！`,
     };
   }
-  if (totalCorrect <= 3) {
+  if (recTier === 1) {
     return {
       tier: 1,
       reason: `先從小二（G2）生活啟蒙字詞建立信心，隨時都能往上升年級！`,
@@ -184,23 +197,12 @@ export function submitChinesePlacementAnswer(
   ];
 
   const maxTier: DifficultyTier = session.poolByTier[5].length > 0 ? 5 : 4;
-  let nextTier: DifficultyTier = session.currentTier;
-  let consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
-  let consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
-
-  if (consecutiveCorrect >= 2 && nextTier < maxTier) {
-    nextTier = (nextTier + 1) as DifficultyTier;
-    consecutiveCorrect = 0;
-  } else if (consecutiveMissed >= 2 && nextTier > 1) {
-    nextTier = (nextTier - 1) as DifficultyTier;
-    consecutiveMissed = 0;
-  } else if (!isCorrect && nextTier >= 3) {
-    nextTier = (nextTier - 1) as DifficultyTier;
-    consecutiveMissed = 0;
-  }
+  const nextTier = stepAdaptiveTier(session.currentTier, isCorrect, maxTier);
+  const consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
+  const consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
 
   if (nextHistory.length >= session.totalQuestions) {
-    const rec = computeRecommendation(nextHistory, nextTier);
+    const rec = computeRecommendation(nextHistory, maxTier);
     return {
       ...session,
       currentTier: nextTier,

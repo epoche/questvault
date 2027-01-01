@@ -51,10 +51,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'How did the retired Fresnel lens help ships far out at sea?',
             choices: [
-              'Its stacked glass prisms bent one small flame into a beam visible eighteen miles away',
-              'It used solar batteries to send radio messages to passing vessels',
-              'It reflected moonlight downward to warm the lighthouse stairs',
-              'It sounded a loud brass horn whenever fog rolled across the bay',
+              'Its prisms focused one flame into a far-reaching beam',
+              'It used roof solar batteries to transmit radio alerts to nearby fishing vessels',
+              'It reflected pale moonlight downward to warm the lighthouse spiral staircase',
+              'It sounded a booming brass foghorn whenever storm clouds rolled across the bay',
             ],
             correctIndex: 0,
             explanation:
@@ -65,10 +65,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Vocabulary',
             prompt: 'Based on paragraph 3, what does "tarnished" tell you about the brass notebook?',
             choices: [
-              'It was freshly polished the morning before Clara arrived',
-              'Its metal surface had dulled and darkened over many years',
-              'Its paper pages were completely soaked by rainwater',
-              'It was locked inside a heavy iron treasure chest',
+              'It had been freshly polished and waxed the morning before Clara arrived',
+              'Its metal cover had dulled and darkened with age',
+              'Its thick paper pages were completely soaked through by winter rainwater',
+              'It had been sealed tightly inside a heavy iron treasure chest underwater',
             ],
             correctIndex: 1,
             explanation:
@@ -79,10 +79,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why does Owen believe the numbers 4-2-4 are a cipher rather than mere decoration?',
             choices: [
-              'Because the museum catalog forbids drawings in keeper notebooks',
-              'Because lighthouse keepers always numbered every stair step by fours',
-              'Because real lighthouses use distinct timed flash patterns to identify themselves',
-              'Because 4-2-4 is Dr. Lin’s combination for the harbor museum gate',
+              'Because museum cataloging rules forbid decorative sketches in keeper notebooks',
+              'Because lighthouse keepers always numbered every spiral stair step by fours',
+              'Lighthouses use unique timed flash sequences to identify themselves',
+              'Because 4-2-4 is Dr. Lin’s private padlock combination for the museum gate',
             ],
             correctIndex: 2,
             explanation:
@@ -122,10 +122,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'How did Clara distinguish the coded logbook entries from ordinary weather records?',
             choices: [
-              'They were written in bright red ink on the back cover',
-              'They matched the 4-2-4 light-and-dark interval pattern and contained underlined letters',
-              'They appeared only on snowy winter mornings',
-              'They were signed by Dr. Lin instead of Elias Finch',
+              'They were written neatly in bright crimson ink across the back leather cover',
+              'They matched the 4-2-4 flash rhythm and held underlined letters',
+              'They appeared strictly on freezing snowy mornings during December storms',
+              'They were signed at the bottom by Dr. Lin instead of Keeper Elias Finch',
             ],
             correctIndex: 1,
             explanation:
@@ -136,10 +136,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Vocabulary',
             prompt: 'Why was it important for Owen to list the letters in "chronological" order?',
             choices: [
-              'So the letters appeared alphabetically from A to Z',
-              'So the letters were grouped by ink color',
-              'So the letters followed the exact date and time sequence to spell the hidden message',
-              'So the shortest words appeared at the bottom of the pad',
+              'So the margin letters appeared alphabetically from A through Z down the page',
+              'So the entries were sorted cleanly by faded blue and black ink color',
+              'So the letters followed exact date order to reveal the message',
+              'So the shortest maritime words appeared together at the bottom of the pad',
             ],
             correctIndex: 2,
             explanation:
@@ -150,10 +150,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Main Idea',
             prompt: 'What new obstacle does Dr. Lin’s warning introduce at the end of Episode 2?',
             choices: [
-              'The brass notebook is missing its final two pages',
-              'North Arch is flooded most of the time and can only be reached safely during a rare low tide',
-              'Owen has to return to the mainland before sunset',
-              'The harbor museum will not allow anyone to borrow charts',
+              'The brass notebook is missing its final two weather pages from August',
+              'North Arch stays flooded except during a rare low spring tide',
+              'Owen has to board the afternoon ferry back to the mainland before sunset',
+              'The harbor museum refuses to let visiting students borrow nautical charts',
             ],
             correctIndex: 1,
             explanation:
@@ -193,10 +193,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'According to Dr. Lin, what causes an extra-low spring tide?',
             choices: [
-              'Strong summer thunderstorms pushing water toward the lighthouse',
-              'The alignment of the full moon and the sun combining their gravitational pull',
-              'Melting icebergs drifting down from the northern ocean',
-              'Large cargo ships passing rapidly through the harbor channel',
+              'Strong summer thunderstorms pushing ocean waves toward the lighthouse cliff',
+              'The full moon and sun lining up to combine gravity',
+              'Melting polar icebergs drifting southward into the quiet harbor channel',
+              'Heavy cargo vessels passing rapidly past the rocky headland at dawn',
             ],
             correctIndex: 1,
             explanation:
@@ -221,10 +221,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why is the snapped northeast arrow on the bronze compass rose an important clue?',
             choices: [
-              'It proves no human has ever visited North Arch before',
-              'It shows the compass rose was installed by Keeper Finch to direct searchers toward a specific bearing',
-              'It means the rock wall is about to collapse into the bay',
-              'It tells sailors how fast the wind blows inside the cave',
+              'It proves no human visitor has ever stepped inside North Arch before today',
+              'Keeper Finch bolted it there to mark a specific direction',
+              'It warns geologists that the basalt cavern wall is about to collapse',
+              'It helps local sailors measure wind speed whistling through the sea cave',
             ],
             correctIndex: 1,
             explanation:
@@ -240,7 +240,7 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
           'When the reflected sunlight touched the shadowed ledge, a tiny copper ring glinted between two wedged stones.',
         paragraphs: [
           '“Wait—don’t guess where the broken arrow pointed!” Owen called out, flipping open the brass notebook to Keeper Finch’s cove sketch. Beneath the compass symbol was a neat note: “Align true north with the lantern tower; reflect dawn light forty-five degrees east.”',
-          'Clara pulled a pocket compass and a small steel signaling mirror from her daypack. Remembered from her sixth-grade science unit on light, the angle of reflection always equals the angle of incidence. Standing squarely in front of the bronze rose, she oriented true north toward the distant white tower visible through the arch’s mouth.',
+          'Clara pulled a pocket compass and a small steel signaling mirror from her daypack. As she remembered from her sixth-grade science unit on light, the angle of reflection always equals the angle of incidence. Standing squarely in front of the bronze rose, she oriented true north toward the distant white tower visible through the arch’s mouth.',
           '“Got it!” Clara said. Forty-five degrees east of north was exact northeast—the very arm the ocean had snapped away. She angled the steel mirror to catch a crisp shaft of morning sunlight slicing through the cave entrance and steered the bright oval patch along the northeast bearing.',
           'The beam danced across damp moss, climbed a narrow basalt shelf above the high-tide line, and suddenly sparked with warm orange fire. Nestled inside a mortar-sealed nook sat a heavy copper ring fastened to an octagonal lid.',
         ],
@@ -264,10 +264,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'How did Clara figure out the missing compass direction despite the broken bronze arrow?',
             choices: [
-              'She searched every crack in the cave floor by hand',
-              'She followed Keeper Finch’s note to align true north with the lighthouse and measure 45 degrees east',
-              'She asked Dr. Lin to dive beneath the tide pools',
-              'She glued the broken bronze arm back onto the wall',
+              'She searched every wet basalt crack along the cave floor by hand',
+              'She aligned true north with the tower and measured 45° east',
+              'She asked Dr. Lin to dive deep beneath the chilly tide pools',
+              'She glued the snapped bronze arrow back onto the rock wall',
             ],
             correctIndex: 1,
             explanation:
@@ -292,10 +292,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why did Keeper Finch choose a ledge ABOVE the high-tide line for the hidden nook?',
             choices: [
-              'So daily seawater would not flood or rust the sealed container over the decades',
-              'So crabs could easily climb inside and open the lid',
-              'Because he was too short to reach the pebble floor',
-              'So sunlight could never enter the cave during summer',
+              'To keep seawater from flooding or rusting the container',
+              'So curious shore crabs could easily climb up and pry open the lid',
+              'Because the lantern keeper was too short to reach the pebble floor',
+              'So bright summer sunlight could never enter the front of the sea cave',
             ],
             correctIndex: 0,
             explanation:
@@ -334,10 +334,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Main Idea',
             prompt: 'Why were Keeper Finch’s 1898 seaweed specimens and kelp charts more valuable than gold coins to Dr. Lin?',
             choices: [
-              'They could be sold at an antique auction for museum rent',
-              'They gave modern scientists a rare 1898 baseline to measure how ocean ecosystems changed over a century',
-              'They revealed a shortcut for cargo ferries crossing the bay',
-              'They proved that Foghorn Point never experienced winter storms',
+              'They could be sold at an international antique auction to pay museum rent',
+              'They gave scientists an 1898 baseline to track ocean changes',
+              'They revealed a secret shipping shortcut for large cargo ferries crossing the bay',
+              'They proved that rocky Foghorn Point never experienced strong winter storms',
             ],
             correctIndex: 1,
             explanation:
@@ -348,10 +348,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Vocabulary',
             prompt: 'Who did Keeper Finch mean when he addressed his letter to "Future Stewards of Foghorn Point"?',
             choices: [
-              'Future caretakers who would responsibly study and protect the coast',
-              'Ship captains looking for buried pirate treasure',
-              'Builders hired to demolish the old lighthouse tower',
-              'Tourists visiting the beach for only one afternoon',
+              'Future caretakers who study and protect the coast',
+              'Experienced ship captains searching for buried pirate treasure chests',
+              'Local builders hired to demolish the historic coastal lighthouse tower',
+              'Summer tourists visiting the sandy beach for only one quick afternoon',
             ],
             correctIndex: 0,
             explanation:
@@ -362,10 +362,10 @@ export const ENGLISH_CHAPTER_SERIES_GRADE6: EnglishChapterSeries[] = [
             skillTag: 'Character',
             prompt: 'How do Clara’s actions across all five episodes reflect the theme of the story?',
             choices: [
-              'She kept the cylinder secret so nobody else could examine it',
-              'She combined curiosity, scientific reasoning, teamwork, and respect for safety to share history with the community',
-              'She relied on luck instead of reading tide tables or compasses',
-              'She decided to stop studying science after finding no gold',
+              'She hid the copper cylinder away so nobody else at the museum could study it',
+              'She used science, teamwork, and safety to share history with all',
+              'She relied purely on lucky guesses instead of checking tide tables or compasses',
+              'She decided to quit studying marine science after finding zero gold coins inside',
             ],
             correctIndex: 1,
             explanation:

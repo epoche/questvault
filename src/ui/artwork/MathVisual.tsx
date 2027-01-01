@@ -1837,7 +1837,16 @@ export const MathVisual: React.FC<MathVisualProps> = ({
               <polygon points="164,128 155,123 155,133" />
             </g>
           )}
-          <text x="160" y="162" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1E293B">
+          {/* Second pair of parallel double-chevrons on left & right slanted sides for parallelogram */}
+          {spec.shape === 'parallelogram' && (
+            <g fill="none" stroke={m.stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M 78.8 83.6 L 85.7 78.4 L 88.3 86.6" />
+              <path d="M 75.8 93.2 L 82.7 88.0 L 85.3 96.2" />
+              <path d="M 226.8 83.6 L 233.7 78.4 L 236.3 86.6" />
+              <path d="M 223.8 93.2 L 230.7 88.0 L 233.3 96.2" />
+            </g>
+          )}
+          <text x="160" y="162" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#4A3426">
             {showLabel ? m.name : spec.caption ?? 'Which quadrilateral is this?'}
           </text>
         </svg>
@@ -1870,7 +1879,7 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           aria-label={`${spec.shape} with base ${spec.base} ${unit} and height ${spec.height} ${unit}`}
           data-math-visual="polygon-area"
         >
-          <rect x="8" y="8" width="304" height="174" rx="16" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.8" />
+          <rect x="8" y="8" width="304" height="174" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
           <polygon points={polyPoints} fill="#DBEAFE" stroke="#2563EB" strokeWidth="3" strokeLinejoin="round" />
           {/* Dashed perpendicular height */}
           <line x1={hx} y1={spec.shape === 'triangle' ? 38 : 42} x2={hx} y2="130" stroke="#DC2626" strokeWidth="2.4" strokeDasharray="5 4" />
@@ -1878,6 +1887,11 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <text x={hLabelX} y={hy} textAnchor="start" fontSize="11.5" fontWeight="900" fill="#B91C1C">
             h = {spec.height} {unit}
           </text>
+          {spec.shape === 'parallelogram' && spec.slantSide !== undefined && (
+            <text x="240" y="92" textAnchor="start" fontSize="10.5" fontWeight="800" fill="#B45309">
+              side = {spec.slantSide} {unit}
+            </text>
+          )}
           {spec.shape === 'trapezoid' && spec.topBase !== undefined && (
             <text x="160" y="34" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1D4ED8">
               top a = {spec.topBase} {unit}
@@ -1889,6 +1903,242 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           <text x="160" y="170" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0F766E">
             {showAns ? `Area = ${areaVal} sq ${unit}` : 'Area = ?'}
           </text>
+        </svg>
+      );
+    }
+
+    case 'triangular-prism': {
+      const unit = spec.unit ?? 'cm';
+      const showAns = Boolean(spec.showVolume) || revealed;
+      const computedBase =
+        spec.triBase !== undefined && spec.triHeight !== undefined
+          ? (spec.triBase * spec.triHeight) / 2
+          : (spec.baseArea ?? 12);
+      const vol = computedBase * spec.length;
+      return (
+        <svg
+          viewBox="0 0 320 198"
+          className={`mx-auto max-h-48 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showAns
+              ? `Triangular prism with base area ${computedBase} square ${unit}, height ${spec.length} ${unit}, volume ${vol} cubic ${unit}`
+              : `Triangular prism with length ${spec.length} ${unit}`
+          }
+          data-math-visual="triangular-prism"
+        >
+          <defs>
+            <linearGradient id={`${uid}-tp-front`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#A5F3FC" />
+              <stop offset="100%" stopColor="#38BDF8" />
+            </linearGradient>
+            <linearGradient id={`${uid}-tp-side`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#60A5FA" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="304" height="182" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          {/* Top formula pill */}
+          <rect x="34" y="16" width="252" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
+          <text x="160" y="31" textAnchor="middle" fontSize="10.8" fontWeight="900" fill="#1E3A8A">
+            {showAns ? `V = Base × H = ${computedBase} × ${spec.length} = ${vol} ${unit}³` : 'V = Base Area × Height = ?'}
+          </text>
+          {/* Hidden back edges */}
+          <line x1="166" y1="120" x2="262" y2="120" stroke="#78716C" strokeWidth="1.5" strokeDasharray="4 4" />
+          <line x1="166" y1="120" x2="210" y2="54" stroke="#78716C" strokeWidth="1.5" strokeDasharray="4 4" />
+          <line x1="66" y1="152" x2="166" y2="120" stroke="#78716C" strokeWidth="1.5" strokeDasharray="4 4" />
+          {/* Side roof face */}
+          <polygon points="110,74 210,54 262,120 162,152" fill={`url(#${uid}-tp-side)`} stroke="#4A3426" strokeWidth="2.4" strokeLinejoin="round" />
+          {/* Front triangular base face */}
+          <polygon points="66,152 162,152 110,74" fill={`url(#${uid}-tp-front)`} stroke="#4A3426" strokeWidth="2.6" strokeLinejoin="round" />
+          {spec.triBase !== undefined && spec.triHeight !== undefined ? (
+            <g>
+              <line x1="110" y1="74" x2="110" y2="152" stroke="#DC2626" strokeWidth="2" strokeDasharray="4 3" />
+              <path d="M 110 142 L 120 142 L 120 152" fill="none" stroke="#DC2626" strokeWidth="1.8" />
+              <text x="116" y="122" textAnchor="start" fontSize="10.5" fontWeight="900" fill="#B91C1C">
+                h={spec.triHeight}
+              </text>
+              <text x="114" y="170" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0F766E">
+                base = {spec.triBase} {unit}
+              </text>
+            </g>
+          ) : (
+            <g>
+              <rect x="74" y="118" width="76" height="22" rx="7" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.4" />
+              <text x="112" y="133" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">
+                Base {computedBase} {unit}²
+              </text>
+            </g>
+          )}
+          {/* Extruded prism length/height dimension */}
+          <line x1="168" y1="158" x2="266" y2="126" stroke="#B45309" strokeWidth="2.2" strokeLinecap="round" />
+          <text x="230" y="158" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B45309">
+            {spec.triBase !== undefined ? `L = ${spec.length} ${unit}` : `H = ${spec.length} ${unit}`}
+          </text>
+        </svg>
+      );
+    }
+
+    case 'cylinder-volume': {
+      const unit = spec.unit ?? 'cm';
+      const showAns = Boolean(spec.showVolume) || revealed;
+      const volH = spec.radius * spec.radius * 314 * spec.height;
+      const whole = Math.floor(volH / 100);
+      const rem = volH % 100;
+      const cleanVol =
+        rem === 0 ? String(whole) : `${whole}.${String(rem).padStart(2, '0').replace(/0+$/, '')}`;
+      return (
+        <svg
+          viewBox="0 0 320 202"
+          className={`mx-auto max-h-48 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showAns
+              ? `Cylinder with radius ${spec.radius} ${unit}, height ${spec.height} ${unit}, volume ${cleanVol} cubic ${unit}`
+              : `Cylinder with radius ${spec.radius} ${unit} and height ${spec.height} ${unit}`
+          }
+          data-math-visual="cylinder-volume"
+        >
+          <defs>
+            <linearGradient id={`${uid}-cyl-body`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#93C5FD" />
+              <stop offset="42%" stopColor="#60A5FA" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+            <linearGradient id={`${uid}-cyl-top`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#E0F2FE" />
+              <stop offset="100%" stopColor="#BAE6FD" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="304" height="186" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          <rect x="28" y="16" width="264" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
+          <text x="160" y="31" textAnchor="middle" fontSize="10.8" fontWeight="900" fill="#1E3A8A">
+            {showAns ? `V = ${spec.radius}×${spec.radius}×3.14×${spec.height} = ${cleanVol} ${unit}³` : 'V = r × r × 3.14 × h = ?'}
+          </text>
+          {/* Cylinder side body */}
+          <path
+            d="M 96 72 L 96 154 A 56 18 0 0 0 208 154 L 208 72 Z"
+            fill={`url(#${uid}-cyl-body)`}
+            stroke="#4A3426"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          {/* Hidden bottom back arc */}
+          <path
+            d="M 96 154 A 56 18 0 0 1 208 154"
+            fill="none"
+            stroke="#1E3A8A"
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
+          />
+          {/* Top circular base */}
+          <ellipse cx="152" cy="72" rx="56" ry="18" fill={`url(#${uid}-cyl-top)`} stroke="#4A3426" strokeWidth="2.5" />
+          {/* Center & radius */}
+          <circle cx="152" cy="72" r="3.8" fill="#DC2626" />
+          <line x1="152" y1="72" x2="208" y2="72" stroke="#DC2626" strokeWidth="2.8" strokeLinecap="round" />
+          <rect x="158" y="47" width="60" height="19" rx="8" fill="#FEF2F2" stroke="#FCA5A5" strokeWidth="1.2" />
+          <text x="188" y="60" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
+            r = {spec.radius} {unit}
+          </text>
+          {/* Height dimension bracket on the right */}
+          <line x1="226" y1="72" x2="226" y2="154" stroke="#B45309" strokeWidth="2.4" strokeLinecap="round" />
+          <line x1="220" y1="72" x2="232" y2="72" stroke="#B45309" strokeWidth="2" />
+          <line x1="220" y1="154" x2="232" y2="154" stroke="#B45309" strokeWidth="2" />
+          <text x="236" y="117" textAnchor="start" fontSize="11.5" fontWeight="900" fill="#B45309">
+            h = {spec.height} {unit}
+          </text>
+          <text x="152" y="184" textAnchor="middle" fontSize="10" fontWeight="800" fill="#5C4033">
+            Circle Base (圓底面積) × Height (柱高)
+          </text>
+        </svg>
+      );
+    }
+
+    case 'tree-interval': {
+      const unit = spec.unit ?? 'm';
+      const showAns = Boolean(spec.showCount) || revealed;
+      const intervals = Math.max(1, Math.round(spec.totalLength / Math.max(1, spec.gap)));
+      const count =
+        spec.ends === 'both' ? intervals + 1 : spec.ends === 'neither' ? Math.max(0, intervals - 1) : intervals;
+      const ruleText =
+        spec.ends === 'both'
+          ? 'Both ends → gaps + 1'
+          : spec.ends === 'neither'
+            ? 'Neither end → gaps − 1'
+            : 'One end only → gaps';
+      const conditionText =
+        spec.ends === 'both'
+          ? 'Both ends planted'
+          : spec.ends === 'neither'
+            ? 'No light at either end'
+            : 'One end only';
+      // Always render a schematic 3-gap + ellipsis + 1-gap road so visual never leaks exact count or crowds
+      const markers = [
+        { x: 42, idx: 0, label: '0', hasItem: spec.ends === 'both' || spec.ends === 'one' },
+        { x: 102, idx: 1, label: `${spec.gap}`, hasItem: true },
+        { x: 162, idx: 2, label: `${spec.gap * 2}`, hasItem: true },
+        { x: 278, idx: 3, label: `${spec.totalLength} ${unit}`, hasItem: spec.ends === 'both' },
+      ];
+      const isLights = spec.ends === 'neither';
+      return (
+        <svg
+          viewBox="0 0 320 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showAns
+              ? `Interval road of ${spec.totalLength} ${unit} spaced every ${spec.gap} ${unit}, ${count} items`
+              : `Interval road of ${spec.totalLength} ${unit} spaced every ${spec.gap} ${unit}`
+          }
+          data-math-visual="tree-interval"
+        >
+          <rect x="8" y="8" width="304" height="174" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          <rect x="26" y="16" width="268" height="22" rx="11" fill="#ECFDF5" stroke="#6EE7B7" strokeWidth="1.3" />
+          <text x="160" y="31" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">
+            {showAns
+              ? `${intervals} gaps → ${count} ${isLights ? 'lights' : 'trees'} (${ruleText})`
+              : `Road ${spec.totalLength} ${unit} · Every ${spec.gap} ${unit} · ${conditionText}`}
+          </text>
+          {/* Road strip */}
+          <rect x="34" y="116" width="252" height="16" rx="8" fill="#E7E5E4" stroke="#5C4033" strokeWidth="1.8" />
+          <line x1="46" y1="124" x2="274" y2="124" stroke="#A8A29E" strokeWidth="1.6" strokeDasharray="8 6" />
+          {/* Gap bracket */}
+          <path d="M 42 138 L 42 146 L 102 146 L 102 138" fill="none" stroke="#D97706" strokeWidth="2" />
+          <text x="72" y="161" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">
+            gap = {spec.gap} {unit}
+          </text>
+          {/* Ellipsis in middle */}
+          <text x="220" y="102" textAnchor="middle" fontSize="18" fontWeight="900" fill="#78716C">
+            · · ·
+          </text>
+          {/* Representative markers */}
+          {markers.map((m) => (
+            <g key={m.idx}>
+              <line x1={m.x} y1="112" x2={m.x} y2="134" stroke="#4A3426" strokeWidth="2" />
+              {m.hasItem ? (
+                isLights ? (
+                  <g>
+                    <line x1={m.x} y1="112" x2={m.x} y2="68" stroke="#5C4033" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx={m.x} cy="64" r="9" fill="#FEF08A" stroke="#CA8A04" strokeWidth="2" />
+                  </g>
+                ) : (
+                  <g>
+                    <rect x={m.x - 3} y="92" width="6" height="22" rx="2" fill="#92400E" />
+                    <circle cx={m.x} cy="80" r="14" fill="#22C55E" stroke="#15803D" strokeWidth="2.2" />
+                  </g>
+                )
+              ) : (
+                <g>
+                  <circle cx={m.x} cy="88" r="10" fill="#FEE2E2" stroke="#DC2626" strokeWidth="2" strokeDasharray="3 2" />
+                  <line x1={m.x - 4} y1="84" x2={m.x + 4} y2="92" stroke="#DC2626" strokeWidth="2" />
+                  <line x1={m.x + 4} y1="84" x2={m.x - 4} y2="92" stroke="#DC2626" strokeWidth="2" />
+                </g>
+              )}
+              <text x={m.x} y="176" textAnchor="middle" fontSize="10" fontWeight="800" fill="#4A3426">
+                {m.label}
+              </text>
+            </g>
+          ))}
         </svg>
       );
     }

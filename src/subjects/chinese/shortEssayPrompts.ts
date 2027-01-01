@@ -138,7 +138,7 @@ export const BUILTIN_SHORT_ESSAY_PROMPTS: ShortEssayPrompt[] = [
     vocabBank: [
       { word: '忐忑不安', zhuyin: 'ㄊㄢˇ ㄊㄜˋ ㄅㄨˋ ㄢ', hint: '心裡七上八下很緊張' },
       { word: '全神貫注', zhuyin: 'ㄑㄩㄢˊ ㄕㄣˊ ㄍㄨㄢˋ ㄓㄨˋ', hint: '把全部注意力都集中起來' },
-      { word: '皇天不負', zhuyin: 'ㄏㄨㄤˊ ㄊㄧㄢ ㄅㄨˋ ㄈㄨˋ', hint: '努力不會白費' },
+      { word: '功不唐捐', zhuyin: 'ㄍㄨㄥ ㄅㄨˋ ㄊㄤˊ ㄐㄩㄢ', hint: '付出過的努力絕不會白費' },
       { word: '成就感', zhuyin: 'ㄔㄥˊ ㄐㄧㄡˋ ㄍㄢˇ', hint: '完成目標後的開心與驕傲' },
     ],
     steps: [

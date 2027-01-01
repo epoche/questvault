@@ -428,7 +428,7 @@ export const EXPANSION_CHINESE_SETS: ChineseWordSet[] = [
         plainBridge: '動手處理事情（用「做」）',
         contextSentence: '班長___非常有條理，大家都很放心把活動交給他。',
         sprintSentence: '只要按部就班專心___，再麻煩的任務也能順利完成。',
-        upgradeBefore: '姐姐平時',
+        upgradeBefore: '姊姊平時',
         upgradePlainSpan: '處理事情',
         upgradeAfter: '總是細心負責，從不馬虎。',
       },

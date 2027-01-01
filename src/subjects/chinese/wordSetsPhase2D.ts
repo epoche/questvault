@@ -613,7 +613,7 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         tier: 2,
         partOfSpeech: 'word',
         englishBridge: 'recite from memory / memorize text',
-        plainBridge: '憑記憶把課文或詩詞流暢唸出來（「背」讀四聲 ㄅㄟˋ，與「背包 ㄅㄟ」不同）',
+        plainBridge: '憑記憶把課文或詩詞流暢唸出來（「背」讀四聲 ㄅㄟˋ，與「背著書包 ㄅㄟ」不同）',
         contextSentence: '先把唐詩的意思和畫面弄懂再___，記起來比反覆硬記快多了！',
         sprintSentence: '清晨的陽台傳來朗朗讀書聲，原來哥哥正在練習___準備明天的朗誦比賽。',
         upgradeBefore: '用畫故事圖的方式輔助',
@@ -1557,7 +1557,7 @@ export const PHASE2D_CHINESE_SETS: ChineseWordSet[] = [
         sprintSentence: '音樂會上那首大提琴獨奏旋律深情又___，聽完後大家都感動得久久不願離席。',
         upgradeBefore: '這篇描寫忠犬千里尋主的散文情節',
         upgradePlainSpan: '深深打動人心',
-        upgradeAfter: '，讓我邊讀邊眼眶濕潤。',
+        upgradeAfter: '，讓我邊讀邊眼眶溼潤。',
       },
       {
         word: '豁然開朗',

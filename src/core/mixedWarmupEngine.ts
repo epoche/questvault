@@ -378,10 +378,17 @@ export function matchClockMeasureUnitFromSkillKey(skillKey: string): ClockMeasur
   if (s.startsWith('elapsed:')) return 'clock-elapsed';
   if (s.startsWith('am/pm:')) return 'clock-schedule';
   if (s.startsWith('24h time:')) return 'clock-24h-duration';
+  if (s.startsWith('g6 clock hand angle') || s.startsWith('g6 cross-midnight')) {
+    return 'clock-g6-angles-midnight';
+  }
   if (s.startsWith('ruler (')) return 'measure-ruler';
   if (s.startsWith('unit sense:')) return 'measure-unit-sense';
   if (s.startsWith('beaker (') || s.startsWith('scale (')) return 'measure-beaker-scale';
   if (s.startsWith('g5 convert:')) return 'measure-multi-step';
+  if (s.startsWith('g6 tw large units:')) return 'measure-g6-tw-large-units';
+  if (s.startsWith('g6 water displacement') || s.startsWith('g6 volume')) {
+    return 'measure-g6-volume-displacement';
+  }
   if (s.startsWith('convert:')) return 'measure-conversions';
   return null;
 }

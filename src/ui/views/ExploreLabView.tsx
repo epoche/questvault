@@ -39,6 +39,7 @@ import { SOCIAL_EXPLORE_UNITS } from '../../subjects/explore/socialUnits';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RubySentence } from '../components/RubySentence';
 import { useGuidedTelemetry } from '../hooks/useGuidedTelemetry';
@@ -108,24 +109,6 @@ const CHOICE_PALETTE = [
 ] as const;
 
 const TIERS: DifficultyTier[] = [1, 2, 3, 4, 5];
-
-/** Deterministic Fisher-Yates shuffle keyed by string seed so choices aren't always option A. */
-function shuffleChoiceIndices(seedStr: string): number[] {
-  let hash = 2166136261;
-  for (let i = 0; i < seedStr.length; i += 1) {
-    hash ^= seedStr.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const arr = [0, 1, 2, 3];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    hash = Math.imul(hash ^ (hash >>> 15), 2246822519);
-    const j = (hash >>> 0) % (i + 1);
-    const tmp = arr[i];
-    arr[i] = arr[j];
-    arr[j] = tmp;
-  }
-  return arr;
-}
 
 const ExploreVisualRenderer: React.FC<{
   spec?: ExploreVisualSpec;

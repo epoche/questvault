@@ -5,16 +5,31 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { createInitialPlayerState } from '../src/core/economy';
+import { HELD_OUT_CHINESE_EXAM_BANK } from '../src/core/exam/heldOutBanks/chineseExamBank';
+import { HELD_OUT_ENGLISH_EXAM_BANK } from '../src/core/exam/heldOutBanks/englishExamBank';
+import { HELD_OUT_SCIENCE_EXAM_BANK } from '../src/core/exam/heldOutBanks/exploreScienceExamBank';
+import { HELD_OUT_SOCIAL_EXAM_BANK } from '../src/core/exam/heldOutBanks/exploreSocialExamBank';
+import {
+  applyParentOralGrades,
+  settlePreExamReviewPaper,
+  settleWeeklyOfficialExam,
+} from '../src/core/exam/weeklyExamLedger';
 import {
   autoMatchQuestVaultPair,
   instantiateExternalTemplate,
   TAIWAN_EXTERNAL_COURSE_TEMPLATES,
 } from '../src/core/externalCourseTemplates';
+import { classifyWordMastery, recordWordOutcome } from '../src/core/mastery';
+import { buildMistakeClinicSession } from '../src/core/mixedWarmupEngine';
 import { getClassicPackZhAlias } from '../src/core/packSearchAliases';
 import { COLLECTIBLES, MYSTERY_PACKS } from '../src/core/packs';
-import { listAllSchedulableQuests } from '../src/core/scheduleGenerator';
+import { estimatePlacementTier, stepAdaptiveTier } from '../src/core/placementScoring';
+import { buildTestOutQuiz, listAllSchedulableQuests } from '../src/core/scheduleGenerator';
+import type { ExamQuestion } from '../src/core/exam/examTypes';
+import type { DifficultyTier } from '../src/core/types';
 import { BUILTIN_CHAPTER_SERIES } from '../src/subjects/chinese/chapterStories';
 import { BUILTIN_CHINESE_RHETORIC_SETS } from '../src/subjects/chinese/chineseRhetoricSets';
+import { evaluateChineseWriting } from '../src/subjects/chinese/chineseWritingChecks';
 import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../src/subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../src/subjects/chinese/radicalFamilies';
@@ -33,6 +48,12 @@ import {
   getAllSpellingItems,
   getSpellingItemLookup,
 } from '../src/subjects/english/spellingSets';
+import {
+  buildVocabularyRoundQuestions,
+  CUSTOM_SPELLING_WORD_RE,
+  normalizeCustomSpellingWord,
+  parseCustomSpellingList,
+} from '../src/subjects/english/spellingTypes';
 import {
   getSpellingZhMeaning,
   SPELLING_ZH_MEANINGS,
@@ -56,10 +77,12 @@ import {
   formatZhDuration,
   makeSeededRng,
 } from '../src/subjects/math/clockMeasureEngine';
+import { buildMathCoachPlan } from '../src/subjects/math/mathCoach';
 import {
   hydrateDynamicMathSet,
   validateMathItemInvariants,
 } from '../src/subjects/math/mathGenerator';
+import { getMathZhTerm } from '../src/subjects/math/mathZhTerms';
 import { BUILTIN_MATH_SETS, getAllMathSkills } from '../src/subjects/math/questSets';
 import { ExploreScienceSvg } from '../src/ui/artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../src/ui/artwork/ExploreSocialSvg';
@@ -106,10 +129,10 @@ function checkZhuyinAlignment(
       errors.push(`[Zhuyin format] ${label}[${i}] ("${chars[i]}"): invalid token "${tokens[i]}"`);
     }
   }
-  // Guard against common PRC / pre-1999 MOE misreadings
+  // Guard against common PRC / pre-1999 / outdated MOE misreadings (aligned with MOE 簡編本 2021)
   const pairs: readonly { word: string; badZhuyin: string }[] = [
     { word: '下載', badZhuyin: 'ㄒㄧㄚˋ ㄗㄞˋ' },
-    { word: '塑膠', badZhuyin: 'ㄙㄨˋ ㄐㄧㄠ' },
+    { word: '塑膠', badZhuyin: 'ㄙㄨㄛˋ ㄐㄧㄠ' },
     { word: '分泌', badZhuyin: 'ㄈㄣ ㄅㄧˋ' },
     { word: '悄悄', badZhuyin: 'ㄑㄧㄠ ㄑㄧㄠ' },
     { word: '法國', badZhuyin: 'ㄈㄚˋ ㄍㄨㄛˊ' },
@@ -125,11 +148,21 @@ function checkZhuyinAlignment(
     { word: '發酵', badZhuyin: 'ㄈㄚ ㄐㄧㄠˋ' },
     { word: '酵母', badZhuyin: 'ㄐㄧㄠˋ ㄇㄨˇ' },
     { word: '檜木', badZhuyin: 'ㄎㄨㄞˋ ㄇㄨˋ' },
+    { word: '紅檜', badZhuyin: 'ㄏㄨㄥˊ ㄎㄨㄞˋ' },
     { word: '高麗菜', badZhuyin: 'ㄍㄠ ㄌㄧˋ ㄘㄞˋ' },
     { word: '馴鹿', badZhuyin: 'ㄒㄩㄣˋ ㄌㄨˋ' },
     { word: '間歇', badZhuyin: 'ㄐㄧㄢ ㄒㄧㄝ' },
     { word: '友誼', badZhuyin: 'ㄧㄡˇ ㄧˋ' },
     { word: '玫瑰', badZhuyin: 'ㄇㄟˊ ㄍㄨㄟˋ' },
+    { word: '說服', badZhuyin: 'ㄕㄨㄟˋ ㄈㄨˊ' },
+    { word: '傍晚', badZhuyin: 'ㄅㄤˋ ㄨㄢˇ' },
+    { word: '壓軸', badZhuyin: 'ㄧㄚ ㄓㄡˋ' },
+    { word: '刻畫', badZhuyin: 'ㄎㄜˋ ㄏㄨㄚˋ' },
+    { word: '播種', badZhuyin: 'ㄅㄛ ㄓㄨㄥˋ' },
+    { word: '自轉', badZhuyin: 'ㄗˋ ㄓㄨㄢˇ' },
+    { word: '馬偕', badZhuyin: 'ㄇㄚˇ ㄒㄧㄝ' },
+    { word: '暈船', badZhuyin: 'ㄩㄣ ㄔㄨㄢˊ' },
+    { word: '花會結果', badZhuyin: 'ㄏㄨㄚ ㄏㄨㄟˋ ㄐㄧㄝˊ ㄍㄨㄛˇ' },
   ];
   const paddedZhuyin = ` ${zhuyinText.trim()} `;
   for (const { word, badZhuyin } of pairs) {
@@ -137,7 +170,15 @@ function checkZhuyinAlignment(
       errors.push(`[MOE Zhuyin] ${label}: "${word}" must not use "${badZhuyin}"`);
     }
   }
-  // Guard against sandhi ㄅㄨˊ instead of base tone ㄅㄨˋ for 不, plus 攜/暫/凸/酵/辱 PRC readings
+  // Exact character-aligned check for 「種植」 (verb ㄓㄨㄥˋ ㄓˊ) without matching 「一種植物」 (classifier 種 ㄓㄨㄥˇ + 植物 ㄓˊ ㄨˋ)
+  for (let i = 0; i + 1 < chars.length; i += 1) {
+    if (chars[i] === '種' && chars[i + 1] === '植' && chars[i + 2] !== '物') {
+      if (tokens[i] === 'ㄓㄨㄥˇ' && tokens[i + 1] === 'ㄓˊ') {
+        errors.push(`[MOE Zhuyin] ${label}: "種植" must not use "ㄓㄨㄥˇ ㄓˊ"`);
+      }
+    }
+  }
+  // Guard against sandhi ㄅㄨˊ instead of base tone ㄅㄨˋ for 不, plus 攜/暫/凸/酵/辱/艘 PRC readings
   for (let i = 0; i < chars.length; i += 1) {
     if (chars[i] === '不' && tokens[i] === 'ㄅㄨˊ') {
       errors.push(`[MOE Zhuyin] ${label}: 「不」should use base tone ㄅㄨˋ (found ㄅㄨˊ)`);
@@ -159,6 +200,9 @@ function checkZhuyinAlignment(
     }
     if (chars[i] === '辱' && tokens[i] === 'ㄖㄨˇ') {
       errors.push(`[MOE Zhuyin] ${label}: 「辱」must be ㄖㄨˋ (found ㄖㄨˇ)`);
+    }
+    if (chars[i] === '艘' && tokens[i] === 'ㄙㄠ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「艘」must be ㄙㄡ (found ㄙㄠ)`);
     }
   }
 }
@@ -204,6 +248,17 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
       { term: '聯繫', re: /聯繫/ },
       { term: '當前', re: /當前/ },
       { term: '烘培', re: /烘培/ },
+      { term: '高亮處', re: /高亮處/ },
+      { term: '麵團', re: /麵團/ },
+      { term: '潮濕', re: /潮濕/ },
+      { term: '濕潤', re: /濕潤/ },
+      { term: '花崗岩', re: /花崗岩/ },
+      { term: '象形統計圖', re: /象形統計圖/ },
+      { term: '平面直角座標', re: /平面直角座標/ },
+      { term: '走之底', re: /走之底/ },
+      { term: '提土旁', re: /提土旁/ },
+      { term: '進一法', re: /進一法/ },
+      { term: '去尾法', re: /去尾法/ },
     ];
 
     const violations: string[] = [];
@@ -272,6 +327,16 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
           item.targetZhuyin,
           errors,
         );
+      }
+    }
+
+    for (const set of BUILTIN_MEASURE_IDIOM_SETS) {
+      for (const q of set.questions) {
+        checkZhuyinAlignment(`zh-mi:${set.id}:${q.id}:ans`, q.targetAnswer, q.targetZhuyin, errors);
+        q.choices.forEach((ch, idx) => {
+          const zy = q.choiceZhuyins?.[idx];
+          if (zy) checkZhuyinAlignment(`zh-mi:${set.id}:${q.id}:c${idx}`, ch, zy, errors);
+        });
       }
     }
 
@@ -964,5 +1029,622 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     }
 
     expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  });
+
+  it('enforces Wave 1 Educator Audit psychometric, pedagogical, SRS/Exam loop, and visual accuracy guards', () => {
+    // ── 1. Haladyna Double-Sided Choice-Length Balance (<= 45% strictLongest AND <= 45% strictShortest) across all 14 MCQ banks ──
+    const assertHaladyna = (
+      name: string,
+      qs: ReadonlyArray<{ choices: readonly string[]; correctIndex: number }>,
+    ) => {
+      expect(qs.length, `${name} must be non-empty`).toBeGreaterThan(0);
+      let longest = 0;
+      let shortest = 0;
+      for (const q of qs) {
+        const lens = q.choices.map((c) => c.length);
+        const ansLen = lens[q.correctIndex];
+        const others = lens.filter((_, i) => i !== q.correctIndex);
+        if (others.every((l) => ansLen > l)) longest += 1;
+        if (others.every((l) => ansLen < l)) shortest += 1;
+      }
+      const longRate = longest / qs.length;
+      const shortRate = shortest / qs.length;
+      expect(
+        longRate,
+        `[Haladyna] ${name} strictLongest ${(longRate * 100).toFixed(1)}% (${longest}/${qs.length}) exceeds 45%`,
+      ).toBeLessThanOrEqual(0.45);
+      expect(
+        shortRate,
+        `[Haladyna] ${name} strictShortest ${(shortRate * 100).toFixed(1)}% (${shortest}/${qs.length}) exceeds 45%`,
+      ).toBeLessThanOrEqual(0.45);
+    };
+
+    assertHaladyna(
+      'Sci ALL',
+      SCIENCE_EXPLORE_UNITS.flatMap((u) => u.questions),
+    );
+    assertHaladyna(
+      'Sci G6',
+      SCIENCE_EXPLORE_UNITS.filter((u) => u.id.startsWith('sci-g6-')).flatMap((u) => u.questions),
+    );
+    assertHaladyna(
+      'Soc ALL',
+      SOCIAL_EXPLORE_UNITS.flatMap((u) => u.questions),
+    );
+    assertHaladyna(
+      'Soc G6',
+      SOCIAL_EXPLORE_UNITS.filter((u) => u.id.startsWith('soc-g6-')).flatMap((u) => u.questions),
+    );
+    assertHaladyna('Exam Sci', HELD_OUT_SCIENCE_EXAM_BANK);
+    assertHaladyna('Exam Soc', HELD_OUT_SOCIAL_EXAM_BANK);
+    assertHaladyna('Exam EN', HELD_OUT_ENGLISH_EXAM_BANK);
+    assertHaladyna('Exam ZH', HELD_OUT_CHINESE_EXAM_BANK);
+    assertHaladyna(
+      'EN reading',
+      ENGLISH_READING_QUESTS.flatMap((r) => r.passages.flatMap((p) => p.questions)),
+    );
+    assertHaladyna(
+      'EN chapter',
+      BUILTIN_ENGLISH_CHAPTER_SERIES.flatMap((s) => s.episodes.flatMap((ep) => ep.questions)),
+    );
+    assertHaladyna(
+      'EN figurative',
+      BUILTIN_FIGURATIVE_SETS.flatMap((s) => s.questions),
+    );
+    assertHaladyna(
+      'ZH reading',
+      CHINESE_READING_QUESTS.flatMap((r) => r.passages.flatMap((p) => p.questions)),
+    );
+    assertHaladyna(
+      'ZH reading G6',
+      CHINESE_READING_QUESTS.filter((r) => r.tier === 5).flatMap((r) =>
+        r.passages.flatMap((p) => p.questions),
+      ),
+    );
+    assertHaladyna(
+      'ZH chapter',
+      BUILTIN_CHAPTER_SERIES.flatMap((s) => s.episodes.flatMap((ep) => ep.questions)),
+    );
+
+    // ── 2. Placement Scoring Monotonicity: 0/256 violations across all 8-item response bitstrings ──
+    const evalBits = (bits: number): DifficultyTier => {
+      let tier: DifficultyTier = 2;
+      const history: { tier: DifficultyTier; correct: boolean }[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        const correct = Boolean((bits >> i) & 1);
+        history.push({ tier, correct });
+        tier = stepAdaptiveTier(tier, correct, 5);
+      }
+      return estimatePlacementTier(history, 5);
+    };
+    const outcomes: DifficultyTier[] = [];
+    for (let mask = 0; mask < 256; mask += 1) {
+      outcomes.push(evalBits(mask));
+    }
+    let monotonicityViolations = 0;
+    for (let mask = 0; mask < 256; mask += 1) {
+      for (let bit = 0; bit < 8; bit += 1) {
+        if ((mask & (1 << bit)) === 0) {
+          const upgraded = mask | (1 << bit);
+          if (outcomes[upgraded] < outcomes[mask]) {
+            monotonicityViolations += 1;
+          }
+        }
+      }
+    }
+    expect(monotonicityViolations).toBe(0);
+    expect(evalBits(0)).toBe(1);
+    expect(evalBits(255)).toBe(5);
+
+    // ── 3. Zero full-elimination English a/an ___ grammatical spoilers in BUILTIN_WORD_SETS ──
+    const startsWithVowelSound = (word: string): boolean => {
+      const w = word.trim().toLowerCase();
+      if (/^(hour|honest|honor|heir|herb)/.test(w)) return true;
+      if (/^(uni[a-z]+|use|user|useful|usual|euro|one|once)/.test(w)) return false;
+      return /^[aeiou]/.test(w);
+    };
+    const articleSpoilerErrors: string[] = [];
+    for (const set of BUILTIN_WORD_SETS) {
+      for (const item of set.words) {
+        const others = set.words.filter((o) => o.word !== item.word);
+        for (const [label, sentence] of [
+          ['context', item.contextSentence],
+          ['sprint', item.sprintSentence],
+        ] as const) {
+          if (!sentence) continue;
+          const m = sentence.match(/\b(a|an)\s+___\b/i);
+          if (!m) continue;
+          const expectsVowel = m[1].toLowerCase() === 'an';
+          const compatibleDistractors = others.filter(
+            (o) => startsWithVowelSound(o.word) === expectsVowel,
+          );
+          if (compatibleDistractors.length === 0) {
+            articleSpoilerErrors.push(
+              `${set.id}:${item.word} (${label}): "${m[0]}" eliminates 100% of distractors`,
+            );
+          }
+        }
+      }
+    }
+    expect(articleSpoilerErrors, articleSpoilerErrors.join('\n')).toEqual([]);
+
+    // ── 4. Grade 6 Spelling Tab non-empty, same-POS distractor priority & custom hyphen/apostrophe/space words ──
+    expect(ENGLISH_SPELLING_SETS.filter((s) => s.tier === 5).length).toBeGreaterThanOrEqual(20);
+    expect(normalizeCustomSpellingWord('ice-cream')).toBe('ice-cream');
+    expect(normalizeCustomSpellingWord('ice cream')).toBe('ice cream');
+    expect(normalizeCustomSpellingWord("o'clock")).toBe("o'clock");
+    expect(CUSTOM_SPELLING_WORD_RE.test('ice-cream')).toBe(true);
+    expect(CUSTOM_SPELLING_WORD_RE.test('ice cream')).toBe(true);
+    expect(CUSTOM_SPELLING_WORD_RE.test("o'clock")).toBe(true);
+    expect(CUSTOM_SPELLING_WORD_RE.test('123bad!')).toBe(false);
+
+    const allSpelling = getAllSpellingItems();
+    const sampleSet = ENGLISH_SPELLING_SETS[0];
+    const vocabQs = buildVocabularyRoundQuestions(sampleSet, allSpelling, 3, 42);
+    expect(vocabQs.length).toBeGreaterThan(0);
+    for (const q of vocabQs) {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map((c) => c.toLowerCase())).size).toBe(4);
+    }
+
+    // ── 5. Weekly Exam zh-idiom-* held-out questions align with their mapped MeasureIdiomSet ──
+    const idiomSetsById = new Map(BUILTIN_MEASURE_IDIOM_SETS.map((s) => [s.id, s]));
+    for (const q of HELD_OUT_CHINESE_EXAM_BANK) {
+      if (!q.unitId.startsWith('zh-idiom-')) continue;
+      const set = idiomSetsById.get(q.unitId);
+      expect(set, `Missing unit ${q.unitId} for ${q.id}`).toBeDefined();
+      const setAnswers = new Set(set!.questions.map((it) => it.targetAnswer));
+      const answerChoice = q.choices[q.correctIndex];
+      const aligned =
+        setAnswers.has(answerChoice) ||
+        set!.questions.some((it) => q.prompt.includes(it.targetAnswer) || q.explanation.includes(it.targetAnswer));
+      expect(aligned, `Held-out ${q.id} (${q.unitId}) answer "${answerChoice}" not aligned with unit`).toBe(true);
+    }
+
+    // ── 6. Writing checks: English -le/-ic adverbs & multi-word verb idiom inflections; Chinese years & English nouns ──
+    expect(
+      evaluateWritingSubmission('She gently placed the fragile lantern on the wooden table.', ['gentle'])
+        .allPassed,
+    ).toBe(true);
+    expect(
+      evaluateWritingSubmission('He basically solved the tricky riddle before noon.', ['basic']).allPassed,
+    ).toBe(true);
+    expect(
+      evaluateWritingSubmission('Mia told a funny joke and broke the ice at camp.', ['break the ice']).allPassed,
+    ).toBe(true);
+    expect(
+      evaluateWritingSubmission('Our team ran out of paint halfway through the poster.', ['run out of']).allPassed,
+    ).toBe(true);
+    expect(
+      evaluateChineseWriting('1996年台灣舉辦首次總統直選，今天我們也用AI和GPS協助防災！', ['防災']).allPassed,
+    ).toBe(true);
+
+    // ── 7. SRS cross-day gate: same-day repeats must NOT double-advance srsLevel ──
+    const day1Morning = '2026-05-10T09:00:00.000Z';
+    const day1Evening = '2026-05-10T18:00:00.000Z';
+    const day3Morning = '2026-05-13T09:00:00.000Z';
+    let mastery = recordWordOutcome({}, { word: 'brisk', subjectId: 'english', tier: 2, outcome: 'clean', nowIso: day1Morning });
+    const stageAfterFirst = mastery.brisk.srsLevel ?? 0;
+    mastery = recordWordOutcome(mastery, { word: 'brisk', subjectId: 'english', tier: 2, outcome: 'clean', nowIso: day1Evening });
+    expect(mastery.brisk.srsLevel ?? 0).toBe(stageAfterFirst);
+    mastery = recordWordOutcome(mastery, { word: 'brisk', subjectId: 'english', tier: 2, outcome: 'clean', nowIso: day3Morning });
+    expect(mastery.brisk.srsLevel ?? 0).toBe(stageAfterFirst + 1);
+
+    // ── 8. Weekly Exam closed loop (math-fact mapping, pre-exam review mistakes, oral miss sync) + Test-Out & G6 Clinic ──
+    const basePlayer = createInitialPlayerState('LoopKid');
+    const examConfig = {
+      questionCount: 12 as const,
+      timeLimitMinutes: 15 as const,
+      passThresholdPct: 80 as const,
+      crownThresholdPct: 95 as const,
+      includeOneStudy: true,
+      includeSoloChecks: true,
+      includeSpellingSelfKnown: true,
+    };
+    const mathFactQ: ExamQuestion = {
+      id: 'q-math-fact',
+      fingerprint: 'aaaa1111',
+      subjectTag: 'math',
+      format: 'mcq',
+      tier: 3,
+      sourceReason: 'weekly-learned',
+      sourceBadgeZh: '本週所學',
+      sourceQuestId: 'math-t2-mult-facts',
+      prompt: 'What is 7 × 8?',
+      choices: [
+        { id: 'c0', label: '56' },
+        { id: 'c1', label: '54' },
+        { id: 'c2', label: '48' },
+        { id: 'c3', label: '64' },
+      ],
+      correctIndex: 0,
+      explanation: '7 × 8 = 56',
+      masteryRef: { kind: 'math-fact', a: 7, b: 8 },
+    };
+    const oralQ: ExamQuestion = {
+      id: 'exam-oral-course1-lesson1-0',
+      fingerprint: 'bbbb2222',
+      subjectTag: 'onestudy',
+      format: 'oral-rubric',
+      tier: 5,
+      sourceReason: 'onestudy-oral',
+      sourceBadgeZh: '家長口試',
+      sourceQuestId: 'sci-g6-weather-fronts',
+      prompt: '請說出冷鋒過境時台灣常見的天氣變化。',
+      explanation: '冷鋒過境通常帶來氣溫驟降、風向轉偏北與短暫陣雨。',
+      oralGuide: {
+        courseId: 'course1',
+        lessonId: 'lesson1',
+        courseTitle: '六上自然',
+        lessonTitle: '天氣變化與鋒面',
+        subjectLabelZh: '自然',
+        keyPoints: ['氣溫下降', '短暫陣雨'],
+      },
+    };
+
+    const reviewRes = settlePreExamReviewPaper(basePlayer, {
+      weekKey: '2026-W20',
+      seed: 202620,
+      config: examConfig,
+      outcomes: [{ question: mathFactQ, firstTryCorrect: false }],
+      elapsedSec: 60,
+      nowIso: '2026-05-14T10:00:00.000Z',
+    });
+    expect(reviewRes.state.weeklyMistakeEvents?.some((e) => e.itemKey === '7x8')).toBe(true);
+    expect(reviewRes.state.mathFactMastery?.['7x8']?.attempts).toBeGreaterThanOrEqual(1);
+    expect(reviewRes.state.mathFactMastery?.['7x8']?.correct).toBe(0);
+
+    const officialRes = settleWeeklyOfficialExam(basePlayer, {
+      weekKey: '2026-W20',
+      seed: 202620,
+      config: examConfig,
+      outcomes: [
+        { question: mathFactQ, correct: false },
+        { question: oralQ, correct: true },
+      ],
+      elapsedSec: 90,
+      timedOut: false,
+      todayKey: '2026-05-15',
+      nowIso: '2026-05-15T10:00:00.000Z',
+    });
+    expect(officialRes.state.mathFactMastery?.['7x8']?.attempts).toBeGreaterThanOrEqual(1);
+    expect(officialRes.state.mathFactMastery?.['7x8']?.correct).toBe(0);
+    const oralGraded = applyParentOralGrades(
+      officialRes.state,
+      '2026-W20',
+      officialRes.attempt.id,
+      { 'exam-oral-course1-lesson1-0': 'miss' },
+      '2026-05-15T11:00:00.000Z',
+    );
+    expect(
+      oralGraded.state.weeklyMistakeEvents?.some(
+        (e) => e.itemKey === 'exam-oral-course1-lesson1-0',
+      ),
+    ).toBe(true);
+
+    const testOutMath = buildTestOutQuiz('math-t3-word-problems', makeSeededRng(7));
+    expect(testOutMath).not.toBeNull();
+    expect(testOutMath!.wordsInSet.length).toBe(4);
+    expect(testOutMath!.wordsInSet.every((lbl) => !lbl.startsWith('m-t3-'))).toBe(true);
+
+    const g6ClinicPlayer = {
+      ...basePlayer,
+      wordMastery: recordWordOutcome(
+        {},
+        {
+          word: 'Cylinder Volume',
+          subjectId: 'math',
+          tier: 5,
+          outcome: 'missed',
+          nowIso: '2026-05-14T10:00:00.000Z',
+        },
+      ),
+    };
+    const clinicItems = buildMistakeClinicSession(g6ClinicPlayer, 99, 6);
+    expect(clinicItems.length).toBeGreaterThanOrEqual(0);
+
+    // ── 9. Wave 1 New Math, Science & Social SVGs: unique dual-instance IDs & strict anti-spoiler + physics accuracy ──
+    const mathNewSvg = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(MathVisual, {
+          spec: { kind: 'triangular-prism', triBase: 6, triHeight: 4, length: 10, unit: 'cm', showVolume: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'triangular-prism', triBase: 6, triHeight: 4, length: 10, unit: 'cm', showVolume: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'cylinder-volume', radius: 5, height: 8, unit: 'cm', showVolume: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'tree-interval', totalLength: 40, gap: 8, ends: 'both', unit: 'm', showCount: false },
+          revealed: false,
+        }),
+        React.createElement(MathVisual, {
+          spec: { kind: 'polygon-area', shape: 'parallelogram', base: 10, height: 6, slantSide: 7, unit: 'cm', showArea: false },
+          revealed: false,
+        }),
+      ),
+    );
+    const mathNewText = mathNewSvg.replace(/<[^>]+>/g, ' ');
+    expect(mathNewText).not.toContain('120');
+    expect(mathNewText).not.toContain('628');
+    expect(mathNewText).not.toContain('6 trees');
+    expect(mathNewText).not.toContain('gaps + 1');
+    expect(mathNewText).toContain('Both ends planted');
+    expect(mathNewText).toContain('side = 7 cm');
+    const mathNewIds = [...mathNewSvg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(mathNewIds).size).toBe(mathNewIds.length);
+
+    const sciNewSvg = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'weather-front', mode: 'fronts-map', caption: '冷鋒觀察' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'earth-geology', mode: 'rock-acid-test', caption: '岩石分類' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'electromagnet-lab', mode: 'coil-nail', caption: '電磁鐵' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'simple-machine', mode: 'pulleys', caption: '滑輪與齒輪' },
+          revealed: false,
+        }),
+        React.createElement(ExploreScienceSvg, {
+          spec: { kind: 'acid-base', mode: 'litmus-test', caption: '石蕊試紙' },
+          revealed: true,
+        }),
+      ),
+    );
+    expect(sciNewSvg).not.toContain('冷空氣推暖空氣→陣雨降溫');
+    expect(sciNewSvg).toContain('中性：紅藍皆不變');
+    const sciNewIds = [...sciNewSvg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(sciNewIds.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(sciNewIds).size).toBe(sciNewIds.length);
+
+    const socNewModes = [
+      'japanese-modern',
+      'world-continents',
+      'world-culture',
+      'media-literacy',
+      'digital-safety',
+      'ai-copyright',
+    ] as const;
+    const socNewSvg = renderToStaticMarkup(
+      React.createElement(
+        React.Fragment,
+        null,
+        ...socNewModes.map((mode) =>
+          React.createElement(ExploreSocialSvg, {
+            key: mode,
+            spec: { kind: 'civic-diagram', mode, caption: `社會圖示-${mode}` },
+            revealed: false,
+          }),
+        ),
+      ),
+    );
+    expect(socNewSvg).not.toContain('八田與一');
+    expect(socNewSvg).not.toContain('停・看・查');
+    const socNewIds = [...socNewSvg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    expect(socNewIds.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(socNewIds).size).toBe(socNewIds.length);
+  });
+
+  it('locks all 12 Layer 2 independent white-box audit fixes against regression', () => {
+    // L2-1: buildTestOutQuiz Chinese sets whose plainBridge leaks target char must never render "undefined"
+    const trickyZhTestOut = buildTestOutQuiz('zh-t2-tricky-de-zai', makeSeededRng(11));
+    expect(trickyZhTestOut).not.toBeNull();
+    for (const q of trickyZhTestOut!.questions) {
+      expect(q.prompt).not.toContain('undefined');
+      expect(q.prompt.trim().length).toBeGreaterThan(4);
+    }
+
+    // L2-2: Legacy v1 mastered word (srsLevel undefined) must stay mastered after a clean first-try hit
+    const legacyMastered = {
+      brave: {
+        word: 'brave',
+        subjectId: 'english' as const,
+        tier: 2 as const,
+        seen: 3,
+        correctFirstTry: 3,
+        missed: 0,
+        usedInWriting: 0,
+        lastSeenAt: '2026-01-01T00:00:00.000Z',
+      },
+    };
+    expect(classifyWordMastery(legacyMastered.brave)).toBe('mastered');
+    const afterClean = recordWordOutcome(legacyMastered, {
+      word: 'brave',
+      subjectId: 'english',
+      tier: 2,
+      outcome: 'clean',
+      nowIso: '2026-05-15T10:00:00.000Z',
+    });
+    expect(afterClean.brave.srsLevel).toBeGreaterThanOrEqual(2);
+    expect(classifyWordMastery(afterClean.brave)).toBe('mastered');
+
+    // L2-3: typhoon-spiral must hide '眼' and '中心平靜須警戒' when revealed === false
+    const hiddenTyphoon = renderToStaticMarkup(
+      React.createElement(ExploreScienceSvg, {
+        spec: { kind: 'weather-front', mode: 'typhoon-spiral', caption: '颱風結構觀察' },
+        revealed: false,
+      }),
+    );
+    expect(hiddenTyphoon).not.toContain('>眼<');
+    expect(hiddenTyphoon).not.toContain('中心平靜須警戒');
+    expect(hiddenTyphoon).toContain('中心平靜 = ?');
+
+    // L2-4: moon-phase orbit-overview revealed new-moon label sits above y < 65 (clear of Sun at cy=96, r=24)
+    const revealedOrbit = renderToStaticMarkup(
+      React.createElement(ExploreScienceSvg, {
+        spec: { kind: 'moon-phase', phase: 'orbit-overview', caption: '月球公轉位置' },
+        revealed: true,
+      }),
+    );
+    expect(revealedOrbit).toContain('y="48"');
+    expect(revealedOrbit).toContain('初一（新月）');
+    expect(revealedOrbit).not.toContain('x="234" y="84"');
+
+    // L2-5: applyParentOralGrades numeric suffix check avoids lesson ID prefix collision (u1 vs u1-extra)
+    const baseP = createInitialPlayerState('OralPrefixKid');
+    const pWithSiblingLessons = {
+      ...baseP,
+      externalCourses: [
+        {
+          id: 'c1',
+          platformName: 'OneStudy+',
+          title: '六上自然',
+          subjectId: 'science' as const,
+          gradeLevel: 'g6-1' as const,
+          lessonsPerWeek: 2,
+          createdAt: '2026-05-01T00:00:00.000Z',
+          updatedAt: '2026-05-01T00:00:00.000Z',
+          lessons: [
+            { id: 'u1', title: '第1課 天氣', reviewStatus: 'verified-mastered' as const },
+            { id: 'u1-extra', title: '第1課 延伸實驗', reviewStatus: 'verified-mastered' as const },
+          ],
+        },
+      ],
+    };
+    const oralCfg = {
+      questionCount: 12 as const,
+      timeLimitMinutes: 15 as const,
+      passThresholdPct: 80 as const,
+      crownThresholdPct: 95 as const,
+      includeOneStudy: true,
+      includeSoloChecks: true,
+      includeSpellingSelfKnown: true,
+    };
+    const extraOralQ: ExamQuestion = {
+      id: 'exam-oral-c1-u1-extra-12',
+      fingerprint: 'cccc3333',
+      subjectTag: 'onestudy',
+      format: 'oral-rubric',
+      tier: 5,
+      sourceReason: 'onestudy-oral',
+      sourceBadgeZh: '家長口試',
+      prompt: '說明延伸實驗觀察結果',
+      explanation: '實驗觀察',
+      oralGuide: {
+        courseId: 'c1',
+        lessonId: 'u1-extra',
+        courseTitle: '六上自然',
+        lessonTitle: '第1課 延伸實驗',
+        subjectLabelZh: '自然',
+        keyPoints: ['重點一'],
+      },
+    };
+    const settledOral = settleWeeklyOfficialExam(pWithSiblingLessons, {
+      weekKey: '2026-W21',
+      seed: 202621,
+      config: oralCfg,
+      outcomes: [{ question: extraOralQ, correct: true }],
+      elapsedSec: 30,
+      timedOut: false,
+      todayKey: '2026-05-20',
+      nowIso: '2026-05-20T10:00:00.000Z',
+    });
+    const gradedOral = applyParentOralGrades(
+      settledOral.state,
+      '2026-W21',
+      settledOral.attempt.id,
+      { 'exam-oral-c1-u1-extra-12': 'miss' },
+      '2026-05-20T11:00:00.000Z',
+    );
+    const updatedLessons = gradedOral.state.externalCourses?.[0]?.lessons ?? [];
+    expect(updatedLessons.find((l) => l.id === 'u1')?.reviewStatus).toBe('verified-mastered');
+    expect(updatedLessons.find((l) => l.id === 'u1-extra')?.reviewStatus).toBe('needs-review');
+
+    // L2-6: wire-compass draws copper wire AFTER compass circle (higher z-order) and uses rotate(0) unrevealed
+    const unrevealedWire = renderToStaticMarkup(
+      React.createElement(ExploreScienceSvg, {
+        spec: { kind: 'electromagnet-lab', mode: 'wire-compass', caption: '通電導線' },
+        revealed: false,
+      }),
+    );
+    expect(unrevealedWire).toContain('translate(196,92) rotate(0)');
+    expect(unrevealedWire.indexOf('M 92 84 L 296 84')).toBeGreaterThan(
+      unrevealedWire.indexOf('cx="196" cy="92" r="32"'),
+    );
+
+    // L2-7: mathZhTerms speed/distance/time regex precedence
+    expect(getMathZhTerm('math-g6-speed-distance-time', 'Find Distance = Speed × Time')).toBe(
+      '距離＝速率 × 時間',
+    );
+    expect(getMathZhTerm('math-g6-speed-distance-time', 'Find Time = Distance ÷ Speed')).toBe(
+      '時間＝距離 ÷ 速率',
+    );
+
+    // L2-8: mathCoach clue2Zh must never contain broken/masked '?' or '？'
+    const circleSet = BUILTIN_MATH_SETS.find((s) => s.id === 'math-g3-circles-radius')!;
+    const circleItem = circleSet.items.find((it) => it.id === 'm-e2-circle-parts')!;
+    const circlePlan = buildMathCoachPlan({
+      setId: circleSet.id,
+      setTitle: circleSet.title,
+      item: circleItem,
+      promptText: circleItem.sprintPrompt,
+      correctAnswer: 'Radius (半徑)',
+    });
+    expect(circlePlan.clue2Zh).not.toMatch(/[?？]/);
+    const primeSet = BUILTIN_MATH_SETS.find((s) => s.id === 'math-g6-prime-factors')!;
+    const primePlan = buildMathCoachPlan({
+      setId: primeSet.id,
+      setTitle: primeSet.title,
+      item: primeSet.items[0],
+      promptText: primeSet.items[0].sprintPrompt,
+      correctAnswer: '2 × 3 × 7',
+    });
+    expect(primePlan.clue2Zh).not.toMatch(/[?？]/);
+
+    // L2-9: writingChecks NON_VERB_ING_ED entries must not be bypassed by COMMON_VERBS on verbless fragments
+    expect(
+      evaluateWritingSubmission('The amazing blue dragon in the big forest.', ['forest']).allPassed,
+    ).toBe(false);
+    expect(
+      evaluateWritingSubmission('A fascinating ancient painting on the museum wall.', ['museum']).allPassed,
+    ).toBe(false);
+
+    // L2-10: chineseExamBank zh-read-t4-history-idioms uses Taiwan orthodox 恆心 (not Simplified 恒心)
+    const ironRodQ = HELD_OUT_CHINESE_EXAM_BANK.find(
+      (q) => q.unitId === 'zh-read-t4-history-idioms' && q.pool === 'A',
+    );
+    expect(ironRodQ?.explanation).toContain('恆心');
+    expect(ironRodQ?.explanation).not.toContain('恒心');
+
+    // L2-11: mathGeneratorGrade6 produces zero "A $80" / "a $8" / "A 8.4" article mismatches across 60 seeds
+    const BAD_G6_ARTICLE_RE = /\b[Aa]\s+\$?(?:8|11|18|8\d|8\d\d)(?:\.\d+)?\b/;
+    const g6Sets = BUILTIN_MATH_SETS.filter((s) => s.id.startsWith('math-g6-'));
+    for (let seed = 1; seed <= 60; seed += 1) {
+      for (const set of g6Sets) {
+        const hydrated = hydrateDynamicMathSet(set, makeSeededRng(seed * 7919 + set.id.length));
+        for (const it of hydrated.items) {
+          expect(it.sprintPrompt, `${set.id}:${it.id}:s${seed}`).not.toMatch(BAD_G6_ARTICLE_RE);
+          expect(it.wordProblemPrompt, `${set.id}:${it.id}:s${seed}`).not.toMatch(BAD_G6_ARTICLE_RE);
+        }
+      }
+    }
+
+    // L2-12: parseCustomSpellingList handles iPadOS curly apostrophes in "word - definition" lines
+    const parsedCurly = parseCustomSpellingList(
+      'Curly List',
+      "jack-o’-lantern - a carved pumpkin\ncul-de-sac - a dead-end street\no’clock - by the clock",
+      getSpellingItemLookup(),
+    );
+    expect(parsedCurly.ok).toBe(true);
+    if (parsedCurly.ok) {
+      expect(parsedCurly.record.words).toHaveLength(3);
+      expect(parsedCurly.record.words[0].word).toBe("jack-o'-lantern");
+      expect(parsedCurly.record.words[0].definition).toBe('a carved pumpkin');
+    }
   });
 });

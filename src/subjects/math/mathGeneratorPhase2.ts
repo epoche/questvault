@@ -9,6 +9,26 @@ function pick<T>(rng: () => number, arr: readonly T[]): T {
   return arr[Math.min(arr.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * arr.length))];
 }
 
+function aOrAn(token: string | number, cap = false): string {
+  const s = String(token).trim();
+  const lower = s.toLowerCase();
+  let useAn = false;
+  const numMatch = lower.match(/^(\d+)(?:\.\d+)?/);
+  if (numMatch) {
+    const whole = Number(numMatch[1]);
+    useAn =
+      whole === 8 ||
+      whole === 11 ||
+      whole === 18 ||
+      (whole >= 80 && whole <= 89) ||
+      (whole >= 800 && whole <= 899);
+  } else {
+    useAn = /^[aeiou]/i.test(lower) && !/^(uni|use|euro|one\b)/i.test(lower);
+  }
+  const art = useAn ? (cap ? 'An' : 'an') : (cap ? 'A' : 'a');
+  return `${art} ${s}`;
+}
+
 function uniqueDistractors(
   correct: string,
   candidates: string[],
@@ -412,7 +432,7 @@ export function generatePhase2MathItem(
 
       return {
         ...base,
-        sprintPrompt: `How many straight sides does a ${poly.name.toUpperCase()} have?`,
+        sprintPrompt: `How many straight sides does ${aOrAn(poly.name.toUpperCase())} have?`,
         sprintVisual: poly.visualShape
           ? { kind: 'symmetry-shape', shape: poly.visualShape, showLines: false }
           : undefined,
@@ -423,8 +443,8 @@ export function generatePhase2MathItem(
           ['3 sides', '4 sides', '5 sides', '6 sides', '8 sides'],
           (k) => `${poly.sides + k + 2} sides`,
         ),
-        explanation: `A ${poly.name.toLowerCase()} always has ${poly.sides} straight sides!`,
-        wordProblemPrompt: `A ${wPoly.story} has ${wPoly.sides} equal sides, each ${wPoly.sideLen} cm long. What is its perimeter?`,
+        explanation: `${aOrAn(poly.name.toLowerCase(), true)} always has ${poly.sides} straight sides!`,
+        wordProblemPrompt: `${aOrAn(wPoly.story, true)} has ${wPoly.sides} equal sides, each ${wPoly.sideLen} cm long. What is its perimeter?`,
         wordProblemVisual: wPoly.visualShape
           ? { kind: 'symmetry-shape', shape: wPoly.visualShape, showLines: false }
           : undefined,
@@ -488,7 +508,7 @@ export function generatePhase2MathItem(
         correctAnswer: chosen.ans,
         distractors: chosen.d as [string, string, string],
         explanation: chosen.exp,
-        wordProblemPrompt: `A pennant flag has sides measuring ${sideA} in, ${sideA} in, and ${sideB} in. What type of triangle is it?`,
+        wordProblemPrompt: `A pennant flag has sides measuring ${sideA} in, ${sideA} in, and ${sideB} in. What is the MOST SPECIFIC name for this triangle?`,
         wordProblemVisual: {
           kind: 'symmetry-shape',
           shape: isEqui ? 'equilateral-triangle' : 'isosceles-triangle',
@@ -1741,7 +1761,7 @@ export function generatePhase2MathItem(
           (k) => fmtMoney(change + k * 25),
         ),
         explanation: `Spent: ${fmtMoney(c1)} + ${fmtMoney(c2)} = ${fmtMoney(spent)}. Change: ${fmtMoney(bill)} − ${fmtMoney(spent)} = ${ans}!`,
-        wordProblemPrompt: `A craft board is ${fmtHundredths(boardCm)} meters long. ${name} cuts a ${fmtHundredths(cut1)} m piece and a ${fmtHundredths(cut2)} m piece. How much board is LEFT?`,
+        wordProblemPrompt: `A craft board is ${fmtHundredths(boardCm)} meters long. ${name} cuts ${aOrAn(fmtHundredths(cut1))} m piece and ${aOrAn(fmtHundredths(cut2))} m piece. How much board is LEFT?`,
         wordProblemVisual: undefined,
         wordProblemAnswer: wAns,
         wordProblemDistractors: uniqueDistractors(

@@ -471,7 +471,8 @@ export function buildSpellingExamQuestion(
   if (!item) return null;
   const setMeta = getSpellingSetMetaByWord(normalizedKey);
   const zhMeaning = getSpellingZhMeaning(item.word);
-  const maskedSentence = item.contextSentence.replace(new RegExp(item.word, 'gi'), '___');
+  const escapedWord = item.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const maskedSentence = item.contextSentence.replace(new RegExp(`\\b${escapedWord}\\b`, 'gi'), '___');
   const prompt =
     mode === 'official'
       ? `聽音拼字：${item.definition}\n例句：${maskedSentence}`

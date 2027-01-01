@@ -78,7 +78,7 @@ const TAIWAN_REGIONS: readonly RegionInfo[] = [
     fill: '#DDD6FE',
     activeFill: '#7C3AED',
     cities: '澎湖、金門、馬祖、綠島、蘭嶼、小琉球',
-    climateAndLandform: '玄武岩火山島、花崗岩戰地島嶼與珊瑚礁島嶼，海洋生態豐富。',
+    climateAndLandform: '玄武岩火山島、花岡岩戰地島嶼與珊瑚礁島嶼，海洋生態豐富。',
     highlight: '澎湖柱狀玄武岩、金門風獅爺與蘭嶼達悟族拼板舟都是珍貴文化地景！',
     cx: 78,
     cy: 186,

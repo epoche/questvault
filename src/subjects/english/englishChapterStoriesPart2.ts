@@ -48,9 +48,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'What will Lily and Maya do with the money they earn at the charity bake sale?',
             choices: [
-              'Buy a brand-new countertop oven for Lily’s kitchen',
+              'Buy a brand-new stainless countertop convection oven for Lily’s kitchen',
               'Enter Biscuit into a weekend dog-training contest',
-              'Buy blankets and toys for the Maple Street Animal Shelter',
+              'Buy blankets and toys for the local animal shelter',
               'Pay for baking classes with Lily’s grandmother',
             ],
             correctIndex: 2,
@@ -63,9 +63,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             prompt: 'In the final paragraph, what does the word "flickered" mean?',
             choices: [
               'Blinked on and off unsteadily',
-              'Shone brighter than usual',
+              'Shone much brighter than usual across the room',
               'Changed from white to yellow',
-              'Buzzed loudly across the room',
+              'Buzzed loudly near the ceiling',
             ],
             correctIndex: 0,
             explanation:
@@ -77,9 +77,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             prompt: 'What do Lily’s preparations at the start of the story show about her?',
             choices: [
               'She dislikes sharing kitchen space with Maya',
-              'She only cares about winning a shiny trophy',
+              'She only cares about winning a shiny blue-ribbon baking trophy',
               'She forgets to keep Biscuit safely out of the kitchen',
-              'She is organized and cares deeply about helping shelter animals',
+              'She is organized and eager to help shelter animals',
             ],
             correctIndex: 3,
             explanation:
@@ -119,9 +119,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'Why did the kitchen power shut off?',
             choices: [
-              'A rainstorm knocked down power lines in Willow Creek',
-              'Running the countertop oven and microwave together overloaded the circuit',
-              'Biscuit accidentally bumped the hallway breaker switch',
+              'A heavy evening rainstorm knocked down electrical lines across Willow Creek',
+              'Running the oven and microwave together overloaded the circuit',
+              'Biscuit accidentally bumped the breaker switch',
               'The countertop oven was broken and needed new wiring',
             ],
             correctIndex: 1,
@@ -147,10 +147,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why does the author call the waffle iron and boba pearls "unexpected treasures"?',
             choices: [
-              'They might help Lily create an inventive new treat to replace the ruined recipe',
-              'Lily’s aunt had lost them and promised a cash reward',
-              'They can be sold directly at the bake sale instead of baked goods',
-              'They will help remove the purple blueberry stain from the notebook',
+              'They can inspire a new treat to replace the ruined recipe',
+              'Lily’s aunt had misplaced them and promised a generous cash reward',
+              'They can be sold directly at the charity bake sale instead of baked goods',
+              'They will help scrub the blueberry stain off',
             ],
             correctIndex: 0,
             explanation:
@@ -190,10 +190,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Main Idea',
             prompt: 'What is the main idea of this episode?',
             choices: [
-              'Biscuit helps Lily choose the best waffle iron from the pantry',
-              'Maya convinces Lily to give up on baking and sell tea instead',
-              'Lily tests and adjusts a new boba-waffle recipe until it turns out delicious',
-              'Making waffles takes much longer than baking Grandma’s blueberry muffins',
+              'Biscuit helps Lily choose a waffle iron',
+              'Maya convinces Lily to give up on baking and sell iced milk tea instead',
+              'Lily tests and refines a new boba-waffle recipe',
+              'Making waffles takes far longer than baking Grandma’s classic blueberry muffins',
             ],
             correctIndex: 2,
             explanation:
@@ -204,9 +204,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why did Lily’s second waffle batch succeed when the first one tore apart?',
             choices: [
-              'She left out the milk-tea flavor and used plain water',
-              'She baked the waffle plain first so the sugary pearls would not stick to the hot iron',
-              'She cooked the second waffle at a freezing temperature',
+              'She left out the vanilla milk-tea flavor and mixed the dry flour with plain cold water',
+              'She baked the waffle plain first so sugary pearls would not stick',
+              'She cooked the waffle at a chilly temperature',
               'She added extra baking powder from Grandma’s notebook',
             ],
             correctIndex: 1,
@@ -220,8 +220,8 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             choices: [
               'Copy a famous recipe word for word',
               'Order finished desserts from a local bakery',
-              'Practice the same step ten times without changes',
-              'Create a new solution on the spot with what you have',
+              'Practice the exact same baking step ten times without changing anything',
+              'Invent a new solution on the spot with what you have',
             ],
             correctIndex: 3,
             explanation:
@@ -261,10 +261,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'How did Lily keep the boba pearls from turning hard in the cool outdoor air?',
             choices: [
-              'She stored them in an insulated thermos filled with warm syrup',
-              'She froze them overnight and thawed them in the sun',
+              'She kept them in an insulated thermos of warm syrup',
+              'She froze the pearls solid overnight and thawed them slowly in the morning sun',
               'She baked them inside the waffles before leaving home',
-              'She covered the bowl with pink paper napkins',
+              'She covered the bowl with paper napkins',
             ],
             correctIndex: 0,
             explanation:
@@ -275,10 +275,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Character',
             prompt: 'What does Maya’s decision to hand out bite-sized waffle samples show about her?',
             choices: [
-              'She was worried the waffles tasted too sour to sell',
-              'She wanted to finish early so she could visit Booth Six',
-              'She is a clever problem-solver who knows how to attract customers',
-              'She forgot to put price signs on the table',
+              'She worried the fresh waffles tasted far too sour for park visitors to buy',
+              'She wanted to finish early to visit Booth Six',
+              'She is a clever problem-solver who draws customers in',
+              'She forgot to put price signs on the booth table',
             ],
             correctIndex: 2,
             explanation:
@@ -290,9 +290,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             prompt: 'Why did Lily feel nervous when Ms. Rivera approached the booth?',
             choices: [
               'Biscuit had wandered away from his plaid mascot bed',
-              'They had almost run out of batter and drizzle right when the judge arrived',
-              'The waffle iron had stopped working at the park',
-              'Ms. Rivera announced that boba toppings were not allowed',
+              'They had almost no batter or drizzle left for the judge',
+              'The borrowed waffle iron had completely stopped heating up at the park',
+              'Ms. Rivera announced that boba toppings were banned',
             ],
             correctIndex: 1,
             explanation:
@@ -330,10 +330,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Main Idea',
             prompt: 'What is the overall lesson of the Paws & Pastries Bakery story?',
             choices: [
-              'Fancy frosted cupcakes always outsell homemade waffles',
-              'You should never write recipes inside a spiral notebook',
+              'Towering frosted cupcakes always outsell warm homemade waffles at charity park fairs',
+              'You should never write recipes inside a notebook',
               'Outdoor bake sales are too chilly for warm desserts',
-              'Staying calm and creative can turn unexpected mistakes into a proud success',
+              'Calm creativity can turn setbacks into a proud win',
             ],
             correctIndex: 3,
             explanation:
@@ -344,8 +344,8 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Character',
             prompt: 'What does Lily’s conversation with Ms. Rivera reveal about her character?',
             choices: [
-              'She is honest and proud of what she learned from her mistakes',
-              'She tries to hide the kitchen accidents so the judge will not know',
+              'She is honest and proud of learning from mistakes',
+              'She tries to hide every kitchen accident so the head judge will never find out',
               'She takes all the credit without mentioning Maya’s help',
               'She regrets entering the charity bake sale',
             ],
@@ -433,10 +433,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Based on the final paragraph, what is the most likely reason Scout-4 moved so slowly?',
             choices: [
-              'The Sun Lamp was turned completely off during the test',
+              'The overhead Sun Lamp had been switched completely off during the practice trial',
               'The rover’s wheels were glued to the floor tiles',
               'Sam forgot to flip the power switch on',
-              'The flat solar panel was not angled well to catch the slanted Sun Lamp beam',
+              'The flat solar panel barely caught the slanted beam',
             ],
             correctIndex: 3,
             explanation:
@@ -490,10 +490,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'What happened right after Nora and Sam tilted the solar panel toward the Sun Lamp?',
             choices: [
-              'The hinges broke under the heat of the lamp',
-              'The backup battery stopped working completely',
-              'The voltage meter jumped into the green zone and Scout-4 drove briskly on the tiles',
-              'Coach Vega paused the Sun Lamp to cool the dome',
+              'The plastic hinges snapped right away under the intense heat of the Sun Lamp',
+              'The backup battery stopped working',
+              'Voltage jumped into the green zone and Scout-4 drove briskly',
+              'Coach Vega paused the Sun Lamp to cool down Crater Hall',
             ],
             correctIndex: 2,
             explanation:
@@ -504,8 +504,8 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why does a solar panel generate more electricity when sunlight hits it at a 90-degree angle instead of a shallow slant?',
             choices: [
-              'Angled light bounces off the floor tiles and heats the wheels',
-              'Direct light concentrates more energy onto the panel instead of spreading thinly',
+              'Angled light bounces off the glossy floor tiles and heats the rover’s plastic wheels',
+              'Direct light focuses more energy onto the panel surface',
               'Tilted panels weigh less than flat panels',
               'Solar panels only turn on when tilted sideways',
             ],
@@ -518,10 +518,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Vocabulary',
             prompt: 'In paragraph 3, what does the word "terrain" refer to?',
             choices: [
-              'The simulated lunar ground inside the testing pit',
-              'The plastic hinges on the rover’s roof',
+              'The simulated lunar ground inside the pit',
+              'The lightweight plastic hinges bolted onto the rover’s solar roof',
               'The handheld controller Sam used to steer',
-              'The voltage meter attached to the frame',
+              'The voltage meter clipped on the frame',
             ],
             correctIndex: 0,
             explanation:
@@ -561,10 +561,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Main Idea',
             prompt: 'What is the main focus of Episode 3?',
             choices: [
-              'Nora and Sam argue about who should steer the rover on Mission Day',
-              'Coach Vega teaches the camp how to build a steeper crater ramp',
-              'Scout-4 runs out of battery power before reaching the sandbox',
-              'The team fixes Scout-4’s traction in sand, then uncovers a balance problem on the steep ramp',
+              'Nora and Sam argue intensely over who should steer the rover on official Mission Day',
+              'Coach Vega teaches camp teams to build a steeper ramp',
+              'Scout-4 runs out of battery before reaching the sand',
+              'They fix sand traction, then spot a ramp balance issue',
             ],
             correctIndex: 3,
             explanation:
@@ -575,9 +575,9 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'How did the new wide, ridged rubber wheels help Scout-4 cross the loose sand?',
             choices: [
-              'They made the rover light enough to hover above the dust',
-              'They spread out the rover’s weight and gave the tires better friction to grip the sand',
-              'They blocked bright light from reflecting off the gray grains',
+              'They made the rover light enough to hover cleanly above the powdery gray dust',
+              'They spread the weight and increased friction to grip sand',
+              'They blocked bright light from reflecting off dust',
               'They spun twice as fast as the narrow plastic wheels',
             ],
             correctIndex: 1,
@@ -589,10 +589,10 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Inference',
             prompt: 'Why did strapping the heavy battery pack high on the frame cause Scout-4 to flip on the ramp?',
             choices: [
-              'The battery cables tangled around the rubber treads',
-              'The battery shaded the front wheels from the Sun Lamp',
-              'Putting heavy weight high up raised the center of gravity, making the rover top-heavy and easy to tip',
-              'Heavy batteries cannot work on slopes steeper than ten degrees',
+              'The loose battery cables tangled tightly around the spinning rubber wheel treads',
+              'The battery shaded the front wheels from the lamp',
+              'High weight raised its center of gravity so it tipped easily',
+              'Heavy batteries cannot run on steep slopes',
             ],
             correctIndex: 2,
             explanation:
@@ -632,8 +632,8 @@ export const ENGLISH_CHAPTER_SERIES_PART2: EnglishChapterSeries[] = [
             skillTag: 'Detail',
             prompt: 'What change to Scout-4’s chassis stopped it from wobbling on the steep ramp?',
             choices: [
-              'Moving the heavy battery pack low and centered between the wheel axles',
-              'Removing the solar panel before climbing the ridge',
+              'Mounting the heavy battery low between the axles',
+              'Removing the tiltable solar panel right before climbing the steep crater ridge',
               'Making the plastic frame twice as tall',
               'Adding two extra scoops to the rear bumper',
             ],

@@ -3,6 +3,7 @@ import type { DifficultyTier, PlayerState } from '../types';
 import { BUILTIN_RADICAL_FAMILIES } from '../../subjects/chinese/radicalFamilies';
 import { BUILTIN_CHINESE_SETS } from '../../subjects/chinese/wordSets';
 import { ENGLISH_ROOT_FAMILIES } from '../../subjects/english/rootFamilies';
+import { ENGLISH_SPELLING_SETS } from '../../subjects/english/spellingSets';
 import { BUILTIN_WORD_SETS } from '../../subjects/english/wordSets';
 import { ALL_LOGIC_MODULES, type LogicModuleId } from '../../subjects/logic/logicTypes';
 import { BAR_MODEL_UNITS, type BarModelKind } from '../../subjects/math/barModelEngine';
@@ -313,6 +314,18 @@ function buildQuestionFromQuestId(
   if (radFam && radFam.items.length > 0) {
     const item = shuffleWithRng(radFam.items, rng)[0];
     return buildChineseRadicalExamQuestion(radFam, item, seq, mode, sourceReason, sourceBadgeZh, rng);
+  }
+
+  // 10. English Spelling Bee Set (92 built-in sets)
+  const spSet = ENGLISH_SPELLING_SETS.find((s) => s.id === questSetId);
+  if (spSet && spSet.items.length > 0) {
+    for (const item of shuffleWithRng(spSet.items, rng)) {
+      const q = buildSpellingExamQuestion(item.word, seq, mode, sourceReason, sourceBadgeZh);
+      if (q && !excludeFingerprints.has(q.fingerprint) && !usedFingerprints.has(q.fingerprint)) {
+        return q;
+      }
+    }
+    return buildSpellingExamQuestion(spSet.items[0].word, seq, mode, sourceReason, sourceBadgeZh);
   }
 
   return null;

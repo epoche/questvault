@@ -714,8 +714,137 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
                   <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
                     {it.title}
                   </text>
-                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#475569">
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
                     {revealed ? it.sub : '特色 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'japanese-modern' && (
+            <g data-social-visual="japanese-modern">
+              {[
+                { x: 74, icon: '🕒', title: '星期制守時', sub: '標準時間與時刻表', color: '#B45309' },
+                { x: 180, icon: '🚰', title: '現代衛生', sub: '自來水與防疫觀念', color: '#0284C7' },
+                { x: 286, icon: '🏫', title: '新式學校', sub: '公學校基礎教育', color: '#059669' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '制度 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'world-continents' && (
+            <g data-social-visual="world-continents">
+              <rect x="20" y="24" width="320" height="146" rx="14" fill="#DBEAFE" stroke="#60A5FA" strokeWidth="1.8" />
+              {/* Stylized continents */}
+              <path d="M 38 48 Q 74 38 92 64 Q 80 86 58 84 Q 36 74 38 48 Z" fill="#86EFAC" stroke="#4A3426" strokeWidth="1.4" />
+              <path d="M 76 92 Q 96 92 98 118 Q 86 146 74 136 Q 68 112 76 92 Z" fill="#86EFAC" stroke="#4A3426" strokeWidth="1.4" />
+              <path d="M 140 44 Q 170 38 180 58 Q 162 68 142 64 Z" fill="#FDE68A" stroke="#4A3426" strokeWidth="1.4" />
+              <path d="M 146 72 Q 178 72 184 106 Q 168 134 152 124 Q 138 98 146 72 Z" fill="#FDBA74" stroke="#4A3426" strokeWidth="1.4" />
+              <path d="M 184 40 Q 246 34 268 62 Q 254 92 214 90 Q 186 82 184 40 Z" fill="#A7F3D0" stroke="#4A3426" strokeWidth="1.4" />
+              <path d="M 244 106 Q 278 102 284 126 Q 266 138 244 128 Z" fill="#FBCFE8" stroke="#4A3426" strokeWidth="1.4" />
+              <rect x="92" y="152" width="176" height="10" rx="5" fill="#F8FAFC" stroke="#93C5FD" strokeWidth="1.2" />
+              {/* Taiwan highlight pin in East Asia / West Pacific */}
+              <circle cx="256" cy="82" r="5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
+              <text x="64" y="68" textAnchor="middle" fontSize="9" fontWeight="900" fill="#14532D">北美洲</text>
+              <text x="84" y="118" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#14532D">南美</text>
+              <text x="160" y="56" textAnchor="middle" fontSize="9" fontWeight="900" fill="#92400E">歐洲</text>
+              <text x="163" y="102" textAnchor="middle" fontSize="9" fontWeight="900" fill="#9A3412">非洲</text>
+              <text x="220" y="66" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#065F46">亞洲</text>
+              <text x="264" y="122" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#9D174D">大洋洲</text>
+              <text x="304" y="88" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#1D4ED8">太平洋</text>
+              <text x="256" y="72" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#B91C1C">台灣</text>
+            </g>
+          )}
+
+          {spec.mode === 'world-culture' && (
+            <g data-social-visual="world-culture">
+              {[
+                { x: 74, icon: '🏡', title: '熱帶高腳屋', sub: '架高防潮通風', color: '#059669' },
+                { x: 180, icon: '🏔️', title: '寒帶尖頂屋', sub: '利於積雪滑落', color: '#2563EB' },
+                { x: 286, icon: '🌏', title: '多元尊重', sub: '欣賞差異破刻板', color: '#7C3AED' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '特色 = ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'media-literacy' && (
+            <g data-social-visual="media-literacy">
+              {[
+                { x: 74, icon: '✋', title: '1. 停下來', sub: '不急著轉傳', color: '#DC2626' },
+                { x: 180, icon: '🔎', title: '2. 看來源', sub: '確認作者官網', color: '#D97706' },
+                { x: 286, icon: '✅', title: '3. 查事實', sub: '交叉比對媒體', color: '#059669' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '查證步驟 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'digital-safety' && (
+            <g data-social-visual="digital-safety">
+              {[
+                { x: 74, icon: '🔒', title: '守住個資', sub: '不公開住址密碼', color: '#2563EB' },
+                { x: 180, icon: '💬', title: '友善留言', sub: '拒絕網路霸凌', color: '#059669' },
+                { x: 286, icon: '🛡️', title: '遇險求助', sub: '截圖告訴師長', color: '#7C3AED' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '網安原則 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'ai-copyright' && (
+            <g data-social-visual="ai-copyright">
+              {[
+                { x: 74, icon: '©️', title: '尊重著作權', sub: '標明引用出處', color: '#0284C7' },
+                { x: 180, icon: '🤖', title: '善用 AI 輔助', sub: '仍須核對事實', color: '#7C3AED' },
+                { x: 286, icon: '🧠', title: '獨立思考', sub: '用自己的話寫', color: '#059669' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '數位素養 ?'}
                   </text>
                 </g>
               ))}

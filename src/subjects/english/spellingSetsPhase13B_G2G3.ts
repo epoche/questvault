@@ -41,7 +41,7 @@ export const SPELLING_SETS_PHASE13B_G2_G3: SpellingSet[] = [
         definition: 'To glide smoothly across ice or pavement wearing boots with blades or wheels.',
         contextSentence:
           'Every Saturday morning, Maya and her sister go to the frozen rink to ___ in circles.',
-        memoryTip: 'Borrowed from Dutch "schaats" into English VCe spelling—remember SK + ATE with a silent E!',
+        memoryTip: 'Borrowed from Dutch "schaats" (part of the Germanic family) into English VCe spelling—remember SK + ATE with a silent E!',
       },
       {
         id: 'sp-83',

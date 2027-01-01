@@ -64,8 +64,36 @@ function fmtHundredths(hundredths: number): string {
   return `${whole}.${String(rem).padStart(2, '0')}`;
 }
 
+function fmtDecimalClean(hundredths: number): string {
+  const safe = Math.max(0, Math.round(hundredths));
+  const whole = Math.floor(safe / 100);
+  const rem = safe % 100;
+  if (rem === 0) return String(whole);
+  return `${whole}.${String(rem).padStart(2, '0').replace(/0+$/, '')}`;
+}
+
 function fmtMoney(cents: number): string {
   return `$${fmtHundredths(cents)}`;
+}
+
+function aOrAn(token: string | number, cap = false): string {
+  const s = String(token).trim();
+  const lower = s.toLowerCase();
+  let useAn = false;
+  const numMatch = lower.match(/^(\d+)(?:\.\d+)?/);
+  if (numMatch) {
+    const whole = Number(numMatch[1]);
+    useAn =
+      whole === 8 ||
+      whole === 11 ||
+      whole === 18 ||
+      (whole >= 80 && whole <= 89) ||
+      (whole >= 800 && whole <= 899);
+  } else {
+    useAn = /^[aeiou]/i.test(lower) && !/^(uni|use|euro|one\b)/i.test(lower);
+  }
+  const art = useAn ? (cap ? 'An' : 'an') : (cap ? 'A' : 'a');
+  return `${art} ${s}`;
 }
 
 const KID_NAMES = ['Maya', 'Leo', 'Nora', 'Kai', 'Ava', 'Sam', 'Zoe', 'Eli'] as const;
@@ -117,7 +145,6 @@ export function generatePhase11MathItem(
       const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
       return {
         ...base,
-        visual: { kind: 'place-value', value: val, highlightPlace: 'hundreds' },
         sprintPrompt: `What number is ${h * 100} + ${t * 10} + ${o}?`,
         correctAnswer: String(val),
         distractors: uniqueDistractors(
@@ -159,7 +186,6 @@ export function generatePhase11MathItem(
       const wVal = wh * 100 + wt * 10 + wo;
       return {
         ...base,
-        visual: { kind: 'place-value', value: val, highlightPlace: askHundreds ? 'hundreds' : 'tens' },
         sprintPrompt: `In ${val}, what is the value of the digit ${digit}?`,
         sprintVisual: { kind: 'place-value', value: val, highlightPlace: askHundreds ? 'hundreds' : 'tens' },
         correctAnswer: String(placeVal),
@@ -469,13 +495,11 @@ export function generatePhase11MathItem(
 
     case 'm-g2-doubles-plus': {
       const n = randInt(rng, 5, 12);
-      const visN = Math.min(8, n);
       const ans = n + (n + 1);
       const wn = randInt(rng, 6, 12);
       const wAns = wn * 2;
       return {
         ...base,
-        visual: { kind: 'array', rows: 2, cols: visN, color: '#9333EA', caption: `${visN} + ${visN} = ${visN * 2}` },
         sprintPrompt: `Use doubles: What is ${n} + ${n + 1}?`,
         correctAnswer: String(ans),
         distractors: uniqueDistractors(
@@ -512,7 +536,7 @@ export function generatePhase11MathItem(
       const wSh = pick(rng, wShapes);
       return {
         ...base,
-        sprintPrompt: `How many straight sides does a ${sh.name} have?`,
+        sprintPrompt: `How many straight sides does ${aOrAn(sh.name)} have?`,
         sprintVisual: { kind: 'symmetry-shape', shape: sh.vis, showLines: false },
         correctAnswer: `${sh.sides} sides`,
         distractors: uniqueDistractors(
@@ -520,15 +544,15 @@ export function generatePhase11MathItem(
           ['3 sides', '4 sides', '5 sides', '6 sides', '8 sides'],
           (k) => `${sh.sides + k + 2} sides`,
         ),
-        explanation: `A ${sh.name} has ${sh.sides} straight sides and ${sh.sides} corners!`,
-        wordProblemPrompt: `${kid} drew a ${wSh.name} on an art card. How many corners (vertices) does it have?`,
+        explanation: `${aOrAn(sh.name, true)} has ${sh.sides} straight sides and ${sh.sides} corners!`,
+        wordProblemPrompt: `${kid} drew ${aOrAn(wSh.name)} on an art card. How many corners (vertices) does it have?`,
         wordProblemAnswer: `${wSh.corners} corners`,
         wordProblemDistractors: uniqueDistractors(
           `${wSh.corners} corners`,
           ['3 corners', '4 corners', '5 corners', '6 corners', '8 corners'],
           (k) => `${wSh.corners + k + 1} corners`,
         ),
-        wordProblemStepHint: `A ${wSh.name} has ${wSh.corners} sides and ${wSh.corners} corners.`,
+        wordProblemStepHint: `${aOrAn(wSh.name, true)} has ${wSh.corners} sides and ${wSh.corners} corners.`,
       };
     }
 
@@ -643,9 +667,12 @@ export function generatePhase11MathItem(
       const shift = randInt(rng, 0, 2);
       const marks = theme.labels.map((l, i) => ({ label: l, count: vals[(i + shift) % 3] }));
       const best = marks.reduce((a, b) => (b.count > a.count ? b : a));
-      const w1 = randInt(rng, 7, 10);
-      const w2 = randInt(rng, 2, 4);
-      const w3 = randInt(rng, 5, 6);
+      const wFoods = ['Pizza', 'Tacos', 'Pasta'] as const;
+      const wVals = [randInt(rng, 7, 10), randInt(rng, 2, 4), randInt(rng, 5, 6)];
+      const wShift = randInt(rng, 0, 2);
+      const wCounts = wFoods.map((label, i) => ({ label, count: wVals[(i + wShift) % 3] }));
+      const fewest = wCounts.reduce((a, b) => (b.count < a.count ? b : a));
+      const others = wCounts.filter((x) => x.label !== fewest.label).map((x) => x.label);
       return {
         ...base,
         sprintPrompt: `Look at "${theme.title}". Which ${theme.noun} got the MOST votes?`,
@@ -653,10 +680,10 @@ export function generatePhase11MathItem(
         correctAnswer: best.label,
         distractors: uniqueDistractors(best.label, [...theme.labels, 'All tied'], (k) => `Choice ${k}`),
         explanation: `${best.label} has ${best.count} marks, the tallest stack on the chart!`,
-        wordProblemPrompt: `On a class chart, ${w1} kids voted for Pizza, ${w2} for Tacos, and ${w3} for Pasta. Which got the FEWEST votes?`,
-        wordProblemAnswer: 'Tacos',
-        wordProblemDistractors: ['Pizza', 'Pasta', 'Pizza & Pasta'],
-        wordProblemStepHint: `Compare ${w1}, ${w2}, and ${w3}: ${w2} is smallest (Tacos).`,
+        wordProblemPrompt: `On a class chart, ${wCounts[0].count} kids voted for Pizza, ${wCounts[1].count} for Tacos, and ${wCounts[2].count} for Pasta. Which got the FEWEST votes?`,
+        wordProblemAnswer: fewest.label,
+        wordProblemDistractors: [others[0], others[1], `${others[0]} & ${others[1]}`],
+        wordProblemStepHint: `Compare ${wCounts[0].count}, ${wCounts[1].count}, and ${wCounts[2].count}: ${fewest.count} is smallest (${fewest.label}).`,
       };
     }
 
@@ -961,14 +988,14 @@ export function generatePhase11MathItem(
       const wSum = wa + wb;
       return {
         ...base,
-        sprintPrompt: `What is ${fmtHundredths(a)} + ${fmtHundredths(b)}?`,
-        correctAnswer: fmtHundredths(sum),
+        sprintPrompt: `What is ${fmtDecimalClean(a)} + ${fmtDecimalClean(b)}?`,
+        correctAnswer: fmtDecimalClean(sum),
         distractors: uniqueDistractors(
-          fmtHundredths(sum),
-          [fmtHundredths(sum - 10), fmtHundredths(sum + 100), fmtHundredths(sum - 100)],
-          (k) => fmtHundredths(sum + k * 12),
+          fmtDecimalClean(sum),
+          [fmtDecimalClean(sum - 10), fmtDecimalClean(sum + 100), fmtDecimalClean(sum - 100)],
+          (k) => fmtDecimalClean(sum + k * 12),
         ),
-        explanation: `Line up the decimals: ${fmtHundredths(a)} + ${fmtHundredths(b)} = ${fmtHundredths(sum)}!`,
+        explanation: `Line up the decimals: ${fmtDecimalClean(a)} + ${fmtDecimalClean(b)} = ${fmtDecimalClean(sum)}!`,
         wordProblemPrompt: `${kid} buys a notebook for ${fmtMoney(wa)} and markers for ${fmtMoney(wb)}. What is the total cost?`,
         wordProblemAnswer: fmtMoney(wSum),
         wordProblemDistractors: uniqueDistractors(
@@ -989,22 +1016,22 @@ export function generatePhase11MathItem(
       const wDiff = wa - wb;
       return {
         ...base,
-        sprintPrompt: `What is ${fmtHundredths(a)} − ${fmtHundredths(b)}?`,
-        correctAnswer: fmtHundredths(diff),
+        sprintPrompt: `What is ${fmtDecimalClean(a)} − ${fmtDecimalClean(b)}?`,
+        correctAnswer: fmtDecimalClean(diff),
         distractors: uniqueDistractors(
-          fmtHundredths(diff),
-          [fmtHundredths(diff + 100), fmtHundredths(diff + 10), fmtHundredths(Math.max(5, diff - 10))],
-          (k) => fmtHundredths(diff + k * 15),
+          fmtDecimalClean(diff),
+          [fmtDecimalClean(diff + 100), fmtDecimalClean(diff + 10), fmtDecimalClean(Math.max(5, diff - 10))],
+          (k) => fmtDecimalClean(diff + k * 15),
         ),
-        explanation: `${fmtHundredths(a)} − ${fmtHundredths(b)} = ${fmtHundredths(diff)}!`,
-        wordProblemPrompt: `A ribbon is ${fmtHundredths(wa)} meters long. ${kid} cuts off ${fmtHundredths(wb)} meters. How much is left?`,
-        wordProblemAnswer: `${fmtHundredths(wDiff)} m`,
+        explanation: `${fmtDecimalClean(a)} − ${fmtDecimalClean(b)} = ${fmtDecimalClean(diff)}!`,
+        wordProblemPrompt: `A ribbon is ${fmtDecimalClean(wa)} meters long. ${kid} cuts off ${fmtDecimalClean(wb)} meters. How much is left?`,
+        wordProblemAnswer: `${fmtDecimalClean(wDiff)} m`,
         wordProblemDistractors: uniqueDistractors(
-          `${fmtHundredths(wDiff)} m`,
-          [`${fmtHundredths(wDiff + 100)} m`, `${fmtHundredths(wDiff + 10)} m`, `${fmtHundredths(Math.max(5, wDiff - 10))} m`],
-          (k) => `${fmtHundredths(wDiff + k * 15)} m`,
+          `${fmtDecimalClean(wDiff)} m`,
+          [`${fmtDecimalClean(wDiff + 100)} m`, `${fmtDecimalClean(wDiff + 10)} m`, `${fmtDecimalClean(Math.max(5, wDiff - 10))} m`],
+          (k) => `${fmtDecimalClean(wDiff + k * 15)} m`,
         ),
-        wordProblemStepHint: `Subtract: ${fmtHundredths(wa)} − ${fmtHundredths(wb)} = ${fmtHundredths(wDiff)} m.`,
+        wordProblemStepHint: `Subtract: ${fmtDecimalClean(wa)} − ${fmtDecimalClean(wb)} = ${fmtDecimalClean(wDiff)} m.`,
       };
     }
 
@@ -1017,22 +1044,22 @@ export function generatePhase11MathItem(
       const wProd = wDec * wMult;
       return {
         ...base,
-        sprintPrompt: `What is ${fmtHundredths(dec)} × ${mult}?`,
-        correctAnswer: fmtHundredths(prod),
+        sprintPrompt: `What is ${fmtDecimalClean(dec)} × ${mult}?`,
+        correctAnswer: fmtDecimalClean(prod),
         distractors: uniqueDistractors(
-          fmtHundredths(prod),
-          [fmtHundredths(prod + dec), fmtHundredths(Math.max(5, prod - dec)), fmtHundredths(prod + 10)],
-          (k) => fmtHundredths(prod + k * 25),
+          fmtDecimalClean(prod),
+          [fmtDecimalClean(prod + dec), fmtDecimalClean(Math.max(5, prod - dec)), fmtDecimalClean(prod + 10)],
+          (k) => fmtDecimalClean(prod + k * 25),
         ),
-        explanation: `${dec} hundredths × ${mult} = ${prod} hundredths = ${fmtHundredths(prod)}!`,
-        wordProblemPrompt: `Each juice bottle holds ${fmtHundredths(wDec)} liters. How many liters are in ${wMult} bottles?`,
-        wordProblemAnswer: `${fmtHundredths(wProd)} L`,
+        explanation: `${dec} hundredths × ${mult} = ${prod} hundredths = ${fmtDecimalClean(prod)}!`,
+        wordProblemPrompt: `Each juice bottle holds ${fmtDecimalClean(wDec)} liters. How many liters are in ${wMult} bottles?`,
+        wordProblemAnswer: `${fmtDecimalClean(wProd)} L`,
         wordProblemDistractors: uniqueDistractors(
-          `${fmtHundredths(wProd)} L`,
-          [`${fmtHundredths(wProd + wDec)} L`, `${fmtHundredths(Math.max(5, wProd - wDec))} L`, `${(wProd / 10).toFixed(1)} L`],
-          (k) => `${fmtHundredths(wProd + k * 20)} L`,
+          `${fmtDecimalClean(wProd)} L`,
+          [`${fmtDecimalClean(wProd + wDec)} L`, `${fmtDecimalClean(Math.max(5, wProd - wDec))} L`, `${fmtDecimalClean(wProd * 10)} L`],
+          (k) => `${fmtDecimalClean(wProd + k * 20)} L`,
         ),
-        wordProblemStepHint: `${fmtHundredths(wDec)} × ${wMult} = ${fmtHundredths(wProd)} L.`,
+        wordProblemStepHint: `${fmtDecimalClean(wDec)} × ${wMult} = ${fmtDecimalClean(wProd)} L.`,
       };
     }
 
@@ -1441,7 +1468,7 @@ export function generatePhase11MathItem(
         ...base,
         sprintPrompt: `Which expression matches "Add ${a} and ${b}, then multiply by ${m}"?`,
         correctAnswer: correct,
-        distractors: [`${m} × ${a} + ${b}`, `${a} + ${b} × ${m}`, `(${m} × ${a}) + ${b}`],
+        distractors: [`${m} × ${a} + ${b}`, `${a} + ${b} × ${m}`, `(${a} + ${b}) + ${m}`],
         explanation: `Parentheses group (${a} + ${b}) first, then multiply by ${m}!`,
         wordProblemPrompt: `Which expression shows "Subtract ${wb} from ${wa}, then ${wmWord}"?`,
         wordProblemAnswer: wCorrect,
@@ -1644,10 +1671,10 @@ export function generatePhase11MathItem(
 
     case 'm-g5-metric-dec': {
       const metersTenths = randInt(rng, 12, 85); // 1.2 m .. 8.5 m
-      const mStr = `${Math.floor(metersTenths / 10)}.${metersTenths % 10}`;
+      const mStr = fmtDecimalClean(metersTenths * 10);
       const cmAns = metersTenths * 10;
       const kmHund = randInt(rng, 125, 675); // 1.25 km .. 6.75 km
-      const kmStr = fmtHundredths(kmHund);
+      const kmStr = fmtDecimalClean(kmHund);
       const mAns = kmHund * 10;
       return {
         ...base,

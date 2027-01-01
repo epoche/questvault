@@ -114,8 +114,33 @@ export type MathVisualSpec =
       base: number;
       topBase?: number;
       height: number;
+      slantSide?: number;
       unit?: string;
       showArea?: boolean;
+    }
+  | {
+      kind: 'triangular-prism';
+      baseArea?: number;
+      triBase?: number;
+      triHeight?: number;
+      length: number;
+      unit?: string;
+      showVolume?: boolean;
+    }
+  | {
+      kind: 'cylinder-volume';
+      radius: number;
+      height: number;
+      unit?: string;
+      showVolume?: boolean;
+    }
+  | {
+      kind: 'tree-interval';
+      totalLength: number;
+      gap: number;
+      ends: 'both' | 'neither' | 'one';
+      unit?: string;
+      showCount?: boolean;
     }
   | {
       kind: 'tw-en-place-value';

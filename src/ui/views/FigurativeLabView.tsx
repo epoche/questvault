@@ -12,6 +12,7 @@ import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/e
 import type { FigurativeQuestSet } from '../../subjects/english/figurativeTypes';
 import { QuestSummaryCard } from '../components/QuestSummaryCard';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import { LETTER_CHOICE_PALETTE as CHOICE_COLORS } from '../theme/choicePalette';
 
 export interface FigurativeCompletionPayload {
@@ -167,6 +168,8 @@ export const FigurativeLabView: React.FC<FigurativeLabViewProps> = ({
   if (!q) return null;
   const answered = selectedChoice !== null;
   const isCorrect = answered && selectedChoice === q.correctIndex;
+  const choiceOrder = shuffleChoiceIndices(q.id, q.choices.length);
+  const correctDisplayIdx = Math.max(0, choiceOrder.indexOf(q.correctIndex));
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -227,10 +230,11 @@ export const FigurativeLabView: React.FC<FigurativeLabViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {q.choices.map((choice, idx) => {
-            const style = CHOICE_COLORS[idx % CHOICE_COLORS.length];
-            const isSelected = selectedChoice === idx;
-            const isRightChoice = idx === q.correctIndex;
+          {choiceOrder.map((origIdx, displayIdx) => {
+            const choice = q.choices[origIdx];
+            const style = CHOICE_COLORS[displayIdx % CHOICE_COLORS.length];
+            const isSelected = selectedChoice === origIdx;
+            const isRightChoice = origIdx === q.correctIndex;
             const btnBg = !answered
               ? style.bg
               : isRightChoice
@@ -248,10 +252,10 @@ export const FigurativeLabView: React.FC<FigurativeLabViewProps> = ({
 
             return (
               <button
-                key={`${q.id}-opt-${idx}`}
+                key={`${q.id}-opt-${origIdx}`}
                 type="button"
                 disabled={answered}
-                onClick={() => handleChoose(idx)}
+                onClick={() => handleChoose(origIdx)}
                 className="qv-arcade-btn min-h-[64px] rounded-2xl border-2 border-[#1C1917] px-4 py-3 font-display text-sm sm:text-base font-extrabold text-white flex items-center gap-2.5 text-left transition-all"
                 style={{ backgroundColor: btnBg, borderBottomColor: btnBorder }}
               >
@@ -284,7 +288,7 @@ export const FigurativeLabView: React.FC<FigurativeLabViewProps> = ({
                 >
                   {isCorrect
                     ? 'Awesome! Sharp literary thinking!'
-                    : `The best answer is Option ${CHOICE_COLORS[q.correctIndex].badge}:`}
+                    : `The best answer is Option ${CHOICE_COLORS[correctDisplayIdx % CHOICE_COLORS.length].badge}:`}
                 </p>
                 <p className="text-xs sm:text-sm font-semibold text-[#1C1917] leading-snug">
                   {q.explanationEn}

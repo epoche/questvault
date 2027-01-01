@@ -60,7 +60,7 @@ Unified cross-subject reward currencies protected by synchronous re-entry locks,
 Adaptive per-subject calibration (`PlacementShell`) and anti-brute-force re-queue engine (`useMasteryQueue`) that teaches missed items with zero Tokens until answered cleanly, feeding `1 → 3 → 7 → 21`-day SRS, Mistake Clinic (`🩺`), and Arcade tricky-word injection.
 
 **Weekly Gatekeeper Exam (每週黃金把關考卷)**:
-Auto-assembled non-repeating weekly exam drawing from a **426-item held-out bank** (100% Pool A/B coverage across 213 static units) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
+Auto-assembled non-repeating weekly exam drawing from a **466-item held-out bank** (100% Pool A/B coverage across 233 static units, including all 20 Chinese reading comprehension sets) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
 
 ---
 

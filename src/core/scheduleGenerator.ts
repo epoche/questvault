@@ -8,6 +8,7 @@ import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatte
 import { BUILTIN_SHORT_ESSAY_PROMPTS } from '../subjects/chinese/shortEssayPrompts';
 import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
+import { stripHanziSpoilerHint } from '../subjects/chinese/confusableDistractors';
 import { BUILTIN_ENGLISH_CHAPTER_SERIES } from '../subjects/english/englishChapterStories';
 import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
 import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
@@ -1258,20 +1259,40 @@ export function buildTestOutQuiz(
   // 1. English Word Set
   const enSet = BUILTIN_WORD_SETS.find((s) => s.id === questSetId);
   if (enSet && enSet.words.length >= 3) {
-    const pool = BUILTIN_WORD_SETS.filter((s) => s.tier === enSet.tier)
-      .flatMap((s) => s.words.map((w) => w.word))
-      .filter((w) => w.length > 0);
+    const tierWords = BUILTIN_WORD_SETS.filter((s) => s.tier === enSet.tier).flatMap((s) => s.words);
+    const allWords = BUILTIN_WORD_SETS.flatMap((s) => s.words);
     const chosen = shuffleArray(enSet.words, rng).slice(0, 3);
     const questions: TestOutQuestion[] = chosen.map((w, idx) => {
-      const distractors = shuffleArray(
-        Array.from(new Set(pool.filter((cand) => cand.toLowerCase() !== w.word.toLowerCase()))),
-        rng,
-      ).slice(0, 3);
+      const targetMulti = w.word.trim().includes(' ');
+      const picked: string[] = [];
+      const addFrom = (list: typeof allWords) => {
+        for (const cand of shuffleArray(list, rng)) {
+          if (picked.length >= 3) break;
+          if (
+            cand.word.toLowerCase() === w.word.toLowerCase() ||
+            picked.some((p) => p.toLowerCase() === cand.word.toLowerCase())
+          ) {
+            continue;
+          }
+          picked.push(cand.word);
+        }
+      };
+      addFrom(
+        tierWords.filter(
+          (c) => c.partOfSpeech === w.partOfSpeech && c.word.trim().includes(' ') === targetMulti,
+        ),
+      );
+      addFrom(
+        allWords.filter(
+          (c) => c.partOfSpeech === w.partOfSpeech && c.word.trim().includes(' ') === targetMulti,
+        ),
+      );
+      addFrom(tierWords);
       return {
         id: `to-en-${idx}-${w.word}`,
         prompt: `Which word matches: "${w.definition}"?`,
-        subHint: w.partOfSpeech ? `Part of speech: ${w.partOfSpeech}` : undefined,
-        choices: shuffleArray([w.word, ...distractors], rng),
+        subHint: w.partOfSpeech && w.partOfSpeech !== 'word' ? `Part of speech: ${w.partOfSpeech}` : undefined,
+        choices: shuffleArray([w.word, ...picked], rng),
         correctAnswer: w.word,
       };
     });
@@ -1289,20 +1310,36 @@ export function buildTestOutQuiz(
   // 2. Chinese Word Set
   const zhSet = BUILTIN_CHINESE_SETS.find((s) => s.id === questSetId);
   if (zhSet && zhSet.words.length >= 3) {
-    const pool = BUILTIN_CHINESE_SETS.filter((s) => s.tier === zhSet.tier)
-      .flatMap((s) => s.words.map((w) => w.word))
-      .filter((w) => w.length > 0);
+    const tierWords = BUILTIN_CHINESE_SETS.filter((s) => s.tier === zhSet.tier).flatMap((s) => s.words);
+    const allWords = BUILTIN_CHINESE_SETS.flatMap((s) => s.words);
     const chosen = shuffleArray(zhSet.words, rng).slice(0, 3);
     const questions: TestOutQuestion[] = chosen.map((w, idx) => {
-      const distractors = shuffleArray(
-        Array.from(new Set(pool.filter((cand) => cand !== w.word))),
-        rng,
-      ).slice(0, 3);
+      const picked: string[] = [];
+      const addFrom = (list: typeof allWords) => {
+        for (const cand of shuffleArray(list, rng)) {
+          if (picked.length >= 3) break;
+          if (cand.word === w.word || picked.includes(cand.word)) continue;
+          picked.push(cand.word);
+        }
+      };
+      addFrom(
+        tierWords.filter((c) => c.partOfSpeech === w.partOfSpeech && c.word.length === w.word.length),
+      );
+      addFrom(
+        allWords.filter((c) => c.partOfSpeech === w.partOfSpeech && c.word.length === w.word.length),
+      );
+      addFrom(tierWords.filter((c) => c.word.length === w.word.length));
+      addFrom(tierWords);
+      const safeBridge = stripHanziSpoilerHint(w.plainBridge, w.word);
+      const prompt = safeBridge
+        ? `哪個詞語的意思是：「${safeBridge}」？`
+        : w.sprintSentence?.includes('___')
+          ? w.sprintSentence
+          : w.contextSentence.replace(w.word, '___');
       return {
         id: `to-zh-${idx}-${w.word}`,
-        prompt: `哪個詞語的意思是：「${w.plainBridge}」？`,
-        subHint: w.englishBridge ? `English clue: ${w.englishBridge}` : undefined,
-        choices: shuffleArray([w.word, ...distractors], rng),
+        prompt,
+        choices: shuffleArray([w.word, ...picked], rng),
         correctAnswer: w.word,
       };
     });
@@ -1328,7 +1365,11 @@ export function buildTestOutQuiz(
     const questions: TestOutQuestion[] = selected.map((q, idx) => ({
       id: `to-math-${idx}-${q.id}`,
       prompt: q.promptText,
-      visual: q.visual,
+      visual:
+        ('revealVisualOnFeedback' in q && q.revealVisualOnFeedback) ||
+        q.item.revealVisualOnFeedback
+          ? undefined
+          : q.visual,
       choices: q.choices,
       correctAnswer: q.correctAnswer,
     }));
@@ -1338,7 +1379,7 @@ export function buildTestOutQuiz(
       title: mathSet.title,
       tier: mathSet.tier,
       kind: 'math',
-      wordsInSet: mathSet.items.map((it) => it.id),
+      wordsInSet: mathSet.items.map((it) => it.skillLabel),
       questions,
     };
   }

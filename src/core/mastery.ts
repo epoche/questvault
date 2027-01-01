@@ -61,7 +61,8 @@ export function recordWordOutcome(
     srsLevel: 0,
   };
 
-  const prevSrs = prev.srsLevel ?? 0;
+  const prevSrs =
+    prev.srsLevel ?? (prev.seen > 0 && classifyWordMastery(prev) === 'mastered' ? 2 : 0);
   let nextSrsLevel = prevSrs;
   let nextReviewAt = prev.nextReviewAt;
 
@@ -163,10 +164,14 @@ export function getDueReviewItems(
 
 export function classifyWordMastery(record: WordMasteryRecord): MasteryStatus {
   const isMath = record.subjectId === 'math';
+  const srsLevel = record.srsLevel ?? 2; // Legacy v1 saves without srsLevel remain compatible
+  const hasWritingMastery = !isMath && record.usedInWriting >= 1;
+  const requiresCrossDayReview = record.missed > 0 || (!isMath && !hasWritingMastery);
   if (
     record.correctFirstTry >= 2 &&
-    (isMath || record.usedInWriting >= 1 || record.correctFirstTry >= 3) &&
-    record.correctFirstTry >= record.missed * 2 + 2
+    (isMath || hasWritingMastery || record.correctFirstTry >= 3) &&
+    record.correctFirstTry >= record.missed * 2 + 2 &&
+    (!requiresCrossDayReview || srsLevel >= 2)
   ) {
     return 'mastered';
   }

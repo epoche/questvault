@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import {
   applyQuestRewardMultiplier,
   calculateQuestionTokens,
@@ -556,10 +557,11 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {question.choices.map((choice, cIdx) => {
-            const pal = TILE_PALETTE[cIdx % TILE_PALETTE.length];
-            const isSelected = selectedChoice === cIdx;
-            const isCorrectChoice = cIdx === question.correctIndex;
+          {shuffleChoiceIndices(question.id, question.choices.length).map((origIdx, displayIdx) => {
+            const choice = question.choices[origIdx];
+            const pal = TILE_PALETTE[displayIdx % TILE_PALETTE.length];
+            const isSelected = selectedChoice === origIdx;
+            const isCorrectChoice = origIdx === question.correctIndex;
             const revealed = feedback !== null;
 
             let bg = pal.bg;
@@ -579,18 +581,18 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
 
             return (
               <button
-                key={`${question.id}-c-${cIdx}`}
+                key={`${question.id}-c-${origIdx}`}
                 type="button"
                 disabled={revealed}
-                onClick={() => handleSelectChoice(cIdx)}
+                onClick={() => handleSelectChoice(origIdx)}
                 className={`qv-tile qv-arcade-btn flex min-h-[60px] items-center justify-between gap-3 rounded-2xl border-2 border-[#1C1917] px-4 py-3 text-left font-display text-sm sm:text-base font-extrabold text-white transition-opacity ${opacityClass}`}
                 style={{ backgroundColor: bg, borderBottomColor: borderBottom }}
               >
                 <span className="leading-snug">
-                  {isZh && question.choiceZhuyin?.[cIdx] ? (
+                  {isZh && question.choiceZhuyin?.[origIdx] ? (
                     <RubySentence
                       text={choice}
-                      zhuyin={question.choiceZhuyin[cIdx]}
+                      zhuyin={question.choiceZhuyin[origIdx]}
                       showZhuyin={showZhuyin}
                       zhuyinClassName="text-[#FEF08A]"
                     />
@@ -602,7 +604,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold text-white/95"
                   style={{ backgroundColor: 'rgba(0,0,0,0.22)' }}
                 >
-                  {cIdx + 1}
+                  {displayIdx + 1}
                 </span>
               </button>
             );

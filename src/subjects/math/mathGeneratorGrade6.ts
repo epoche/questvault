@@ -11,6 +11,26 @@ function pick<T>(rng: () => number, arr: readonly T[]): T {
   ];
 }
 
+function aOrAn(token: string | number, cap = false): string {
+  const s = String(token).trim();
+  const lower = s.toLowerCase();
+  let useAn = false;
+  const numMatch = lower.match(/^\$?(\d+)(?:\.\d+)?/);
+  if (numMatch) {
+    const whole = Number(numMatch[1]);
+    useAn =
+      whole === 8 ||
+      whole === 11 ||
+      whole === 18 ||
+      (whole >= 80 && whole <= 89) ||
+      (whole >= 800 && whole <= 899);
+  } else {
+    useAn = /^[aeiou]/i.test(lower) && !/^(uni|use|euro|one\b)/i.test(lower);
+  }
+  const art = useAn ? (cap ? 'An' : 'an') : (cap ? 'A' : 'a');
+  return `${art} ${s}`;
+}
+
 function gcd(a: number, b: number): number {
   let x = Math.abs(Math.round(a));
   let y = Math.abs(Math.round(b));
@@ -398,7 +418,7 @@ export function generateGrade6MathItem(
           (k) => `${g + k * 3} bags`,
         ),
         explanation: `GCF(${a}, ${b}) = ${g} bags (each bag gets ${m1} cookies and ${m2} candies).`,
-        wordProblemPrompt: `${kid} cuts a ${wa} cm ribbon and a ${wb} cm ribbon into equal-length pieces as LONG as possible with no scraps. How long is each piece?`,
+        wordProblemPrompt: `${kid} cuts ${aOrAn(wa)} cm ribbon and ${aOrAn(wb)} cm ribbon into equal-length pieces as LONG as possible with no scraps. How long is each piece?`,
         wordProblemAnswer: `${wg} cm`,
         wordProblemDistractors: uniqueDistractors(
           `${wg} cm`,
@@ -507,13 +527,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'fraction-compare',
-          leftNum: cs.a,
-          leftDen: cs.b,
-          rightNum: cs.c,
-          rightDen: cs.d,
-        },
         sprintPrompt: `What is ${cs.a}/${cs.b} ÷ ${cs.c}/${cs.d} in simplest form?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -605,7 +618,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'fraction-compare', leftNum: 3, leftDen: 4, rightNum: 4, rightDen: 4 },
         sprintPrompt: `Compare without computing: ${dividend} ÷ ${divisor} ___ ${dividend}`,
         correctAnswer: sym,
         distractors: uniqueDistractors(sym, ['>', '<', '=', 'cannot tell'], () => '≠'),
@@ -653,7 +665,7 @@ export function generateGrade6MathItem(
           (k) => fmtTenthsClean(qTenths + k + 2),
         ),
         explanation: `${dividendTenths} tenths ÷ ${divisor} = ${qTenths} tenths = ${ansStr}!`,
-        wordProblemPrompt: `A ${wTotalStr} m rope is cut into ${wDiv} equal pieces. How long is each piece?`,
+        wordProblemPrompt: `${aOrAn(wTotalStr, true)} m rope is cut into ${wDiv} equal pieces. How long is each piece?`,
         wordProblemAnswer: `${wAnsStr} m`,
         wordProblemDistractors: uniqueDistractors(
           `${wAnsStr} m`,
@@ -678,7 +690,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'decimal-grid', shaded: dTenths * 10, label: `${dStr} = ${dTenths * 10}/100` },
         sprintPrompt: `What is ${aStr} ÷ ${dStr}?`,
         correctAnswer: String(q),
         distractors: uniqueDistractors(
@@ -781,7 +792,7 @@ export function generateGrade6MathItem(
           (k) => `${fmtTenthsClean(remTenths + k + 2)} L`,
         ),
         explanation: `${count} full jugs hold ${count} × ${unitStr} = ${fmtTenthsClean(unitTenths * count)} L, leaving ${totalStr} − ${fmtTenthsClean(unitTenths * count)} = ${remStr} L!`,
-        wordProblemPrompt: `A ${wTotalStr} m ribbon is cut into ${wUnitStr} m strips. How many FULL strips do you get and how much ribbon is left?`,
+        wordProblemPrompt: `${aOrAn(wTotalStr, true)} m ribbon is cut into ${wUnitStr} m strips. How many FULL strips do you get and how much ribbon is left?`,
         wordProblemAnswer: wAns,
         wordProblemDistractors: uniqueDistractors(
           wAns,
@@ -900,14 +911,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${a} : ${b} = ${a * scale} : ?`,
-          parts: [
-            { label: `${a} → ${a * scale} (×${scale})`, color: '#0D9488', weight: a },
-            { label: `${b} → ?`, color: '#F59E0B', weight: b },
-          ],
-        },
         sprintPrompt: `Find the missing number: ${a} : ${b} = ${a * scale} : ___`,
         correctAnswer: String(ans),
         distractors: uniqueDistractors(
@@ -916,7 +919,7 @@ export function generateGrade6MathItem(
           (k) => String(ans + k * 2),
         ),
         explanation: `${a} × ${scale} = ${a * scale}, so multiply ${b} × ${scale} = ${ans}!`,
-        wordProblemPrompt: `Paint mixes red and yellow in a ${wa} : ${wb} ratio. If ${kid} uses ${wa * wScale} cups of red, how many cups of yellow are needed?`,
+        wordProblemPrompt: `Paint mixes red and yellow in ${aOrAn(wa)} : ${wb} ratio. If ${kid} uses ${wa * wScale} cups of red, how many cups of yellow are needed?`,
         wordProblemAnswer: `${wAns} cups`,
         wordProblemDistractors: uniqueDistractors(
           `${wAns} cups`,
@@ -956,14 +959,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Total = ${total} (${p} + ${q} = ${p + q} parts)`,
-          parts: [
-            { label: `${p} parts`, color: '#0D9488', weight: p },
-            { label: `${q} parts`, color: '#2563EB', weight: q },
-          ],
-        },
         sprintPrompt: `Split ${total} stickers in the ratio ${p} : ${q}. How many stickers are in the LARGER share?`,
         correctAnswer: String(larger),
         distractors: uniqueDistractors(
@@ -972,7 +967,7 @@ export function generateGrade6MathItem(
           (k) => String(larger + k * 3),
         ),
         explanation: `${p} + ${q} = ${p + q} parts → 1 part = ${total} ÷ ${p + q} = ${unit} → larger share = ${Math.max(p, q)} × ${unit} = ${larger}!`,
-        wordProblemPrompt: `A ${perim} cm wire is bent into a rectangle (half perimeter = ${halfPerim} cm) with length : width = ${wp} : ${wq}. What is the LENGTH?`,
+        wordProblemPrompt: `${aOrAn(perim, true)} cm wire is bent into a rectangle with length : width = ${wp} : ${wq}. What is the LENGTH?`,
         wordProblemAnswer: `${wLen} cm`,
         wordProblemDistractors: uniqueDistractors(
           `${wLen} cm`,
@@ -995,14 +990,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `d = ${d} cm → C = d × 3.14`,
-          parts: [
-            { label: `d = ${d} cm`, color: '#EA580C', weight: 1 },
-            { label: '× 3.14', color: '#F59E0B', weight: 2 },
-          ],
-        },
         sprintPrompt: `Use π ≈ 3.14. A circle has diameter ${d} cm. What is its circumference?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -1042,7 +1029,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'area-grid', width: Math.min(r, 8), height: Math.min(r, 8), unit: `r = ${r}` },
         sprintPrompt: `Use π ≈ 3.14. A circle has radius ${r} cm. What is its area?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -1084,7 +1070,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
+        sprintVisual: {
           kind: 'angle-view',
           degrees: isQuarter ? 90 : 180,
           showDegrees: true,
@@ -1132,7 +1118,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
+        sprintVisual: {
           kind: 'angle-view',
           degrees: isQuarter ? 90 : 180,
           showDegrees: true,
@@ -1268,14 +1254,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${dist} m apart · combined ${v1 + v2} m/min`,
-          parts: [
-            { label: `${kid}: ${v1} →`, color: '#2563EB', weight: v1 },
-            { label: `← ${kid2}: ${v2}`, color: '#E11D48', weight: v2 },
-          ],
-        },
         sprintPrompt: `${kid} (${v1} m/min) and ${kid2} (${v2} m/min) start ${dist} m apart and walk toward each other. When do they meet?`,
         correctAnswer: `${mins} minutes`,
         distractors: uniqueDistractors(
@@ -1309,7 +1287,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'volume-prism', length: 6, width: 4, height: 5, unit: 'cm', showVolume: true },
+        sprintVisual: { kind: 'triangular-prism', baseArea, length: h, unit: 'cm', showVolume: false },
         sprintPrompt: `A triangular prism has base area ${baseArea} cm² and height ${h} cm. What is its volume?`,
         correctAnswer: `${vol} cm³`,
         distractors: uniqueDistractors(
@@ -1318,6 +1296,7 @@ export function generateGrade6MathItem(
           (k) => `${vol + k * 10} cm³`,
         ),
         explanation: `Volume of any prism = Base Area × Height = ${baseArea} × ${h} = ${vol} cm³!`,
+        wordProblemVisual: { kind: 'triangular-prism', triBase: tb, triHeight: th, length: len, unit: 'm', showVolume: false },
         wordProblemPrompt: `A tent prism has a triangle base (base ${tb} m, height ${th} m) and length ${len} m. What is its volume?`,
         wordProblemAnswer: `${wVol} m³`,
         wordProblemDistractors: uniqueDistractors(
@@ -1342,7 +1321,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'volume-prism', length: Math.min(r * 2, 8), width: Math.min(r, 6), height: Math.min(h, 6), unit: 'cm', showVolume: false },
+        sprintVisual: { kind: 'cylinder-volume', radius: r, height: h, unit: 'cm', showVolume: false },
         sprintPrompt: `Use π ≈ 3.14. A cylinder has radius ${r} cm and height ${h} cm. What is its volume?`,
         correctAnswer: ans,
         distractors: uniqueDistractors(
@@ -1355,6 +1334,7 @@ export function generateGrade6MathItem(
           (k) => `${fmtHundredthsClean(volH + k * 314)} cm³`,
         ),
         explanation: `Base area = ${r} × ${r} × 3.14 = ${fmtHundredthsClean(r * r * 314)} cm². Multiply by height ${h} → ${ans}!`,
+        wordProblemVisual: { kind: 'cylinder-volume', radius: wr, height: wh, unit: 'cm', showVolume: false },
         wordProblemPrompt: `A cylindrical cup has radius ${wr} cm and height ${wh} cm. Using π ≈ 3.14, what is its volume?`,
         wordProblemAnswer: wAns,
         wordProblemDistractors: uniqueDistractors(
@@ -1387,9 +1367,8 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: { kind: 'volume-prism', length: l, width: w, height: h, unit: 'cm', showVolume: false },
         sprintVisual: { kind: 'volume-prism', length: l, width: w, height: h, unit: 'cm', showVolume: false },
-        sprintPrompt: `Find the total SURFACE AREA of a ${l} cm × ${w} cm × ${h} cm rectangular box.`,
+        sprintPrompt: `Find the total SURFACE AREA of ${aOrAn(l)} cm × ${w} cm × ${h} cm rectangular box.`,
         correctAnswer: `${sa} cm²`,
         distractors: uniqueDistractors(
           `${sa} cm²`,
@@ -1397,7 +1376,7 @@ export function generateGrade6MathItem(
           (k) => `${sa + k * 4} cm²`,
         ),
         explanation: `2 × (${l}×${w} + ${l}×${h} + ${w}×${h}) = 2 × (${l * w} + ${l * h} + ${w * h}) = 2 × ${half} = ${sa} cm²!`,
-        wordProblemPrompt: `How much wrapping paper covers a ${wl} cm × ${ww} cm × ${wh} cm gift box with no overlap?`,
+        wordProblemPrompt: `How much wrapping paper covers ${aOrAn(wl)} cm × ${ww} cm × ${wh} cm gift box with no overlap?`,
         wordProblemAnswer: `${wSa} cm²`,
         wordProblemDistractors: uniqueDistractors(
           `${wSa} cm²`,
@@ -1452,14 +1431,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Total = ${total} (1 + ${mult} = ${1 + mult} units)`,
-          parts: [
-            { label: 'Base (1)', color: '#059669', weight: 1 },
-            { label: `Compared (${mult}×)`, color: '#10B981', weight: mult },
-          ],
-        },
         sprintPrompt: `Red ribbon is ${mult} times as long as blue ribbon. Together they total ${total} m. How long is the BLUE ribbon (base)?`,
         correctAnswer: `${baseVal} m`,
         distractors: uniqueDistractors(
@@ -1490,14 +1461,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Diff = ${diff} (${mult} − 1 = ${mult - 1} units)`,
-          parts: [
-            { label: 'Base (1)', color: '#059669', weight: 1 },
-            { label: `Extra (${mult - 1} units = ${diff})`, color: '#F59E0B', weight: mult - 1 },
-          ],
-        },
         sprintPrompt: `A large tank holds ${mult} times as much water as a small tank. The difference is ${diff} L. How much does the SMALL tank hold?`,
         correctAnswer: `${baseVal} L`,
         distractors: uniqueDistractors(
@@ -1542,15 +1505,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `$${orig} · ${pctOff}% off（台灣「${twTag}」）→ pay ${100 - pctOff}%`,
-          parts: [
-            { label: `Pay ${100 - pctOff}%`, color: '#059669', weight: 100 - pctOff },
-            { label: `Off ${pctOff}%`, color: '#F59E0B', weight: pctOff },
-          ],
-        },
-        sprintPrompt: `A $${orig} backpack is ${pctOff}% off (Taiwan: ${twTag}, paying ${100 - pctOff}%). What is the sale price?`,
+        sprintPrompt: `${aOrAn(`$${orig}`, true)} backpack is ${pctOff}% off (Taiwan: ${twTag}, paying ${100 - pctOff}%). What is the sale price?`,
         correctAnswer: `$${sale}`,
         distractors: uniqueDistractors(
           `$${sale}`,
@@ -1558,7 +1513,7 @@ export function generateGrade6MathItem(
           (k) => `$${sale + k * 4}`,
         ),
         explanation: `${pctOff}% off = Taiwan「${twTag}」(pay ${100 - pctOff}%): $${orig} × ${(100 - pctOff) / 100} = $${sale} (saving $${saved})!`,
-        wordProblemPrompt: `A $${wOrig} skateboard is ${wPct}% off (台灣「${wTwTag}」). How much does ${kid} pay?`,
+        wordProblemPrompt: `${aOrAn(`$${wOrig}`, true)} skateboard is ${wPct}% off (台灣「${wTwTag}」). How much does ${kid} pay?`,
         wordProblemAnswer: `$${wSale}`,
         wordProblemDistractors: uniqueDistractors(
           `$${wSale}`,
@@ -1582,15 +1537,7 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Sale $${sale} is ${payPct}% of Original`,
-          parts: [
-            { label: `${payPct}% = $${sale}`, color: '#059669', weight: payPct },
-            { label: `${pctOff}% off`, color: '#94A3B8', weight: pctOff },
-          ],
-        },
-        sprintPrompt: `After a ${pctOff}% discount (paying ${payPct}%), a coat costs $${sale}. What was its ORIGINAL price?`,
+        sprintPrompt: `After ${aOrAn(pctOff)}% discount (paying ${payPct}%), a coat costs $${sale}. What was its ORIGINAL price?`,
         correctAnswer: `$${orig}`,
         distractors: uniqueDistractors(
           `$${orig}`,
@@ -1626,14 +1573,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: expr,
-          parts: [
-            { label: `${a}x`, color: '#9333EA', weight: a * x },
-            { label: isAdd ? `+${b}` : `−${b}`, color: '#F59E0B', weight: b },
-          ],
-        },
         sprintPrompt: `Solve for x: ${expr}`,
         correctAnswer: String(x),
         distractors: uniqueDistractors(
@@ -1642,7 +1581,7 @@ export function generateGrade6MathItem(
           (k) => String(x + k + 1),
         ),
         explanation: `${isAdd ? `Subtract ${b}` : `Add ${b}`} on both sides: ${a}x = ${a * x}. Divide by ${a}: x = ${x}!`,
-        wordProblemPrompt: `${kid} bought ${wa} identical notebooks plus a $${wb} pen for $${wc} total. How much did 1 notebook cost?`,
+        wordProblemPrompt: `${kid} bought ${wa} identical notebooks plus ${aOrAn(`$${wb}`)} pen for $${wc} total. How much did 1 notebook cost?`,
         wordProblemAnswer: `$${wx}`,
         wordProblemDistractors: uniqueDistractors(
           `$${wx}`,
@@ -1666,14 +1605,6 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `${heads} heads, ${legs} legs`,
-          parts: [
-            { label: 'Chickens (2 legs)', color: '#F59E0B', weight: chickens },
-            { label: 'Rabbits (4 legs)', color: '#9333EA', weight: rabbits },
-          ],
-        },
         sprintPrompt: `A farm pen has ${heads} chickens and rabbits in all, with ${legs} legs total. How many RABBITS (4 legs) are there?`,
         correctAnswer: `${rabbits} rabbits`,
         distractors: uniqueDistractors(
@@ -1694,30 +1625,22 @@ export function generateGrade6MathItem(
     }
 
     case 'm-g6-age-gap': {
-      // Guarantee clean positive yearsLater: gap = (mult - 1) * targetKidAge, targetKidAge > currentKidAge
+      // Constrain realistic parent-child age gap to 24..36 years while keeping clean integer yearsLater >= 2
       const mult = pick(rng, [3, 4] as const);
-      const yearsLater = randInt(rng, 2, 6);
-      const kidNow = randInt(rng, 7, 11);
-      const targetKid = kidNow + yearsLater;
-      const gap = (mult - 1) * targetKid;
+      const targetKid = mult === 3 ? randInt(rng, 12, 18) : randInt(rng, 8, 12);
+      const gap = (mult - 1) * targetKid; // 24..36 years
+      const yearsLater = randInt(rng, 2, Math.min(6, targetKid - 5));
+      const kidNow = targetKid - yearsLater;
       const momNow = kidNow + gap;
 
       const wMult = pick(rng, [3, 4] as const);
-      const wTargetKid = randInt(rng, 9, 14);
-      const wGap = (wMult - 1) * wTargetKid;
-      const wKidNow = wTargetKid - randInt(rng, 2, 5);
+      const wTargetKid = wMult === 3 ? randInt(rng, 12, 18) : randInt(rng, 8, 12);
+      const wGap = (wMult - 1) * wTargetKid; // 24..36 years
+      const wKidNow = wTargetKid - randInt(rng, 2, Math.min(5, wTargetKid - 5));
       const wDadNow = wKidNow + wGap;
 
       return {
         ...base,
-        visual: {
-          kind: 'bar-model',
-          totalLabel: `Age gap stays ${gap} yrs (${mult} − 1 = ${mult - 1} units)`,
-          parts: [
-            { label: `${kid} (1 unit)`, color: '#0D9488', weight: 1 },
-            { label: `Gap = ${gap} (${mult - 1} units)`, color: '#9333EA', weight: mult - 1 },
-          ],
-        },
         sprintPrompt: `Mom is ${momNow} and ${kid} is ${kidNow} (age gap = ${gap}). In how many years will Mom be ${mult} times as old as ${kid}?`,
         correctAnswer: `${yearsLater} years`,
         distractors: uniqueDistractors(
@@ -1750,15 +1673,15 @@ export function generateGrade6MathItem(
 
       return {
         ...base,
-        visual: {
-          kind: 'number-line-round',
-          low: 0,
-          mid: roadLen / 2,
-          high: roadLen,
-          value: roadLen / 2,
-          showMid: true,
+        sprintVisual: {
+          kind: 'tree-interval',
+          totalLength: roadLen,
+          gap,
+          ends: 'both',
+          unit: 'm',
+          showCount: false,
         },
-        sprintPrompt: `Trees are planted every ${gap} m along one side of a ${roadLen} m road, including BOTH ends. How many trees in all?`,
+        sprintPrompt: `Trees are planted every ${gap} m along one side of ${aOrAn(roadLen)} m road, including BOTH ends. How many trees in all?`,
         correctAnswer: `${treesBoth} trees`,
         distractors: uniqueDistractors(
           `${treesBoth} trees`,
@@ -1766,7 +1689,15 @@ export function generateGrade6MathItem(
           (k) => `${treesBoth + k + 1} trees`,
         ),
         explanation: `Intervals = ${roadLen} ÷ ${gap} = ${intervals}. Both ends get a tree → ${intervals} + 1 = ${treesBoth} trees!`,
-        wordProblemPrompt: `Streetlights stand every ${wGap} m along a ${wBridgeLen} m bridge, with NO light at either end. How many streetlights?`,
+        wordProblemVisual: {
+          kind: 'tree-interval',
+          totalLength: wBridgeLen,
+          gap: wGap,
+          ends: 'neither',
+          unit: 'm',
+          showCount: false,
+        },
+        wordProblemPrompt: `Streetlights stand every ${wGap} m along ${aOrAn(wBridgeLen)} m bridge, with NO light at either end. How many streetlights?`,
         wordProblemAnswer: `${lightsNeither} lights`,
         wordProblemDistractors: uniqueDistractors(
           `${lightsNeither} lights`,

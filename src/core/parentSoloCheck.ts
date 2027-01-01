@@ -168,7 +168,7 @@ export function resolveQuestCatalogMeta(
       subjectId: 'math',
       tier: mathCore.tier,
       title: mathCore.title,
-      words: [mathCore.id],
+      words: mathCore.items.map((it) => it.skillLabel),
     };
   }
   const barUnit = BAR_MODEL_UNITS.find((u) => u.id === questSetId);

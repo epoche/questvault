@@ -49,14 +49,64 @@ function uniqueDistractors(
   return [out[0], out[1], out[2]];
 }
 
-function normalizeFractionKey(s: string): string {
-  const m = s.trim().match(/^(\d+)\s*\/\s*(\d+)(.*)$/);
-  if (!m) return s.trim();
-  const num = Number(m[1]);
-  const den = Number(m[2]);
-  if (!den) return s.trim();
+function aOrAn(token: string | number, cap = false): string {
+  const s = String(token).trim();
+  const lower = s.toLowerCase();
+  let useAn = false;
+  const numMatch = lower.match(/^(\d+)(?:\.\d+)?/);
+  if (numMatch) {
+    const whole = Number(numMatch[1]);
+    useAn =
+      whole === 8 ||
+      whole === 11 ||
+      whole === 18 ||
+      (whole >= 80 && whole <= 89) ||
+      (whole >= 800 && whole <= 899);
+  } else {
+    useAn = /^[aeiou]/i.test(lower) && !/^(uni|use|euro|one\b)/i.test(lower);
+  }
+  const art = useAn ? (cap ? 'An' : 'an') : (cap ? 'A' : 'a');
+  return `${art} ${s}`;
+}
+
+function fmtSimplifiedFraction(num: number, den: number): string {
   const g = gcd(num, den);
-  return `${num / g}/${den / g}${m[3].trim()}`;
+  const sn = num / g;
+  const sd = den / g;
+  if (sd === 1) return String(sn);
+  if (sn > sd) {
+    const whole = Math.floor(sn / sd);
+    const rem = sn % sd;
+    return `${whole} ${rem}/${sd}`;
+  }
+  return `${sn}/${sd}`;
+}
+
+function normalizeFractionKey(s: string): string {
+  const trimmed = s.trim();
+  const mixed = trimmed.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)(.*)$/);
+  if (mixed) {
+    const w = Number(mixed[1]);
+    const n = Number(mixed[2]);
+    const d = Number(mixed[3]);
+    if (!d) return trimmed;
+    const totalN = w * d + n;
+    const g = gcd(totalN, d);
+    return `${totalN / g}/${d / g}${mixed[4].trim()}`;
+  }
+  const m = trimmed.match(/^(\d+)\s*\/\s*(\d+)(.*)$/);
+  if (m) {
+    const num = Number(m[1]);
+    const den = Number(m[2]);
+    if (!den) return trimmed;
+    const g = gcd(num, den);
+    return `${num / g}/${den / g}${m[3].trim()}`;
+  }
+  const intM = trimmed.match(/^(\d+)(.*)$/);
+  if (intM) {
+    return `${Number(intM[1])}/1${intM[2].trim()}`;
+  }
+  return trimmed;
 }
 
 function uniqueFractionDistractors(
@@ -923,7 +973,7 @@ export function generateDynamicMathItem(
       const p = 2 * (w + h);
       return {
         ...base,
-        sprintPrompt: `What is the PERIMETER of a ${w} ft by ${h} ft rectangle?`,
+        sprintPrompt: `What is the PERIMETER of ${aOrAn(w)} ft by ${h} ft rectangle?`,
         sprintVisual: { kind: 'perimeter-rect', width: w, height: h, unit: 'ft' },
         revealVisualOnFeedback: false,
         correctAnswer: `${p} ft`,
@@ -1743,9 +1793,9 @@ export function generateDynamicMathItem(
             { label: '5/8', count: 2 },
             { label: '7/8', count: 2 },
           ],
-          ans: '6/8',
-          distractors: ['2/8', '4/8', '5/8'] as string[],
-          exp: 'Greatest (7/8) − Least (1/8) = 6/8!',
+          ans: '3/4',
+          distractors: ['1/4', '1/2', '5/8'] as string[],
+          exp: 'Greatest (7/8) − Least (1/8) = 6/8 = 3/4!',
         },
         {
           marks: [
@@ -1755,19 +1805,19 @@ export function generateDynamicMathItem(
             { label: '5/6', count: 3 },
             { label: '6/6', count: 1 },
           ],
-          ans: '4/6',
-          distractors: ['1/6', '2/6', '3/6'] as string[],
-          exp: 'Greatest (6/6) − Least (2/6) = 4/6!',
+          ans: '2/3',
+          distractors: ['1/6', '1/3', '1/2'] as string[],
+          exp: 'Greatest (6/6) − Least (2/6) = 4/6 = 2/3!',
         },
       ];
       const sc = pick(rng, scenarios);
       return {
         ...base,
-        sprintPrompt: 'What is the DIFFERENCE between the greatest and least lengths on the plot?',
+        sprintPrompt: 'What is the DIFFERENCE between the greatest and least lengths on the plot (in simplest form)?',
         sprintVisual: { kind: 'line-plot', title: 'Leaf Widths (in)', marks: sc.marks },
         revealVisualOnFeedback: false,
         correctAnswer: sc.ans,
-        distractors: uniqueDistractors(sc.ans, sc.distractors, (k) => `${k}/8`),
+        distractors: uniqueFractionDistractors(sc.ans, sc.distractors, (k) => fmtSimplifiedFraction(k, 8)),
         explanation: sc.exp,
       };
     }
@@ -1777,7 +1827,7 @@ export function generateDynamicMathItem(
       const den = pick(rng, [4, 5, 8]);
       const valNum = pick(rng, [1, 2, 3].filter((n) => n < den));
       const sumNum = numMarks * valNum;
-      const ans = `${sumNum}/${den}`;
+      const ans = fmtSimplifiedFraction(sumNum, den);
       const marks = [
         { label: `1/${den}`, count: valNum === 1 ? numMarks : 1 },
         { label: `2/${den}`, count: valNum === 2 ? numMarks : 2 },
@@ -1785,16 +1835,20 @@ export function generateDynamicMathItem(
       ];
       return {
         ...base,
-        sprintPrompt: `If you line up all ${numMarks} sticks that measure ${valNum}/${den} ft, what is their TOTAL length?`,
+        sprintPrompt: `If you line up all ${numMarks} sticks that measure ${valNum}/${den} ft, what is their TOTAL length (in simplest form)?`,
         sprintVisual: { kind: 'line-plot', title: 'Craft Sticks (feet)', marks },
         revealVisualOnFeedback: false,
         correctAnswer: `${ans} ft`,
         distractors: uniqueFractionDistractors(
           `${ans} ft`,
-          [`${sumNum}/${den * numMarks} ft`, `${sumNum + 1}/${den} ft`, `${Math.max(1, sumNum - 1)}/${den} ft`],
-          (k) => `${sumNum + k + 1}/${den} ft`,
+          [
+            `${fmtSimplifiedFraction(sumNum, den * numMarks)} ft`,
+            `${fmtSimplifiedFraction(sumNum + 1, den)} ft`,
+            `${fmtSimplifiedFraction(Math.max(1, sumNum - 1), den)} ft`,
+          ],
+          (k) => `${fmtSimplifiedFraction(sumNum + k + 1, den)} ft`,
         ),
-        explanation: `${numMarks} × ${valNum}/${den} = ${ans} ft!`,
+        explanation: `${numMarks} × ${valNum}/${den} = ${sumNum}/${den}${ans !== `${sumNum}/${den}` ? ` = ${ans}` : ''} ft!`,
       };
     }
 
@@ -2067,6 +2121,16 @@ export function validateMathItemInvariants(item: MathSkillItem): string[] {
       }
       if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showVolume === true) {
         errors.push(`${item.id} (${label}): volume-prism must not leak showVolume: true`);
+      }
+    }
+    if (v.kind === 'triangular-prism' || v.kind === 'cylinder-volume') {
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showVolume === true) {
+        errors.push(`${item.id} (${label}): ${v.kind} must not leak showVolume: true`);
+      }
+    }
+    if (v.kind === 'tree-interval') {
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showCount === true) {
+        errors.push(`${item.id} (${label}): tree-interval must not leak showCount: true`);
       }
     }
   };

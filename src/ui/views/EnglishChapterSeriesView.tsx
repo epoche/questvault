@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { shuffleChoiceIndices } from '../choiceOrder';
 import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/economy';
 import {
   calculateEnglishChapterTokens,
@@ -512,20 +513,21 @@ export const EnglishChapterSeriesView: React.FC<EnglishChapterSeriesViewProps> =
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {currentQ.choices.map((choice, idx) => {
-                const st = CHOICE_STYLES[idx % CHOICE_STYLES.length];
-                const isCorrect = idx === currentQ.correctIndex;
-                const isChosenWrong = wrongFeedback?.chosenIndex === idx;
+              {shuffleChoiceIndices(currentQ.id, currentQ.choices.length).map((origIdx, displayIdx) => {
+                const choice = currentQ.choices[origIdx];
+                const st = CHOICE_STYLES[displayIdx % CHOICE_STYLES.length];
+                const isCorrect = origIdx === currentQ.correctIndex;
+                const isChosenWrong = wrongFeedback?.chosenIndex === origIdx;
                 const dimmed =
                   (Boolean(wrongFeedback) && !isCorrect && !isChosenWrong) ||
                   (Boolean(correctBanner) && !isCorrect);
 
                 return (
                   <button
-                    key={`${currentQ.id}-${idx}`}
+                    key={`${currentQ.id}-${origIdx}`}
                     type="button"
                     disabled={Boolean(wrongFeedback) || Boolean(correctBanner)}
-                    onClick={() => handleAnswerChoice(idx)}
+                    onClick={() => handleAnswerChoice(origIdx)}
                     className={`qv-btn min-h-[60px] rounded-2xl border-b-4 px-4 py-3 text-left text-white font-display text-sm sm:text-base font-extrabold flex items-center gap-3 transition-opacity ${
                       dimmed ? 'opacity-45' : ''
                     } ${

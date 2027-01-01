@@ -51,10 +51,10 @@ export const GRADE6_FIGURATIVE_EXPANSION: FigurativeQuestSet[] = [
         spokenText:
           'As soon as Grandma poured the scallion pancake batter into the cast-iron skillet, it let out a cheerful sizzle.',
         choices: [
-          'To show the kitchen stove was turned off completely',
-          'To let the reader hear the crisp heat of hot oil frying the batter',
-          'To compare the pancake to a sleeping kitten',
-          'To prove that Grandma dislikes cooking breakfast',
+          'To show the kitchen stove had been turned off completely for the morning',
+          'To let readers hear the hot oil crisping the batter',
+          'To compare the golden pancake to a small sleeping kitchen kitten',
+          'To prove that Grandma strongly dislikes cooking savory breakfasts',
         ],
         correctIndex: 1,
         explanationEn:
@@ -93,10 +93,10 @@ export const GRADE6_FIGURATIVE_EXPANSION: FigurativeQuestSet[] = [
         spokenText:
           'In the hushed attic, a loose floorboard creaked beneath Noah’s sneaker, and an old shutter banged against the frame.',
         choices: [
-          'It shows Noah is hosting a joyful birthday party',
-          'It shifts from a slow, eerie sound to a sudden, startling jolt',
-          'It explains how carpenters repair wooden roofs',
-          'It proves the attic is completely soundproof',
+          'It shows Noah is secretly planning a joyful surprise birthday party',
+          'It shifts from an eerie sound to a sudden startle',
+          'It explains step-by-step how skilled carpenters repair wooden roofs',
+          'It proves the entire upstairs attic is built completely soundproof',
         ],
         correctIndex: 1,
         explanationEn:
@@ -114,10 +114,10 @@ export const GRADE6_FIGURATIVE_EXPANSION: FigurativeQuestSet[] = [
         spokenText:
           'Great descriptive writers choose specific sound words so readers can hear a lively scene. Which sentence uses onomatopoeia most effectively to describe a summer night market?',
         choices: [
-          'Many people walked down the bright street buying snacks.',
-          'The night market stayed open until eleven every weekend.',
-          'Ice cubes clinked in tall boba cups while spatulas clattered over steaming woks.',
-          'Red paper lanterns looked very pretty above the crosswalk.',
+          'Hundreds of cheerful families strolled slowly down the bright neon street buying tasty evening snacks.',
+          'The popular neighborhood night market stayed open for hungry visitors until eleven every weekend.',
+          'Ice clinked in boba cups while spatulas clattered on hot woks.',
+          'Rows of glowing red paper lanterns looked remarkably colorful hanging high above the busy crosswalk.',
         ],
         correctIndex: 2,
         explanationEn:
@@ -165,20 +165,20 @@ export const GRADE6_FIGURATIVE_EXPANSION: FigurativeQuestSet[] = [
         id: 'en-fig-g6e-2-q2',
         emoji: '⏰',
         passage:
-          'When our teacher put an extra clock on the wall, Maya grinned and said, "That looks pretty time-consuming—wait, I mean it’s really a second-hand clock!"',
+          'When our teacher hung a thrifted antique clock on the wall, Maya grinned and said, "That’s truly a second-hand clock!"',
         question: 'What are the two meanings hidden inside the pun "second-hand clock"?',
         highlightPhrase: 'second-hand clock',
         spokenText:
-          'When our teacher put an extra clock on the wall, Maya grinned and said, It is really a second-hand clock!',
+          'When our teacher hung a thrifted antique clock on the wall, Maya grinned and said, That is truly a second-hand clock!',
         choices: [
           'A clock made of paper and a clock powered by sunlight',
-          'A used clock AND a clock that has a hand for counting seconds',
+          'A used clock AND a clock with a hand that counts seconds',
           'A clock placed in second grade AND a clock held by two students',
-          'A clock that chimes twice AND a clock that never stops',
+          'A clock that chimes twice AND a clock that never stops ticking',
         ],
         correctIndex: 1,
         explanationEn:
-          '"Second-hand" can mean previously owned (used) OR literally having a "second hand" pointing to the seconds!',
+          '"Second-hand" can mean previously owned (thrifted/used) OR literally having a "second hand" pointing to the seconds!',
         explanationZh:
           'second-hand 一語雙關：既可以指「二手的」，字面上又剛好是指時鐘上有「秒針（second hand）」！',
       },
@@ -211,10 +211,10 @@ export const GRADE6_FIGURATIVE_EXPANSION: FigurativeQuestSet[] = [
         spokenText:
           'A good book is always read—even when its cover is blue!',
         choices: [
-          'owl / all',
-          'book / brook',
-          'cover / clover',
-          'read (past tense of read) / red (the color)',
+          'owl (the wise bird) / all (every single one)',
+          'book (a bound volume) / brook (a small stream)',
+          'cover (the outer jacket) / clover (a wild plant)',
+          'read (past participle) / red (the color)',
         ],
         correctIndex: 3,
         explanationEn:

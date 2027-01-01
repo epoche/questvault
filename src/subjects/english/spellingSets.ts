@@ -276,14 +276,14 @@ const BASE_ENGLISH_SPELLING_SETS: SpellingSet[] = [
         id: 'sp-17',
         word: 'badge',
         partOfSpeech: 'noun',
-        languageOfOrigin: 'old-english',
+        languageOfOrigin: 'french',
         syllables: 'badge',
         ruleTag: 'Short vowel + dge',
         trickyPart: 'dge',
         definition: 'A small pin, patch, or emblem worn to show an achievement or group membership.',
         contextSentence:
           'After learning to tie five knots, Emma sewed a new scouting ___ onto her sash.',
-        memoryTip: 'Short A needs a D to guard the G—ba-DGE, never "bage"!',
+        memoryTip: 'From Middle English/Anglo-Norman—short A needs a D to guard the G: ba-DGE, never "bage"!',
       },
       {
         id: 'sp-18',
@@ -480,7 +480,7 @@ const BASE_ENGLISH_SPELLING_SETS: SpellingSet[] = [
         id: 'sp-30',
         word: 'caught',
         partOfSpeech: 'verb',
-        languageOfOrigin: 'old-english',
+        languageOfOrigin: 'french',
         syllables: 'caught',
         ruleTag: '-aught pattern',
         trickyPart: 'aught',
@@ -488,7 +488,7 @@ const BASE_ENGLISH_SPELLING_SETS: SpellingSet[] = [
         contextSentence:
           'The outfielder leaped high and ___ the fly ball right before it hit the fence.',
         memoryTip:
-          'CAtch has an A, so c-AUGHT keeps the A too (unlike brought and thought)!',
+          'From Old Norman French "cachier" (catch) with an A—so c-AUGHT keeps the A too (unlike brought and thought)!',
       },
     ],
   },

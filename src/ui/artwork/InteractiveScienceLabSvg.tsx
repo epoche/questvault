@@ -223,8 +223,8 @@ const CircuitsLab: React.FC<{ uid: string; onSpeakZh?: (text: string) => void }>
         ? '串聯電路只有一條通路！拔掉燈泡 1 後整條斷路，燈泡 2 也跟著熄滅！'
         : '串聯電路中電流依序流過兩顆燈泡，電壓平分所以亮度比較柔和。'
       : bulb1Removed
-        ? '並聯電路各自有獨立通路！就算拔掉燈泡 1，燈泡 2 依然超明亮！'
-        : '並聯電路每顆燈泡都直接連接電池，兩顆都能發出超亮光芒！';
+        ? '並聯電路各自有獨立通路！就算拔掉燈泡 1，燈泡 2 依然維持正常亮度（與單顆相同）！'
+        : '並聯電路每顆燈泡都直接連接電池，兩顆都能維持與單顆相同的正常亮度（比串聯亮）！';
 
   return (
     <div className="space-y-3" data-science-lab-panel="circuits">
@@ -367,7 +367,7 @@ const CircuitsLab: React.FC<{ uid: string; onSpeakZh?: (text: string) => void }>
                 strokeDasharray={bulb1Removed ? '4 3' : undefined}
               />
               <text x="0" y="-22" textAnchor="middle" fontSize="10" fontWeight="900" fill="#4A3426">
-                {bulb1Removed ? '燈泡 1（拔除）' : bulb1Lit ? '燈泡 1（超亮）' : '燈泡 1（熄滅）'}
+                {bulb1Removed ? '燈泡 1（拔除）' : bulb1Lit ? '燈泡 1（正常亮度）' : '燈泡 1（熄滅）'}
               </text>
             </g>
             {/* Bulb 2 middle branch */}
@@ -382,7 +382,7 @@ const CircuitsLab: React.FC<{ uid: string; onSpeakZh?: (text: string) => void }>
                 strokeWidth="2.2"
               />
               <text x="0" y="26" textAnchor="middle" fontSize="10" fontWeight="900" fill="#4A3426">
-                燈泡 2（{bulb2Lit ? '依然超亮！' : '熄滅'}）
+                燈泡 2（{bulb2Lit ? '維持正常亮度！' : '熄滅'}）
               </text>
             </g>
           </>

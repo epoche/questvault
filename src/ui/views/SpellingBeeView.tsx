@@ -1548,7 +1548,9 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
                   value={typedText}
                   onFocus={(e) => handleFocus(e.currentTarget)}
                   onBlur={handleBlur}
-                  onChange={(e) => setTypedText(e.target.value.replace(/[^a-zA-Z]/g, ''))}
+                  onChange={(e) =>
+                    setTypedText(e.target.value.replace(/[’‘]/g, "'").replace(/[^a-zA-Z\s'-]/g, ''))
+                  }
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSubmitSpelling();
                   }}

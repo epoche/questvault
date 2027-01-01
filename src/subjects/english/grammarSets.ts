@@ -368,7 +368,7 @@ export const ENGLISH_GRAMMAR_SETS: GrammarRepairSet[] = [
         ],
         correctIndex: 3,
         ruleTip:
-          "Long adjectives (3+ syllables) use 'more' before them—never add '-er'!",
+          "Most longer adjectives (2+ syllables, like 'colorful' or 'careful') use 'more' before them—never add '-er'!",
       },
       {
         id: 'en-gq-24',

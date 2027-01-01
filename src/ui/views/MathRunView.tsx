@@ -688,7 +688,7 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              📘 台灣 108 課本對照：{getMathZhTerm(questSet.id, questSet.title) ?? questSet.title}
+              📘 台灣 108 課本對照：{getMathZhTerm(questSet.id) ?? questSet.title}
             </span>
             <span className="text-[11px] font-semibold text-[#1D4ED8]">
               20% off＝打八折 · Perimeter＝周長 · Area＝面積

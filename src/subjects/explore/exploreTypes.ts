@@ -157,6 +157,30 @@ export type ExploreScienceVisualSpec =
       mode: 'mold-conditions' | 'food-preserve' | 'good-microbes';
       caption?: string;
       answerLabel?: string;
+    }
+  | {
+      kind: 'weather-front';
+      mode: 'pressure-hl' | 'fronts-map' | 'typhoon-spiral';
+      caption?: string;
+      answerLabel?: string;
+    }
+  | {
+      kind: 'earth-geology';
+      mode: 'river-course' | 'rock-acid-test' | 'plate-quake';
+      caption?: string;
+      answerLabel?: string;
+    }
+  | {
+      kind: 'electromagnet-lab';
+      mode: 'wire-compass' | 'coil-nail' | 'reverse-poles';
+      caption?: string;
+      answerLabel?: string;
+    }
+  | {
+      kind: 'simple-machine';
+      mode: 'pulleys' | 'gears-inclined';
+      caption?: string;
+      answerLabel?: string;
     };
 
 /** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B + Wave 1 Expansion). */
@@ -193,7 +217,13 @@ export type ExploreSocialVisualSpec =
         | 'disaster-kit'
         | 'five-powers'
         | 'crc-rights'
-        | 'qing-beliefs';
+        | 'qing-beliefs'
+        | 'japanese-modern'
+        | 'world-continents'
+        | 'world-culture'
+        | 'media-literacy'
+        | 'digital-safety'
+        | 'ai-copyright';
       caption?: string;
       answerLabel?: string;
     };

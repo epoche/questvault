@@ -57,6 +57,7 @@ import { BUILTIN_CHINESE_RHETORIC_SETS } from '../src/subjects/chinese/chineseRh
 import { BUILTIN_LOOK_ALIKE_SETS } from '../src/subjects/chinese/lookAlikeSets';
 import { BUILTIN_MEASURE_IDIOM_SETS } from '../src/subjects/chinese/measureIdiomSets';
 import { BUILTIN_RADICAL_FAMILIES } from '../src/subjects/chinese/radicalFamilies';
+import { CHINESE_READING_QUESTS } from '../src/subjects/chinese/readingQuests';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../src/subjects/chinese/sentencePatternSets';
 import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../src/subjects/chinese/typoPunctuationSets';
 import { BUILTIN_FIGURATIVE_SETS } from '../src/subjects/english/figurativeSets';
@@ -266,9 +267,9 @@ function makeMidWeekPlayer(now: Date): { player: PlayerState; weekKey: string; n
   return { player, weekKey, nowIso };
 }
 
-describe('Weekly Gatekeeper Exam — 426 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
-  it('ships exactly 426 held-out questions covering 100% of all 213 static units with Pool A + Pool B pairs', () => {
-    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(426);
+describe('Weekly Gatekeeper Exam — 466 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
+  it('ships exactly 466 held-out questions covering 100% of all 233 static units with Pool A + Pool B pairs', () => {
+    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(466);
 
     const expectedUnitIds = [
       ...SCIENCE_EXPLORE_UNITS.map((u) => u.id),
@@ -276,13 +277,14 @@ describe('Weekly Gatekeeper Exam — 426 Held-Out Bank Structural & Anti-Spoiler
       ...ENGLISH_GRAMMAR_SETS.map((s) => s.id),
       ...BUILTIN_FIGURATIVE_SETS.map((s) => s.id),
       ...ENGLISH_READING_QUESTS.map((r) => r.id),
+      ...CHINESE_READING_QUESTS.map((r) => r.id),
       ...BUILTIN_SENTENCE_PATTERN_SETS.map((s) => s.id),
       ...BUILTIN_MEASURE_IDIOM_SETS.map((s) => s.id),
       ...BUILTIN_LOOK_ALIKE_SETS.map((s) => s.id),
       ...BUILTIN_TYPO_PUNCTUATION_SETS.map((s) => s.id),
       ...BUILTIN_CHINESE_RHETORIC_SETS.map((s) => s.id),
     ];
-    expect(expectedUnitIds).toHaveLength(213);
+    expect(expectedUnitIds).toHaveLength(233);
 
     const byUnit = new Map<string, { A: number; B: number }>();
     const ids = new Set<string>();
@@ -377,8 +379,13 @@ describe('Weekly Gatekeeper Exam — 426 Held-Out Bank Structural & Anti-Spoiler
     expect(zhLa14a?.explanation).not.toContain('林＋止');
 
     const zhIdiom1a = ALL_HELD_OUT_EXAM_BANK.find((q) => q.unitId === 'zh-idiom-t1-1' && q.pool === 'A');
-    expect(zhIdiom1a?.prompt).toContain('下次一定能進步');
-    expect(zhIdiom1a?.choices[zhIdiom1a.correctIndex]).toBe('再接再厲');
+    expect(zhIdiom1a?.prompt).toContain('先寫完功課');
+    expect(zhIdiom1a?.choices[zhIdiom1a.correctIndex]).toBe('再');
+
+    const zhTpG5MixedB = ALL_HELD_OUT_EXAM_BANK.find(
+      (q) => q.unitId === 'zh-tp-g5-mixed-1' && q.pool === 'B',
+    );
+    expect(zhTpG5MixedB?.prompt).not.toContain('『');
   });
 });
 

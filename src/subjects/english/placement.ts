@@ -1,3 +1,4 @@
+import { estimatePlacementTier, stepAdaptiveTier } from '../../core/placementScoring';
 import type { DifficultyTier } from '../../core/types';
 import type { TargetWord, WordSet } from './types';
 
@@ -38,6 +39,10 @@ function isPastTenseVerb(w: TargetWord): boolean {
   return w.partOfSpeech === 'verb' && w.word.toLowerCase().endsWith('ed');
 }
 
+function isMultiWordPhrase(w: TargetWord): boolean {
+  return w.word.trim().includes(' ');
+}
+
 function pickRandom<T>(items: T[], rng: () => number): T {
   const idx = Math.floor(Math.max(0, Math.min(0.999999, rng())) * items.length);
   return items[idx];
@@ -61,6 +66,7 @@ function pickSamePosDistractors(
   const allWords = Object.values(poolByTier).flat();
   const targetLower = targetWord.word.toLowerCase();
   const targetPast = isPastTenseVerb(targetWord);
+  const targetMulti = isMultiWordPhrase(targetWord);
   const picked: string[] = [];
 
   const addFrom = (list: TargetWord[]) => {
@@ -72,33 +78,52 @@ function pickSamePosDistractors(
     }
   };
 
-  // 1. Same tier + same POS + same verb tense
+  // 1. Same tier + same POS + same phrase shape (single word vs multi-word idiom) + same verb tense
   addFrom(
     poolByTier[tier].filter(
-      (w) => w.partOfSpeech === targetWord.partOfSpeech && isPastTenseVerb(w) === targetPast,
+      (w) =>
+        w.partOfSpeech === targetWord.partOfSpeech &&
+        isMultiWordPhrase(w) === targetMulti &&
+        isPastTenseVerb(w) === targetPast,
     ),
   );
-  // 2. Adjacent tiers + same POS + same verb tense
+  // 2. Adjacent tiers + same POS + same phrase shape + same verb tense
   addFrom(
     allWords.filter(
       (w) =>
         w.partOfSpeech === targetWord.partOfSpeech &&
+        isMultiWordPhrase(w) === targetMulti &&
         isPastTenseVerb(w) === targetPast &&
         Math.abs(w.tier - tier) <= 1,
     ),
   );
-  // 3. Any tier + same POS + same verb tense
+  // 3. Any tier + same POS + same phrase shape + same verb tense
   addFrom(
     allWords.filter(
-      (w) => w.partOfSpeech === targetWord.partOfSpeech && isPastTenseVerb(w) === targetPast,
+      (w) =>
+        w.partOfSpeech === targetWord.partOfSpeech &&
+        isMultiWordPhrase(w) === targetMulti &&
+        isPastTenseVerb(w) === targetPast,
     ),
   );
-  // 4. Any tier + same POS
-  addFrom(allWords.filter((w) => w.partOfSpeech === targetWord.partOfSpeech));
-  // 5. Fallback to same tier
+  // 4. Any tier + same phrase shape + same POS
+  addFrom(
+    allWords.filter(
+      (w) => w.partOfSpeech === targetWord.partOfSpeech && isMultiWordPhrase(w) === targetMulti,
+    ),
+  );
+  // 5. Any tier + same phrase shape
+  addFrom(allWords.filter((w) => isMultiWordPhrase(w) === targetMulti));
+  // 6. Fallback to same tier
   addFrom(poolByTier[tier]);
 
   return picked;
+}
+
+function buildSafePromptText(targetWord: TargetWord): string {
+  if (targetWord.sprintSentence?.includes('___')) return targetWord.sprintSentence;
+  if (targetWord.contextSentence.includes('___')) return targetWord.contextSentence;
+  return `Which word means: "${targetWord.definition}"? (___)`;
 }
 
 function buildNextQuestion(
@@ -120,7 +145,7 @@ function buildNextQuestion(
     index,
     tier,
     targetWord,
-    promptText: targetWord.sprintSentence ?? targetWord.contextSentence,
+    promptText: buildSafePromptText(targetWord),
     correctWord: targetWord.word,
     choices,
   };
@@ -158,32 +183,30 @@ export function createPlacementSession(
 
 function computeRecommendation(
   history: PlacementRecord[],
-  finalTier: DifficultyTier,
+  maxTier: DifficultyTier,
 ): { tier: DifficultyTier; reason: string } {
-  const tier5Correct = history.filter((h) => h.tier === 5 && h.correct).length;
-  const tier4Correct = history.filter((h) => h.tier === 4 && h.correct).length;
-  const tier3Correct = history.filter((h) => h.tier === 3 && h.correct).length;
   const totalCorrect = history.filter((h) => h.correct).length;
+  const recTier = estimatePlacementTier(history, maxTier);
 
-  if (finalTier === 5 && tier5Correct >= 1 && totalCorrect >= 7) {
+  if (recTier === 5) {
     return {
       tier: 5,
       reason: `Outstanding ${totalCorrect}/${history.length} — ready for Grade 6 Middle School Bridge!`,
     };
   }
-  if (finalTier >= 4 && tier4Correct >= 2 && totalCorrect >= 7) {
+  if (recTier === 4) {
     return {
       tier: 4,
       reason: `You nailed ${totalCorrect}/${history.length} including Challenge words — starting at Grade 5!`,
     };
   }
-  if (totalCorrect >= 6 && tier3Correct >= 2) {
+  if (recTier === 3) {
     return {
       tier: 3,
       reason: `Strong ${totalCorrect}/${history.length} warm-up — you’re ready for Grade 4 Core!`,
     };
   }
-  if (totalCorrect <= 3) {
+  if (recTier === 1) {
     return {
       tier: 1,
       reason: `Let’s build fast wins with fun Grade 2 Early Reader words first — you can switch grades anytime!`,
@@ -209,24 +232,13 @@ export function submitPlacementAnswer(
   ];
 
   const maxTier: DifficultyTier = session.poolByTier[5].length > 0 ? 5 : 4;
-  let nextTier: DifficultyTier = session.currentTier;
-  let consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
-  let consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
-
-  if (consecutiveCorrect >= 2 && nextTier < maxTier) {
-    nextTier = (nextTier + 1) as DifficultyTier;
-    consecutiveCorrect = 0;
-  } else if (consecutiveMissed >= 2 && nextTier > 1) {
-    nextTier = (nextTier - 1) as DifficultyTier;
-    consecutiveMissed = 0;
-  } else if (!isCorrect && nextTier >= 3) {
-    nextTier = (nextTier - 1) as DifficultyTier;
-    consecutiveMissed = 0;
-  }
+  const nextTier = stepAdaptiveTier(session.currentTier, isCorrect, maxTier);
+  const consecutiveCorrect = isCorrect ? session.consecutiveCorrect + 1 : 0;
+  const consecutiveMissed = isCorrect ? 0 : session.consecutiveMissed + 1;
 
   const done = nextHistory.length >= session.totalQuestions;
   if (done) {
-    const rec = computeRecommendation(nextHistory, nextTier);
+    const rec = computeRecommendation(nextHistory, maxTier);
     return {
       ...session,
       currentTier: nextTier,

@@ -259,28 +259,30 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               {/* Wooden stand & rod */}
               <rect x="132" y="150" width="96" height="12" rx="4" fill="#B45309" />
               <rect x="174" y="42" width="12" height="110" rx="4" fill="#D97706" />
-              {/* Bottom ring */}
-              <ellipse cx="180" cy="138" rx="42" ry="11" fill="#EF4444" stroke="#991B1B" strokeWidth="2" />
-              <text x="180" y="142" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#FFFFFF">
-                {revealed ? '上：N極' : '上：？極'}
+              {/* Bottom ring: bottom S (blue), top face N (red) */}
+              <ellipse cx="180" cy="142" rx="42" ry="10" fill={revealed ? '#2563EB' : '#94A3B8'} stroke="#4A3426" strokeWidth="1.8" />
+              <ellipse cx="180" cy="134" rx="42" ry="10" fill={revealed ? '#EF4444' : '#CBD5E1'} stroke="#4A3426" strokeWidth="1.8" />
+              <text x="180" y="138" textAnchor="middle" fontSize="10.5" fontWeight="900" fill={revealed ? '#FFFFFF' : '#4A3426'}>
+                {revealed ? '上面：N極' : '上面：？極'}
               </text>
-              {/* Floating top ring */}
-              <ellipse cx="180" cy="78" rx="42" ry="11" fill="#2563EB" stroke="#1E3A8A" strokeWidth="2" />
-              <text x="180" y="82" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#FFFFFF">
-                {revealed ? '下：N極' : '下：？極'}
+              {/* Floating top ring (flipped): top S (blue), bottom face N (red) facing down */}
+              <ellipse cx="180" cy="82" rx="42" ry="10" fill={revealed ? '#EF4444' : '#94A3B8'} stroke="#4A3426" strokeWidth="1.8" />
+              <ellipse cx="180" cy="74" rx="42" ry="10" fill={revealed ? '#2563EB' : '#CBD5E1'} stroke="#4A3426" strokeWidth="1.8" />
+              <text x="180" y="78" textAnchor="middle" fontSize="10.5" fontWeight="900" fill={revealed ? '#FFFFFF' : '#4A3426'}>
+                {revealed ? '下面：N極' : '下面：？極'}
               </text>
               {/* Air gap indicator safely inside right margin */}
               {revealed ? (
                 <g>
-                  <text x="236" y="102" textAnchor="start" fontSize="11" fontWeight="900" fill="#7C3AED">
-                    同極相斥
+                  <text x="234" y="102" textAnchor="start" fontSize="11" fontWeight="900" fill="#7C3AED">
+                    紅面對紅面
                   </text>
-                  <text x="236" y="118" textAnchor="start" fontSize="11" fontWeight="900" fill="#7C3AED">
-                    → 懸浮起！
+                  <text x="234" y="118" textAnchor="start" fontSize="11" fontWeight="900" fill="#7C3AED">
+                    同極相斥懸浮！
                   </text>
                 </g>
               ) : (
-                <text x="236" y="112" textAnchor="start" fontSize="11.5" fontWeight="900" fill="#475569">
+                <text x="234" y="112" textAnchor="start" fontSize="11.5" fontWeight="900" fill="#5C4033">
                   為什麼浮起？
                 </text>
               )}
@@ -408,26 +410,34 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.phase === 'orbit-overview' ? (
             <g>
-              {/* Sun rays on right */}
+              {/* Sun & parallel rays from the right */}
               <circle cx="316" cy="96" r="24" fill="#FACC15" />
               <text x="316" y="100" textAnchor="middle" fontSize="11" fontWeight="900" fill="#78350F">太陽</text>
+              <g stroke="#FDE047" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.7">
+                <line x1="286" y1="68" x2="254" y2="68" />
+                <line x1="286" y1="96" x2="254" y2="96" />
+                <line x1="286" y1="124" x2="254" y2="124" />
+              </g>
               {/* Earth in center */}
               <circle cx="154" cy="96" r="22" fill="#2563EB" stroke="#93C5FD" strokeWidth="2" />
               <path d="M 146 86 Q 156 80 162 94 Q 152 104 144 96 Z" fill="#22C55E" />
               <text x="154" y="132" textAnchor="middle" fontSize="11" fontWeight="800" fill="#E2E8F0">地球</text>
               {/* Moon orbit */}
-              <circle cx="154" cy="96" r="62" fill="none" stroke="#64748B" strokeWidth="1.8" strokeDasharray="5 4" />
-              {/* 4 positions */}
-              <circle cx="216" cy="96" r="10" fill="#334155" stroke="#94A3B8" strokeWidth="1.5" />
-              <circle cx="92" cy="96" r="10" fill="#FEF08A" stroke="#FDE047" strokeWidth="1.5" />
+              <circle cx="154" cy="96" r="62" fill="none" stroke="#94A3B8" strokeWidth="1.8" strokeDasharray="5 4" />
+              {/* All 4 orbital moons consistently lit on Sun-facing right half, dark on left half (space view) */}
+              <circle cx="216" cy="96" r="10" fill="#FEF08A" stroke="#94A3B8" strokeWidth="1.2" />
+              <path d="M 216 86 A 10 10 0 0 0 216 106 Z" fill="#334155" />
+              <circle cx="92" cy="96" r="10" fill="#FEF08A" stroke="#94A3B8" strokeWidth="1.2" />
+              <path d="M 92 86 A 10 10 0 0 0 92 106 Z" fill="#334155" />
               <circle cx="154" cy="34" r="10" fill="#FEF08A" />
               <path d="M 154 24 A 10 10 0 0 0 154 44 Z" fill="#334155" />
               <circle cx="154" cy="158" r="10" fill="#FEF08A" />
               <path d="M 154 148 A 10 10 0 0 0 154 168 Z" fill="#334155" />
               {revealed && (
                 <>
-                  <text x="234" y="84" fontSize="10" fontWeight="800" fill="#CBD5E1">初一</text>
-                  <text x="64" y="84" fontSize="10" fontWeight="800" fill="#FEF08A">十五滿月</text>
+                  <text x="234" y="48" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#E2E8F0">初一（新月）</text>
+                  <text x="234" y="60" textAnchor="middle" fontSize="9" fontWeight="700" fill="#CBD5E1">背光面朝地</text>
+                  <text x="24" y="84" fontSize="10" fontWeight="800" fill="#FEF08A">十五滿月</text>
                 </>
               )}
             </g>
@@ -1449,14 +1459,14 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
               <rect x="16" y="16" width="328" height="156" rx="14" fill="#0F172A" />
               <circle cx="48" cy="94" r="22" fill="#FACC15" />
               {[
-                { x: 92, r: 5, fill: '#94A3B8', name: '水' },
-                { x: 118, r: 7, fill: '#FDBA74', name: '金' },
-                { x: 148, r: 8, fill: '#3B82F6', name: '地' },
-                { x: 176, r: 6, fill: '#EF4444', name: '火' },
-                { x: 214, r: 15, fill: '#D97706', name: '木' },
-                { x: 254, r: 12, fill: '#FDE047', name: '土' },
-                { x: 288, r: 8, fill: '#38BDF8', name: '天' },
-                { x: 316, r: 8, fill: '#2563EB', name: '海' },
+                { x: 88, r: 4, fill: '#94A3B8', name: '水' },
+                { x: 112, r: 6, fill: '#FDBA74', name: '金' },
+                { x: 138, r: 6.5, fill: '#3B82F6', name: '地' },
+                { x: 164, r: 5, fill: '#EF4444', name: '火' },
+                { x: 202, r: 15, fill: '#D97706', name: '木' },
+                { x: 244, r: 12.5, fill: '#FDE047', name: '土' },
+                { x: 282, r: 9.5, fill: '#38BDF8', name: '天' },
+                { x: 314, r: 9, fill: '#2563EB', name: '海' },
               ].map((p, idx) => (
                 <g key={idx}>
                   {p.name === '土' && (
@@ -1542,17 +1552,31 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
           {spec.mode === 'litmus-test' && (
             <g>
               {[
-                { x: 84, liquid: '#FEF08A', stripTop: '#3B82F6', stripBot: '#EF4444', item: '檸檬汁', res: '酸性：藍→紅', fg: '#B91C1C' },
-                { x: 180, liquid: '#E0F2FE', stripTop: '#60A5FA', stripBot: '#60A5FA', item: '食鹽水', res: '中性：不變色', fg: '#0369A1' },
-                { x: 276, liquid: '#D1FAE5', stripTop: '#EF4444', stripBot: '#2563EB', item: '小蘇打水', res: '鹼性：紅→藍', fg: '#1D4ED8' },
+                { x: 84, liquid: '#FEF08A', strips: [{ dx: -5, top: '#3B82F6', bot: '#EF4444' }], item: '檸檬汁', res: '酸性：藍→紅', fg: '#B91C1C' },
+                {
+                  x: 180,
+                  liquid: '#E0F2FE',
+                  strips: [
+                    { dx: -11, top: '#3B82F6', bot: '#3B82F6' },
+                    { dx: 3, top: '#EF4444', bot: '#EF4444' },
+                  ],
+                  item: '食鹽水',
+                  res: '中性：紅藍皆不變',
+                  fg: '#0369A1',
+                },
+                { x: 276, liquid: '#D1FAE5', strips: [{ dx: -5, top: '#EF4444', bot: '#2563EB' }], item: '小蘇打水', res: '鹼性：紅→藍', fg: '#1D4ED8' },
               ].map((t, idx) => (
                 <g key={idx}>
-                  <rect x={t.x - 24} y="56" width="48" height="86" rx="16" fill="#FFFFFF" stroke="#64748B" strokeWidth="2.2" />
+                  <rect x={t.x - 24} y="56" width="48" height="86" rx="16" fill="#FFFFFF" stroke="#5C4033" strokeWidth="2" />
                   <rect x={t.x - 20} y="92" width="40" height="46" rx="12" fill={t.liquid} />
-                  <rect x={t.x - 5} y="34" width="10" height="36" rx="2" fill={t.stripTop} stroke="#334155" strokeWidth="1" />
-                  <rect x={t.x - 5} y="70" width="10" height="34" rx="2" fill={revealed ? t.stripBot : '#CBD5E1'} stroke="#334155" strokeWidth="1" />
-                  <text x={t.x} y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#334155">{t.item}</text>
-                  <text x={t.x} y="170" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={revealed ? t.fg : '#64748B'}>
+                  {t.strips.map((st, sIdx) => (
+                    <g key={sIdx}>
+                      <rect x={t.x + st.dx} y="34" width={t.strips.length > 1 ? 8 : 10} height="36" rx="2" fill={st.top} stroke="#4A3426" strokeWidth="1" />
+                      <rect x={t.x + st.dx} y="70" width={t.strips.length > 1 ? 8 : 10} height="34" rx="2" fill={revealed ? st.bot : '#CBD5E1'} stroke="#4A3426" strokeWidth="1" />
+                    </g>
+                  ))}
+                  <text x={t.x} y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#4A3426">{t.item}</text>
+                  <text x={t.x} y="170" textAnchor="middle" fontSize="9.2" fontWeight="900" fill={revealed ? t.fg : '#5C4033'}>
                     {revealed ? t.res : '石蕊試紙 = ?'}
                   </text>
                 </g>
@@ -1680,21 +1704,32 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
 
           {spec.mode === 'light-refract' && (
             <g>
-              {/* Glass of water with bent straw */}
+              {/* Glass of water with upward-bent apparent straw (apparent depth is shallower) */}
               <rect x="132" y="48" width="116" height="106" rx="10" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2.5" />
-              <rect x="135" y="96" width="110" height="55" rx="7" fill="#BAE6FD" fillOpacity="0.7" />
-              <line x1="160" y1="30" x2="192" y2="96" stroke="#EF4444" strokeWidth="6" strokeLinecap="round" />
-              <line x1="204" y1="98" x2="222" y2="144" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" />
-              <text x="284" y="80" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#475569">空氣</text>
+              <rect x="135" y="96" width="110" height="55" rx="7" fill="#BAE6FD" fillOpacity="0.72" />
+              {/* Above-water straw entering surface at (186, 96) */}
+              <line x1="156" y1="30" x2="186" y2="96" stroke="#EF4444" strokeWidth="6" strokeLinecap="round" />
+              {/* Faint dashed true submerged straw path when revealed */}
+              {revealed && (
+                <line x1="186" y1="96" x2="208" y2="144" stroke="#94A3B8" strokeWidth="2.2" strokeDasharray="4 3" />
+              )}
+              {/* Apparent submerged straw bends UPWARD / shallower toward the water surface */}
+              <line x1="194" y1="97" x2="232" y2="124" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" />
+              <text x="284" y="80" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#5C4033">空氣</text>
               <text x="284" y="128" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">水中</text>
               {revealed ? (
-                <text x="72" y="106" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B91C1C">
-                  光的折射
-                </text>
+                <g>
+                  <text x="72" y="100" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B91C1C">
+                    光的折射
+                  </text>
+                  <text x="72" y="116" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0369A1">
+                    水中看起來變淺偏折
+                  </text>
+                </g>
               ) : (
                 <g>
                   <text x="72" y="98" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
-                    吸管看起來折斷
+                    吸管看起來偏折
                   </text>
                   <text x="72" y="114" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
                     是什麼現象？
@@ -1825,6 +1860,370 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
           )}
 
           <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#065F46" />
+        </svg>
+      );
+    }
+
+    case 'weather-front': {
+      const bgId = `${uid}-wf-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`天氣系統與鋒面圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E0F2FE" />
+              <stop offset="100%" stopColor="#F0F9FF" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#7DD3FC" strokeWidth="2" />
+
+          {spec.mode === 'pressure-hl' && (
+            <g>
+              {/* High Pressure H (left) */}
+              <circle cx="102" cy="94" r="52" fill="#FEF9C3" fillOpacity="0.65" stroke="#D97706" strokeWidth="2" strokeDasharray="5 4" />
+              <circle cx="102" cy="94" r="32" fill="#FEF08A" stroke="#D97706" strokeWidth="2" />
+              <text x="102" y="102" textAnchor="middle" fontSize="24" fontWeight="900" fill="#B45309">H</text>
+              <text x="102" y="34" textAnchor="middle" fontSize="11" fontWeight="900" fill="#92400E">高氣壓中心</text>
+              <text x="102" y="162" textAnchor="middle" fontSize="10" fontWeight="900" fill="#B45309">
+                {revealed ? '空氣下沉 → 晴朗少雲' : '天氣特徵 = ?'}
+              </text>
+              {/* Low Pressure L (right) */}
+              <circle cx="258" cy="94" r="52" fill="#DBEAFE" fillOpacity="0.8" stroke="#2563EB" strokeWidth="2" strokeDasharray="5 4" />
+              <circle cx="258" cy="94" r="32" fill="#BFDBFE" stroke="#2563EB" strokeWidth="2" />
+              <text x="258" y="102" textAnchor="middle" fontSize="24" fontWeight="900" fill="#1D4ED8">L</text>
+              <text x="258" y="34" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1E40AF">低氣壓中心</text>
+              <text x="258" y="162" textAnchor="middle" fontSize="10" fontWeight="900" fill="#1D4ED8">
+                {revealed ? '空氣上升 → 多雲降雨' : '天氣特徵 = ?'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'fronts-map' && (
+            <g>
+              {/* Cold front row */}
+              <line x1="40" y1="54" x2="210" y2="54" stroke="#2563EB" strokeWidth="3.2" strokeLinecap="round" />
+              {[72, 114, 156, 194].map((x) => (
+                <polygon key={`cf-${x}`} points={`${x - 8},54 ${x + 8},54 ${x},67`} fill="#2563EB" />
+              ))}
+              <text x="228" y="59" textAnchor="start" fontSize="11" fontWeight="900" fill="#1D4ED8">
+                {revealed ? '冷鋒（降溫陣雨）' : '藍三角 = ?'}
+              </text>
+              {/* Warm front row */}
+              <line x1="40" y1="102" x2="210" y2="102" stroke="#DC2626" strokeWidth="3.2" strokeLinecap="round" />
+              {[72, 114, 156, 194].map((x) => (
+                <path key={`wf-${x}`} d={`M ${x - 8} 102 A 8 8 0 0 1 ${x + 8} 102 Z`} fill="#DC2626" />
+              ))}
+              <text x="228" y="107" textAnchor="start" fontSize="11" fontWeight="900" fill="#B91C1C">
+                {revealed ? '暖鋒（氣溫回升）' : '紅半圓 = ?'}
+              </text>
+              {/* Stationary front row */}
+              <line x1="40" y1="148" x2="210" y2="148" stroke="#7C3AED" strokeWidth="3.2" strokeLinecap="round" />
+              <polygon points="64,148 80,148 72,160" fill="#2563EB" />
+              <path d="M 106 148 A 8 8 0 0 1 122 148 Z" fill="#DC2626" />
+              <polygon points="148,148 164,148 156,160" fill="#2563EB" />
+              <path d="M 186 148 A 8 8 0 0 1 202 148 Z" fill="#DC2626" />
+              <text x="228" y="153" textAnchor="start" fontSize="11" fontWeight="900" fill="#6D28D9">
+                {revealed ? '滯留鋒（梅雨季）' : '交替排列 = ?'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'typhoon-spiral' && (
+            <g>
+              {/* Counterclockwise spiral rainbands */}
+              <circle cx="156" cy="96" r="64" fill="#DBEAFE" stroke="#60A5FA" strokeWidth="2" />
+              <path d="M 156 38 A 58 58 0 0 0 104 124" fill="none" stroke="#2563EB" strokeWidth="6" strokeLinecap="round" />
+              <path d="M 156 154 A 58 58 0 0 0 208 68" fill="none" stroke="#2563EB" strokeWidth="6" strokeLinecap="round" />
+              <path d="M 122 64 A 42 42 0 0 0 122 128" fill="none" stroke="#0284C7" strokeWidth="4.5" strokeLinecap="round" />
+              <path d="M 190 128 A 42 42 0 0 0 190 64" fill="none" stroke="#0284C7" strokeWidth="4.5" strokeLinecap="round" />
+              {/* Calm eye in center */}
+              <circle cx="156" cy="96" r="14" fill="#FFFFFF" stroke="#0369A1" strokeWidth="2.4" />
+              <text x="156" y="100" textAnchor="middle" fontSize="10" fontWeight="900" fill="#0369A1">
+                {revealed ? '眼' : '?'}
+              </text>
+              {/* Annotation box */}
+              <rect x="234" y="54" width="106" height="82" rx="12" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="1.8" />
+              <text x="287" y="78" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">北半球颱風</text>
+              <text x="287" y="100" textAnchor="middle" fontSize="10" fontWeight="800" fill="#1D4ED8">
+                {revealed ? '逆時針旋入' : '旋轉方向 = ?'}
+              </text>
+              <text x="287" y="122" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#B91C1C">
+                {revealed ? '眼牆風雨最強' : '中心平靜 = ?'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#0369A1" />
+        </svg>
+      );
+    }
+
+    case 'earth-geology': {
+      const bgId = `${uid}-eg-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`地質與地形作用圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FEF3C7" />
+              <stop offset="100%" stopColor="#FFFBEB" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#FCD34D" strokeWidth="2" />
+
+          {spec.mode === 'river-course' && (
+            <g>
+              {/* Mountain upstream -> midstream -> flat downstream delta */}
+              <polygon points="24,154 78,42 138,154" fill="#A7F3D0" stroke="#4A3426" strokeWidth="2" />
+              <path d="M 86 58 Q 146 116 210 128 Q 268 136 332 142 L 332 158 L 24 158 Z" fill="#FDE68A" stroke="#92400E" strokeWidth="1.8" />
+              <path d="M 84 62 Q 146 118 216 132 Q 272 142 330 144" fill="none" stroke="#0284C7" strokeWidth="8" strokeLinecap="round" />
+              {/* Stones getting smaller */}
+              <polygon points="104,96 114,90 118,100 106,104" fill="#78716C" />
+              <ellipse cx="188" cy="134" rx="7" ry="4.5" fill="#A8A29E" />
+              <ellipse cx="204" cy="136" rx="6" ry="4" fill="#A8A29E" />
+              <circle cx="278" cy="145" r="2.5" fill="#D97706" />
+              <circle cx="290" cy="147" r="2.5" fill="#D97706" />
+              <circle cx="302" cy="145" r="2.5" fill="#D97706" />
+              <text x="80" y="34" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">
+                {revealed ? '上游：侵蝕強' : '上游（陡）'}
+              </text>
+              <text x="192" y="106" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#92400E">
+                {revealed ? '中游：搬運卵石' : '中游（緩）'}
+              </text>
+              <text x="290" y="122" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0369A1">
+                {revealed ? '下游：堆積沙洲' : '下游（平）'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'rock-acid-test' && (
+            <g>
+              {/* Granite mineral crystals (left) */}
+              <rect x="34" y="38" width="132" height="122" rx="14" fill="#FFFFFF" stroke="#D97706" strokeWidth="2" />
+              <path d="M 64 114 Q 68 78 100 76 Q 134 78 136 116 Q 100 128 64 114 Z" fill="#E7E5E4" stroke="#4A3426" strokeWidth="2" />
+              <circle cx="88" cy="94" r="4" fill="#4A3426" />
+              <circle cx="106" cy="100" r="4.5" fill="#FDE68A" stroke="#B45309" strokeWidth="1" />
+              <circle cx="116" cy="92" r="3.5" fill="#94A3B8" />
+              <text x="100" y="60" textAnchor="middle" fontSize="11" fontWeight="900" fill="#92400E">花岡岩（礦物顆粒）</text>
+              <text x="100" y="148" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#5C4033">
+                {revealed ? '石英・長石・黑雲母' : '滴稀酸：無氣泡'}
+              </text>
+              {/* Limestone + acid bubbles (right) */}
+              <rect x="194" y="38" width="132" height="122" rx="14" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2" />
+              <path d="M 224 118 Q 230 88 260 88 Q 292 90 296 118 Q 260 128 224 118 Z" fill="#CBD5E1" stroke="#4A3426" strokeWidth="2" />
+              <path d="M 260 58 L 260 82" stroke="#0284C7" strokeWidth="3" strokeDasharray="4 3" />
+              <circle cx="250" cy="84" r="4" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.6" />
+              <circle cx="268" cy="80" r="5" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.6" />
+              <circle cx="258" cy="74" r="3.2" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.6" />
+              <text x="260" y="54" textAnchor="middle" fontSize="11" fontWeight="900" fill="#0369A1">滴稀酸冒泡反應</text>
+              <text x="260" y="148" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0369A1">
+                {revealed ? '石灰岩 → CO₂ 氣泡' : '冒氣泡岩石 = ?'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'plate-quake' && (
+            <g>
+              {/* Two colliding tectonic plates */}
+              <rect x="30" y="96" width="142" height="44" rx="6" fill="#FDBA74" stroke="#4A3426" strokeWidth="2" />
+              <rect x="188" y="84" width="142" height="44" rx="6" fill="#FCA5A5" stroke="#4A3426" strokeWidth="2" />
+              <path d="M 176 74 L 184 96 L 174 118 L 184 146" fill="none" stroke="#DC2626" strokeWidth="3.2" />
+              {/* Push arrows */}
+              <path d="M 78 118 L 132 118" stroke="#9A3412" strokeWidth="4" strokeLinecap="round" />
+              <polygon points="138,118 128,112 128,124" fill="#9A3412" />
+              <path d="M 282 106 L 228 106" stroke="#991B1B" strokeWidth="4" strokeLinecap="round" />
+              <polygon points="222,106 232,100 232,112" fill="#991B1B" />
+              {/* Seismic waves */}
+              <circle cx="180" cy="84" r="14" fill="none" stroke="#DC2626" strokeWidth="1.8" strokeDasharray="3 3" />
+              <circle cx="180" cy="84" r="26" fill="none" stroke="#EF4444" strokeWidth="1.4" strokeDasharray="3 3" />
+              <text x="180" y="42" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#B91C1C">
+                板塊擠壓・能量釋放引發地震
+              </text>
+              <text x="180" y="164" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#92400E">
+                {revealed ? '保命三步驟：趴下・掩護・穩住' : '地震發生時應怎麼做？'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#92400E" />
+        </svg>
+      );
+    }
+
+    case 'electromagnet-lab': {
+      const bgId = `${uid}-em-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`電磁鐵實驗圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F5F3FF" />
+              <stop offset="100%" stopColor="#EEF2FF" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#C4B5FD" strokeWidth="2" />
+
+          {spec.mode === 'wire-compass' && (
+            <g>
+              {/* Compass positioned underneath the straight copper wire */}
+              <circle cx="196" cy="92" r="32" fill="#FFFFFF" stroke="#4A3426" strokeWidth="2.2" />
+              <text x="196" y="72" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#5C4033">N</text>
+              {/* Deflected needle (straight N before reveal, deflected after reveal) */}
+              <g transform={revealed ? 'translate(196,92) rotate(36)' : 'translate(196,92) rotate(0)'}>
+                <polygon points="0,-20 5,0 -5,0" fill="#EF4444" />
+                <polygon points="0,20 5,0 -5,0" fill="#2563EB" />
+              </g>
+              {/* Battery + straight wire passing visibly over the compass */}
+              <rect x="38" y="76" width="54" height="36" rx="8" fill="#10B981" stroke="#4A3426" strokeWidth="2" />
+              <text x="65" y="99" textAnchor="middle" fontSize="11" fontWeight="900" fill="#FFFFFF">+ 電池 −</text>
+              <path d="M 92 84 L 296 84 L 296 142 L 65 142 L 65 112" fill="none" stroke="#D97706" strokeWidth="3.5" strokeLinecap="round" />
+              <text x="196" y="162" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#5B21B6">
+                {revealed ? '通電產生磁場 → 指針偏轉！' : '通電後指北針會怎麼變化？'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'coil-nail' && (
+            <g>
+              {/* Battery */}
+              <rect x="32" y="74" width="52" height="36" rx="8" fill="#10B981" stroke="#4A3426" strokeWidth="2" />
+              <text x="58" y="96" textAnchor="middle" fontSize="11" fontWeight="900" fill="#FFFFFF">電池</text>
+              {/* Iron nail + dense copper coil */}
+              <rect x="118" y="82" width="152" height="20" rx="6" fill="#CBD5E1" stroke="#4A3426" strokeWidth="2" />
+              <rect x="112" y="74" width="10" height="36" rx="3" fill="#94A3B8" stroke="#4A3426" strokeWidth="1.8" />
+              {[136, 152, 168, 184, 200, 216, 232, 248].map((cx) => (
+                <ellipse key={cx} cx={cx} cy="92" rx="6" ry="16" fill="none" stroke="#D97706" strokeWidth="3.2" />
+              ))}
+              <path d="M 84 82 L 136 76 M 84 102 L 136 108" fill="none" stroke="#D97706" strokeWidth="2.8" />
+              {/* Paperclips attracted at right tip */}
+              <g stroke="#2563EB" strokeWidth="2.4" fill="none">
+                <rect x="278" y="86" width="16" height="7" rx="3.5" />
+                <rect x="290" y="96" width="16" height="7" rx="3.5" />
+                <rect x="276" y="106" width="16" height="7" rx="3.5" />
+              </g>
+              <text x="194" y="48" textAnchor="middle" fontSize="11" fontWeight="900" fill="#5B21B6">
+                通電線圈 ＋ 軟鐵棒 ＝ 電磁鐵
+              </text>
+              <text x="194" y="156" textAnchor="middle" fontSize="10" fontWeight="900" fill="#1D4ED8">
+                {revealed ? '加電池・多繞圈・插鐵棒 → 磁力更強' : '如何讓吸起的迴紋針更多？'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'reverse-poles' && (
+            <g>
+              {/* Reversible coil showing polarity flip */}
+              <rect x="96" y="64" width="168" height="32" rx="10" fill="#EDE9FE" stroke="#7C3AED" strokeWidth="2.2" />
+              {[124, 148, 172, 196, 220, 244].map((cx) => (
+                <line key={cx} x1={cx} y1="64" x2={cx - 8} y2="96" stroke="#D97706" strokeWidth="3" />
+              ))}
+              <rect x="64" y="66" width="32" height="28" rx="6" fill={revealed ? '#2563EB' : '#EF4444'} stroke="#4A3426" strokeWidth="1.8" />
+              <rect x="264" y="66" width="32" height="28" rx="6" fill={revealed ? '#EF4444' : '#2563EB'} stroke="#4A3426" strokeWidth="1.8" />
+              <text x="80" y="85" textAnchor="middle" fontSize="13" fontWeight="900" fill="#FFFFFF">
+                {revealed ? 'S' : 'N'}
+              </text>
+              <text x="280" y="85" textAnchor="middle" fontSize="13" fontWeight="900" fill="#FFFFFF">
+                {revealed ? 'N' : 'S'}
+              </text>
+              <rect x="122" y="118" width="116" height="30" rx="8" fill="#10B981" stroke="#4A3426" strokeWidth="2" />
+              <text x="180" y="138" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#FFFFFF">
+                {revealed ? '− 電池反接 +' : '+ 電池 −'}
+              </text>
+              <text x="180" y="44" textAnchor="middle" fontSize="11" fontWeight="900" fill="#5B21B6">
+                {revealed ? '電流反轉 → N/S 極互換！' : '將電池正負極反接會發生什麼？'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#5B21B6" />
+        </svg>
+      );
+    }
+
+    case 'simple-machine': {
+      const bgId = `${uid}-sm-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`簡單機械圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F0FDFA" />
+              <stop offset="100%" stopColor="#EFF6FF" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#5EEAD4" strokeWidth="2" />
+
+          {spec.mode === 'pulleys' && (
+            <g>
+              {/* Left: Fixed pulley */}
+              <rect x="44" y="28" width="112" height="10" rx="4" fill="#5C4033" />
+              <line x1="100" y1="38" x2="100" y2="58" stroke="#4A3426" strokeWidth="3" />
+              <circle cx="100" cy="66" r="16" fill="#FDE68A" stroke="#4A3426" strokeWidth="2.4" />
+              <circle cx="100" cy="66" r="4" fill="#4A3426" />
+              <line x1="84" y1="66" x2="84" y2="118" stroke="#0284C7" strokeWidth="2.6" />
+              <line x1="116" y1="66" x2="116" y2="128" stroke="#0284C7" strokeWidth="2.6" />
+              <rect x="70" y="118" width="28" height="22" rx="4" fill="#F59E0B" stroke="#4A3426" strokeWidth="1.6" />
+              <polygon points="116,138 110,126 122,126" fill="#0284C7" />
+              <text x="100" y="162" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0F766E">
+                {revealed ? '定滑輪：改變施力方向' : '左：固定軸滑輪'}
+              </text>
+              {/* Right: Movable pulley */}
+              <rect x="204" y="28" width="112" height="10" rx="4" fill="#5C4033" />
+              <line x1="244" y1="38" x2="244" y2="96" stroke="#059669" strokeWidth="2.6" />
+              <line x1="276" y1="46" x2="276" y2="96" stroke="#059669" strokeWidth="2.6" />
+              <polygon points="276,40 270,52 282,52" fill="#059669" />
+              <circle cx="260" cy="96" r="16" fill="#A7F3D0" stroke="#4A3426" strokeWidth="2.4" />
+              <circle cx="260" cy="96" r="4" fill="#4A3426" />
+              <line x1="260" y1="112" x2="260" y2="122" stroke="#4A3426" strokeWidth="2.5" />
+              <rect x="246" y="122" width="28" height="22" rx="4" fill="#F59E0B" stroke="#4A3426" strokeWidth="1.6" />
+              <text x="260" y="162" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#047857">
+                {revealed ? '動滑輪：省約一半力' : '右：隨重物移動滑輪'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'gears-inclined' && (
+            <g>
+              {/* Left: Meshing Gears */}
+              <circle cx="88" cy="96" r="30" fill="#BFDBFE" stroke="#1D4ED8" strokeWidth="4" strokeDasharray="7 5" />
+              <circle cx="88" cy="96" r="10" fill="#FFFFFF" stroke="#1D4ED8" strokeWidth="2" />
+              <circle cx="140" cy="96" r="18" fill="#FDE68A" stroke="#D97706" strokeWidth="4" strokeDasharray="6 4" />
+              <circle cx="140" cy="96" r="6" fill="#FFFFFF" stroke="#D97706" strokeWidth="2" />
+              <text x="114" y="48" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1D4ED8">咬合齒輪</text>
+              <text x="114" y="152" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#1E40AF">
+                {revealed ? '轉向相反・小輪轉較快' : '大輪順轉 → 小輪 = ?'}
+              </text>
+              {/* Right: Inclined Plane */}
+              <polygon points="196,134 328,134 328,74" fill="#A7F3D0" stroke="#4A3426" strokeWidth="2.2" strokeLinejoin="round" />
+              <rect x="248" y="88" width="26" height="18" rx="4" fill="#F59E0B" stroke="#4A3426" strokeWidth="1.8" transform="rotate(-24 261 97)" />
+              <text x="262" y="48" textAnchor="middle" fontSize="11" fontWeight="900" fill="#065F46">斜面省力</text>
+              <text x="262" y="152" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#047857">
+                {revealed ? '坡越緩越省力（距離長）' : '坡度平緩有什麼效果？'}
+              </text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#0F766E" />
         </svg>
       );
     }

@@ -36,7 +36,7 @@ const CHOICE_COUNT = 4;
  * for contrast exercises (e.g., 記錄 vs 紀錄) and therefore MUST NOT be used as
  * audio-only wrong-character distractors.
  */
-const VALID_STANDARD_HOMOPHONES = new Set(['紀錄', '須要', '代領', '待領', '載']);
+const VALID_STANDARD_HOMOPHONES = new Set(['紀錄', '須要', '代領', '待領', '載', '帶帽']);
 
 function normalizeZhuyin(zhuyin: string): string {
   return zhuyin.trim().replace(/\s+/g, ' ');

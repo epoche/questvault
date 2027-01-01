@@ -315,7 +315,7 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       <MotionConfig reducedMotion="always">
         <ChinesePlacementView
           equippedCollectibleId="critter-sprout-bunny"
-          showZhuyin={false}
+          showZhuyin={true}
           onToggleZhuyin={onToggleZhuyin}
           onExit={vi.fn()}
           onComplete={vi.fn()}
@@ -324,8 +324,9 @@ describe('Wave 4 — Shared Hooks, Pure Actions, Registries, PlacementShell, Exp
       </MotionConfig>,
     );
     expect(zh.container.querySelectorAll('h1').length).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: /注音：關/ }));
-    expect(onToggleZhuyin).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /測驗注音：關/ }));
+    expect(screen.getByRole('button', { name: /測驗注音：開/ })).toBeTruthy();
+    expect(onToggleZhuyin).not.toHaveBeenCalled();
     zh.unmount();
   });
 

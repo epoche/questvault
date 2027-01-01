@@ -36,7 +36,8 @@ describe('Phase 13C Layer 1: Complete 90-Set / 450-Word SLSL-Scale Spelling Bee 
     expect(getSpellingSetsByTier(1)).toHaveLength(15); // G2: 75 words (One Bee)
     expect(getSpellingSetsByTier(2)).toHaveLength(17); // G3: 85 words (One Bee)
     expect(getSpellingSetsByTier(3)).toHaveLength(18); // G4: 90 words (Two Bee)
-    expect(getSpellingSetsByTier(4)).toHaveLength(42); // G5: 22 Two Bee (incl. 2 Homophone Twins) + 20 Three Bee = 210 words
+    expect(getSpellingSetsByTier(4)).toHaveLength(22); // G5: 22 Two Bee (incl. 2 Homophone Twins) = 110 words
+    expect(getSpellingSetsByTier(5)).toHaveLength(20); // G6: 20 Three Bee Finals = 100 words
 
     // Exact Scripps Bee difficulty counts
     expect(getSpellingSetsByBeeLevel('one-bee')).toHaveLength(32); // 160 words

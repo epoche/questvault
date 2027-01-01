@@ -306,9 +306,9 @@ export function generateExpansion2MathItem(
         },
         {
           shape: 'parallelogram',
-          prompt: 'Which quadrilateral has TWO pairs of parallel opposite sides (not necessarily 90°)?',
+          prompt: 'Which quadrilateral has TWO pairs of parallel opposite sides, unequal adjacent sides, and no 90° angles?',
           ans: 'Parallelogram (平行四邊形)',
-          exp: 'A parallelogram (平行四邊形) has 2 pairs of parallel opposite sides.',
+          exp: 'A parallelogram (平行四邊形) has 2 pairs of parallel opposite sides; unequal adjacent sides rule out a rhombus, and no 90° angles rule out a rectangle.',
         },
         {
           shape: 'rhombus',
@@ -467,7 +467,7 @@ export function generateExpansion2MathItem(
       return {
         ...base,
         sprintPrompt: `A parallelogram has base ${b} cm, slanted side ${slant} cm, and perpendicular height ${h} cm. What is its area?`,
-        sprintVisual: { kind: 'polygon-area', shape: 'parallelogram', base: b, height: h, unit: 'cm', showArea: false },
+        sprintVisual: { kind: 'polygon-area', shape: 'parallelogram', base: b, height: h, slantSide: slant, unit: 'cm', showArea: false },
         correctAnswer: ans,
         distractors: uniqueDistractors(
           ans,

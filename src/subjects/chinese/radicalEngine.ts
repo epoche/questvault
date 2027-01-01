@@ -65,6 +65,29 @@ export function maskTargetChar(text: string, targetChar: string): string {
   return text.split(targetChar).join('□');
 }
 
+const RADICAL_VARIANT_CANONICAL: Record<string, string> = {
+  '氵': '水',
+  '訁': '言',
+  '忄': '心',
+  '扌': '手',
+  '糹': '糸',
+  '釒': '金',
+  '艹': '艸',
+  '⺼': '肉',
+  '辶': '辵',
+  '阝': '邑',
+  '亻': '人',
+  '犭': '犬',
+  '灬': '火',
+  '⺮': '竹',
+  '礻': '示',
+  '衤': '衣',
+};
+
+function canonicalizeRadical(radical: string): string {
+  return RADICAL_VARIANT_CANONICAL[radical] ?? radical;
+}
+
 /**
  * Stage 1: Radical Block Builder.
  * Shows the partner component + masked sample word + English clue,
@@ -78,21 +101,23 @@ export function buildRadicalBuilderQuestions(
 
   return ordered.map((item, idx) => {
     const distractors: { radical: string; radicalName: string }[] = [];
-    const seen = new Set<string>([item.radical]);
+    const seen = new Set<string>([canonicalizeRadical(item.radical)]);
 
     // Prefer sibling radicals from the same family first (for phonetic families)
     for (const sibling of shuffleWithRng(family.items, rng)) {
       if (distractors.length >= 3) break;
-      if (seen.has(sibling.radical)) continue;
-      seen.add(sibling.radical);
+      const canon = canonicalizeRadical(sibling.radical);
+      if (seen.has(canon)) continue;
+      seen.add(canon);
       distractors.push({ radical: sibling.radical, radicalName: sibling.radicalName });
     }
 
     // Fill remaining distractors from curated elementary radical pool (for semantic families)
     for (const entry of shuffleWithRng(COMMON_RADICAL_POOL, rng)) {
       if (distractors.length >= 3) break;
-      if (seen.has(entry.radical)) continue;
-      seen.add(entry.radical);
+      const canon = canonicalizeRadical(entry.radical);
+      if (seen.has(canon)) continue;
+      seen.add(canon);
       distractors.push(entry);
     }
 

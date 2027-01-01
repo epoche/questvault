@@ -109,7 +109,7 @@ export const BUILTIN_CHINESE_RHETORIC_SETS: ChineseRhetoricSet[] = [
     items: [
       rq('rh-g4-4-1', '池塘裡的荷葉撐起一把把綠色小傘，替青蛙遮風擋雨。', '荷葉撐起一把把綠色小傘', '譬喻', ['設問', '排比', '頂真'], '把荷葉比喻成綠色小傘，畫面立體鮮明，屬於譬喻。', 'Metaphor (lotus leaves as green umbrellas)'),
       rq('rh-g4-4-2', '鬧鐘一大早就急著大喊：「快起床，太陽公公已經上工啦！」', '鬧鐘一大早就急著大喊', '擬人', ['誇飾', '譬喻', '排比'], '把鬧鐘寫成會「急著大喊」的人，屬於擬人。', 'Personification (alarm clock shouting urgently)'),
-      rq('rh-g4-4-3', '我等公車等了快半小時，雙腳酸得像灌了千斤鉛塊一樣！', '雙腳酸得像灌了千斤鉛塊一樣', '誇飾', ['設問', '排比', '頂真'], '用「千斤鉛塊」誇張形容雙腳極度酸重（兼有比喻感，重點在「千斤」極度誇張），屬於誇飾。', 'Hyperbole (legs feeling as heavy as a thousand pounds)'),
+      rq('rh-g4-4-3', '我等公車等了快半小時，雙腳痠得像灌了千斤鉛塊一樣！', '雙腳痠得像灌了千斤鉛塊一樣', '誇飾', ['設問', '排比', '頂真'], '用「千斤鉛塊」誇張形容雙腳極度痠重（兼有比喻感，重點在「千斤」極度誇張），屬於誇飾。', 'Hyperbole (legs feeling as heavy as a thousand pounds)'),
       rq('rh-g4-4-4', '春風吹綠了山坡，吹醒了溪水，吹開了滿樹櫻花。', '吹綠了山坡，吹醒了溪水，吹開了滿樹櫻花', '排比', ['設問', '誇飾', '映襯'], '連續三組「吹……了……」整齊並排，節奏感十足，屬於排比。', 'Parallelism (three rhythmic verb phrases)'),
     ],
   },

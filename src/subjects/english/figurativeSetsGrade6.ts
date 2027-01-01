@@ -45,21 +45,21 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         emoji: '🌉',
         passage:
           'Learning a second language builds bridges across oceans that no airplane alone could ever cross.',
-        question: 'What do "bridges" symbolize in this sentence?',
+        question: 'In this metaphor, what do "bridges" represent?',
         highlightPhrase: 'builds bridges across oceans',
         spokenText:
           'Learning a second language builds bridges across oceans that no airplane alone could ever cross.',
         choices: [
-          'Steel highways engineered over the Pacific Ocean',
+          'Steel suspension highways engineered over the Pacific Ocean',
           'Deep human understanding and friendships between cultures',
-          'Expensive airline tickets to visit other continents',
-          'Tall towers used to broadcast radio signals',
+          'Expensive airline tickets needed to visit other continents',
+          'Tall radio towers built to broadcast emergency weather signals',
         ],
         correctIndex: 1,
         explanationEn:
-          'Here, "bridges" symbolize meaningful connections and empathy between people from different cultures and languages.',
+          'In this metaphor, "bridges" represent meaningful connections and empathy linking people across different cultures and languages.',
         explanationZh:
-          '這裡的「橋梁（bridges）」象徵跨越文化與語言的心靈連結與友誼，不只是實體的鋼鐵大橋。',
+          '這句運用了隱喻（Metaphor），把「橋梁（bridges）」比作跨越文化與語言的心靈連結與友誼，而不只是實體大橋。',
       },
       {
         id: 'en-fig-g6-01-q3',
@@ -71,10 +71,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'When Maya hesitated before her first violin solo, her grandmother tucked an old brass compass into her pocket—not to find north, but to remind her she always knew her own true direction.',
         choices: [
-          'Inner confidence and staying true to yourself during nervous moments',
-          'Getting lost inside a gigantic concert hall',
-          'Selling antique metal instruments at a market',
-          'Studying magnetism for next week’s physics lab',
+          'Inner confidence and staying true to yourself',
+          'Getting hopelessly lost inside a gigantic dark concert hall',
+          'Selling antique brass musical instruments at an outdoor market',
+          'Studying Earth’s magnetic field for next week’s physics quiz',
         ],
         correctIndex: 0,
         explanationEn:
@@ -92,10 +92,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Our classroom science project was a symphony: Leo wrote the code like steady percussion, Ava painted the charts in bright brass notes, and Sam’s presentation tied every melody together.',
         choices: [
-          'Because their science experiment measured loud drum volumes',
-          'To show each teammate’s different talent blended in harmony for one great result',
-          'Because the teacher required everyone to play an instrument during class',
-          'To hint that the group argued loudly while building the poster',
+          'Because their science experiment measured loud percussion drum volumes',
+          'Each teammate’s talent blended in harmony for one result',
+          'Because the teacher required every student to play an instrument in class',
+          'To suggest that the teammates argued loudly while building their poster',
         ],
         correctIndex: 1,
         explanationEn:
@@ -113,10 +113,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Kind words are quiet seeds: you rarely hear them sprout on Monday, yet by spring they can turn a lonely hallway into a blooming garden.',
         choices: [
-          'Small acts of kindness grow steadily over time to transform a whole community',
-          'Students should plant flower boxes inside school lockers',
-          'Kind words work only during warm spring weather',
-          'Seeds make loud popping sounds whenever they sprout',
+          'Small kindnesses grow steadily into a warmer community',
+          'Students should install wooden flower boxes beside every school locker',
+          'Encouraging words only make a difference during warm spring afternoons',
+          'Fresh garden seeds make loud popping sounds whenever they start to sprout',
         ],
         correctIndex: 0,
         explanationEn:
@@ -149,10 +149,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Sentence A: Elena is deeply inquisitive about how clockwork gears spin. Sentence B: Elena is nosy about everyone’s notebook.',
         choices: [
-          '"Inquisitive" sounds admiring and eager to learn, while "nosy" sounds rude and meddling',
-          '"Nosy" sounds polite and scholarly, while "inquisitive" sounds impolite',
-          'Both words have the exact same negative feeling',
-          '"Inquisitive" means sleepy, while "nosy" means loud',
+          '"Inquisitive" sounds eager to learn, while "nosy" sounds meddling',
+          '"Nosy" sounds polite and scholarly, while "inquisitive" sounds careless and rude',
+          'Both words carry the exact same negative and unfriendly emotional feeling',
+          '"Inquisitive" describes someone feeling sleepy, while "nosy" describes loud speech',
         ],
         correctIndex: 0,
         explanationEn:
@@ -170,10 +170,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Rather than buying flashy gadgets, Grandma was wonderfully thrifty—saving spare jars for wildflowers and baking bread from scratch.',
         choices: [
-          '"Thrifty" praises wise, resourceful saving, whereas "stingy" sounds selfish and unkind',
-          '"Thrifty" means Grandma never bought groceries for anyone',
-          '"Stingy" is a synonym for cheerful and artistic',
-          'Both words describe spending money carelessly',
+          '"Thrifty" praises wise saving, while "stingy" sounds selfish',
+          '"Thrifty" means Grandma refused to buy fresh groceries for her family',
+          '"Stingy" is a flattering synonym for being cheerful, generous, and artistic',
+          'Both words criticize people who spend all their savings carelessly on gadgets',
         ],
         correctIndex: 0,
         explanationEn:
@@ -191,10 +191,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Even though the attic bedroom had low slanted beams, string lights and woven quilts made it feel wonderfully snug rather than cramped.',
         choices: [
-          '"Cramped" means giant and airy, while "snug" means freezing cold',
-          'Both words describe a huge palace ballroom',
-          '"Snug" suggests cozy comfort in a small space, while "cramped" suggests uncomfortable crowding',
-          '"Snug" means noisy, while "cramped" means quiet',
+          '"Cramped" describes a giant airy room, while "snug" means freezing cold',
+          'Both words describe an enormous palace ballroom with towering ceilings',
+          '"Snug" suggests cozy comfort, while "cramped" feels uncomfortably crowded',
+          '"Snug" suggests a noisy workshop, while "cramped" suggests a silent library',
         ],
         correctIndex: 2,
         explanationEn:
@@ -212,10 +212,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'When our first bridge model collapsed, Coach smiled: Good engineers are persistent—not stubborn. Keep your goal, yet stay willing to rethink the design!',
         choices: [
-          '"Persistent" means quitting quickly, while "stubborn" means cheering loudly',
-          '"Persistent" pairs grit with smart flexibility, while "stubborn" refuses to listen or adapt',
-          'Both words mean forgetting to test a bridge model',
-          '"Stubborn" is always more complimentary than "persistent"',
+          '"Persistent" means quitting after one try, while "stubborn" means cheering loudly',
+          '"Persistent" pairs grit with flexibility, while "stubborn" refuses to adapt',
+          'Both words describe forgetting to test a wooden bridge model before class',
+          '"Stubborn" always carries a much more positive compliment than "persistent"',
         ],
         correctIndex: 1,
         explanationEn:
@@ -233,14 +233,14 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'With trembling hands, Noah unlatched the wooden aviary gate and watched the healed falcon glide upward into the golden morning.',
         choices: [
-          'Sarcastic and annoyed',
-          'Frightened and chaotic',
-          'Bored and indifferent',
-          'Moved, hopeful, and triumphant',
+          'Sarcastic, impatient, and annoyed',
+          'Frightened, frantic, and chaotic',
+          'Bored, distant, and indifferent',
+          'Moved, hopeful, and joyful',
         ],
         correctIndex: 3,
         explanationEn:
-          'Details like "trembling hands," "healed falcon," and "golden morning" combine to create a deeply moved, hopeful, triumphant tone.',
+          'Details like "trembling hands," "healed falcon," and "golden morning" combine to create a deeply moved, hopeful, joyful tone.',
         explanationZh:
           '從「微顫的手」、「康復的隼」到「金色晨光」，字裡行間流露出感動、充滿希望與欣慰的語氣（Tone）。',
       },
@@ -269,10 +269,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Leo aced every single math equation on the quiz, yet spelling the word necessary remained his Achilles’ heel.',
         choices: [
-          'A shiny new pair of running sneakers for track meet',
-          'His one small weak spot despite being strong almost everywhere else',
-          'A secret superpower that helps him spell every word right',
-          'A sore ankle caused by hiking up Mount Olympus',
+          'A shiny new pair of running sneakers worn for track meets',
+          'His one weak spot despite being strong everywhere else',
+          'A secret superpower that helps him spell every word on the quiz',
+          'A sore ankle caused by hiking all afternoon up Mount Olympus',
         ],
         correctIndex: 1,
         explanationEn:
@@ -290,9 +290,9 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Every bake-sale recipe Mia invented sold out in ten minutes—everyone joked she had the Midas touch in the kitchen!',
         choices: [
-          'She accidentally dropped gold coins into the cookie batter',
-          'She refuses to share her recipes with classmates',
-          'She bakes only using solid gold measuring spoons',
+          'She accidentally dropped shiny gold coins into the cookie batter',
+          'She refuses to share any of her favorite recipes with classmates',
+          'She only bakes when using solid gold measuring spoons and bowls',
           'Everything she tries turns into instant golden success',
         ],
         correctIndex: 3,
@@ -311,10 +311,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Our school’s Fire Safety Poster Contest had to be paused for five minutes when a burnt bagel set off the faculty-lounge smoke alarm!',
         choices: [
-          'Because everyone at school loves eating toasted bagels for breakfast',
-          'Because the posters were painted with bright red and orange paint',
-          'Because a smoke alarm went off right in the middle of a Fire Safety event—the exact opposite of what you expect',
-          'Because five minutes is a very short time to stand outside',
+          'Because almost every teacher at school loves eating toasted bagels for breakfast',
+          'Because the contest posters were painted with bright crimson and orange watercolors',
+          'A smoke alarm disrupted a Fire Safety event—the opposite of expectations',
+          'Because five minutes is an unusually brief time for students to wait outside',
         ],
         correctIndex: 2,
         explanationEn:
@@ -332,10 +332,10 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'Wait before you click that mysterious pop-up link, warned Sam. Opening it could be a real Pandora’s box of computer headaches!',
         choices: [
-          'An action that looks small yet unleashes a flood of unexpected troubles',
-          'A cardboard shipping crate delivered to the computer lab',
-          'A music box that plays peaceful classical tunes',
-          'A free software update that speeds up your laptop',
+          'One small action that unleashes a flood of unexpected troubles',
+          'A large cardboard shipping crate delivered straight to the computer lab',
+          'A painted wooden music box that plays peaceful classical piano melodies',
+          'A free security software update that speeds up your classroom laptop',
         ],
         correctIndex: 0,
         explanationEn:
@@ -353,9 +353,9 @@ export const GRADE6_FIGURATIVE_SETS: FigurativeQuestSet[] = [
         spokenText:
           'After hiking two miles through sideways rain and ankle-deep puddles, Dad wrung out his soggy cap and chuckled, Well, it was a tiny bit damp out there.',
         choices: [
-          'Hyperbole—wildly exaggerating how wet the rain felt',
-          'Onomatopoeia—imitating the exact sound of falling raindrops',
-          'Understatement—playfully downplaying a huge storm for dry humor',
+          'Hyperbole—wildly exaggerating how wet and windy the rain felt',
+          'Onomatopoeia—imitating the exact tapping sound of falling raindrops',
+          'Understatement—downplaying a huge storm for dry humor',
           'Alliteration—repeating the same starting consonant sound five times',
         ],
         correctIndex: 2,
