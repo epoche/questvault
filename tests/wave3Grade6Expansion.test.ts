@@ -174,8 +174,8 @@ describe('Wave 3 — Grade 6 Zero-Gap Bridge & Bilingual Math Terms', () => {
     }
   });
 
-  it('maps ALL 56 built-in Math Quest Sets to Taiwan Traditional Chinese textbook terminology', () => {
-    expect(BUILTIN_MATH_SETS).toHaveLength(56);
+  it('maps ALL 63 built-in Math Quest Sets to Taiwan Traditional Chinese textbook terminology', () => {
+    expect(BUILTIN_MATH_SETS).toHaveLength(63);
     for (const set of BUILTIN_MATH_SETS) {
       const zh = getMathZhTerm(set.id);
       expect(zh, `Missing zhTerm for ${set.id}`).toBeTruthy();

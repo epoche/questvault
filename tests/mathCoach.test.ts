@@ -56,8 +56,8 @@ describe('Wave E2: Math Step-by-Step Coach & Bilingual Copy Helpers', () => {
     expect(g6Pairs.some((p) => p.en === 'GCF' && p.zh.includes('最大公因數'))).toBe(true);
   });
 
-  it('fuzzes ALL 56 built-in Math sets verifying non-empty bilingual clues and STRICT zero answer leakage (full, parenthetical, CJK, fraction, mixed, single-digit)', () => {
-    expect(BUILTIN_MATH_SETS.length).toBe(56);
+  it('fuzzes ALL 63 built-in Math sets verifying non-empty bilingual clues and STRICT zero answer leakage (full, parenthetical, CJK, fraction, mixed, single-digit)', () => {
+    expect(BUILTIN_MATH_SETS.length).toBe(63);
     const leaks: string[] = [];
 
     for (const set of BUILTIN_MATH_SETS) {

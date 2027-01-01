@@ -123,9 +123,11 @@ export type MathVisualSpec =
       baseArea?: number;
       triBase?: number;
       triHeight?: number;
+      basePerimeter?: number;
       length: number;
       unit?: string;
       showVolume?: boolean;
+      mode?: 'volume' | 'surface-area';
     }
   | {
       kind: 'cylinder-volume';
@@ -133,6 +135,7 @@ export type MathVisualSpec =
       height: number;
       unit?: string;
       showVolume?: boolean;
+      mode?: 'volume' | 'surface-area';
     }
   | {
       kind: 'tree-interval';
@@ -153,6 +156,55 @@ export type MathVisualSpec =
       slices: { label: string; pct: number; color: string }[];
       hidePctIndex?: number;
       title?: string;
+    }
+  | {
+      kind: 'protractor-dual';
+      degrees: number;
+      side: 'right' | 'left';
+      showDegrees?: boolean;
+      label?: string;
+    }
+  | {
+      kind: 'line-graph';
+      title: string;
+      yUnit?: string;
+      points: { label: string; value: number }[];
+      maxY?: number;
+      highlightIndex?: number;
+    }
+  | {
+      kind: 'fraction-area-grid';
+      aNum: number;
+      aDen: number;
+      bNum: number;
+      bDen: number;
+      showProduct?: boolean;
+      label?: string;
+    }
+  | {
+      kind: 'thick-container';
+      outerL: number;
+      outerW: number;
+      outerH: number;
+      thickness: number;
+      openTop: boolean;
+      unit?: string;
+      showInner?: boolean;
+    }
+  | {
+      kind: 'four-quadrant-grid';
+      maxCoord: number;
+      point: [number, number];
+      showCoords?: boolean;
+      label?: string;
+    }
+  | {
+      kind: 'number-line-signed';
+      min: number;
+      max: number;
+      markers: { value: number; label?: string; color?: string }[];
+      hideValueIndex?: number;
+      caption?: string;
     };
 
 export type UsBillDenomination = 1 | 5 | 10;

@@ -683,7 +683,7 @@ def main() -> int:
                     page.locator("h1", has_text="自然＆台灣社會探索館").wait_for(timeout=10000)
                     if page.locator("h1").count() != 1:
                         errors.append(f"[ipad] ExploreLab lobby expected 1 h1, got {page.locator('h1').count()}")
-                    page.get_by_role("button", name="自然科學實驗室 (25)").wait_for(timeout=5000)
+                    page.get_by_role("button", name="自然科學實驗室 (30)").wait_for(timeout=5000)
                     # Wave E4: Interactive Science Mini-Labs Sandbox
                     page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
                     page.wait_for_selector("[data-science-lab-panel='acid-base']", timeout=10000)
@@ -705,7 +705,7 @@ def main() -> int:
                         errors.append(f"[ipad] ExploreLab science runner expected 1 h1, got {page.locator('h1').count()}")
                     page.get_by_role("button", name="朗讀圖卡").click()
                     page.get_by_role("button", name="探索館大廳").click()
-                    page.get_by_role("button", name="台灣社會探索館 (24)").click()
+                    page.get_by_role("button", name="台灣社會探索館 (29)").click()
                     # Wave E4: Interactive Taiwan Map & History Timeline Sandbox
                     page.locator("[data-testid='explore-interactive-sandbox-toggle']").click()
                     page.wait_for_selector("[data-taiwan-map-root='true']", timeout=10000)

@@ -2198,90 +2198,127 @@ interface KeywordRule {
   minTier?: DifficultyTier;
 }
 
+/** Maximum allowed tier gap between an external lesson and an auto-matched QuestVault unit (prevents G5/G6 downgrading to G2/G3). */
+export const ONESTUDY_MAX_TIER_GAP = 1;
+
 const AUTO_MATCH_RULES: readonly KeywordRule[] = [
-  // Science (put more specific G6/G5/G4 rules before broader G3 rules!)
+  // G2 Life (生活領域 — specific everyday science/social keywords)
+  { keywords: ['吸住了', '磁鐵', '磁極', '磁力'], matchQuestIds: ['sci-g3-magnet-lab'] },
+  { keywords: ['泡泡', '和風', '風做朋友'], matchQuestIds: ['sci-g2-air-bubbles', 'sci-g3-air-water'] },
+  { keywords: ['光和影', '影子', '色彩', '彩色世界', '彩色的世界'], matchQuestIds: ['sci-g2-light-shadow'] },
+  { keywords: ['大樹', '小種子', '種子', '米粒', '米食'], matchQuestIds: ['sci-g2-senses-nature', 'sci-g3-plant-body'] },
+  { keywords: ['冬天', '四季', '下雨'], matchQuestIds: ['sci-g2-seasons-weather', 'sci-g5-stars-seasons'] },
+  { keywords: ['減塑', '環保'], matchQuestIds: ['soc-g2-eco-habits'] },
+  { keywords: ['標誌與生活', '成長與學習', '成長故事', '升上三年級', '探索校園', '校園生活', '我的新學習', '新生活與學習'], matchQuestIds: ['soc-g2-school-rules', 'soc-g3-class-democracy'] },
+  { keywords: ['學校附近', '居住的地方', '地方生活', '地方的特色', '地方的組織', '地方的生活', '愛護地方'], matchQuestIds: ['soc-g2-neighborhood', 'soc-g3-place-names', 'soc-g3-hometown-goods'] },
+  { keywords: ['我的家庭', '溫暖的家庭', '和諧的家庭', '家庭與倫理'], matchQuestIds: ['soc-g2-family-home'] },
+  { keywords: ['歲末傳情', '有你真好', '有您真好', '與人共好', '尊重與關懷', '快樂成長', '我可以學更多'], matchQuestIds: ['soc-g2-family-home', 'soc-g3-class-democracy'] },
+
+  // Science (specific Wave 2A & G6/G5/G4 rules before broader G3 rules; maxTierGap=1 automatically picks nearest grade!)
   { keywords: ['電磁', '電流磁效應'], matchQuestIds: ['sci-g6-electromagnet', 'sci-g3-magnet-lab'] },
   { keywords: ['簡單機械', '施力工具', '槓桿', '滑輪', '輪軸'], matchQuestIds: ['sci-g6-simple-machines', 'sci-g5-force-plants'] },
-  { keywords: ['變動的大地', '大地的奧祕', '岩石', '地層', '侵蝕', '板塊'], matchQuestIds: ['sci-g6-earth-rocks'], minTier: 5 },
-  { keywords: ['生態', '食物網', '只有一個地球', '永續護地球', '環境與生態', '外來種'], matchQuestIds: ['sci-g6-ecosystems-earth'], minTier: 5 },
+  { keywords: ['變動的大地', '大地的奧祕', '岩石', '地層', '侵蝕', '板塊', '地表的靜與動'], matchQuestIds: ['sci-g6-earth-rocks', 'sci-g4-water-move'] },
+  { keywords: ['生態', '食物網', '只有一個地球', '永續護地球', '環境與生態', '外來種', '了解臺灣的環境', '了解台灣的環境'], matchQuestIds: ['sci-g6-ecosystems-earth', 'sci-g4-aquatic-life'] },
   { keywords: ['天氣變化', '天氣的變化', '多變的天氣', '氣團', '鋒面', '颱風'], matchQuestIds: ['sci-g6-weather-fronts', 'sci-g2-seasons-weather'] },
-  { keywords: ['食品保存', '防黴', '黴菌', '微生物', '食物的保存'], matchQuestIds: ['sci-g6-food-microbes'], minTier: 5 },
-  { keywords: ['水溶液', '酸鹼', '溶解', '石蕊'], matchQuestIds: ['sci-g3-solutions-acids'] },
+  { keywords: ['食品保存', '防黴', '黴菌', '微生物', '食物的保存'], matchQuestIds: ['sci-g6-food-microbes'] },
+  { keywords: ['光和能源'], matchQuestIds: ['sci-g4-light-optics'] },
+  { keywords: ['熱脹冷縮', '物質變變變', '溫度與物質', '溫度變化', '熱對物質', '熱的影響'], matchQuestIds: ['sci-g6-thermal-states', 'sci-g5-heat-transfer', 'sci-g3-air-water'] },
+  { keywords: ['能量與生活', '生活中的能源'], matchQuestIds: ['sci-g6-thermal-states', 'sci-g4-circuits'] },
+  { keywords: ['水生生物', '水域環境', '水中世界'], matchQuestIds: ['sci-g4-aquatic-life'] },
+  { keywords: ['水溶液', '酸鹼', '溶解', '石蕊', '廚房裡的科學', '廚房中的科學'], matchQuestIds: ['sci-g3-solutions-acids', 'sci-g3-air-water'] },
+  { keywords: ['聲光'], matchQuestIds: ['sci-g4-light-optics', 'sci-g4-sound-music'] },
   { keywords: ['聲音', '樂器', '音調', '響度', '噪音'], matchQuestIds: ['sci-g4-sound-music'] },
   { keywords: ['光的反射', '光的折射', '彩虹', '色散', '三稜鏡', '奇妙的光', '光的世界'], matchQuestIds: ['sci-g4-light-optics', 'sci-g2-light-shadow'] },
   { keywords: ['燃燒', '生鏽', '氧氣', '二氧化碳'], matchQuestIds: ['sci-g5-air-fire'] },
   { keywords: ['電路', '串聯', '並聯', '燈泡', '電池'], matchQuestIds: ['sci-g4-circuits'] },
   { keywords: ['毛細', '虹吸', '水的移動', '水的奇妙現象'], matchQuestIds: ['sci-g4-water-move'] },
   { keywords: ['月亮', '月相', '盈虧', '日月星辰', '閃亮的天空', '白天與黑夜的天空'], matchQuestIds: ['sci-g4-moon-sky'] },
-  { keywords: ['太陽', '星座', '星空', '星星', '神秘的天空'], matchQuestIds: ['sci-g5-solar-stars'] },
-  { keywords: ['傳導', '對流', '輻射', '熱的傳播', '熱的作用', '熱對物質', '熱的影響'], matchQuestIds: ['sci-g5-heat-transfer'] },
+  { keywords: ['觀測太陽', '太陽'], matchQuestIds: ['sci-g5-solar-stars', 'sci-g5-stars-seasons'] },
+  { keywords: ['星座', '星空', '星星', '神秘的天空'], matchQuestIds: ['sci-g5-stars-seasons', 'sci-g5-solar-stars'] },
+  { keywords: ['傳導', '對流', '輻射', '熱的傳播', '熱的作用'], matchQuestIds: ['sci-g5-heat-transfer', 'sci-g6-thermal-states'] },
   { keywords: ['昆蟲', '蝴蝶', '變態'], matchQuestIds: ['sci-g4-insects'] },
-  { keywords: ['摩擦力', '力與運動', '生活中的力', '有趣的力', '繁殖'], matchQuestIds: ['sci-g5-force-plants'] },
-  { keywords: ['植物', '根莖葉', '種菜', '田園', '小農夫'], matchQuestIds: ['sci-g3-plant-body'] },
-  { keywords: ['空氣', '三態', '水蒸氣', '千變萬化的水', '溫度與物質', '溫度變化', '天氣'], matchQuestIds: ['sci-g3-air-water', 'sci-g6-weather-fronts'] },
-  { keywords: ['動物', '運動方式'], matchQuestIds: ['sci-g3-animal-moves'] },
-  { keywords: ['磁鐵', '磁極', '磁力'], matchQuestIds: ['sci-g3-magnet-lab'] },
-  // Social (specific G6/G5/G4 rules BEFORE broader G3 rules like 經濟!)
-  { keywords: ['憲法', '五權', '兒童權利', '人權', '法治', '民主與法治'], matchQuestIds: ['soc-g6-constitution-crc', 'soc-g5-modern-democracy'] },
-  { keywords: ['日治時期'], matchQuestIds: ['soc-g6-japanese-era', 'soc-g5-modern-democracy'] },
-  { keywords: ['戰後臺灣', '戰後台灣', '經濟奇蹟', '經濟與城鄉', '臺灣進行式', '科學園區'], matchQuestIds: ['soc-g6-postwar-economy', 'soc-g5-modern-democracy'] },
-  { keywords: ['世界文化', '各大洲', '多元文化交流', '放眼世界'], matchQuestIds: ['soc-g6-world-cultures'], minTier: 5 },
-  { keywords: ['科技與生活', '媒體識讀', '資訊安全'], matchQuestIds: ['soc-g6-tech-media'], minTier: 5 },
-  { keywords: ['國際議題', '全球議題', '永續發展', 'sdgs', '國際公民', '地球村', '國際組織'], matchQuestIds: ['soc-g6-global-sdgs'], minTier: 5 },
-  { keywords: ['日治', '現代化', '民主', '電力'], matchQuestIds: ['soc-g5-modern-democracy', 'soc-g6-japanese-era'] },
+  { keywords: ['摩擦力', '力與運動', '生活中的力', '有趣的力', '浮力'], matchQuestIds: ['sci-g5-force-plants'] },
+  { keywords: ['植物', '繁殖', '光合作用', '根莖葉', '種菜', '田園', '小農夫'], matchQuestIds: ['sci-g5-plant-world', 'sci-g3-plant-body'] },
+  { keywords: ['空氣', '三態', '水蒸氣', '千變萬化的水', '天氣'], matchQuestIds: ['sci-g3-air-water', 'sci-g6-weather-fronts'] },
+  { keywords: ['動物', '脊椎', '運動方式'], matchQuestIds: ['sci-g5-animal-world', 'sci-g3-animal-moves'] },
+
+  // Social (specific Wave 2A & G6/G5/G4 rules BEFORE broader G3 rules)
+  { keywords: ['民法', '成年', '消保', '消費者保護', '五院'], matchQuestIds: ['soc-g6-civil-law-rights', 'soc-g6-constitution-crc'] },
+  { keywords: ['憲法', '五權', '兒童權利', '人權', '法治', '民主與法治'], matchQuestIds: ['soc-g6-constitution-crc', 'soc-g6-civil-law-rights', 'soc-g5-modern-democracy'] },
+  { keywords: ['等高線', '經緯度', '機會成本', '供需', '電子支付', '經濟與生活', '日常經濟', '理財素養', '現代生活經濟'], matchQuestIds: ['soc-g6-advanced-maps-econ', 'soc-g3-smart-shopping'] },
+  { keywords: ['牡丹社', '馬關條約', '霧社', '二二八', '土地改革', '全民健保', '近代史'], matchQuestIds: ['soc-g5-modern-history-turns'] },
+  { keywords: ['縣市', '六都', '國家公園', '河川', '自然資源', '防災'], matchQuestIds: ['soc-g4-taiwan-counties-parks', 'soc-g4-taiwan-landforms'] },
+  { keywords: ['三級產業', '人口', '高齡', '少子化', '花東', '基礎建設', '產業發展', '物產資源', '臺灣的物產', '台灣的物產', '家鄉的工商業', '電力', '現代交通'], matchQuestIds: ['soc-g5-industry-population-rail', 'soc-g6-postwar-economy', 'soc-g3-hometown-goods'] },
+  { keywords: ['日治時期'], matchQuestIds: ['soc-g6-japanese-era', 'soc-g5-modern-history-turns'] },
+  { keywords: ['戰後臺灣', '戰後台灣', '經濟奇蹟', '經濟與城鄉', '臺灣進行式', '科學園區'], matchQuestIds: ['soc-g6-postwar-economy', 'soc-g5-industry-population-rail'] },
+  { keywords: ['世界文化', '各大洲', '多元文化交流', '放眼世界'], matchQuestIds: ['soc-g6-world-cultures'] },
+  { keywords: ['科技與生活', '媒體識讀', '資訊安全'], matchQuestIds: ['soc-g6-tech-media'] },
+  { keywords: ['國際議題', '全球議題', '永續發展', 'sdgs', '國際公民', '地球村', '國際組織'], matchQuestIds: ['soc-g6-global-sdgs'] },
+  { keywords: ['民主'], matchQuestIds: ['soc-g6-constitution-crc', 'soc-g5-modern-democracy'] },
+  { keywords: ['日治', '現代化'], matchQuestIds: ['soc-g6-japanese-era', 'soc-g5-modern-history-turns'] },
   { keywords: ['水圳', '八堡圳', '瑠公圳', '民間信仰', '媽祖', '義民', '族群互動'], matchQuestIds: ['soc-g5-qing-beliefs-society', 'soc-g5-qing-tea-sugar'] },
   { keywords: ['清領', '開港', '樟腦', '茶糖', '唐山到臺灣'], matchQuestIds: ['soc-g5-qing-tea-sugar', 'soc-g5-qing-beliefs-society'] },
   { keywords: ['史前', '長濱', '大坌坑', '圓山', '卑南', '十三行'], matchQuestIds: ['soc-g4-prehistoric-taiwan'] },
   { keywords: ['大航海', '荷西', '明鄭', '鄭成功'], matchQuestIds: ['soc-g5-age-of-sail'] },
-  { keywords: ['地理位置', '東亞', '海域', '福爾摩沙', '臺灣！我來了'], matchQuestIds: ['soc-g5-taiwan-position'] },
-  { keywords: ['比例尺', '地圖', '圖例'], matchQuestIds: ['soc-g4-map-skills'] },
-  { keywords: ['地形', '盆地', '平原', '山脈', '氣候', '景觀'], matchQuestIds: ['soc-g4-taiwan-landforms'] },
+  { keywords: ['地理位置', '東亞', '海域', '福爾摩沙', '臺灣！我來了', '島嶼上的生活'], matchQuestIds: ['soc-g5-taiwan-position'] },
+  { keywords: ['比例尺', '地圖', '圖例'], matchQuestIds: ['soc-g4-map-skills', 'soc-g6-advanced-maps-econ'] },
+  { keywords: ['地形', '盆地', '平原', '山脈', '氣候', '景觀'], matchQuestIds: ['soc-g4-taiwan-landforms', 'soc-g4-taiwan-counties-parks'] },
   { keywords: ['原住民', '祭典', '節慶', '多元文化'], matchQuestIds: ['soc-g4-indigenous-culture'] },
-  { keywords: ['老街', '公共服務', '交通與訊息'], matchQuestIds: ['soc-g4-old-streets-services'] },
-  { keywords: ['自治', '班級會議', '班規', '學校生活'], matchQuestIds: ['soc-g3-class-democracy'] },
-  { keywords: ['消費', '儲蓄', '需要與想要', '理財', '經濟'], matchQuestIds: ['soc-g3-smart-shopping'] },
+  { keywords: ['老街', '公共服務', '交通與訊息', '交通', '家鄉的生活', '家鄉文化', '想像家鄉'], matchQuestIds: ['soc-g4-old-streets-services', 'soc-g5-industry-population-rail'] },
+  { keywords: ['自治', '班級會議', '班規', '學校生活', '美好家園'], matchQuestIds: ['soc-g3-class-democracy', 'soc-g2-school-rules'] },
+  { keywords: ['消費', '儲蓄', '需要與想要', '理財', '經濟'], matchQuestIds: ['soc-g3-smart-shopping', 'soc-g6-advanced-maps-econ'] },
   { keywords: ['地名'], matchQuestIds: ['soc-g3-place-names'] },
-  { keywords: ['特產', '家鄉產業', '產業', '物產資源'], matchQuestIds: ['soc-g3-hometown-goods'] },
-  // Math (exact verified quest IDs sorted by grade tier proximity; specific G6 rules before broader ones)
+  { keywords: ['特產', '家鄉產業', '產業'], matchQuestIds: ['soc-g3-hometown-goods', 'soc-g5-industry-population-rail'] },
+
+  // Math (specific Wave 2A & G6/G5/G4 rules before broader ones; maxTierGap=1 picks closest tier!)
   { keywords: ['質因數', '短除法'], matchQuestIds: ['math-g6-prime-factors', 'math-t3-factors-primes'] },
   { keywords: ['最大公因數', '最小公倍數'], matchQuestIds: ['math-g6-gcd-lcm', 'math-t3-factors-primes'] },
-  { keywords: ['分數的除法', '分數除法', '分數與小數的計算', '小數與分數的四則'], matchQuestIds: ['math-g6-fraction-divide', 'math-g5-unlike-fractions'] },
+  { keywords: ['負數', '絕對值', '四象限'], matchQuestIds: ['math-g6-negatives-quadrants'] },
+  { keywords: ['分數的除法', '分數除法', '分數與小數的計算', '小數與分數的四則'], matchQuestIds: ['math-g6-fraction-divide', 'math-g6-frac-remainder-sectors', 'math-g5-unlike-fractions'] },
+  { keywords: ['乘以幾分之一', '分數的乘法', '分數乘法'], matchQuestIds: ['math-g5-frac-mult-mixed', 'math-t3-frac-times-whole'] },
+  { keywords: ['生活中的大單位', '公噸', '公頃', '公畝', '數的十進位結構'], matchQuestIds: ['math-g5-decimal-mult-units', 'math-g4-large-numbers-tw'] },
   { keywords: ['小數的除法', '小數除法'], matchQuestIds: ['math-g6-decimal-divide', 'math-g5-decimal-ops'] },
-  { keywords: ['圓周長', '圓面積'], matchQuestIds: ['math-g6-circles-sectors'], minTier: 5 },
-  { keywords: ['扇形'], matchQuestIds: ['math-g6-circles-sectors', 'math-t4-angle-measure'] },
-  { keywords: ['速率'], matchQuestIds: ['math-g6-speed-distance-time'], minTier: 5 },
-  { keywords: ['基準量', '比較量'], matchQuestIds: ['math-g6-base-compare'], minTier: 5 },
-  { keywords: ['放大圖', '縮圖', '放大、縮小', '比例尺'], matchQuestIds: ['math-g6-prisms-cylinders'], minTier: 5 },
-  { keywords: ['比和比值', '比與比值', '比、比值', '兩量關係與比'], matchQuestIds: ['math-g6-ratios-proportions', 'math-g5-multi-step-ratios'] },
-  { keywords: ['柱體', '角柱', '圓柱'], matchQuestIds: ['math-g6-prisms-cylinders', 'math-g5-volume-prisms'] },
-  { keywords: ['怎樣解題'], matchQuestIds: ['math-g6-algebra-patterns', 'math-t3-word-problems'] },
-  { keywords: ['體積', '表面積', '長方體', '正方體', '立方公分', '容積'], matchQuestIds: ['math-g5-volume-prisms', 'math-g6-prisms-cylinders'] },
-  { keywords: ['異分母', '擴分', '約分', '通分', '擴、約分'], matchQuestIds: ['math-t2-equiv-fractions', 'math-g5-unlike-fractions'] },
-  { keywords: ['單位分數', '真分數', '假分數', '帶分數', '等值分數', '分數'], matchQuestIds: ['math-t1-fractions-intro', 'math-t2-equiv-fractions', 'math-t3-fraction-ops', 'math-g5-unlike-fractions', 'math-g6-fraction-divide'] },
+  { keywords: ['小數的乘法', '小數乘法'], matchQuestIds: ['math-g5-decimal-mult-units', 'math-g5-decimal-ops'] },
+  { keywords: ['圓周長', '圓面積'], matchQuestIds: ['math-g6-circles-sectors', 'math-g6-frac-remainder-sectors'] },
+  { keywords: ['扇形'], matchQuestIds: ['math-g6-circles-sectors', 'math-g6-frac-remainder-sectors'], minTier: 5 },
+  { keywords: ['扇形'], matchQuestIds: ['math-t4-angle-measure'] },
+  { keywords: ['速率'], matchQuestIds: ['math-g6-speed-distance-time', 'math-g6-speed-ratio-trees'] },
+  { keywords: ['基準量', '比較量'], matchQuestIds: ['math-g6-base-compare'] },
+  { keywords: ['放大圖', '縮圖', '放大、縮小', '比例尺'], matchQuestIds: ['math-g6-prisms-cylinders'] },
+  { keywords: ['比和比值', '比與比值', '比、比值', '兩量關係與比', '成正比'], matchQuestIds: ['math-g6-ratios-proportions', 'math-g6-speed-ratio-trees', 'math-g5-multi-step-ratios'] },
+  { keywords: ['柱體', '角柱', '圓柱'], matchQuestIds: ['math-g6-prisms-cylinders', 'math-g6-volume-surface-thick', 'math-g5-volume-prisms'] },
+  { keywords: ['怎樣解題'], matchQuestIds: ['math-g6-algebra-patterns', 'math-g6-speed-ratio-trees', 'math-t3-word-problems'] },
+  { keywords: ['表面積', '容積'], matchQuestIds: ['math-g6-volume-surface-thick', 'math-g5-volume-prisms', 'math-g6-prisms-cylinders'] },
+  { keywords: ['體積', '長方體', '正方體', '立方公分', '立體形體', '形體的大小'], matchQuestIds: ['math-g5-volume-prisms', 'math-g6-volume-surface-thick', 'math-g2-shapes-halves'] },
+  { keywords: ['異分母', '擴分', '約分', '通分', '擴、約分'], matchQuestIds: ['math-g5-unlike-fractions', 'math-t2-equiv-fractions'] },
+  { keywords: ['單位分數', '真分數', '假分數', '帶分數', '等值分數', '分數'], matchQuestIds: ['math-t1-fractions-intro', 'math-t2-equiv-fractions', 'math-t3-fraction-ops', 'math-g5-unlike-fractions', 'math-g5-frac-mult-mixed', 'math-g6-fraction-divide'] },
   { keywords: ['因數', '倍數', '公因數', '公倍數', '質數'], matchQuestIds: ['math-t3-factors-primes', 'math-g6-prime-factors', 'math-g6-gcd-lcm'] },
   { keywords: ['圓形圖'], matchQuestIds: ['math-g4-percent-pie'] },
   { keywords: ['圓心', '半徑', '直徑', '圓規', '圓'], matchQuestIds: ['math-g3-circles-radius', 'math-g6-circles-sectors'] },
   { keywords: ['平行四邊形', '三角形面積', '梯形面積', '多邊形面積'], matchQuestIds: ['math-g4-polygon-area', 'math-g4-quadrilaterals'] },
-  { keywords: ['四邊形', '菱形', '梯形'], matchQuestIds: ['math-g4-quadrilaterals'] },
+  { keywords: ['三角形'], matchQuestIds: ['math-g4-rounding-triangles', 'math-g4-polygon-area'] },
+  { keywords: ['四邊形', '菱形', '梯形', '多邊形', '平面圖形'], matchQuestIds: ['math-g2-shapes-halves', 'math-t1-shapes', 'math-g4-quadrilaterals', 'math-g4-polygon-area'] },
   { keywords: ['比率', '百分率'], matchQuestIds: ['math-g4-percent-pie', 'math-g5-multi-step-ratios', 'math-g6-base-compare'] },
-  { keywords: ['整數四則', '四則運算', '四則混合', '簡化計算'], matchQuestIds: ['math-g5-order-of-ops', 'math-g6-algebra-patterns', 'math-t3-word-problems'] },
+  { keywords: ['整數四則', '整數的四則', '四則運算', '四則計算', '四則混合', '簡化計算'], matchQuestIds: ['math-g5-order-of-ops', 'math-g6-algebra-patterns', 'math-t3-word-problems'] },
   { keywords: ['面積', '周長', '面的大小'], matchQuestIds: ['math-t1-shapes', 'math-t2-area-perim-mix', 'math-g4-polygon-area', 'bm-rect-perimeter-side'] },
-  { keywords: ['時鐘', '幾點幾分', '幾時幾分', '24 小時', '經過時間', '時間'], matchQuestIds: ['clock-basic', 'clock-exact', 'clock-elapsed', 'clock-schedule', 'clock-24h-duration'] },
+  { keywords: ['年月日', '年、月、日', '時鐘', '幾點幾分', '幾時幾分', '24 小時', '經過時間', '時間'], matchQuestIds: ['clock-basic', 'clock-exact', 'clock-elapsed', 'clock-schedule', 'clock-24h-duration', 'math-t1-time-clock'] },
   { keywords: ['公升', '毫升', '容量'], matchQuestIds: ['measure-beaker-scale', 'measure-conversions', 'math-t3-units'] },
   { keywords: ['公克', '公斤', '重量'], matchQuestIds: ['measure-beaker-scale', 'measure-conversions', 'math-t3-units'] },
   { keywords: ['公分', '公尺', '毫米', '公里', '長度'], matchQuestIds: ['measure-ruler', 'measure-conversions', 'math-t3-units'] },
-  { keywords: ['角度', '銳角', '鈍角', '角'], matchQuestIds: ['math-t2-angles-lines', 'math-t4-angle-measure'] },
-  { keywords: ['小數'], matchQuestIds: ['math-t4-decimals', 'math-t4-decimal-ops', 'math-g5-decimal-ops', 'math-g6-decimal-divide'] },
+  { keywords: ['角度', '銳角', '鈍角', '量角器', '角'], matchQuestIds: ['math-t2-angles-lines', 'math-t4-angle-measure', 'math-g4-rounding-triangles'] },
+  { keywords: ['小數'], matchQuestIds: ['math-t4-decimals', 'math-t4-decimal-ops', 'math-g5-decimal-ops', 'math-g5-decimal-mult-units', 'math-g6-decimal-divide'] },
   { keywords: ['線段圖', '兩步驟'], matchQuestIds: ['bm-mult-add', 'bm-add-div', 'math-t3-word-problems'] },
   { keywords: ['對稱'], matchQuestIds: ['math-t1-symmetry'] },
   { keywords: ['規律', '數量關係'], matchQuestIds: ['math-t1-patterns', 'math-g5-coord-patterns', 'math-g6-algebra-patterns'] },
-  { keywords: ['折線圖', '統計圖', '報讀表格', '統計表'], matchQuestIds: ['math-g2-picture-bar-data', 'math-t4-line-plots', 'math-g4-percent-pie', 'math-g6-ratios-proportions'] },
+  { keywords: ['折線圖', '統計圖', '報讀表格', '統計表'], matchQuestIds: ['math-g2-picture-bar-data', 'math-g4-rounding-triangles', 'math-t4-line-plots', 'math-g4-percent-pie', 'math-g6-ratios-proportions'] },
+  { keywords: ['多位數的乘與除', '乘與除', '乘除的應用'], matchQuestIds: ['math-t2-division', 'math-t3-two-digit-mult', 'math-t4-area-model'] },
   { keywords: ['九九乘法', '陣列', '乘法'], matchQuestIds: ['math-g2-skip-count-arrays', 'math-t1-arrays', 'math-t3-two-digit-mult', 'math-t4-area-model'] },
   { keywords: ['除法', '餘數', '分東西', '分分看', '分裝與平分'], matchQuestIds: ['math-t2-division', 'math-t2-remainders'] },
-  { keywords: ['概數'], matchQuestIds: ['math-t3-rounding-big', 'math-g3-estimation-10k'] },
+  { keywords: ['概數'], matchQuestIds: ['math-t3-rounding-big', 'math-g4-rounding-triangles', 'math-g3-estimation-10k'] },
   { keywords: ['一億', '億以上', '大數'], matchQuestIds: ['math-g4-large-numbers-tw', 'math-g3-estimation-10k', 'math-t1-place-value'] },
-  { keywords: ['十進位', '數到', '以內的數'], matchQuestIds: ['math-g2-place-value-100', 'math-t1-place-value', 'math-g3-estimation-10k'] },
+  { keywords: ['十進位', '數到', '以內的數'], matchQuestIds: ['math-g2-place-value-100', 'math-t1-place-value', 'math-g3-estimation-10k', 'math-g5-decimal-mult-units'] },
   { keywords: ['加減'], matchQuestIds: ['math-g2-regrouping-add-sub', 'math-g2-one-step-stories'] },
+
   // Chinese Grade 6 direct curriculum & classical-bridge matches (minTier: 5 so G2-G5 stay untouched)
   { keywords: ['王戎辨苦李', '楊氏之子', '孔子說的話', '古文選讀'], matchQuestIds: ['zh-read-g6-classical-wits'], minTier: 5 },
   { keywords: ['客至', '過故人莊', '送友人', '近體詩'], matchQuestIds: ['zh-read-g6-poetry-friendship'], minTier: 5 },
@@ -2306,9 +2343,10 @@ const AUTO_MATCH_RULES: readonly KeywordRule[] = [
 ];
 
 /**
- * Attempts a high-confidence match between an external lesson title and a built-in QuestVault
- * quest. Returns `undefined` when no strong match exists so the lesson cleanly falls back to
- * Tier-2 (custom vocab/Q&A flashcards) or Tier-3 (universal 30s blind recall voice check).
+ * Attempts a high-confidence, grade-proximate match (`|tier - targetTier| <= ONESTUDY_MAX_TIER_GAP`)
+ * between an external lesson title and a built-in QuestVault quest. Returns `undefined` when no
+ * tier-aligned match exists so the lesson cleanly falls back to Tier-2 (custom flashcards) or
+ * Tier-3 (universal 30s blind recall voice check) rather than downgrading G5/G6 to G2/G3.
  */
 export function autoMatchQuestVaultPair(
   lessonTitle: string,
@@ -2317,18 +2355,15 @@ export function autoMatchQuestVaultPair(
   catalog: readonly SchedulableQuestOption[],
   explicitHintId?: string,
 ): { questSetId: string; title: string } | undefined {
-  if (explicitHintId) {
-    const exact = catalog.find((q) => q.questSetId === explicitHintId);
-    if (exact) return { questSetId: exact.questSetId, title: exact.title };
-  }
-
   const normalizeTw = (s: string) => s.toLowerCase().replace(/臺/g, '台');
   const normalized = normalizeTw(lessonTitle);
   const targetCoreSubject = mapExternalSubjectToCoreSubject(subjectId);
   const targetTier = gradeLevelToDifficultyTier(gradeLevel);
 
-  // Filter catalog by compatible domain
+  // Filter catalog by compatible domain AND enforce maxTierGap = 1 guardrail (applies to explicit hints too!)
   const domainCatalog = catalog.filter((q) => {
+    const tierGap = Math.abs((q.tier ?? targetTier) - targetTier);
+    if (tierGap > ONESTUDY_MAX_TIER_GAP) return false;
     if (subjectId === 'science') return q.questSetId.startsWith('sci-');
     if (subjectId === 'social') return q.questSetId.startsWith('soc-');
     if (subjectId === 'life') {
@@ -2338,6 +2373,11 @@ export function autoMatchQuestVaultPair(
     if (subjectId === 'english') return q.subjectId === 'english';
     return q.subjectId === targetCoreSubject && !q.questSetId.startsWith('sci-') && !q.questSetId.startsWith('soc-');
   });
+
+  if (explicitHintId) {
+    const exact = domainCatalog.find((q) => q.questSetId === explicitHintId);
+    if (exact) return { questSetId: exact.questSetId, title: exact.title };
+  }
 
   for (const rule of AUTO_MATCH_RULES) {
     if (rule.minTier && targetTier < rule.minTier) continue;
@@ -2367,7 +2407,6 @@ export function autoMatchQuestVaultPair(
         return rule.matchTitleKeywords!.some((kw) => hay.includes(normalizeTw(kw)));
       });
       if (candidates.length > 0) {
-        // Prefer closest grade tier
         candidates.sort(
           (a, b) => Math.abs((a.tier ?? targetTier) - targetTier) - Math.abs((b.tier ?? targetTier) - targetTier),
         );

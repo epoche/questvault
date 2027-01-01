@@ -1247,6 +1247,59 @@ function fmtNum(n: number): string {
 }
 
 function genMeasureConversions(idx: number, rng: () => number, usedRuleIds: Set<string>): ClockMeasureQuestion {
+  // Questions 4–5 (idx >= 3): Small → Large division conversions covering BOTH Metric & US Customary in a 5-question run
+  if (idx >= 3) {
+    const smallToLargePool = [
+      { id: 'ml-l', system: 'Metric' as const, smallUnit: 'mL', bigUnit: 'L', factor: 1000, halves: [15, 20, 25, 30, 35, 40, 45, 50], ruleFormula: '1,000 mL = 1 L', zhRule: '1,000 毫升 = 1 公升（小轉大用 ÷1,000）' },
+      { id: 'g-kg', system: 'Metric' as const, smallUnit: 'g', bigUnit: 'kg', factor: 1000, halves: [15, 20, 25, 35, 40, 45, 60], ruleFormula: '1,000 g = 1 kg', zhRule: '1,000 公克 = 1 公斤（小轉大用 ÷1,000）' },
+      { id: 'cm-m', system: 'Metric' as const, smallUnit: 'cm', bigUnit: 'm', factor: 100, halves: [15, 20, 25, 30, 35, 45, 50, 65], ruleFormula: '100 cm = 1 m', zhRule: '100 公分 = 1 公尺（小轉大用 ÷100）' },
+      { id: 'm-km', system: 'Metric' as const, smallUnit: 'm', bigUnit: 'km', factor: 1000, halves: [15, 20, 25, 30, 35, 40, 50], ruleFormula: '1,000 m = 1 km', zhRule: '1,000 公尺 = 1 公里（小轉大用 ÷1,000）' },
+      { id: 'in-ft', system: 'US Customary' as const, smallUnit: 'in', bigUnit: 'ft', factor: 12, halves: [20, 30, 40, 50, 60, 70, 80], ruleFormula: '12 in = 1 ft', zhRule: '12 英吋 = 1 英尺（小轉大用 ÷12）' },
+      { id: 'min-hr', system: 'US Customary' as const, smallUnit: 'min', bigUnit: 'hr', factor: 60, halves: [20, 30, 40, 50, 60, 25, 35], ruleFormula: '60 min = 1 hr', zhRule: '60 分鐘 = 1 小時（小轉大用 ÷60）' },
+      { id: 'oz-lb', system: 'US Customary' as const, smallUnit: 'oz', bigUnit: 'lb', factor: 16, halves: [20, 30, 40, 50, 60], ruleFormula: '16 oz = 1 lb', zhRule: '16 盎司 = 1 磅（小轉大用 ÷16）' },
+    ];
+    const wantSys = idx % 2 === 1 ? 'Metric' : 'US Customary';
+    const candidates = smallToLargePool.filter((r) => r.system === wantSys && !usedRuleIds.has(`rev-${r.id}`));
+    const rule = candidates.length > 0 ? pick(candidates, rng) : pick(smallToLargePool.filter((r) => r.system === wantSys), rng);
+    usedRuleIds.add(`rev-${rule.id}`);
+
+    const tenths = pick(rule.halves, rng); // e.g. 25 => 2.5, 30 => 3
+    const smallVal = (tenths * rule.factor) / 10; // guaranteed exact integer!
+    const fmtTenths = (t: number) => (t % 10 === 0 ? String(t / 10) : `${Math.floor(t / 10)}.${t % 10}`);
+    const ansNumStr = fmtTenths(tenths);
+    const ansStr = `${ansNumStr} ${rule.bigUnit}`;
+    const fromLabel = `${fmtNum(smallVal)} ${rule.smallUnit}`;
+    const equationReveal = `${fmtNum(smallVal)} ÷ ${fmtNum(rule.factor)} = ${ansStr}`;
+    const distractors = [
+      `${fmtTenths(tenths * 10)} ${rule.bigUnit}`,
+      `${fmtTenths(tenths + 10)} ${rule.bigUnit}`,
+      `${fmtTenths(Math.max(5, tenths - 10))} ${rule.bigUnit}`,
+      `${fmtTenths(tenths + 5)} ${rule.bigUnit}`,
+    ];
+    return {
+      id: `cm-conv-rev-${idx}-${rule.id}-${smallVal}`,
+      unitId: 'measure-conversions',
+      skillKey: `Convert: Small→Big ${rule.ruleFormula}`,
+      inputKind: 'mcq',
+      prompt: `Convert ${fromLabel} into ${rule.bigUnit}:`,
+      zhHint: `小單位轉大單位用「除法」！提示：${rule.zhRule}`,
+      visual: {
+        kind: 'conversion-ladder',
+        system: rule.system,
+        fromLabel,
+        toUnit: rule.bigUnit,
+        ruleFormula: rule.ruleFormula,
+        equationReveal,
+        directionHint: 'small-to-big',
+      },
+      choices: buildUniqueChoices(ansStr, distractors, rng),
+      correctChoice: ansStr,
+      explanation: `Small → Big means DIVIDE! Since ${rule.ruleFormula}, ${equationReveal}!`,
+      zhExplanation: `小單位換大單位用「除法」：因為 ${rule.ruleFormula}，所以 ${equationReveal}！`,
+      conversionTip: `Small → Big = DIVIDE! (${rule.ruleFormula})`,
+    };
+  }
+
   // Alternate US Customary & Metric so both systems get balanced practice
   const wantSystem = idx % 2 === 0 ? 'US Customary' : 'Metric';
   const pool = CONVERSION_RULES.filter((r) => r.system === wantSystem && !usedRuleIds.has(r.id));
@@ -1257,7 +1310,7 @@ function genMeasureConversions(idx: number, rng: () => number, usedRuleIds: Set<
   usedRuleIds.add(rule.id);
 
   const n = pickInt(rule.minN, rule.maxN, rng);
-  const useCompound = Boolean(rule.compoundExtraMax) && (idx === 2 || idx === 3);
+  const useCompound = Boolean(rule.compoundExtraMax) && idx === 2;
   const extra = useCompound && rule.compoundExtraMax ? pickInt(2, rule.compoundExtraMax, rng) : 0;
   const answerVal = n * rule.factor + extra;
   const fromLabel = useCompound ? `${n} ${rule.fromPlural} ${extra} ${rule.toUnit}` : `${n} ${rule.fromPlural}`;
@@ -1290,6 +1343,7 @@ function genMeasureConversions(idx: number, rng: () => number, usedRuleIds: Set<
       toUnit: rule.toUnit,
       ruleFormula: rule.ruleFormula,
       equationReveal,
+      directionHint: 'big-to-small',
     },
     choices: buildUniqueChoices(ansStr, distractors, rng),
     correctChoice: ansStr,

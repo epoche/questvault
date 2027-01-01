@@ -1909,21 +1909,30 @@ export const MathVisual: React.FC<MathVisualProps> = ({
 
     case 'triangular-prism': {
       const unit = spec.unit ?? 'cm';
+      const isSurface = spec.mode === 'surface-area';
       const showAns = Boolean(spec.showVolume) || revealed;
       const computedBase =
         spec.triBase !== undefined && spec.triHeight !== undefined
           ? (spec.triBase * spec.triHeight) / 2
           : (spec.baseArea ?? 12);
       const vol = computedBase * spec.length;
+      const sa =
+        spec.basePerimeter !== undefined
+          ? 2 * computedBase + spec.basePerimeter * spec.length
+          : undefined;
       return (
         <svg
           viewBox="0 0 320 198"
           className={`mx-auto max-h-48 w-auto ${className}`}
           role="img"
           aria-label={
-            showAns
-              ? `Triangular prism with base area ${computedBase} square ${unit}, height ${spec.length} ${unit}, volume ${vol} cubic ${unit}`
-              : `Triangular prism with length ${spec.length} ${unit}`
+            isSurface
+              ? showAns && sa !== undefined
+                ? `Triangular prism with base area ${computedBase} square ${unit}, length ${spec.length} ${unit}, surface area ${sa} square ${unit}`
+                : `Triangular prism surface area diagram with length ${spec.length} ${unit}`
+              : showAns
+                ? `Triangular prism with base area ${computedBase} square ${unit}, height ${spec.length} ${unit}, volume ${vol} cubic ${unit}`
+                : `Triangular prism with length ${spec.length} ${unit}`
           }
           data-math-visual="triangular-prism"
         >
@@ -1939,9 +1948,15 @@ export const MathVisual: React.FC<MathVisualProps> = ({
           </defs>
           <rect x="8" y="8" width="304" height="182" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
           {/* Top formula pill */}
-          <rect x="34" y="16" width="252" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
-          <text x="160" y="31" textAnchor="middle" fontSize="10.8" fontWeight="900" fill="#1E3A8A">
-            {showAns ? `V = Base × H = ${computedBase} × ${spec.length} = ${vol} ${unit}³` : 'V = Base Area × Height = ?'}
+          <rect x="26" y="16" width="268" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
+          <text x="160" y="31" textAnchor="middle" fontSize="10.4" fontWeight="900" fill="#1E3A8A">
+            {isSurface
+              ? showAns && sa !== undefined
+                ? `SA = 2×${computedBase} + ${spec.basePerimeter}×${spec.length} = ${sa} ${unit}²`
+                : 'SA = 2 Bases + Lateral Faces = ?'
+              : showAns
+                ? `V = Base × H = ${computedBase} × ${spec.length} = ${vol} ${unit}³`
+                : 'V = Base Area × Height = ?'}
           </text>
           {/* Hidden back edges */}
           <line x1="166" y1="120" x2="262" y2="120" stroke="#78716C" strokeWidth="1.5" strokeDasharray="4 4" />
@@ -1981,21 +1996,30 @@ export const MathVisual: React.FC<MathVisualProps> = ({
 
     case 'cylinder-volume': {
       const unit = spec.unit ?? 'cm';
+      const isSurface = spec.mode === 'surface-area';
       const showAns = Boolean(spec.showVolume) || revealed;
+      const fmtScaled100 = (n: number) => {
+        const w = Math.floor(n / 100);
+        const r = n % 100;
+        return r === 0 ? String(w) : `${w}.${String(r).padStart(2, '0').replace(/0+$/, '')}`;
+      };
       const volH = spec.radius * spec.radius * 314 * spec.height;
-      const whole = Math.floor(volH / 100);
-      const rem = volH % 100;
-      const cleanVol =
-        rem === 0 ? String(whole) : `${whole}.${String(rem).padStart(2, '0').replace(/0+$/, '')}`;
+      const cleanVol = fmtScaled100(volH);
+      const saH = (2 * spec.radius * spec.radius + 2 * spec.radius * spec.height) * 314;
+      const cleanSa = fmtScaled100(saH);
       return (
         <svg
           viewBox="0 0 320 202"
           className={`mx-auto max-h-48 w-auto ${className}`}
           role="img"
           aria-label={
-            showAns
-              ? `Cylinder with radius ${spec.radius} ${unit}, height ${spec.height} ${unit}, volume ${cleanVol} cubic ${unit}`
-              : `Cylinder with radius ${spec.radius} ${unit} and height ${spec.height} ${unit}`
+            isSurface
+              ? showAns
+                ? `Cylinder with radius ${spec.radius} ${unit}, height ${spec.height} ${unit}, surface area ${cleanSa} square ${unit}`
+                : `Cylinder surface area diagram with radius ${spec.radius} ${unit} and height ${spec.height} ${unit}`
+              : showAns
+                ? `Cylinder with radius ${spec.radius} ${unit}, height ${spec.height} ${unit}, volume ${cleanVol} cubic ${unit}`
+                : `Cylinder with radius ${spec.radius} ${unit} and height ${spec.height} ${unit}`
           }
           data-math-visual="cylinder-volume"
         >
@@ -2011,9 +2035,15 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             </linearGradient>
           </defs>
           <rect x="8" y="8" width="304" height="186" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
-          <rect x="28" y="16" width="264" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
-          <text x="160" y="31" textAnchor="middle" fontSize="10.8" fontWeight="900" fill="#1E3A8A">
-            {showAns ? `V = ${spec.radius}×${spec.radius}×3.14×${spec.height} = ${cleanVol} ${unit}³` : 'V = r × r × 3.14 × h = ?'}
+          <rect x="20" y="16" width="280" height="22" rx="11" fill="#EFF6FF" stroke="#93C5FD" strokeWidth="1.3" />
+          <text x="160" y="31" textAnchor="middle" fontSize="10.4" fontWeight="900" fill="#1E3A8A">
+            {isSurface
+              ? showAns
+                ? `SA = 2 Circles + Curved Side = ${cleanSa} ${unit}²`
+                : 'SA = 2 Circles + Curved Side = ?'
+              : showAns
+                ? `V = ${spec.radius}×${spec.radius}×3.14×${spec.height} = ${cleanVol} ${unit}³`
+                : 'V = r × r × 3.14 × h = ?'}
           </text>
           {/* Cylinder side body */}
           <path
@@ -2048,7 +2078,9 @@ export const MathVisual: React.FC<MathVisualProps> = ({
             h = {spec.height} {unit}
           </text>
           <text x="152" y="184" textAnchor="middle" fontSize="10" fontWeight="800" fill="#5C4033">
-            Circle Base (圓底面積) × Height (柱高)
+            {isSurface
+              ? '2 Circles (兩底圓) + Curved Side (側面展開長方形)'
+              : 'Circle Base (圓底面積) × Height (柱高)'}
           </text>
         </svg>
       );
@@ -2247,6 +2279,429 @@ export const MathVisual: React.FC<MathVisualProps> = ({
                 <rect x="190" y={ly - 10} width="14" height="14" rx="4" fill={s.color} />
                 <text x="212" y={ly + 1} textAnchor="start" fontSize="11.5" fontWeight="900" fill="#1E293B">
                   {s.label}: {hidden ? '?%' : `${s.pct}%`}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      );
+    }
+
+    case 'protractor-dual': {
+      const cx = 170;
+      const cy = 152;
+      const outerR = 112;
+      const innerR = 84;
+      const showDeg = Boolean(spec.showDegrees || revealed);
+      // Angle math: side === 'right' opens counter-clockwise from 0° (right ray); side === 'left' opens clockwise from 180° (left ray)
+      const rayAngleDeg = spec.side === 'right' ? spec.degrees : 180 - spec.degrees;
+      const rayRad = (rayAngleDeg * Math.PI) / 180;
+      const rx = cx + (outerR + 8) * Math.cos(rayRad);
+      const ry = cy - (outerR + 8) * Math.sin(rayRad);
+      const baseEndX = spec.side === 'right' ? cx + outerR + 10 : cx - outerR - 10;
+      const ticks = [0, 30, 60, 90, 120, 150, 180];
+      return (
+        <svg
+          viewBox="0 0 340 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showDeg
+              ? `Dual-scale protractor showing ${spec.degrees} degrees`
+              : 'Dual-scale protractor measuring an unknown angle'
+          }
+          data-math-visual="protractor-dual"
+        >
+          <rect x="8" y="8" width="324" height="174" rx="16" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.8" />
+          {/* Protractor translucent semicircle */}
+          <path
+            d={`M ${cx - outerR} ${cy} A ${outerR} ${outerR} 0 0 1 ${cx + outerR} ${cy} Z`}
+            fill="#EFF6FF"
+            stroke="#3B82F6"
+            strokeWidth="2"
+          />
+          <path
+            d={`M ${cx - innerR} ${cy} A ${innerR} ${innerR} 0 0 1 ${cx + innerR} ${cy}`}
+            fill="none"
+            stroke="#93C5FD"
+            strokeWidth="1.4"
+            strokeDasharray="4 3"
+          />
+          {/* Tick marks every 10° and dual-ring labels every 30° */}
+          {Array.from({ length: 19 }, (_, i) => i * 10).map((ang) => {
+            const rad = (ang * Math.PI) / 180;
+            const isMajor = ang % 30 === 0;
+            const r1 = isMajor ? outerR - 10 : outerR - 5;
+            return (
+              <line
+                key={ang}
+                x1={(cx + r1 * Math.cos(rad)).toFixed(1)}
+                y1={(cy - r1 * Math.sin(rad)).toFixed(1)}
+                x2={(cx + outerR * Math.cos(rad)).toFixed(1)}
+                y2={(cy - outerR * Math.sin(rad)).toFixed(1)}
+                stroke="#4A3426"
+                strokeWidth={isMajor ? 1.8 : 1}
+              />
+            );
+          })}
+          {ticks.map((ang) => {
+            const rad = (ang * Math.PI) / 180;
+            const outerVal = 180 - ang; // outer ring: 0° on left -> 180° on right
+            const innerVal = ang; // inner ring: 0° on right -> 180° on left
+            const isBaseAngle = ang === 0 || ang === 180;
+            const ox = cx + (outerR - 17) * Math.cos(rad);
+            const oy = isBaseAngle ? cy - 6 : cy - (outerR - 17) * Math.sin(rad) + 3;
+            const ix = cx + (innerR - 12) * Math.cos(rad);
+            const iy = isBaseAngle ? cy - 6 : cy - (innerR - 12) * Math.sin(rad) + 3;
+            return (
+              <g key={ang}>
+                <text x={ox.toFixed(1)} y={oy.toFixed(1)} textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#1D4ED8">
+                  {outerVal}
+                </text>
+                {ang !== 90 && (
+                  <text x={ix.toFixed(1)} y={iy.toFixed(1)} textAnchor="middle" fontSize="8" fontWeight="800" fill="#B45309">
+                    {innerVal}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {/* Baseline ray (highlighted amber) and measured ray (crimson) */}
+          <line x1={cx} y1={cy} x2={baseEndX} y2={cy} stroke="#D97706" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1={cx} y1={cy} x2={rx.toFixed(1)} y2={ry.toFixed(1)} stroke="#E11D48" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx={cx} cy={cy} r="4.5" fill="#4A3426" />
+          {/* Ring legend */}
+          <text x="170" y="25" textAnchor="middle" fontSize="10" fontWeight="900" fill="#4A3426">
+            {showDeg
+              ? `Measured Angle = ${spec.degrees}° (${spec.side === 'right' ? 'Inner 0°' : 'Outer 0°'})`
+              : spec.label ?? 'Outer ring = Blue (Left 0°) · Inner ring = Amber (Right 0°)'}
+          </text>
+          <text x="170" y="174" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#64748B">
+            Outer (Blue): Left 0° → 180° · Inner (Amber): Right 0° → 180°
+          </text>
+        </svg>
+      );
+    }
+
+    case 'line-graph': {
+      const left = 54;
+      const right = 304;
+      const top = 42;
+      const bottom = 148;
+      const maxVal = spec.maxY ?? Math.max(...spec.points.map((p) => p.value), 10);
+      const minVal = Math.max(0, Math.floor((Math.min(...spec.points.map((p) => p.value)) - 4) / 4) * 4);
+      const spanY = Math.max(4, maxVal - minVal);
+      const stepX = spec.points.length > 1 ? (right - left) / (spec.points.length - 1) : 0;
+      const coords = spec.points.map((p, i) => ({
+        ...p,
+        x: left + i * stepX,
+        y: bottom - ((p.value - minVal) / spanY) * (bottom - top),
+      }));
+      const pathD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      return (
+        <svg
+          viewBox="0 0 340 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={`Line graph: ${spec.title}`}
+          data-math-visual="line-graph"
+        >
+          <rect x="8" y="8" width="324" height="174" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          <text x="170" y="27" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#4A3426">
+            {spec.title}
+          </text>
+          {[0, 0.25, 0.5, 0.75, 1].map((t, idx) => {
+            const y = bottom - t * (bottom - top);
+            const labelVal = Math.round(minVal + t * spanY);
+            return (
+              <g key={idx}>
+                <line x1={left} y1={y} x2={right} y2={y} stroke="#E2E8F0" strokeWidth="1.2" />
+                <text x={left - 8} y={y + 3.5} textAnchor="end" fontSize="9.5" fontWeight="800" fill="#64748B">
+                  {labelVal}
+                </text>
+              </g>
+            );
+          })}
+          <line x1={left} y1={top} x2={left} y2={bottom} stroke="#5C4033" strokeWidth="2" />
+          <line x1={left} y1={bottom} x2={right + 8} y2={bottom} stroke="#5C4033" strokeWidth="2" />
+          <path d={pathD} fill="none" stroke="#0284C7" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {coords.map((c, idx) => (
+            <g key={idx}>
+              <circle
+                cx={c.x}
+                cy={c.y}
+                r={spec.highlightIndex === idx ? 6 : 4.5}
+                fill={spec.highlightIndex === idx ? '#E11D48' : '#0284C7'}
+                stroke="#FFFFFF"
+                strokeWidth="2"
+              />
+              <text x={c.x} y={c.y - 9} textAnchor="middle" fontSize="10" fontWeight="900" fill="#0F766E">
+                {c.value}{spec.yUnit ?? ''}
+              </text>
+              <text x={c.x} y={bottom + 16} textAnchor="middle" fontSize="10" fontWeight="800" fill="#4A3426">
+                {c.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+      );
+    }
+
+    case 'fraction-area-grid': {
+      const gx = 68;
+      const gy = 40;
+      const gw = 180;
+      const gh = 112;
+      const cw = gw / spec.aDen;
+      const ch = gh / spec.bDen;
+      const showProd = Boolean(spec.showProduct || revealed);
+      const overlapCount = spec.aNum * spec.bNum;
+      const totalCells = spec.aDen * spec.bDen;
+      return (
+        <svg
+          viewBox="0 0 320 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showProd
+              ? `Fraction area model ${spec.aNum}/${spec.aDen} times ${spec.bNum}/${spec.bDen} equals ${overlapCount}/${totalCells}`
+              : `Fraction area model showing ${spec.aNum}/${spec.aDen} by ${spec.bNum}/${spec.bDen}`
+          }
+          data-math-visual="fraction-area-grid"
+        >
+          <rect x="8" y="8" width="304" height="174" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          <text x="160" y="27" textAnchor="middle" fontSize="11" fontWeight="900" fill="#4A3426">
+            {showProd
+              ? `${spec.aNum}/${spec.aDen} × ${spec.bNum}/${spec.bDen} = ${overlapCount}/${totalCells}`
+              : spec.label ?? `Columns: ${spec.aNum}/${spec.aDen} · Rows: ${spec.bNum}/${spec.bDen}`}
+          </text>
+          {Array.from({ length: spec.bDen }, (_, row) =>
+            Array.from({ length: spec.aDen }, (_, col) => {
+              const inA = col < spec.aNum;
+              const inB = row < spec.bNum;
+              const fill =
+                inA && inB
+                  ? '#10B981'
+                  : inA
+                    ? '#BFDBFE'
+                    : inB
+                      ? '#FDE68A'
+                      : '#FFFFFF';
+              return (
+                <rect
+                  key={`${row}-${col}`}
+                  x={(gx + col * cw).toFixed(1)}
+                  y={(gy + row * ch).toFixed(1)}
+                  width={cw.toFixed(1)}
+                  height={ch.toFixed(1)}
+                  fill={fill}
+                  stroke="#5C4033"
+                  strokeWidth="1.5"
+                />
+              );
+            }),
+          )}
+          <rect x={gx} y={gy} width={gw} height={gh} fill="none" stroke="#4A3426" strokeWidth="2.4" />
+          <text x={gx + gw / 2} y={gy + gh + 18} textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1D4ED8">
+            {spec.aNum}/{spec.aDen} (columns)
+          </text>
+          <text x="34" y={gy + gh / 2 + 4} textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">
+            {spec.bNum}/{spec.bDen}
+          </text>
+          <rect x="258" y="64" width="12" height="12" rx="3" fill="#10B981" stroke="#4A3426" strokeWidth="1" />
+          <text x="275" y="74" fontSize="9.5" fontWeight="900" fill="#065F46">Both</text>
+        </svg>
+      );
+    }
+
+    case 'thick-container': {
+      const unit = spec.unit ?? 'cm';
+      const showIn = Boolean(spec.showInner || revealed);
+      const inL = spec.outerL - 2 * spec.thickness;
+      const inW = spec.outerW - 2 * spec.thickness;
+      const inH = spec.openTop ? spec.outerH - spec.thickness : spec.outerH - 2 * spec.thickness;
+      return (
+        <svg
+          viewBox="0 0 340 190"
+          className={`mx-auto max-h-44 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showIn
+              ? `${spec.openTop ? 'Open-top' : 'Closed'} container outer ${spec.outerL} by ${spec.outerW} by ${spec.outerH} ${unit}, inner ${inL} by ${inW} by ${inH} ${unit}`
+              : `${spec.openTop ? 'Open-top' : 'Closed'} container outer ${spec.outerL} by ${spec.outerW} by ${spec.outerH} ${unit} with ${spec.thickness} ${unit} thick walls`
+          }
+          data-math-visual="thick-container"
+        >
+          <rect x="8" y="8" width="324" height="174" rx="16" fill="#F0FDFA" stroke="#99F6E4" strokeWidth="1.8" />
+          <rect x="28" y="16" width="284" height="22" rx="11" fill={spec.openTop ? '#FEF3C7' : '#DBEAFE'} stroke={spec.openTop ? '#F59E0B' : '#3B82F6'} strokeWidth="1.4" />
+          <text x="170" y="31" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#4A3426">
+            {spec.openTop ? 'OPEN TOP (無蓋 · H − 1t)' : 'CLOSED LID (有蓋 · H − 2t)'} · Wall t = {spec.thickness} {unit}
+          </text>
+          {/* Outer cutaway walls */}
+          <rect x="70" y="54" width="150" height="86" rx="4" fill="#CBD5E1" stroke="#4A3426" strokeWidth="2.2" />
+          {/* Inner cavity */}
+          <rect
+            x="86"
+            y={spec.openTop ? 54 : 68}
+            width="118"
+            height={spec.openTop ? 72 : 58}
+            fill="#E0F2FE"
+            stroke="#0284C7"
+            strokeWidth="1.8"
+            strokeDasharray={spec.openTop ? undefined : '4 2'}
+          />
+          {/* Open-top rim cutout so no solid lid bar crosses the opening */}
+          {spec.openTop && (
+            <line x1="87" y1="54" x2="203" y2="54" stroke="#F0FDFA" strokeWidth="3.2" />
+          )}
+          {/* Water level hint (flush with inner bottom y = 126) */}
+          <rect x="87" y="84" width="116" height="41" fill="#38BDF8" opacity="0.35" />
+          {/* Wall thickness callout */}
+          <line x1="70" y1="92" x2="86" y2="92" stroke="#E11D48" strokeWidth="2.4" />
+          <text x="48" y="96" textAnchor="middle" fontSize="10" fontWeight="900" fill="#E11D48">
+            t={spec.thickness}
+          </text>
+          {/* Outer dimensions */}
+          <text x="145" y="156" textAnchor="middle" fontSize="11" fontWeight="900" fill="#4A3426">
+            Outer L = {spec.outerL} {unit} · W = {spec.outerW} {unit}
+          </text>
+          <text x="232" y="102" textAnchor="start" fontSize="10.5" fontWeight="900" fill="#4A3426">
+            H = {spec.outerH} {unit}
+          </text>
+          <text x="170" y="173" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#0F766E">
+            {showIn
+              ? `Inner = ${inL} × ${inW} × ${inH} = ${(inL * inW * inH).toLocaleString('en-US')} ${unit}³`
+              : 'Find inner L, inner W, and inner H first!'}
+          </text>
+        </svg>
+      );
+    }
+
+    case 'four-quadrant-grid': {
+      const cx = 170;
+      const cy = 90;
+      const half = 62;
+      const step = half / spec.maxCoord;
+      const [px, py] = spec.point;
+      const showPt = Boolean(spec.showCoords || revealed);
+      const sx = cx + px * step;
+      const sy = cy - py * step;
+      const coordText = `(${px < 0 ? `−${Math.abs(px)}` : px}, ${py < 0 ? `−${Math.abs(py)}` : py})`;
+      const labelBelow = py < 0 && py >= -2;
+      return (
+        <svg
+          viewBox="0 0 340 194"
+          className={`mx-auto max-h-48 w-auto ${className}`}
+          role="img"
+          aria-label={
+            showPt
+              ? `Four-quadrant coordinate plane with point at ${coordText}`
+              : 'Four-quadrant coordinate plane with an unlabeled plotted point'
+          }
+          data-math-visual="four-quadrant-grid"
+        >
+          <rect x="8" y="6" width="324" height="182" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          {/* Gridlines */}
+          {Array.from({ length: spec.maxCoord * 2 + 1 }, (_, i) => i - spec.maxCoord).map((v) => {
+            const gx = cx + v * step;
+            const gy = cy - v * step;
+            return (
+              <g key={v}>
+                <line x1={gx} y1={cy - half} x2={gx} y2={cy + half} stroke="#E2E8F0" strokeWidth="1" />
+                <line x1={cx - half} y1={gy} x2={cx + half} y2={gy} stroke="#E2E8F0" strokeWidth="1" />
+              </g>
+            );
+          })}
+          {/* Quadrant watermarks */}
+          <text x={cx + half - 12} y={cy - half + 13} textAnchor="middle" fontSize="11" fontWeight="900" fill="#94A3B8">I</text>
+          <text x={cx - half + 12} y={cy - half + 13} textAnchor="middle" fontSize="11" fontWeight="900" fill="#94A3B8">II</text>
+          <text x={cx - half + 12} y={cy + half - 5} textAnchor="middle" fontSize="11" fontWeight="900" fill="#94A3B8">III</text>
+          <text x={cx + half - 12} y={cy + half - 5} textAnchor="middle" fontSize="11" fontWeight="900" fill="#94A3B8">IV</text>
+          {/* Axes */}
+          <line x1={cx - half - 8} y1={cy} x2={cx + half + 10} y2={cy} stroke="#4A3426" strokeWidth="2.2" />
+          <line x1={cx} y1={cy + half + 8} x2={cx} y2={cy - half - 10} stroke="#4A3426" strokeWidth="2.2" />
+          <text x={cx + half + 16} y={cy + 4} fontSize="11" fontWeight="900" fill="#4A3426">x</text>
+          <text x={cx + 6} y={cy - half - 4} fontSize="11" fontWeight="900" fill="#4A3426">y</text>
+          {/* Numeric axis ticks (every 2 units) */}
+          {[-4, -2, 2, 4].filter((v) => Math.abs(v) <= spec.maxCoord).map((v) => (
+            <g key={v}>
+              <text x={cx + v * step} y={cy + 12} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#64748B">
+                {v < 0 ? `−${Math.abs(v)}` : v}
+              </text>
+              <text x={cx - 8} y={cy - v * step + 3} textAnchor="end" fontSize="8.5" fontWeight="800" fill="#64748B">
+                {v < 0 ? `−${Math.abs(v)}` : v}
+              </text>
+            </g>
+          ))}
+          {/* Plotted glowing point */}
+          <circle cx={sx} cy={sy} r="9" fill="#FDE047" opacity="0.45" />
+          <circle cx={sx} cy={sy} r="5.5" fill="#4F46E5" stroke="#FFFFFF" strokeWidth="2" />
+          {showPt && (
+            <text
+              x={sx + (px >= 0 ? 10 : -10)}
+              y={labelBelow ? sy + 16 : sy - 9}
+              textAnchor={px >= 0 ? 'start' : 'end'}
+              fontSize="10.5"
+              fontWeight="900"
+              fill="#4338CA"
+            >
+              {coordText}
+            </text>
+          )}
+          <text x="170" y="179" textAnchor="middle" fontSize="10" fontWeight="800" fill="#4A3426">
+            {showPt ? `Coordinates: ${coordText}` : spec.label ?? 'Origin O = (0, 0)'}
+          </text>
+        </svg>
+      );
+    }
+
+    case 'number-line-signed': {
+      const left = 36;
+      const right = 304;
+      const y = 96;
+      const span = Math.max(1, spec.max - spec.min);
+      const xOf = (val: number) => left + ((val - spec.min) / span) * (right - left);
+      const step = span > 12 ? 2 : 1;
+      const ticks: number[] = [];
+      const firstTick = step === 1 ? spec.min : Math.ceil(spec.min / step) * step;
+      for (let v = firstTick; v <= spec.max; v += step) ticks.push(v);
+      return (
+        <svg
+          viewBox="0 0 340 170"
+          className={`mx-auto max-h-40 w-auto ${className}`}
+          role="img"
+          aria-label={spec.caption ?? `Signed number line from ${spec.min} to ${spec.max}`}
+          data-math-visual="number-line-signed"
+        >
+          <rect x="8" y="8" width="324" height="154" rx="16" fill="#FAF8F4" stroke="#E2D9CE" strokeWidth="1.8" />
+          <text x="170" y="29" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#4A3426">
+            {spec.caption ?? 'Signed Number Line (Left = Smaller · Right = Greater)'}
+          </text>
+          {/* Main line + arrow heads */}
+          <line x1={left - 12} y1={y} x2={right + 12} y2={y} stroke="#4A3426" strokeWidth="2.4" />
+          <path d={`M ${left - 14} ${y} L ${left - 6} ${y - 5} L ${left - 6} ${y + 5} Z`} fill="#4A3426" />
+          <path d={`M ${right + 14} ${y} L ${right + 6} ${y - 5} L ${right + 6} ${y + 5} Z`} fill="#4A3426" />
+          {ticks.map((v) => {
+            const tx = xOf(v);
+            const isZero = v === 0;
+            return (
+              <g key={v}>
+                <line x1={tx} y1={isZero ? y - 10 : y - 6} x2={tx} y2={isZero ? y + 10 : y + 6} stroke={isZero ? '#D97706' : '#5C4033'} strokeWidth={isZero ? 2.6 : 1.5} />
+                <text x={tx} y={y + 24} textAnchor="middle" fontSize={isZero ? '10.5' : '9'} fontWeight={isZero ? '900' : '800'} fill={isZero ? '#B45309' : '#4A3426'}>
+                  {v < 0 ? `−${Math.abs(v)}` : String(v)}
+                </text>
+              </g>
+            );
+          })}
+          {spec.markers.map((m, idx) => {
+            const mx = xOf(m.value);
+            const hidden = spec.hideValueIndex === idx && !revealed;
+            const color = m.color ?? '#2563EB';
+            return (
+              <g key={idx}>
+                <circle cx={mx} cy={y} r="6.5" fill={color} stroke="#FFFFFF" strokeWidth="2" />
+                <text x={mx} y={y - 14} textAnchor="middle" fontSize="11" fontWeight="900" fill={color}>
+                  {hidden ? '?' : m.label ?? (m.value < 0 ? `−${Math.abs(m.value)}` : `+${m.value}`)}
                 </text>
               </g>
             );

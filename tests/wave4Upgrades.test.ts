@@ -203,7 +203,7 @@ describe('Wave 4 — Spelling Bee Upgrades, Storybook Critter Pop Quiz, OneStudy
       (t) => t.publisher === 'hanlin' && t.subjectId === 'social' && t.gradeLevel === 'g5-2',
     )!;
     const hlG52Track = instantiateExternalTemplate(hlG52, player);
-    expect(hlG52Track.lessons[4].pairedQuestSetId).toBe('soc-g3-smart-shopping');
+    expect(hlG52Track.lessons[4].pairedQuestSetId).toBe('soc-g6-advanced-maps-econ');
 
     // G5/G6 starterFlashcards exist AND render in ExternalLessonCheckInModal even on paired-quest lessons
     const g5Zh = TAIWAN_EXTERNAL_COURSE_TEMPLATES.find((t) => t.id === 'tw-zh-g5-1');

@@ -242,11 +242,23 @@ export default defineConfig({
                 ) {
                   return 'subject-math-grade6';
                 }
+                if (
+                  id.includes('/src/subjects/math/questSetsWave2') ||
+                  id.includes('/src/subjects/math/mathGeneratorWave2')
+                ) {
+                  return 'subject-math-wave2';
+                }
                 if (id.includes('/src/subjects/math/')) return 'subject-math';
                 if (id.includes('/src/subjects/logic/logicTypes')) {
                   return 'shared-core';
                 }
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
+                if (id.includes('/src/subjects/explore/scienceUnitsWave2')) {
+                  return 'subject-explore-science-w2';
+                }
+                if (id.includes('/src/subjects/explore/socialUnitsWave2')) {
+                  return 'subject-explore-social-w2';
+                }
                 if (id.includes('/src/subjects/explore/scienceUnitsExpansion')) {
                   return 'subject-explore-science-exp';
                 }

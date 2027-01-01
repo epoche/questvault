@@ -364,7 +364,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-g4-polygon-area',
     subjectId: 'math',
-    tier: 3,
+    tier: 4,
     title: 'Triangle & Polygon Area',
     shortTag: '多邊形面積',
     accentHex: '#059669',
@@ -374,7 +374,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-area-para',
         skillLabel: 'Parallelogram Area (b × h)',
-        tier: 3,
+        tier: 4,
         strand: 'geometry',
         conceptTitle: 'Slice & Slide Into a Rectangle',
         conceptFormula: 'Area = base × height  (底 × 高)',
@@ -392,7 +392,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-area-tri',
         skillLabel: 'Triangle Area (b × h ÷ 2)',
-        tier: 3,
+        tier: 4,
         strand: 'geometry',
         conceptTitle: 'Two Copies Make a Parallelogram!',
         conceptFormula: 'Area = (base × height) ÷ 2  (底 × 高 ÷ 2)',
@@ -410,7 +410,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-area-trap',
         skillLabel: 'Trapezoid Area ((a+b)×h÷2)',
-        tier: 3,
+        tier: 4,
         strand: 'geometry',
         conceptTitle: 'Add Both Parallel Bases First',
         conceptFormula: 'Area = (top + bottom) × height ÷ 2  ((上底 + 下底) × 高 ÷ 2)',
@@ -428,7 +428,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-area-perp-height',
         skillLabel: 'Choose True Perpendicular Height',
-        tier: 3,
+        tier: 4,
         strand: 'geometry',
         conceptTitle: 'Height Always Forms a 90° Right Angle!',
         conceptFormula: 'Ignore slanted side lengths—use ONLY the 90° perpendicular height!',
@@ -448,7 +448,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-g4-percent-pie',
     subjectId: 'math',
-    tier: 3,
+    tier: 4,
     title: 'Percents & Pie Charts',
     shortTag: '百分率圓形圖',
     accentHex: '#E11D48',
@@ -458,7 +458,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-pct-meaning',
         skillLabel: 'Percent Meaning (Out of 100)',
-        tier: 3,
+        tier: 4,
         strand: 'data',
         conceptTitle: 'Per-Cent Means "Out of 100"',
         conceptFormula: '35 out of 100 = 35/100 = 35%  (百分之三十五)',
@@ -477,7 +477,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-pct-benchmarks',
         skillLabel: 'Fraction ↔ Percent Benchmarks',
-        tier: 3,
+        tier: 4,
         strand: 'fractions',
         conceptTitle: '4 Super-Useful Benchmarks',
         conceptFormula: '1/2 = 50% · 1/4 = 25% · 3/4 = 75% · 1/5 = 20%',
@@ -502,7 +502,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-pie-missing',
         skillLabel: 'Missing Pie Chart Slice (100%)',
-        tier: 3,
+        tier: 4,
         strand: 'data',
         conceptTitle: 'A Full Pie Chart Always Totals 100%',
         conceptFormula: 'Missing slice = 100% − (sum of all other slices)',
@@ -537,7 +537,7 @@ export const EXPANSION2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-e2-pct-of-qty',
         skillLabel: 'Percent of a Quantity',
-        tier: 3,
+        tier: 4,
         strand: 'word-problems',
         conceptTitle: 'Use Benchmarks to Find Part of a Whole',
         conceptFormula: '25% of 80 = 1/4 of 80 = 80 ÷ 4 = 20',

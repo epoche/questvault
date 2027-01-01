@@ -2227,5 +2227,228 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
         </svg>
       );
     }
+
+    case 'wave2-science': {
+      const bgId = `${uid}-w2s-bg`;
+      return (
+        <svg
+          viewBox="0 0 360 210"
+          role="img"
+          aria-label={`自然科圖解：${spec.caption ?? spec.mode}`}
+          data-science-visual={spec.kind}
+          className={`w-full h-auto max-h-[210px] select-none ${className}`}
+        >
+          <defs>
+            <linearGradient id={bgId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#F0F9FF" />
+              <stop offset="100%" stopColor="#ECFDF5" />
+            </linearGradient>
+          </defs>
+          <rect x="8" y="8" width="344" height="194" rx="18" fill={`url(#${bgId})`} stroke="#7DD3FC" strokeWidth="2" />
+
+          {spec.mode === 'aquatic-zones' && (
+            <g>
+              {/* Pond water cross-section */}
+              <rect x="22" y="86" width="316" height="74" rx="10" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1.8" />
+              <rect x="22" y="142" width="316" height="18" rx="6" fill="#D6D3D1" stroke="#78716C" strokeWidth="1.4" />
+              {/* 1. Emergent (挺水) */}
+              <line x1="64" y1="144" x2="64" y2="48" stroke="#15803D" strokeWidth="3.2" />
+              <ellipse cx="64" cy="48" rx="16" ry="8" fill="#22C55E" stroke="#15803D" strokeWidth="1.6" />
+              <text x="64" y="34" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#166534">
+                {revealed ? '挺水（荷花）' : 'A 根在泥・葉挺出'}
+              </text>
+              {/* 2. Floating-leaf (浮葉) */}
+              <path d="M 142 144 Q 134 114 146 88" fill="none" stroke="#15803D" strokeWidth="2.4" />
+              <ellipse cx="146" cy="86" rx="20" ry="6" fill="#4ADE80" stroke="#15803D" strokeWidth="1.6" />
+              <text x="146" y="70" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#0F766E">
+                {revealed ? '浮葉（睡蓮）' : 'B 根在泥・葉浮面'}
+              </text>
+              {/* 3. Free-floating (漂浮) */}
+              <ellipse cx="228" cy="82" rx="16" ry="7" fill="#86EFAC" stroke="#15803D" strokeWidth="1.6" />
+              <path d="M 222 89 L 218 106 M 228 89 L 228 108 M 234 89 L 238 106" stroke="#5C4033" strokeWidth="1.6" />
+              <text x="228" y="62" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#047857">
+                {revealed ? '漂浮（布袋蓮）' : 'C 根懸水・葉柄氣囊'}
+              </text>
+              {/* 4. Submerged (沉水) */}
+              <path d="M 300 144 Q 292 126 302 108 Q 310 124 300 144" fill="#10B981" stroke="#065F46" strokeWidth="1.6" />
+              <text x="300" y="102" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#065F46">
+                {revealed ? '沉水（水蘊草）' : 'D 全株在水下'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'plant-dispersal' && (
+            <g>
+              {[
+                { x: 30, bg: '#FEF3C7', bd: '#F59E0B', icon: revealed ? '🌬️' : '🌱', t: revealed ? '風力（蒲公英）' : 'A 蒲公英絨毛', sub: revealed ? '隨風飄遠處' : '傳播方式 ？' },
+                { x: 112, bg: '#DCFCE7', bd: '#22C55E', icon: revealed ? '🐦' : '🌿', t: revealed ? '動物（鬼針草）' : 'B 鬼針草倒鉤', sub: revealed ? '附毛或吃下' : '傳播方式 ？' },
+                { x: 194, bg: '#DBEAFE', bd: '#3B82F6', icon: revealed ? '🌊' : '🥥', t: revealed ? '水力（椰子）' : 'C 椰子纖維殼', sub: revealed ? '隨溪海漂流' : '傳播方式 ？' },
+                { x: 276, bg: '#FCE7F3', bd: '#EC4899', icon: revealed ? '💥' : '🫛', t: revealed ? '自力（鳳仙花）' : 'D 鳳仙花果莢', sub: revealed ? '成熟自動彈射' : '傳播方式 ？' },
+              ].map((card) => (
+                <g key={card.x}>
+                  <rect x={card.x} y="34" width="74" height="124" rx="12" fill={card.bg} stroke={card.bd} strokeWidth="2" />
+                  <text x={card.x + 37} y="74" textAnchor="middle" fontSize="24">{card.icon}</text>
+                  <text x={card.x + 37} y="108" textAnchor="middle" fontSize="8.8" fontWeight="900" fill="#4A3426">{card.t}</text>
+                  <text x={card.x + 37} y="130" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#57534E">{card.sub}</text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'vertebrate-tree' && (
+            <g>
+              <text x="180" y="34" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1E40AF">
+                五大脊椎動物特徵比較
+              </text>
+              {[
+                { x: 24, name: revealed ? '魚類' : 'A 類', feat1: revealed ? '鱗片＋鰓' : '體表 ？', feat2: revealed ? '水中卵生' : '繁殖 ？', bg: '#E0F2FE', bd: '#0284C7' },
+                { x: 90, name: revealed ? '兩生類' : 'B 類', feat1: revealed ? '潮溼無鱗' : '體表 ？', feat2: revealed ? '幼鰓成肺' : '呼吸 ？', bg: '#DCFCE7', bd: '#16A34A' },
+                { x: 156, name: revealed ? '爬蟲類' : 'C 類', feat1: revealed ? '乾鱗／骨板' : '體表 ？', feat2: revealed ? '肺呼吸卵生' : '繁殖 ？', bg: '#FEF3C7', bd: '#D97706' },
+                { x: 222, name: revealed ? '鳥類' : 'D 類', feat1: revealed ? '羽毛＋恆溫' : '體表 ？', feat2: revealed ? '硬殼卵生' : '繁殖 ？', bg: '#FCE7F3', bd: '#DB2777' },
+                { x: 288, name: revealed ? '哺乳類' : 'E 類', feat1: revealed ? '毛髮＋恆溫' : '體表 ？', feat2: revealed ? '胎生哺乳' : '繁殖 ？', bg: '#EDE9FE', bd: '#7C3AED' },
+              ].map((c) => (
+                <g key={c.x}>
+                  <rect x={c.x} y="48" width="60" height="114" rx="10" fill={c.bg} stroke={c.bd} strokeWidth="1.8" />
+                  <text x={c.x + 30} y="74" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#4A3426">{c.name}</text>
+                  <line x1={c.x + 8} y1="84" x2={c.x + 52} y2="84" stroke={c.bd} strokeWidth="1.2" />
+                  <text x={c.x + 30} y="108" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#4A3426">{c.feat1}</text>
+                  <text x={c.x + 30} y="132" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#57534E">{c.feat2}</text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'earth-tilt-seasons' && (
+            <g>
+              {/* Space background card */}
+              <rect x="20" y="20" width="320" height="150" rx="14" fill="#1E293B" stroke="#475569" strokeWidth="1.6" />
+              {/* Center Sun */}
+              <circle cx="180" cy="95" r="22" fill="#FACC15" stroke="#F59E0B" strokeWidth="2.5" />
+              <text x="180" y="99" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#78350F">太陽</text>
+              {/* Orbit ellipse */}
+              <ellipse cx="180" cy="95" rx="110" ry="44" fill="none" stroke="#64748B" strokeWidth="1.4" strokeDasharray="5 4" />
+              {/* Left Earth (June: North tilted toward Sun) */}
+              <circle cx="70" cy="95" r="15" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.6" />
+              <line x1="62" y1="114" x2="78" y2="76" stroke="#FDE047" strokeWidth="2.2" />
+              <text x="28" y="56" textAnchor="start" fontSize="9.2" fontWeight="900" fill="#FEF08A">
+                {revealed ? '北半球夏季（直射）' : '位置甲：北極傾向太陽'}
+              </text>
+              {/* Right Earth (Dec: North tilted away from Sun) */}
+              <circle cx="290" cy="95" r="15" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1.6" />
+              <line x1="282" y1="114" x2="298" y2="76" stroke="#FDE047" strokeWidth="2.2" />
+              <text x="332" y="148" textAnchor="end" fontSize="9.2" fontWeight="900" fill="#BAE6FD">
+                {revealed ? '北半球冬季（斜射）' : '位置乙：北極背離太陽'}
+              </text>
+              <text x="180" y="37" textAnchor="middle" fontSize="9.8" fontWeight="900" fill="#E2E8F0">
+                {revealed ? '地軸恆傾斜 23.5° 繞太陽公轉' : '觀察地球公轉軌道與南北極指向'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'thermal-expansion' && (
+            <g>
+              {/* Left: Cold metal ball fits through ring */}
+              <rect x="26" y="34" width="144" height="126" rx="12" fill="#EFF6FF" stroke="#3B82F6" strokeWidth="1.8" />
+              <text x="98" y="54" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1D4ED8">常溫／遇冷</text>
+              <ellipse cx="98" cy="96" rx="26" ry="8" fill="none" stroke="#5C4033" strokeWidth="3.2" />
+              <circle cx="98" cy="118" r="13" fill="#94A3B8" stroke="#4A3426" strokeWidth="1.8" />
+              <text x="98" y="148" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#1E40AF">
+                {revealed ? '體積縮小 → 順利通過金屬環' : '常溫下可通過金屬環'}
+              </text>
+              {/* Right: Heated metal ball (neutral before reveal to prevent spoiling) */}
+              <rect x="190" y="34" width="144" height="126" rx="12" fill="#FEF2F2" stroke="#EF4444" strokeWidth="1.8" />
+              <text x="262" y="54" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B91C1C">
+                {revealed ? '受熱膨脹' : '酒精燈加熱後'}
+              </text>
+              <ellipse cx="262" cy="110" rx="26" ry="8" fill="none" stroke="#5C4033" strokeWidth="3.2" />
+              {revealed ? (
+                <circle cx="262" cy="88" r="17" fill="#F97316" stroke="#9A3412" strokeWidth="2" />
+              ) : (
+                <g>
+                  <circle cx="262" cy="86" r="13" fill="#FCA5A5" stroke="#B91C1C" strokeWidth="1.8" strokeDasharray="3 2" />
+                  <text x="262" y="90" textAnchor="middle" fontSize="12" fontWeight="900" fill="#991B1B">?</text>
+                </g>
+              )}
+              <text x="262" y="148" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#991B1B">
+                {revealed ? '受熱膨脹 → 卡住無法通過！' : '加熱後能不能通過環？'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'battery-series-parallel' && (
+            <g>
+              {/* Left: Batteries in Series */}
+              <rect x="24" y="30" width="148" height="130" rx="12" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="1.8" />
+              <text x="98" y="50" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">電池串聯（＋接－）</text>
+              <rect x="44" y="68" width="46" height="22" rx="4" fill="#FDE68A" stroke="#4A3426" strokeWidth="1.6" />
+              <text x="67" y="83" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#4A3426">－ 1.5V ＋</text>
+              <rect x="104" y="68" width="46" height="22" rx="4" fill="#FDE68A" stroke="#4A3426" strokeWidth="1.6" />
+              <text x="127" y="83" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#4A3426">－ 1.5V ＋</text>
+              <line x1="90" y1="79" x2="104" y2="79" stroke="#D97706" strokeWidth="2.5" />
+              <circle
+                cx="98"
+                cy="118"
+                r={revealed ? 12 : 10}
+                fill={revealed ? '#FEF08A' : '#F5F5F4'}
+                stroke={revealed ? '#CA8A04' : '#78716C'}
+                strokeWidth={revealed ? 2.2 : 1.8}
+              />
+              {!revealed && (
+                <text x="98" y="122" textAnchor="middle" fontSize="11" fontWeight="900" fill="#57534E">?</text>
+              )}
+              <text x="98" y="148" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#92400E">
+                {revealed ? '電壓加倍 → 燈泡明顯更亮！' : '頭尾相連接法（亮度？）'}
+              </text>
+              {/* Right: Batteries in Parallel */}
+              <rect x="188" y="30" width="148" height="130" rx="12" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.8" />
+              <text x="262" y="50" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#065F46">電池並聯（＋接＋）</text>
+              <rect x="234" y="62" width="56" height="18" rx="4" fill="#A7F3D0" stroke="#4A3426" strokeWidth="1.5" />
+              <text x="262" y="74" textAnchor="middle" fontSize="9" fontWeight="900" fill="#4A3426">－ 1.5V ＋</text>
+              <rect x="234" y="86" width="56" height="18" rx="4" fill="#A7F3D0" stroke="#4A3426" strokeWidth="1.5" />
+              <text x="262" y="98" textAnchor="middle" fontSize="9" fontWeight="900" fill="#4A3426">－ 1.5V ＋</text>
+              <line x1="224" y1="71" x2="224" y2="95" stroke="#059669" strokeWidth="2.2" />
+              <line x1="300" y1="71" x2="300" y2="95" stroke="#059669" strokeWidth="2.2" />
+              <circle
+                cx="262"
+                cy="122"
+                r="10"
+                fill={revealed ? '#FEF9C3' : '#F5F5F4'}
+                stroke={revealed ? '#CA8A04' : '#78716C'}
+                strokeWidth="1.8"
+              />
+              {!revealed && (
+                <text x="262" y="126" textAnchor="middle" fontSize="11" fontWeight="900" fill="#57534E">?</text>
+              )}
+              <text x="262" y="148" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#047857">
+                {revealed ? '亮度與單顆相同・但更持久' : '同極並排接法（亮度？）'}
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'three-rock-types' && (
+            <g>
+              <text x="180" y="34" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#4A3426">
+                地球三大岩類觀察比較
+              </text>
+              {[
+                { x: 26, title: revealed ? '火成岩' : 'A 岩類', desc1: revealed ? '岩漿冷卻結晶' : '結晶顆粒紋理', desc2: revealed ? '花岡岩・玄武岩' : '成因與代表 ？', bg: '#FEE2E2', bd: '#DC2626' },
+                { x: 132, title: revealed ? '沉積岩' : 'B 岩類', desc1: revealed ? '泥沙層層壓實' : '平行層理外觀', desc2: revealed ? '常含化石・頁岩' : '成因與代表 ？', bg: '#FEF3C7', bd: '#D97706' },
+                { x: 238, title: revealed ? '變質岩' : 'C 岩類', desc1: revealed ? '高溫高壓重組' : '波紋帶狀結構', desc2: revealed ? '大理岩・板岩' : '成因與代表 ？', bg: '#E0E7FF', bd: '#4F46E5' },
+              ].map((r) => (
+                <g key={r.x}>
+                  <rect x={r.x} y="48" width="96" height="114" rx="12" fill={r.bg} stroke={r.bd} strokeWidth="2" />
+                  <text x={r.x + 48} y="76" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#4A3426">{r.title}</text>
+                  <line x1={r.x + 12} y1="88" x2={r.x + 84} y2="88" stroke={r.bd} strokeWidth="1.4" />
+                  <text x={r.x + 48} y="114" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#4A3426">{r.desc1}</text>
+                  <text x={r.x + 48} y="138" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#57534E">{r.desc2}</text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#0F766E" />
+        </svg>
+      );
+    }
   }
 };

@@ -9,7 +9,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t1-place-value',
     subjectId: 'math',
-    tier: 1,
+    tier: 2,
     title: 'Place Value & Rounding',
     shortTag: 'Place Value',
     accentHex: '#0891B2',
@@ -19,7 +19,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-pv-digit',
         skillLabel: 'Digit Value',
-        tier: 1,
+        tier: 2,
         strand: 'place-value',
         conceptTitle: 'Each Place Has a Value!',
         conceptFormula: 'In 3,482 the 4 is worth 400 (Hundreds)',
@@ -37,7 +37,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-pv-expanded',
         skillLabel: 'Expanded Form',
-        tier: 1,
+        tier: 2,
         strand: 'place-value',
         conceptTitle: 'Stretch Into Hundreds, Tens, Ones',
         conceptFormula: '500 + 30 + 7 = 537',
@@ -54,7 +54,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-round-10',
         skillLabel: 'Round to Nearest 10',
-        tier: 1,
+        tier: 2,
         strand: 'place-value',
         conceptTitle: '5 or More → Round Up!',
         conceptFormula: '67 is closer to 70 than 60',
@@ -73,7 +73,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-round-100',
         skillLabel: 'Round to Nearest 100',
-        tier: 1,
+        tier: 2,
         strand: 'place-value',
         conceptTitle: 'Midpoint Is 50!',
         conceptFormula: '362 ≥ 350 → rounds up to 400',
@@ -94,7 +94,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t1-time-clock',
     subjectId: 'math',
-    tier: 1,
+    tier: 2,
     title: 'Clock & Elapsed Time',
     shortTag: 'Time',
     accentHex: '#2563EB',
@@ -104,7 +104,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-time-add',
         skillLabel: 'Add Minutes',
-        tier: 1,
+        tier: 2,
         strand: 'measurement',
         conceptTitle: 'Hop Forward on a Time Line',
         conceptFormula: '2:15 + 25 min = 2:40',
@@ -122,7 +122,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-time-cross',
         skillLabel: 'Cross the Hour',
-        tier: 1,
+        tier: 2,
         strand: 'measurement',
         conceptTitle: 'Jump to the Next Hour First!',
         conceptFormula: '2:45 + 15m → 3:00 + 20m → 3:20',
@@ -140,7 +140,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-time-elapsed',
         skillLabel: 'Elapsed Minutes',
-        tier: 1,
+        tier: 2,
         strand: 'measurement',
         conceptTitle: 'Count the Time Between',
         conceptFormula: '1:15 to 2:00 = 45 minutes',
@@ -157,7 +157,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-time-hr-min',
         skillLabel: 'Hours + Minutes',
-        tier: 1,
+        tier: 2,
         strand: 'measurement',
         conceptTitle: 'Jump Hours, Then Minutes!',
         conceptFormula: '1:20 + 1 hr → 2:20 + 25m → 2:45',
@@ -590,7 +590,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t4-angle-measure',
     subjectId: 'math',
-    tier: 4,
+    tier: 3,
     title: 'Measuring & Missing Angles',
     shortTag: 'Angles',
     accentHex: '#7C3AED',
@@ -600,7 +600,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-ang-90',
         skillLabel: 'Complementary (90°)',
-        tier: 4,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Two Parts of a 90° Right Angle',
         conceptFormula: '35° + ? = 90° → ? = 55°',
@@ -618,7 +618,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-ang-180',
         skillLabel: 'Straight Line (180°)',
-        tier: 4,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Straight Line = 180°',
         conceptFormula: '115° + ? = 180° → ? = 65°',
@@ -636,7 +636,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-ang-add',
         skillLabel: 'Combine Angles',
-        tier: 4,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Add Side-by-Side Angles',
         conceptFormula: '45° + 60° = 105°',
@@ -654,7 +654,7 @@ export const EXPANSION_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-ang-circle',
         skillLabel: 'Circle Turns (360°)',
-        tier: 4,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Full Circle = 360°',
         conceptFormula: '1/4 turn = 90° · 1/2 turn = 180° · Full = 360°',

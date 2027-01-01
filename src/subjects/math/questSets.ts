@@ -4,6 +4,7 @@ import { EXPANSION2_MATH_SETS } from './questSetsExpansion2';
 import { PHASE2_MATH_SETS } from './questSetsPhase2';
 import { PHASE11_MATH_SETS } from './questSetsPhase11';
 import { GRADE6_MATH_SETS } from './questSetsGrade6';
+import { WAVE2_MATH_SETS } from './questSetsWave2';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 export const MATH_TIER_META: Record<
@@ -196,7 +197,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t1-shapes',
     subjectId: 'math',
-    tier: 1,
+    tier: 2,
     title: 'Area & Perimeter Intro',
     shortTag: 'Geometry',
     accentHex: '#16A34A',
@@ -206,7 +207,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-count-area',
         skillLabel: 'Square Units Area',
-        tier: 1,
+        tier: 2,
         strand: 'geometry',
         conceptTitle: 'Area = Inside Squares',
         conceptFormula: '3 × 4 = 12 square units',
@@ -226,7 +227,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-perim-rect',
         skillLabel: 'Perimeter Fence',
-        tier: 1,
+        tier: 2,
         strand: 'geometry',
         conceptTitle: 'Perimeter = Walk Around',
         conceptFormula: 'P = 5 + 3 + 5 + 3 = 16 ft',
@@ -245,7 +246,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-square-perim',
         skillLabel: 'Square Perimeter',
-        tier: 1,
+        tier: 2,
         strand: 'geometry',
         conceptTitle: '4 Equal Sides!',
         conceptFormula: 'Square side 5 → P = 4 × 5 = 20',
@@ -263,7 +264,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-square-area',
         skillLabel: 'Square Area',
-        tier: 1,
+        tier: 2,
         strand: 'geometry',
         conceptTitle: 'Side × Side',
         conceptFormula: 'Square side 4 → Area = 4 × 4 = 16',
@@ -806,7 +807,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t4-area-model',
     subjectId: 'math',
-    tier: 4,
+    tier: 3,
     title: 'Area-Model Multiply',
     shortTag: 'Multiply',
     accentHex: '#D97706',
@@ -816,7 +817,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-24x6',
         skillLabel: '2-Digit × 1-Digit',
-        tier: 4,
+        tier: 3,
         strand: 'multiply',
         conceptTitle: 'Split Tens & Ones Box',
         conceptFormula: '24 × 6 = (20×6) + (4×6) = 120 + 24 = 144',
@@ -835,7 +836,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-35x8',
         skillLabel: 'Partial Products',
-        tier: 4,
+        tier: 3,
         strand: 'multiply',
         conceptTitle: 'Tens Box + Ones Box',
         conceptFormula: '35 × 8 = 240 + 40 = 280',
@@ -853,7 +854,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-14x12',
         skillLabel: '2-Digit × 2-Digit',
-        tier: 4,
+        tier: 3,
         strand: 'multiply',
         conceptTitle: 'Multiply by 10 + Multiply by 2',
         conceptFormula: '14 × 12 = (14×10) + (14×2) = 140 + 28 = 168',
@@ -877,7 +878,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-long-div',
         skillLabel: '3-Digit ÷ 1-Digit',
-        tier: 4,
+        tier: 3,
         strand: 'multiply',
         conceptTitle: 'Chunk Division!',
         conceptFormula: '128 ÷ 4 = (120÷4) + (8÷4) = 30 + 2 = 32',
@@ -903,7 +904,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t4-decimals',
     subjectId: 'math',
-    tier: 4,
+    tier: 3,
     title: 'Decimals & Tenths',
     shortTag: 'Fractions',
     accentHex: '#B45309',
@@ -913,7 +914,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-tenths-dec',
         skillLabel: 'Tenths to Decimals',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Tenths = 1st Decimal Place',
         conceptFormula: '3/10 = 0.3 = 30/100',
@@ -932,7 +933,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-add-10-100',
         skillLabel: 'Tenths + Hundredths',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Turn Tenths into Hundredths!',
         conceptFormula: '3/10 + 25/100 = 30/100 + 25/100 = 55/100',
@@ -949,7 +950,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-compare-dec',
         skillLabel: 'Compare Decimals',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Compare Tenths First!',
         conceptFormula: '0.4 = 0.40 > 0.35',
@@ -966,7 +967,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-frac-of-set',
         skillLabel: 'Fraction of a Set',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Divide by Bottom, Multiply by Top',
         conceptFormula: '3/4 of 24 → (24÷4) × 3 = 6 × 3 = 18',
@@ -1067,6 +1068,7 @@ export const BUILTIN_MATH_SETS: MathQuestSet[] = [
   ...PHASE2_MATH_SETS,
   ...PHASE11_MATH_SETS,
   ...GRADE6_MATH_SETS,
+  ...WAVE2_MATH_SETS,
 ];
 
 export function getMathSetsByTier(tier: DifficultyTier): MathQuestSet[] {

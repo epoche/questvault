@@ -213,7 +213,7 @@ function verifyGrade6MathSemantics(id: string, prompt: string, answer: string): 
 describe('Grade 6 Wave 1 — 5-Grade Architecture, Math G6 (8,000-Seed Fuzz), Explore G6 & OneStudy+ Pairing', () => {
   it('registers 10 Grade 6 Math units (40 unique skills) with valid emblems and unique skillLabels', () => {
     expect(GRADE6_MATH_SETS).toHaveLength(10);
-    expect(getMathSetsByTier(5)).toHaveLength(10);
+    expect(getMathSetsByTier(5)).toHaveLength(14);
     expect(BUILTIN_MATH_SETS.length).toBeGreaterThanOrEqual(50);
 
     const allItemIds = new Set<string>();
@@ -230,7 +230,7 @@ describe('Grade 6 Wave 1 — 5-Grade Architecture, Math G6 (8,000-Seed Fuzz), Ex
         }
       }
     }
-    expect(g6SkillLabels.size).toBe(40);
+    expect(g6SkillLabels.size).toBe(56);
 
     // Verify all base Grade 6 items pass invariant checks even before hydration
     for (const set of GRADE6_MATH_SETS) {

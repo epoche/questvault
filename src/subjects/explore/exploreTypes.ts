@@ -32,6 +32,11 @@ export const SCIENCE_EXPLORE_UNIT_IDS = [
   'sci-g4-sound-music',
   'sci-g4-light-optics',
   'sci-g6-food-microbes',
+  'sci-g4-aquatic-life',
+  'sci-g5-plant-world',
+  'sci-g5-animal-world',
+  'sci-g5-stars-seasons',
+  'sci-g6-thermal-states',
 ] as const;
 
 export const SOCIAL_EXPLORE_UNIT_IDS = [
@@ -59,6 +64,11 @@ export const SOCIAL_EXPLORE_UNIT_IDS = [
   'soc-g4-prehistoric-taiwan',
   'soc-g5-qing-beliefs-society',
   'soc-g6-constitution-crc',
+  'soc-g4-taiwan-counties-parks',
+  'soc-g5-industry-population-rail',
+  'soc-g5-modern-history-turns',
+  'soc-g6-civil-law-rights',
+  'soc-g6-advanced-maps-econ',
 ] as const;
 
 export const ALL_EXPLORE_UNIT_IDS = [
@@ -181,9 +191,22 @@ export type ExploreScienceVisualSpec =
       mode: 'pulleys' | 'gears-inclined';
       caption?: string;
       answerLabel?: string;
+    }
+  | {
+      kind: 'wave2-science';
+      mode:
+        | 'aquatic-zones'
+        | 'plant-dispersal'
+        | 'vertebrate-tree'
+        | 'earth-tilt-seasons'
+        | 'thermal-expansion'
+        | 'battery-series-parallel'
+        | 'three-rock-types';
+      caption?: string;
+      answerLabel?: string;
     };
 
-/** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B + Wave 1 Expansion). */
+/** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B + Wave 1/2A Expansion). */
 export type ExploreSocialVisualSpec =
   | {
       kind: 'taiwan-map';
@@ -223,7 +246,12 @@ export type ExploreSocialVisualSpec =
         | 'world-culture'
         | 'media-literacy'
         | 'digital-safety'
-        | 'ai-copyright';
+        | 'ai-copyright'
+        | 'counties-parks'
+        | 'industry-population'
+        | 'history-turns'
+        | 'civil-law-18'
+        | 'contour-econ';
       caption?: string;
       answerLabel?: string;
     };
@@ -363,16 +391,21 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'sci-g5-air-fire', domain: 'science', tier: 4, title: '空氣組成、燃燒與防鏽', englishTag: 'Oxygen, Fire Triangle & Rust' },
   { id: 'sci-g5-solar-stars', domain: 'science', tier: 4, title: '太陽軌跡、太陽系與星空', englishTag: 'Solar System & Orbits' },
   { id: 'sci-g5-heat-transfer', domain: 'science', tier: 4, title: '熱的傳導、對流與輻射', englishTag: 'Conduction, Convection & Radiation' },
-  { id: 'sci-g5-force-plants', domain: 'science', tier: 4, title: '力與平衡 × 光合作用', englishTag: 'Forces & Photosynthesis' },
+  { id: 'sci-g5-force-plants', domain: 'science', tier: 4, title: '力與運動：彈力、摩擦力與浮力', englishTag: 'Forces, Friction & Buoyancy' },
   { id: 'sci-g6-weather-fronts', domain: 'science', tier: 5, title: '天氣變化、氣團與颱風', englishTag: 'Weather Fronts & Typhoons' },
-  { id: 'sci-g6-earth-rocks', domain: 'science', tier: 5, title: '變動的大地：岩石與地層', englishTag: 'Earth Landforms, Rocks & Erosion' },
+  { id: 'sci-g6-earth-rocks', domain: 'science', tier: 5, title: '變動的大地：岩石、化石與地層', englishTag: 'Earth Landforms, 3 Rock Types & Fossils' },
   { id: 'sci-g6-electromagnet', domain: 'science', tier: 5, title: '奇妙的電磁鐵與磁場', englishTag: 'Electromagnets & Magnetic Fields' },
   { id: 'sci-g6-simple-machines', domain: 'science', tier: 5, title: '簡單機械：槓桿、滑輪與輪軸', englishTag: 'Simple Machines: Levers & Pulleys' },
   { id: 'sci-g6-ecosystems-earth', domain: 'science', tier: 5, title: '生態系、食物網與永續地球', englishTag: 'Ecosystems, Food Webs & Sustainability' },
-  { id: 'sci-g3-solutions-acids', domain: 'science', tier: 2, title: '水溶液溶解與酸鹼探測', englishTag: 'Solutions, Dissolving & Acid-Base Indicators' },
+  { id: 'sci-g3-solutions-acids', domain: 'science', tier: 4, title: '水溶液的酸鹼、導電性與中和', englishTag: 'Solutions, Acids, Bases & Conductivity' },
   { id: 'sci-g4-sound-music', domain: 'science', tier: 3, title: '聲音、振動與樂器魔法', englishTag: 'Sound, Vibration, Volume & Pitch' },
   { id: 'sci-g4-light-optics', domain: 'science', tier: 3, title: '光的反射、折射與彩虹色散', englishTag: 'Reflection, Refraction & Rainbow Prism' },
   { id: 'sci-g6-food-microbes', domain: 'science', tier: 5, title: '食品保存、黴菌與微生物', englishTag: 'Food Preservation, Mold & Microbes' },
+  { id: 'sci-g4-aquatic-life', domain: 'science', tier: 3, title: '水生生物與水域環境', englishTag: 'Aquatic Plants, Animals & Habitats' },
+  { id: 'sci-g5-plant-world', domain: 'science', tier: 4, title: '植物世界、光合作用與繁殖', englishTag: 'Photosynthesis, Dispersal & Plant Reproduction' },
+  { id: 'sci-g5-animal-world', domain: 'science', tier: 4, title: '動物世界與五大脊椎動物', englishTag: 'Vertebrate Classes, Behavior & Reproduction' },
+  { id: 'sci-g5-stars-seasons', domain: 'science', tier: 4, title: '四季星空、星座盤與四季成因', englishTag: 'Constellations & Earth Axial Tilt (23.5°)' },
+  { id: 'sci-g6-thermal-states', domain: 'science', tier: 5, title: '熱脹冷縮、物質三態與能量轉換', englishTag: 'Thermal Expansion, Phase Changes & Energy' },
   { id: 'soc-g2-family-home', domain: 'social', tier: 1, title: '家庭角色與溫暖互動', englishTag: 'Family & Roles' },
   { id: 'soc-g2-school-rules', domain: 'social', tier: 1, title: '校園規則與合作禮儀', englishTag: 'School Community' },
   { id: 'soc-g2-neighborhood', domain: 'social', tier: 1, title: '社區好鄰居與安全', englishTag: 'Neighborhood Helpers' },
@@ -388,7 +421,7 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'soc-g5-taiwan-position', domain: 'social', tier: 4, title: '台灣地理位置、海洋與水資源', englishTag: 'Taiwan Geography & Ocean' },
   { id: 'soc-g5-age-of-sail', domain: 'social', tier: 4, title: '大航海時代：荷蘭、西班牙與鄭氏', englishTag: 'Age of Exploration in Taiwan' },
   { id: 'soc-g5-qing-tea-sugar', domain: 'social', tier: 4, title: '清帝國開發：北茶、南糖與開港', englishTag: 'Qing Era Tea, Sugar & Ports' },
-  { id: 'soc-g5-modern-democracy', domain: 'social', tier: 4, title: '日治建設、現代民主與防災永續', englishTag: 'Modern Taiwan & Disaster Prep' },
+  { id: 'soc-g5-modern-democracy', domain: 'social', tier: 4, title: '現代民主自治、公民參與與防災', englishTag: 'Civic Participation & Disaster Prep' },
   { id: 'soc-g6-japanese-era', domain: 'social', tier: 5, title: '日治時期台灣的現代化變遷', englishTag: 'Japanese Era Taiwan' },
   { id: 'soc-g6-postwar-economy', domain: 'social', tier: 5, title: '戰後台灣經濟奇蹟與科技轉型', englishTag: 'Postwar Economy & Tech' },
   { id: 'soc-g6-world-cultures', domain: 'social', tier: 5, title: '世界各大洲與多元文化交流', englishTag: 'World Cultures & Geography' },
@@ -397,6 +430,11 @@ export const EXPLORE_UNIT_META_LIST: readonly ExploreUnitMetaLite[] = [
   { id: 'soc-g4-prehistoric-taiwan', domain: 'social', tier: 3, title: '台灣史前文化大發現', englishTag: 'Prehistoric Cultures of Taiwan' },
   { id: 'soc-g5-qing-beliefs-society', domain: 'social', tier: 4, title: '清代拓墾、水利與多元信仰', englishTag: 'Qing Era Canals, Communities & Beliefs' },
   { id: 'soc-g6-constitution-crc', domain: 'social', tier: 5, title: '憲法、五權分立與兒童權利公約', englishTag: 'Constitution, Five Powers & Children Rights' },
+  { id: 'soc-g4-taiwan-counties-parks', domain: 'social', tier: 3, title: '台灣 22 縣市、六都與 9 座國家公園', englishTag: '22 Counties, 6 Special Cities & 9 National Parks' },
+  { id: 'soc-g5-industry-population-rail', domain: 'social', tier: 4, title: '台灣三級產業、人口變遷與花東交通', englishTag: 'Industries, Aging Population & East Rail' },
+  { id: 'soc-g5-modern-history-turns', domain: 'social', tier: 4, title: '台灣近代史關鍵轉折與全民健保', englishTag: 'Modern History Turning Points & NHI' },
+  { id: 'soc-g6-civil-law-rights', domain: 'social', tier: 5, title: '現行生活法治：18 歲成年、五院與消保法', englishTag: 'Age 18 Adulthood, 5 Yuans, CRC & Consumer Law' },
+  { id: 'soc-g6-advanced-maps-econ', domain: 'social', tier: 5, title: '經緯度、等高線與現代經濟理財', englishTag: 'Lat/Lon, Contours, Supply/Demand & E-Pay' },
 ];
 
 export type TaiwanRegionId = 'north' | 'central' | 'south' | 'east' | 'islands';

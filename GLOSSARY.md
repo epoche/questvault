@@ -31,13 +31,13 @@ _Avoid_: Deck, pack (reserve "Pack" for Mystery Packs)
 Dedicated Scripps-style studio covering **92 built-in sets / 460 words** (`One Bee` 160 / `Two Bee` 200 incl. Homophone Twins / `Three Bee` 100 + 10 Etymology Origin Guides + Taiwan TC meanings & `zh-TW` TTS + stressed syllables) PLUS **up to 500-word school list import**, **Exam Countdown & Exam-Aware SRS (`spellingExamEngine.ts`)**, **Multi-Voice Pronouncer & Mock Bee Stage (`SpellingPronouncerView`)**, 4-state mastery (`verified`, `need-review`, `self-known`, `unseen`), Full-Level Sweep & Quick Check (`SpellingDiagnosticView`), Study List Quick Triage, and 90s Spell-Off.
 
 **Math Visual Engine (G2–G6)**:
-56 dynamic visual units (224 unique skills) with textbook stacked fractions (`MathText` / `SvgFraction`), 56-unit Taiwan 108 bilingual math terminology (`mathZhTerms.ts`), anti-spoiler 3-stage Math Coach, iPad Math Scratchpad Canvas, 13 Clock & Measurement units, Fact Fluency heatmap, and Bar-Model word problems.
+63 dynamic visual units (252 unique skills) with textbook stacked fractions (`MathText` / `SvgFraction`), 63-unit Taiwan 108 bilingual math terminology (`mathZhTerms.ts`), anti-spoiler 3-stage Math Coach, iPad Math Scratchpad Canvas, 13 Clock & Measurement units, Fact Fluency heatmap, and Bar-Model word problems.
 
 **Traditional Chinese & Practical Workshop (小二～小六)**:
 112 Word Sets (560 words, Taiwan MOE orthography & toggleable 1:1 Zhuyin on by default), 20 read-along Readings, 10 Chapter Series, 28 Radical Families (140 unique characters), 20 Sentence Pattern sets, 20 Look-Alike sets, 35 Measure & Idiom sets, Apple Pencil Mi-zi-ge Handwriting Practice (`handwritingMemoStore.ts`), plus **Taiwan Practical Workshop** (16 Typo/Punctuation sets, 12 Chinese Rhetoric sets, 10 3-step Short Essay prompts).
 
 **Explore Lab (自然與社會探索館)**:
-Taiwan 108-curriculum **Science (25 units / 150 questions)** and **Taiwan Social Studies & History/Geography (24 units / 144 questions)** with anti-spoiler encyclopedia SVGs, **Interactive Taiwan Map & History Timeline**, and **6 Hands-on Science Mini-Labs**, feeding into `wordMastery`, Mistake Clinic, and Parent Radar.
+Taiwan 108-curriculum **Science (30 units / 180 questions)** and **Taiwan Social Studies & History/Geography (29 units / 174 questions)** with anti-spoiler encyclopedia SVGs, **Interactive Taiwan Map & History Timeline**, and **6 Hands-on Science Mini-Labs**, feeding into `wordMastery`, Mistake Clinic, and Parent Radar.
 
 **Logic & Spatial Lab (邏輯與空間實驗室)**:
 8 dynamic visual reasoning and 3D spatial modules (`rotation-mirror`, `iso-cubes`, `cube-nets`, `paper-folding`, `balance-scale`, `pattern-matrix`, `logic-grid`, `robot-coding`) supporting deep-linking from Weekly Focus Auto-Pilot.
@@ -60,7 +60,7 @@ Unified cross-subject reward currencies protected by synchronous re-entry locks,
 Adaptive per-subject calibration (`PlacementShell`) and anti-brute-force re-queue engine (`useMasteryQueue`) that teaches missed items with zero Tokens until answered cleanly, feeding `1 → 3 → 7 → 21`-day SRS, Mistake Clinic (`🩺`), and Arcade tricky-word injection.
 
 **Weekly Gatekeeper Exam (每週黃金把關考卷)**:
-Auto-assembled non-repeating weekly exam drawing from a **466-item held-out bank** (100% Pool A/B coverage across 233 static units, including all 20 Chinese reading comprehension sets) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
+Auto-assembled non-repeating weekly exam drawing from a **486-item held-out bank** (100% Pool A/B coverage across 243 static units, including all 20 Chinese reading comprehension sets) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
 
 ---
 

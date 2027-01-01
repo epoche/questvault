@@ -2,6 +2,7 @@ import { generatePhase2MathItem } from './mathGeneratorPhase2';
 import { generatePhase11MathItem } from './mathGeneratorPhase11';
 import { generateGrade6MathItem } from './mathGeneratorGrade6';
 import { generateExpansion2MathItem } from './mathGeneratorExpansion2';
+import { generateWave2MathItem } from './mathGeneratorWave2';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 function randInt(rng: () => number, min: number, max: number): number {
@@ -2016,6 +2017,7 @@ export function generateDynamicMathItem(
         generatePhase11MathItem(base, rng) ??
         generateGrade6MathItem(base, rng) ??
         generateExpansion2MathItem(base, rng) ??
+        generateWave2MathItem(base, rng) ??
         base
       );
   }
@@ -2131,6 +2133,49 @@ export function validateMathItemInvariants(item: MathSkillItem): string[] {
     if (v.kind === 'tree-interval') {
       if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showCount === true) {
         errors.push(`${item.id} (${label}): tree-interval must not leak showCount: true`);
+      }
+    }
+    if (v.kind === 'protractor-dual') {
+      if (v.degrees <= 0 || v.degrees >= 180) {
+        errors.push(`${item.id} (${label}): protractor-dual degrees out of range (${v.degrees})`);
+      }
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showDegrees === true) {
+        errors.push(`${item.id} (${label}): protractor-dual must not leak showDegrees: true`);
+      }
+    }
+    if (v.kind === 'fraction-area-grid') {
+      if (v.aDen <= 0 || v.bDen <= 0 || v.aNum <= 0 || v.aNum > v.aDen || v.bNum <= 0 || v.bNum > v.bDen) {
+        errors.push(`${item.id} (${label}): invalid fraction-area-grid ${v.aNum}/${v.aDen} x ${v.bNum}/${v.bDen}`);
+      }
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showProduct === true) {
+        errors.push(`${item.id} (${label}): fraction-area-grid must not leak showProduct: true`);
+      }
+    }
+    if (v.kind === 'thick-container') {
+      const innerH = v.openTop ? v.outerH - v.thickness : v.outerH - 2 * v.thickness;
+      if (v.outerL - 2 * v.thickness <= 0 || v.outerW - 2 * v.thickness <= 0 || innerH <= 0) {
+        errors.push(`${item.id} (${label}): thick-container inner dimensions must be positive`);
+      }
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showInner === true) {
+        errors.push(`${item.id} (${label}): thick-container must not leak showInner: true`);
+      }
+    }
+    if (v.kind === 'four-quadrant-grid') {
+      if (Math.abs(v.point[0]) > v.maxCoord || Math.abs(v.point[1]) > v.maxCoord) {
+        errors.push(`${item.id} (${label}): four-quadrant-grid point out of bounds`);
+      }
+      if ((label === 'sprintVisual' || label === 'wordProblemVisual') && v.showCoords === true) {
+        errors.push(`${item.id} (${label}): four-quadrant-grid must not leak showCoords: true`);
+      }
+    }
+    if (v.kind === 'number-line-signed') {
+      if (v.min >= v.max) {
+        errors.push(`${item.id} (${label}): number-line-signed requires min < max`);
+      }
+      for (const mk of v.markers) {
+        if (mk.value < v.min || mk.value > v.max) {
+          errors.push(`${item.id} (${label}): number-line-signed marker ${mk.value} out of ${v.min}..${v.max}`);
+        }
       }
     }
   };

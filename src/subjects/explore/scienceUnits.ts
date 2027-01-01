@@ -4,12 +4,14 @@ import { SCIENCE_UNITS_G2_G3 } from './scienceUnitsG2G3';
 import { SCIENCE_UNITS_G4_G5 } from './scienceUnitsG4G5';
 import { SCIENCE_UNITS_GRADE6 } from './scienceUnitsGrade6';
 import { SCIENCE_UNITS_EXPANSION } from './scienceUnitsExpansion';
+import { SCIENCE_UNITS_WAVE2 } from './scienceUnitsWave2';
 
 export const SCIENCE_EXPLORE_UNITS: ExploreUnit[] = [
   ...SCIENCE_UNITS_G2_G3,
   ...SCIENCE_UNITS_G4_G5,
   ...SCIENCE_UNITS_GRADE6,
   ...SCIENCE_UNITS_EXPANSION,
+  ...SCIENCE_UNITS_WAVE2,
 ];
 
 export function getScienceUnitsByTier(tier: DifficultyTier): ExploreUnit[] {

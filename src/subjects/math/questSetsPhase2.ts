@@ -128,7 +128,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t1-symmetry',
     subjectId: 'math',
-    tier: 1,
+    tier: 3,
     title: 'Symmetry & Polygons',
     shortTag: 'Symmetry',
     accentHex: '#DB2777',
@@ -138,7 +138,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-sym-count',
         skillLabel: 'Lines of Symmetry',
-        tier: 1,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Fold So Both Halves Match!',
         conceptFormula: 'Square = 4 · Equilateral Triangle = 3 · Rectangle = 2',
@@ -172,7 +172,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-sym-identify',
         skillLabel: 'Symmetric Shapes',
-        tier: 1,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Check Vertical, Horizontal & Diagonal!',
         conceptFormula: 'Heart & Isosceles Triangle have 1 line · Hexagon has 6',
@@ -201,7 +201,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-poly-sides',
         skillLabel: 'Polygon Names & Sides',
-        tier: 1,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Count Straight Sides of Polygons!',
         conceptFormula: 'Pentagon = 5 · Hexagon = 6 · Octagon = 8',
@@ -234,7 +234,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t1-poly-classify',
         skillLabel: 'Classify Triangles & Quads',
-        tier: 1,
+        tier: 3,
         strand: 'geometry',
         conceptTitle: 'Equal Sides Name the Triangle!',
         conceptFormula: 'Equilateral = 3 equal · Isosceles = 2 equal',
@@ -921,7 +921,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
   {
     id: 'math-t4-decimal-ops',
     subjectId: 'math',
-    tier: 4,
+    tier: 3,
     title: 'Decimals & Hundredths',
     shortTag: 'Decimals',
     accentHex: '#059669',
@@ -931,7 +931,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-dec-tenths-op',
         skillLabel: 'Add & Subtract Tenths',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Line Up the Decimal Points!',
         conceptFormula: '0.4 + 0.3 = 0.7 · 1.6 + 0.8 = 2.4',
@@ -952,7 +952,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-dec-hundredths-op',
         skillLabel: 'Add & Subtract Hundredths',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Add Hundredths Like Cents!',
         conceptFormula: '0.35 + 0.27 = 0.62 (35 + 27 = 62 hundredths)',
@@ -973,7 +973,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-dec-frac-compare',
         skillLabel: 'Fractions vs Decimals',
-        tier: 4,
+        tier: 3,
         strand: 'fractions',
         conceptTitle: 'Convert Both to Hundredths to Compare!',
         conceptFormula: '4/10 = 0.40 > 0.38 · 7/100 = 0.07 < 0.70',
@@ -1000,7 +1000,7 @@ export const PHASE2_MATH_SETS: MathQuestSet[] = [
       {
         id: 'm-t4-dec-money-length',
         skillLabel: 'Money & Length Decimals',
-        tier: 4,
+        tier: 3,
         strand: 'word-problems',
         conceptTitle: '2-Step Decimal Add & Subtract!',
         conceptFormula: '$3.75 + $2.45 = $6.20 · $10.00 − $6.20 = $3.80',

@@ -445,6 +445,13 @@ const SET_FORMULA_ZH: Readonly<Record<string, string>> = {
   'math-g6-prisms-cylinders': '柱體體積 ＝ 底面積 × 高；長方體表面積 ＝ 2 × (長×寬 ＋ 長×高 ＋ 寬×高)',
   'math-g6-base-compare': '比較量 ＝ 基準量 × 比率；打折後價格 ＝ 原價 × (1 − 折扣率)',
   'math-g6-algebra-patterns': '移項反算求 x；雞兔假設全同類求差；年齡差不變；植樹看兩端決定間隔 ± 1',
+  'math-g4-rounding-triangles': '概數依規則取進位／捨去／四捨五入；三角形內角和 ＝ 180°；量角器從 0° 起始邊讀刻度',
+  'math-g5-frac-mult-mixed': '分數乘法＝分子乘分子、分母乘分母並約分；帶分數先化假分數；乘小於 1 會變小、大於 1 變大',
+  'math-g5-decimal-mult-units': '小數乘法先當整數算再點回總小數位數；1 公噸＝1,000 公斤；1 公頃＝100 公畝＝10,000 平方公尺',
+  'math-g6-frac-remainder-sectors': '分數餘數＝總量 − (滿份數 × 每份量)；扇形周長＝弧長 ＋ 2 × 半徑；圓環面積＝(R² − r²) × 3.14',
+  'math-g6-volume-surface-thick': '無蓋容積＝(長−2t)×(寬−2t)×(高−t)；有蓋高減 2t；表面積＝2 個底面積 ＋ 側面積',
+  'math-g6-speed-ratio-trees': '追趕時間＝差距 ÷ 速率差；平均速率＝總距離 ÷ 總時間；環狀植樹棵數＝間隔數；大數＝(和＋差) ÷ 2',
+  'math-g6-negatives-quadrants': '數線越右越大；絕對值是與 0 的非負距離；四象限先看 x 左右再看 y 上下',
 };
 
 const ITEM_FORMULA_ZH_RULES: ReadonlyArray<readonly [RegExp, string]> = [

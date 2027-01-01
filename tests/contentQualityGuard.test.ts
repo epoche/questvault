@@ -145,6 +145,8 @@ function checkZhuyinAlignment(
     { word: '阿卡迪亞', badZhuyin: 'ㄚ ㄎㄚˇ ㄉㄧˊ ㄧㄚˇ' },
     { word: '角色', badZhuyin: 'ㄐㄧㄠˇ ㄙㄜˋ' },
     { word: '參與', badZhuyin: 'ㄘㄢ ㄩˇ' },
+    { word: '公轉', badZhuyin: 'ㄍㄨㄥ ㄓㄨㄢˇ' },
+    { word: '擁有', badZhuyin: 'ㄩㄥ ㄧㄡˇ' },
     { word: '發酵', badZhuyin: 'ㄈㄚ ㄐㄧㄠˋ' },
     { word: '酵母', badZhuyin: 'ㄐㄧㄠˋ ㄇㄨˇ' },
     { word: '檜木', badZhuyin: 'ㄎㄨㄞˋ ㄇㄨˋ' },

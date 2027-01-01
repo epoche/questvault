@@ -389,7 +389,7 @@ export function matchClockMeasureUnitFromSkillKey(skillKey: string): ClockMeasur
   if (s.startsWith('g6 water displacement') || s.startsWith('g6 volume')) {
     return 'measure-g6-volume-displacement';
   }
-  if (s.startsWith('convert:')) return 'measure-conversions';
+  if (s.startsWith('convert:') || s.startsWith('convert small→big:')) return 'measure-conversions';
   return null;
 }
 
@@ -403,12 +403,18 @@ function buildClockMeasureMixedItem(
   rng: () => number,
   usedIds?: Set<string>,
 ): MixedWarmupItem {
-  const q = generateClockMeasureQuestion(unitId, seq, rng, {
+  const effectiveSeq =
+    unitId === 'measure-conversions' && skillWord.toLowerCase().includes('small→big')
+      ? 3 + (seq % 2)
+      : seq;
+  const q = generateClockMeasureQuestion(unitId, effectiveSeq, rng, {
     allowInteractive: false,
     usedIds,
   });
   const itemId = `mw-cm-${seq}-${q.id}`;
   const correctIdx = q.choices.indexOf(q.correctChoice);
+  const isSmallToBig =
+    q.visual.kind === 'conversion-ladder' && q.visual.directionHint === 'small-to-big';
   return {
     id: itemId,
     subjectTag: 'math',
@@ -417,7 +423,9 @@ function buildClockMeasureMixedItem(
     prompt: q.prompt,
     subHint:
       unitId === 'measure-conversions' || unitId === 'measure-multi-step'
-        ? '大單位轉小單位用「乘法」（先回想換算倍率再相乘／相加）！'
+        ? isSmallToBig
+          ? '小單位轉大單位用「除法」（先回想換算倍率再相除）！'
+          : '大單位轉小單位用「乘法」（先回想換算倍率再相乘／相加）！'
         : q.zhHint,
     speakText: q.prompt,
     speakLang: 'en-US',

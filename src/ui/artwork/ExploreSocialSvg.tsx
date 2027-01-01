@@ -851,6 +851,120 @@ export const ExploreSocialSvg: React.FC<ExploreSocialSvgProps> = ({
             </g>
           )}
 
+          {spec.mode === 'counties-parks' && (
+            <g data-social-visual="counties-parks">
+              {[
+                { x: 74, icon: '🏙️', title: '六都直轄市', sub: '北新桃中南高', color: '#2563EB' },
+                { x: 180, icon: '🏞️', title: '22 縣市與河川', sub: '濁水溪・高屏溪', color: '#0284C7' },
+                { x: 286, icon: '⛰️', title: '9 座國家公園', sub: '玉山・太魯閣・墾丁', color: '#059669' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="10.5" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '台灣分區 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'industry-population' && (
+            <g data-social-visual="industry-population">
+              {[
+                { x: 74, icon: '🌾', title: '一級產業', sub: '農林漁牧業', color: '#16A34A' },
+                { x: 180, icon: '🏭', title: '二級產業', sub: '製造與營建業', color: '#D97706' },
+                { x: 286, icon: '💻', title: '三級產業', sub: '服務・觀光・資訊', color: '#4F46E5' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {it.title}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '產業分類 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'history-turns' && (
+            <g data-social-visual="history-turns">
+              <line x1="40" y1="98" x2="320" y2="98" stroke="#5C4033" strokeWidth="3" />
+              {[
+                { x: 64, yr: '1874/1895', label: revealed ? '牡丹社・馬關' : '清末轉折', color: '#D97706' },
+                { x: 144, yr: '1930', label: revealed ? '霧社事件' : '日治抗爭', color: '#DC2626' },
+                { x: 224, yr: '1947/1953', label: revealed ? '二二八・土改' : '戰後重建', color: '#2563EB' },
+                { x: 300, yr: '1987/1995', label: revealed ? '解嚴・健保' : '民主福利', color: '#059669' },
+              ].map((n) => (
+                <g key={n.x}>
+                  <circle cx={n.x} cy="98" r="10" fill={n.color} stroke="#FFFFFF" strokeWidth="2.2" />
+                  <text x={n.x} y="76" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#4A3426">{n.yr}</text>
+                  <text x={n.x} y="126" textAnchor="middle" fontSize="9.5" fontWeight="900" fill={n.color}>{n.label}</text>
+                </g>
+              ))}
+              <text x="180" y="42" textAnchor="middle" fontSize="11" fontWeight="900" fill="#4A3426">
+                台灣近代歷史關鍵里程碑
+              </text>
+            </g>
+          )}
+
+          {spec.mode === 'civil-law-18' && (
+            <g data-social-visual="civil-law-18">
+              {[
+                { x: 74, icon: '⚖️', title: '民法 18 歲', sub: '2023 新制成年', color: '#7C3AED' },
+                { x: 180, icon: '🗳️', title: '投票 20 歲', sub: '憲法選舉權', color: '#2563EB' },
+                { x: 286, icon: '🛒', title: '消保 7 日', sub: '網購猶豫期', color: '#059669' },
+              ].map((it, idx) => (
+                <g key={idx}>
+                  <rect x={it.x - 48} y="44" width="96" height="106" rx="14" fill="#FFFFFF" stroke={it.color} strokeWidth="2" />
+                  <text x={it.x} y="82" textAnchor="middle" fontSize="26">{it.icon}</text>
+                  <text x={it.x} y="112" textAnchor="middle" fontSize="11" fontWeight="900" fill={it.color}>
+                    {revealed ? it.title : `法治焦點 ${idx + 1}`}
+                  </text>
+                  <text x={it.x} y="134" textAnchor="middle" fontSize="9" fontWeight="800" fill="#5C4033">
+                    {revealed ? it.sub : '權利與年齡 ?'}
+                  </text>
+                </g>
+              ))}
+            </g>
+          )}
+
+          {spec.mode === 'contour-econ' && (
+            <g data-social-visual="contour-econ">
+              {/* Left: Contour rings (west/甲 dense = steep, east/乙 sparse = gentle) */}
+              <rect x="24" y="34" width="148" height="122" rx="12" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.8" />
+              <ellipse cx="98" cy="94" rx="54" ry="34" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.6" />
+              <ellipse cx="90" cy="94" rx="34" ry="22" fill="#BAE6FD" stroke="#0284C7" strokeWidth="1.6" />
+              <ellipse cx="82" cy="94" rx="15" ry="10" fill="#7DD3FC" stroke="#0369A1" strokeWidth="1.6" />
+              <text x="36" y="97" textAnchor="middle" fontSize="9" fontWeight="900" fill="#0369A1">甲</text>
+              <text x="160" y="97" textAnchor="middle" fontSize="9" fontWeight="900" fill="#0369A1">乙</text>
+              <text x="36" y="110" textAnchor="middle" fontSize="8" fontWeight="800" fill="#64748B">西</text>
+              <text x="160" y="110" textAnchor="middle" fontSize="8" fontWeight="800" fill="#64748B">東</text>
+              <text x="98" y="50" textAnchor="middle" fontSize="10" fontWeight="900" fill="#0369A1">
+                {revealed ? '等高線密＝陡・疏＝緩' : '觀察甲（西）乙（東）線距'}
+              </text>
+              <text x="98" y="146" textAnchor="middle" fontSize="9" fontWeight="800" fill="#4A3426">
+                {revealed ? '甲（西側）較陡・乙（東側）較緩' : '哪一側坡度比較陡？'}
+              </text>
+              {/* Right: Opportunity cost & Supply/Demand */}
+              <rect x="188" y="34" width="148" height="122" rx="12" fill="#FFFFFF" stroke="#D97706" strokeWidth="1.8" />
+              <text x="262" y="56" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#B45309">理財與選擇</text>
+              <text x="262" y="88" textAnchor="middle" fontSize="22">⚖️ 💳</text>
+              <text x="262" y="118" textAnchor="middle" fontSize="9.2" fontWeight="900" fill="#4A3426">
+                {revealed ? '機會成本＝放棄最佳選項' : '資源有限須取捨'}
+              </text>
+              <text x="262" y="142" textAnchor="middle" fontSize="9" fontWeight="800" fill="#57534E">
+                {revealed ? '供不應求漲價・數位記帳' : '供需與電子支付'}
+              </text>
+            </g>
+          )}
+
           <SocialCaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#4C1D95" />
         </svg>
       );

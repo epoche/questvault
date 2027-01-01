@@ -12,7 +12,7 @@ Load this reference when adding or editing content in `src/subjects/**`, `src/co
   - Keep `tests/contentQualityGuard.test.ts` updated whenever encountering tricky MOE polyphones (e.g., `下載 ㄒㄧㄚˋ ㄗㄞˇ`, `塑膠 ㄙㄨˋ ㄐㄧㄠ` per 2021 MOE 簡編本, `說服 ㄕㄨㄛ ㄈㄨˊ`, `傍晚 ㄅㄤ ㄨㄢˇ`, `壓軸 ㄧㄚ ㄓㄡˊ`, `紅檜 ㄏㄨㄥˊ ㄍㄨㄟˋ`, `分泌 ㄈㄣ ㄇㄧˋ`, `法國 ㄈㄚˇ ㄍㄨㄛˊ`, `東亞 ㄉㄨㄥ ㄧㄚˋ`, `馬偕 ㄇㄚˇ ㄐㄧㄝ`).
   - Render mixed CJK + digits with atomic inline spans (`RubyWord` / `RubySentence`) so post-digit Zhuyin never shifts; verify in `happy-dom` tests.
   - Default Zhuyin toggle (`showZhuyin`) is ON (`true`, tailored for US-raised learners); one-tap toggle turns it off.
-- **Taiwan 108 Curriculum Pairing**: Normalize **`臺 → 台`** in all keyword matchers and search filters (`externalCourseTemplates.ts`, search helpers) so textbook titles never miss matches.
+- **Taiwan 108 Curriculum Pairing**: Normalize **`臺 → 台`** in all keyword matchers and search filters (`externalCourseTemplates.ts`, search helpers) so textbook titles never miss matches, and enforce `ONESTUDY_MAX_TIER_GAP = 1` so G5/G6 external lessons never silently downgrade to G2/G3 QuestVault units.
 
 ---
 
@@ -40,4 +40,4 @@ Load this reference when adding or editing content in `src/subjects/**`, `src/co
   - Never hardcode catalog totals in analytics or UI copy (e.g., never write stale `"450 詞"`).
   - Always compute denominators dynamically from live catalogs and count numerators via deduplicated built-in ID whitelists identically in `src/core/analytics.ts` and `src/ui/views/ParentView.tsx` so `0 <= completed <= total` holds unconditionally even with custom/legacy backups.
 - **Anti-Dead-Feature Rule**: Whenever adding a new content field to a curriculum record (e.g., `starterFlashcards` alongside `pairedQuestHint`), verify no upstream conditional short-circuits it and add a `happy-dom` UI test proving it renders visibly.
-- **Weekly Gatekeeper Exam**: Preserve the 466-item held-out bank (100% Pool A/B coverage across 233 static units), anti-repeat FNV-1a fingerprints, once-weekly reward cap, max 2 retakes/day, and anti-spoiler dual-track A4 printing.
+- **Weekly Gatekeeper Exam**: Preserve the 486-item held-out bank (100% Pool A/B coverage across 243 static units), anti-repeat FNV-1a fingerprints, once-weekly reward cap, max 2 retakes/day, and anti-spoiler dual-track A4 printing.
