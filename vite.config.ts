@@ -165,9 +165,6 @@ export default defineConfig({
                   return 'subject-english-phase4';
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
-                if (id.includes('/src/subjects/chinese/chineseCustomParser')) {
-                  return 'shared-core';
-                }
                 if (id.includes('/src/subjects/chinese/readingQuestsExpansion')) {
                   return 'subject-chinese-reading-exp';
                 }
@@ -295,7 +292,14 @@ export default defineConfig({
                 if (id.includes('/src/core/cloudSyncScript')) {
                   return 'cloud-sync-tools';
                 }
-                if (id.includes('/src/core/roomCatalog')) return 'shared-core';
+                if (
+                  id.includes('/src/core/placementScoring') ||
+                  id.includes('/src/core/mastery') ||
+                  id.includes('/src/core/date') ||
+                  id.includes('/src/core/roomCatalog')
+                ) {
+                  return 'shared-core';
+                }
                 if (
                   id.includes('/src/core/packs.ts') ||
                   id.includes('/src/core/packsPhase2D') ||

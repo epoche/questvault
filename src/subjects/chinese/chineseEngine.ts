@@ -1,6 +1,6 @@
 import { getDueReviewItems, getTrickyWords } from '../../core/mastery';
 import type { WordMasteryRecord } from '../../core/types';
-import { getLocalDateKey } from '../english/runEngine';
+import { getLocalDateKey } from '../../core/date';
 import { getConfusableDistractors } from './confusableDistractors';
 import type {
   ChineseRunPlan,
