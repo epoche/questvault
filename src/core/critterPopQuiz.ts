@@ -14,7 +14,7 @@ export interface CritterPopQuiz {
   choices: [string, string];
   correctIndex: 0 | 1;
   tip: string;
-  /** True when generated from one of the 80 Storybook Edition bilingual lore cards */
+  /** True when generated from one of the 96 Storybook Edition bilingual lore cards */
   isStorybookTrivia?: boolean;
 }
 
@@ -87,7 +87,7 @@ function buildStorybookLoreQuiz(col: Collectible, safeSeed: number): CritterPopQ
       subject: 'chinese',
       word: lore.zhName,
       zhuyin: lore.zhNameZhuyin,
-      prompt: '🎨 繪本夥伴小百科：哪句英文介紹說的是牠？',
+      prompt: '🎨 繪本夥伴小百科：哪句英文介紹說的是這位夥伴？',
       speakText: lore.zhName,
       speakLang: 'zh-TW',
       choices,
@@ -105,7 +105,7 @@ function buildStorybookLoreQuiz(col: Collectible, safeSeed: number): CritterPopQ
     id: `room-quiz-sb-en-${col.id}-${safeSeed}`,
     subject: 'english',
     word: col.name,
-    prompt: '🎨 繪本夥伴小百科：哪句中文介紹說的是牠？',
+    prompt: '🎨 繪本夥伴小百科：哪句中文介紹說的是這位夥伴？',
     speakText: col.name,
     speakLang: 'en-US',
     choices,
@@ -117,7 +117,7 @@ function buildStorybookLoreQuiz(col: Collectible, safeSeed: number): CritterPopQ
 
 /**
  * Builds a fast, kid-friendly 2-choice pop quiz bubble from:
- * 1. Storybook Edition bilingual lore trivia (when interacting with one of the 80 Storybook buddies), or
+ * 1. Storybook Edition bilingual lore trivia (when interacting with one of the 96 Storybook buddies), or
  * 2. The player's weak/practiced English (with same-POS distractor matching) or Traditional Chinese words.
  * Lives in its own module so App.tsx can import critterCare state updaters without pulling
  * the full English & Chinese word catalogs into the eager entry chunk.
@@ -129,7 +129,7 @@ export function buildCritterPopQuiz(
 ): CritterPopQuiz {
   const safeSeed = Math.abs(Math.floor(Number.isFinite(seed) ? seed : 1));
 
-  // If the interacted room buddy is one of the 80 Storybook Edition critters, mix in bilingual lore trivia (~67%)
+  // If the interacted room buddy is one of the 96 Storybook Edition collectibles, mix in bilingual lore trivia (~67%)
   if (critterId && safeSeed % 3 !== 2) {
     const col = getCollectibleById(critterId);
     if (col?.lore) {

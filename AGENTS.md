@@ -16,8 +16,8 @@
 
 | 真相領域 | 唯一真相來源（切勿在文件重複抄寫目錄細節） |
 | :--- | :--- |
-| 題庫／盲盒／成就／擺飾總數 | [`tests/catalogInvariants.test.ts`](tests/catalogInvariants.test.ts)（現行 G2–G6、58 包 470 隻、47 成就、28 擺飾） |
-| 視覺系統、三軌風格與 221 WebP 規格 | [`DESIGN.md`](DESIGN.md) ＋ [`src/ui/designTokens.ts`](src/ui/designTokens.ts) |
+| 題庫／盲盒／成就／擺飾總數 | [`tests/catalogInvariants.test.ts`](tests/catalogInvariants.test.ts)（現行 G2–G6、60 包 486 隻、47 成就、28 擺飾） |
+| 視覺系統、三軌風格與 255 WebP 規格 | [`DESIGN.md`](DESIGN.md) ＋ [`src/ui/designTokens.ts`](src/ui/designTokens.ts) |
 | 領域術語與模組定義 | [`GLOSSARY.md`](GLOSSARY.md) |
 | 重大架構決策（PWA / 語音 / WebP / 雲端同步） | [`docs/adr/`](docs/adr/)（`0001`–`0009`） |
 | 玩家資料結構（116 鍵） | [`src/core/types.ts`](src/core/types.ts)（`PlayerState`） |
@@ -87,12 +87,12 @@
 npm ci                 # 乾淨安裝相依套件
 npm run verify:gate    # Layer 1：tsc --noEmit + 全量 Vitest（含全部靜態/同步/內容守門）
 npm run build          # 正式建置 dist/（自動雜湊注入 PWA dist/sw.js 離線清單）
-npm run verify:dist    # Layer 3：JS 分包紅線 + public↔dist 221 WebP 遞移預算 + SW 預快取驗證
+npm run verify:dist    # Layer 3：JS 分包紅線 + public↔dist 255 WebP 遞移預算 + SW 預快取驗證
 npm run verify:all     # 一次跑完 verify:gate + build + verify:dist
 python3 e2e/smoke.py --dist dist                              # 四視口幾何、壓力存檔與 WebP 實載 E2E
 python3 scripts/optimize_art.py --src <in> --dst <out.webp>   # 壓縮 1600×900 繪本 WebP 資產
 ```
 
-- **自動化守門套件**：`tests/engineeringGuard.test.ts`（位元組上限／Skill 完整性／沙盒／語音／減動態／`PlayerState` 116 鍵雙點同步／密鑰／CI 同步）、`tests/designSystemGuard.test.ts`（設計系統與 SVG 守門）、`tests/storybookPacks.test.ts`（221 WebP 二進位／Alpha／零孤兒）、`tests/contentQualityGuard.test.ts`（MOE 正字注音／防破題／數學 Fuzz）、`tests/catalogInvariants.test.ts`（全站目錄單一真相）。
+- **自動化守門套件**：`tests/engineeringGuard.test.ts`（位元組上限／Skill 完整性／沙盒／語音／減動態／`PlayerState` 116 鍵雙點同步／密鑰／CI 同步）、`tests/designSystemGuard.test.ts`（設計系統與 SVG 守門）、`tests/storybookPacks.test.ts`（255 WebP 二進位／Alpha／零孤兒）、`tests/contentQualityGuard.test.ts`（MOE 正字注音／防破題／數學 Fuzz）、`tests/catalogInvariants.test.ts`（全站目錄單一真相）。
 - **核心引擎**：`src/core/repository.ts` & `stateMerge.ts`（持久化與 PN-Counter 雙向合併）、`src/core/cloudSync*.ts` & `dailyProgressDigest.ts`（ADR-0009 家庭私有雲端同步與每日日報）、`src/core/playerActions.ts` & `src/ui/SessionRouter.tsx`（跨科結算與任務路由）、`src/core/exam/`（每週把關考卷）、`src/core/externalCourses*.ts` / `dailyLedger.ts` / `weeklySchedule.ts` / `weeklyReport*.ts`（OneStudy+ 114 冊、返台藍圖與週報）、`src/core/voiceMemoStore.ts` & `handwritingMemoStore.ts`（IndexedDB 語音與手寫）、`src/subjects/english/spellingExamEngine.ts`（Spelling 500 詞備賽與倒數 SRS）。
 - **建置與部署**：`vite.config.ts`（葉子分包與 PWA 雙快取注入）、`scripts/verify_dist.mjs`（本地／CI 共用發行驗收）、`e2e/smoke.py`、`.github/workflows/deploy-pages.yml`。

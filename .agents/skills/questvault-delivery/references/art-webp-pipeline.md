@@ -28,7 +28,7 @@ Load this reference when generating or editing WebP assets under `public/art/**`
   - Classic 390 SVG mascots inside 2.5D rooms render via `CollectibleArt variant="figurine"` (warm-white die-cut acrylic standee rim + sculpted honey-oak pedestal, gold when Shiny + `ambientMood: 'day' | 'night'`).
   - Storybook Edition mascots render directly as zero-halo transparent watercolor figurines (`public/art/figurines/*.webp`) with `ambientMood` day/night lighting fusion.
 - **800×450 Room Spatial Safety**: All room decor positions and grounded contact shadows across all 8 rooms MUST pass `tests/phase6B.test.ts` bounds (`<= 450`) and pairwise non-overlap assertions, plus 1:1 `ROOM_DECOR_ART_META` parity in `tests/designSystemGuard.test.ts`.
-- **Two-Wing Market 12-Pack Threshold**: The default `🎨 繪本典藏館` currently ships 10 themes with `MARKET_PAGE_SIZE = 12`. Once Storybook themes exceed 12, pagination engages automatically — add thematic sub-filter pills (Taiwan / World / Nature / Fairytale) when crossing that threshold.
+- **Two-Wing Market 12-Pack Threshold**: The default `🎨 繪本典藏館` currently ships 12 themes with `MARKET_PAGE_SIZE = 12`. Once Storybook themes exceed 12, pagination engages automatically — add thematic sub-filter pills (Taiwan / World / Nature / Fairytale) when crossing that threshold.
 
 ---
 

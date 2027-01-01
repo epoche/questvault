@@ -81,7 +81,9 @@ export type PackId =
   | 'us-parks'
   | 'ocean-coral'
   | 'tw-festivals'
-  | 'fairytale-music';
+  | 'fairytale-music'
+  | 'princess-classic'
+  | 'princess-legends';
 
 export interface RarityConfig {
   id: Rarity;

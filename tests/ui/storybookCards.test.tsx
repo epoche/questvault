@@ -30,7 +30,7 @@ afterAll(() => {
 });
 
 describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion & Room Integration', () => {
-  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across Wave 1–3 packs', () => {
+  it('renders bespoke PackEnvelopeArt textures & watercolor figurine emblems with zero duplicate SVG IDs across Wave 1–4 packs', () => {
     const { container } = render(
       <div>
         <PackEnvelopeArt packId="tw-nightmarket" size={116} foilSheen />
@@ -44,16 +44,20 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
         <PackEnvelopeArt packId="ocean-coral" size={116} foilSheen />
         <PackEnvelopeArt packId="tw-festivals" size={116} foilSheen />
         <PackEnvelopeArt packId="fairytale-music" size={116} foilSheen />
+        <PackEnvelopeArt packId="princess-classic" size={116} foilSheen />
+        <PackEnvelopeArt packId="princess-legends" size={116} foilSheen />
       </div>,
     );
 
     const pouches = container.querySelectorAll('[data-pack-edition="storybook"]');
-    expect(pouches).toHaveLength(11);
+    expect(pouches).toHaveLength(13);
     expect(pouches[0].getAttribute('data-pack-texture')).toBe('tw-nightmarket');
     expect(pouches[7].getAttribute('data-pack-texture')).toBe('us-parks');
     expect(pouches[8].getAttribute('data-pack-texture')).toBe('ocean-coral');
     expect(pouches[9].getAttribute('data-pack-texture')).toBe('tw-festivals');
     expect(pouches[10].getAttribute('data-pack-texture')).toBe('fairytale-music');
+    expect(pouches[11].getAttribute('data-pack-texture')).toBe('princess-classic');
+    expect(pouches[12].getAttribute('data-pack-texture')).toBe('princess-legends');
 
     const images = Array.from(container.querySelectorAll('svg image')).map((el) =>
       el.getAttribute('href'),
@@ -62,10 +66,14 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(images).toContain('./art/packs/ocean-coral.webp');
     expect(images).toContain('./art/packs/tw-festivals.webp');
     expect(images).toContain('./art/packs/fairytale-music.webp');
+    expect(images).toContain('./art/packs/princess-classic.webp');
+    expect(images).toContain('./art/packs/princess-legends.webp');
     expect(images).toContain('./art/figurines/uspk-yellowstone-otter.webp');
     expect(images).toContain('./art/figurines/ocrl-sea-otter.webp');
     expect(images).toContain('./art/figurines/twfs-pomelo-shiba.webp');
     expect(images).toContain('./art/figurines/ftms-swan-ballerina.webp');
+    expect(images).toContain('./art/figurines/prcl-glass-slipper.webp');
+    expect(images).toContain('./art/figurines/prlg-little-mermaid.webp');
 
     // Verify 0 duplicate SVG defs IDs when mounted concurrently
     const ids = Array.from(container.querySelectorAll('svg [id]')).map((el) => el.getAttribute('id'));
@@ -73,7 +81,7 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('defaults MarketView to 🎨 繪本典藏館 (10 packs), paginates ✨ 經典盲盒館 (12/page), and supports cross-wing search & quick filters', () => {
+  it('defaults MarketView to 🎨 繪本典藏館 (12 packs), paginates ✨ 經典盲盒館 (12/page), and supports cross-wing search & quick filters', () => {
     const nmItems = getCollectiblesByPack('tw-nightmarket');
     const vault: Record<string, number> = { 'critter-sprout-bunny': 1 };
     for (const item of nmItems) vault[item.id] = 1;
@@ -84,11 +92,11 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
       <MarketView player={player} onOpenPack={onOpenPack} onGoToQuests={vi.fn()} />,
     );
 
-    // Default wing is Storybook Editions (10 packs only, zero classic clutter; no claim dot when onClaimPackCompletion omitted)
+    // Default wing is Storybook Editions (12 packs filling exact MARKET_PAGE_SIZE=12, zero classic clutter)
     expect(screen.getByTestId('market-wing-storybook').getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByTestId('market-wing-storybook-bonus-dot')).toBeNull();
     expect(screen.getByTestId('market-storybook-showcase')).toBeTruthy();
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(10);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(12);
     for (const id of [
       'tw-nightmarket',
       'tw-wildlife',
@@ -100,24 +108,26 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
       'ocean-coral',
       'tw-festivals',
       'fairytale-music',
+      'princess-classic',
+      'princess-legends',
     ]) {
       expect(screen.getAllByTestId(`market-pack-card-${id}`)).toHaveLength(1);
     }
 
-    // Hide Completed hides completed tw-nightmarket (10 -> 9 packs)
+    // Hide Completed hides completed tw-nightmarket (12 -> 11 packs)
     const hideCompletedBtn = screen.getByTestId('market-filter-hide-completed');
     fireEvent.click(hideCompletedBtn);
     expect(hideCompletedBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByTestId('market-pack-card-tw-nightmarket')).toBeNull();
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(9);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(11);
 
     // Affordable Only with 30 Tokens hides 35-Token Storybook packs -> friendly empty state + reset
     fireEvent.click(screen.getByTestId('market-filter-affordable'));
     expect(screen.getByTestId('market-empty-state')).toBeTruthy();
     fireEvent.click(screen.getByTestId('market-reset-filters'));
-    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(10);
+    expect(container.querySelectorAll('[data-testid^="market-pack-card-"]')).toHaveLength(12);
 
-    // Cross-wing instant live search finds Classic ("Origami") AND Wave 3 Storybook ("優勝美地", "鯨鯊") from Storybook wing
+    // Cross-wing instant live search finds Classic ("Origami") AND Wave 3/4 Storybook ("優勝美地", "鯨鯊", "灰姑娘", "花木蘭")
     const searchInput = screen.getByTestId('market-search-input');
     fireEvent.change(searchInput, { target: { value: 'Origami' } });
     expect(screen.getByTestId('market-search-status')).toBeTruthy();
@@ -129,6 +139,12 @@ describe('Taiwan Storybook Editions — UI, 3D Flip Lore, Audio, Reduced Motion 
 
     fireEvent.change(searchInput, { target: { value: '鯨鯊' } });
     expect(screen.getByTestId('market-pack-card-ocean-coral')).toBeTruthy();
+
+    fireEvent.change(searchInput, { target: { value: '灰姑娘' } });
+    expect(screen.getByTestId('market-pack-card-princess-classic')).toBeTruthy();
+
+    fireEvent.change(searchInput, { target: { value: '花木蘭' } });
+    expect(screen.getByTestId('market-pack-card-princess-legends')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('market-search-clear'));
     expect(screen.queryByTestId('market-search-status')).toBeNull();

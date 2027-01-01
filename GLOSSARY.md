@@ -1,6 +1,6 @@
 # QuestVault Domain Glossary (GLOSSARY.md)
 
-QuestVault is an offline-first, zero-login multi-subject learning PWA spanning **Grade 2 through Grade 6** (`DifficultyTier = 1 | 2 | 3 | 4 | 5`, bridging US Grade 4 learners smoothly to Taiwan Junior High Grade 7), built around a unified Token & Star Dust economy, **58 Mystery Packs / 470 Collectibles** (48 Classic SVG packs + 10 Storybook Watercolor Editions), Hardcover Vault, **Critter Room 5.0**, **5-Arcade Hall**, **Weekly Gatekeeper Exams**, **OneStudy+ Return-to-Taiwan Hub**, and optional **Family Private Cloud Sync (ADR-0009)**.
+QuestVault is an offline-first, zero-login multi-subject learning PWA spanning **Grade 2 through Grade 6** (`DifficultyTier = 1 | 2 | 3 | 4 | 5`, bridging US Grade 4 learners smoothly to Taiwan Junior High Grade 7), built around a unified Token & Star Dust economy, **60 Mystery Packs / 486 Collectibles** (48 Classic SVG packs + 12 Storybook Watercolor Editions), Hardcover Vault, **Critter Room 5.0**, **5-Arcade Hall**, **Weekly Gatekeeper Exams**, **OneStudy+ Return-to-Taiwan Hub**, and optional **Family Private Cloud Sync (ADR-0009)**.
 
 ---
 
@@ -70,11 +70,11 @@ Auto-assembled non-repeating weekly exam drawing from a **426-item held-out bank
 Endless Blitz, Boba Café, Star Sea Fishing (14-species aquarium), Critter Boss Battle, and Critter Tower Defense — sharing a daily Arcade Token pool (`150`, Blitz sub-cap `120`), in-session deduplication, and full `wordMastery` / `runHistory` integration.
 
 **Two-Wing Boutique Market & Hardcover Vault**:
-- **Market**: Defaults to `🎨 繪本典藏館` (**10 Storybook Editions**, 35 Tokens, 80 full-art 3:4 watercolor flip-lore cards + 80 transparent figurines) with one-tap switch to `✨ 經典盲盒館` (**48 Classic Packs**, 390 SVG collectibles, Taiwan TC search aliases), Soft Pity (10/15) + independent Legendary+ Pity (35), `×5` burst opens, and anti-accidental `ConfirmOpenPackModal`.
+- **Market**: Defaults to `🎨 繪本典藏館` (**12 Storybook Editions**, 35 Tokens, 96 full-art 3:4 watercolor flip-lore cards + 96 transparent figurines) with one-tap switch to `✨ 經典盲盒館` (**48 Classic Packs**, 390 SVG collectibles, Taiwan TC search aliases), Soft Pity (10/15) + independent Legendary+ Pity (35), `×5` burst opens, and anti-accidental `ConfirmOpenPackModal`.
 - **Vault**: Paginated binder (`24/page`), collapsible Fusion Workshop (3→1 Shiny, 5→1 Fusion, Star Dust Wish), multi-select 6-rarity filters, 6-slot Favorites shelf, 3D flip inspection modal, and room residency badges.
 
 **Critter Room 5.0 (我的盲盒小屋)**:
-8 2.5D watercolor diorama WebPs (`1600×900`) + **28 transparent watercolor decor WebPs** (12 starter + 4 Adventure exclusives + 12 Boutique Furniture Workshop items) + 80 transparent Storybook figurines & 390 Classic acrylic standees (`ambientMood` day/night fusion), strict 1-room residency per species, 3 layout presets/room, Daily Buddy Quest, offline Polaroid PNG export (`RoomPostcardExporter.ts`), Web Audio cozy sound box (`ambientSound.ts`), night lights, party dance, and Lv.1→Lv.5 Friendship care (including Storybook cross-lingual lore pop-quizzes).
+8 2.5D watercolor diorama WebPs (`1600×900`) + **28 transparent watercolor decor WebPs** (12 starter + 4 Adventure exclusives + 12 Boutique Furniture Workshop items) + 96 transparent Storybook figurines & 390 Classic acrylic standees (`ambientMood` day/night fusion), strict 1-room residency per species, 3 layout presets/room, Daily Buddy Quest, offline Polaroid PNG export (`RoomPostcardExporter.ts`), Web Audio cozy sound box (`ambientSound.ts`), night lights, party dance, and Lv.1→Lv.5 Friendship care (including Storybook cross-lingual lore pop-quizzes).
 
 **6-Tab Parent Corner & Return-to-Taiwan Hub (`src/ui/views/parent/`)**:
 PIN / adult-math-gated dashboard (**總覽 / OneStudy+ / 每週排課 / 每週考卷 / 學習紀錄 / 設定**) featuring **Today Digest Card**, 2-year flexible trend ledger (`dailyLedger.ts`), **47 Achievements**, solo re-verification queue (`soloCheck.ts`), **OneStudy+ 114 official Taiwan 115-year textbooks** (南一／康軒／翰林 G2–G6, 60s voice memos, +3-day delayed reviews, Return-to-Taiwan realistic buffer blueprint, and zero-pollution `priorCompleted` batch marking), Mon–Fri Smart Schedule + Sat–Sun Weekend Buffer, Family Cloud Sync panel, and A4 PDF / 3-layer hardened Apps Script Weekly Report.

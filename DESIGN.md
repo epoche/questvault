@@ -18,7 +18,7 @@
 Every visual element in QuestVault belongs to one of three harmonized lanes. **Never mix lane rules** (for example, never put harsh `#000000` vector cartoon outlines inside a cozy watercolor studio, and never sacrifice legibility in an academic diagram for vague decorative wash):
 
 ### Lane 1 — Storybook Watercolor WebP (Hero Worlds & Collectibles)
-- **Where**: 8 Critter Rooms (`public/art/rooms/`), 3 Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing), 28 Transparent Decor Props (`public/art/decor/`), 22 Pack Foil Covers (`public/art/packs/`), 80 Full-Art Storybook Cards (`public/art/cards/`), and 80 Transparent Watercolor Figurines (`public/art/figurines/`).
+- **Where**: 8 Critter Rooms (`public/art/rooms/`), 3 Storybook Scene Backdrops (`public/art/scenes/` — Adventure Map, Boba Café, Deep-Sea Fishing), 28 Transparent Decor Props (`public/art/decor/`), 24 Pack Foil Covers (`public/art/packs/`), 96 Full-Art Storybook Cards (`public/art/cards/`), and 96 Transparent Watercolor Figurines (`public/art/figurines/`).
 - **Art Direction**: Hand-painted children's picture-book watercolor & gouache with delicate **warm cocoa brown ink contours (`#5C4033` / `#4A3426`)**, soft cream paper grain, cozy sunlit bounce light, and gentle storybook proportions.
 - **Strict Rules**:
   - **Style-Reference Locking**: Every new `generate_image` call MUST pass an existing storybook room WebP (typically `public/art/rooms/strawberry-cafe.webp`, `boba-beach.webp`, or `coral-pearl-palace.webp`) in `ImagePaths`.
@@ -27,7 +27,7 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
   - **2-Up Dynamic Seam Splitting**: When generating 2 figurines side-by-side in a 16:9 sheet, detect the cut seam using the **vertical minimum foreground projection column** (never hardcode `50%`, which clips wide noses, wings, or whiskers).
   - **Dual-Backdrop Alpha QA**: Every transparent cutout (`decor/*.webp`, `figurines/*.webp`) MUST carry a true WebP Alpha channel and pass visual inspection on a split **Warm Wood + Dark Indigo (`#1E1B4B`)** QA contact sheet with zero pale halo.
   - **Subpath-Safe `./art/` & Non-Blocking Overlays**: Always reference art assets via relative `./art/...` paths (never leading `/art/...`, which 404s under GitHub Pages `/questvault/`), and mark decorative scene images and scrim overlays with `pointer-events-none` so interactive controls remain clickable.
-  - **Exact Tiered Budgets** (221 WebPs total, enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
+  - **Exact Tiered Budgets** (255 WebPs total, enforced by `tests/storybookPacks.test.ts` + `.github/workflows/deploy-pages.yml`):
     - `rooms/*.webp`: `1600×900`, `< 250 kB`
     - `scenes/*.webp`: `1200×675`, `< 200 kB`
     - `decor/*.webp`: Alpha required, longest edge `240px`, `< 50 kB`
@@ -82,7 +82,7 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
 
 - **Warm Neutral Discipline**: In Tailwind UI classes, prefer warm `stone-*` / `amber-*` / `orange-*` neutrals (`border-stone-200`, `text-stone-700`, `bg-[#FAF7F2]`) over cold blue-gray `gray-*` / `slate-*` whenever building card shells, modals, or trays so every page shares one sunlit atmosphere.
 
-### Rarity Tiers (6 Tiers, 58 Packs / 470 Collectibles)
+### Rarity Tiers (6 Tiers, 60 Packs / 486 Collectibles)
 
 | Rarity | Base Drop Rate | Badge / Glow Color | Resale Tokens | Standard Melt Dust |
 | :--- | :--- | :--- | :--- | :--- |
@@ -93,7 +93,7 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
 | Legendary | 2.7% | `#D97706` (Solar Gold) | 75 | 25 |
 | Chroma | 0.8% | Iridescent Prismatic Foil (`#EC4899` → `#06B6D4` → `#F59E0B`) | 150 | 60 |
 
-- **Pack Economy**: 48 Classic Packs (Mini 20 / Standard 25 / Deluxe 30 Tokens, 390 SVG collectibles) + **10 Storybook Edition Packs** (Deluxe 35 Tokens each, 80 full-art 3:4 watercolor flip-lore cards + 80 transparent figurines, +50 Tokens & +25 Star Dust set completion reward).
+- **Pack Economy**: 48 Classic Packs (Mini 20 / Standard 25 / Deluxe 30 Tokens, 390 SVG collectibles) + **12 Storybook Edition Packs** (Deluxe 35 Tokens each, 96 full-art 3:4 watercolor flip-lore cards + 96 transparent figurines, +50 Tokens & +25 Star Dust set completion reward).
 - **Soft Pity & Guarantees**: 2× Epic+/Legendary+/Chroma odds starting at 10 dry pulls; guaranteed Epic+ at 15 dry pulls; independent guaranteed Legendary+ at 35 non-Legendary/Chroma pulls.
 
 ---
@@ -101,9 +101,9 @@ Every visual element in QuestVault belongs to one of three harmonized lanes. **N
 ## 5. Visual Zones & Spatial Atmosphere
 
 1. **Quest HQ (`HomeView`, `TodayMissionBoard` & Run Stages)**: Crisp white/warm-ivory cards over sunlit `#FAF7F2`, paired with `BLOOKET_CHOICE_PALETTE` four-color tactile answer buttons and grade-adaptive G2–G6 shelves.
-2. **Two-Wing Boutique Pack Market (`MarketView`)**: Warm golden boutique counter (`#FFFDF7` → `#FFF2D9`), defaulting to `🎨 繪本典藏館` (10 deluxe storybook themes, `MARKET_PAGE_SIZE = 12` — auto-paginates once >12 themes), one-tap switch to `✨ 經典盲盒館` (48 packs, 8 categories, 12/page pagination), cross-wing live CN/EN search (including 48 classic pack Taiwan TC aliases), quick filters (`隱藏已集齊` / `只看買得起`), and anti-accidental `ConfirmOpenPackModal`.
+2. **Two-Wing Boutique Pack Market (`MarketView`)**: Warm golden boutique counter (`#FFFDF7` → `#FFF2D9`), defaulting to `🎨 繪本典藏館` (12 deluxe storybook themes, `MARKET_PAGE_SIZE = 12` — auto-paginates once >12 themes), one-tap switch to `✨ 經典盲盒館` (48 packs, 8 categories, 12/page pagination), cross-wing live CN/EN search (including 48 classic pack Taiwan TC aliases), quick filters (`隱藏已集齊` / `只看買得起`), and anti-accidental `ConfirmOpenPackModal`.
 3. **Hardcover Collector Binder (`VaultView`)**: Warm linen binder spine (`#FFFDF8` → `#FAF4E8`), stitched Favorite Shelf, 6-tier physical holographic `CollectibleCardFrame` with 3D flip lore & `StorybookCardInspectModal`, single-row iPad `1024px` rarity + sort tray, and room residency badges.
-4. **My Critter Room 5.0 (`CritterRoomPanel` & `CritterRoomArt`)**: 8 2.5D storybook diorama WebPs (`1600×900`) + 28 transparent watercolor decor WebPs (12 starter + 4 Adventure exclusives + 12 Boutique Furniture Workshop items) + 80 transparent watercolor Storybook figurines (and 390 acrylic-standee Classic figurines) with `ambientMood` day/night fusion, per-room 8 furniture slots, window magic, party dance, layout presets, Daily Buddy Wish quest, Polaroid postcard PNG export, Web Audio cozy sound box, and bilingual + Storybook lore pop-quizzes.
+4. **My Critter Room 5.0 (`CritterRoomPanel` & `CritterRoomArt`)**: 8 2.5D storybook diorama WebPs (`1600×900`) + 28 transparent watercolor decor WebPs (12 starter + 4 Adventure exclusives + 12 Boutique Furniture Workshop items) + 96 transparent watercolor Storybook figurines (and 390 acrylic-standee Classic figurines) with `ambientMood` day/night fusion, per-room 8 furniture slots, window magic, party dance, layout presets, Daily Buddy Wish quest, Polaroid postcard PNG export, Web Audio cozy sound box, and bilingual + Storybook lore pop-quizzes.
 5. **6-Tab Parent Corner (`src/ui/views/parent/`)**: Clean, scannable warm-studio dashboard (總覽 / OneStudy+ / 每週排課 / 每週考卷 / 學習紀錄 / 設定) featuring 2-year flexible trend charts (`ParentTrendSvg`), 114 official Taiwan 115-year textbooks, Weekly Gatekeeper Exam studio, and A4 PDF / hardened-webhook `WeeklyReportModal` with `max-h-[58vh] overflow-y-auto` scrollable drawers for iPad `768px` height safety.
 
 ---

@@ -128,6 +128,8 @@ function checkZhuyinAlignment(
     { word: '高麗菜', badZhuyin: 'ㄍㄠ ㄌㄧˋ ㄘㄞˋ' },
     { word: '馴鹿', badZhuyin: 'ㄒㄩㄣˋ ㄌㄨˋ' },
     { word: '間歇', badZhuyin: 'ㄐㄧㄢ ㄒㄧㄝ' },
+    { word: '友誼', badZhuyin: 'ㄧㄡˇ ㄧˋ' },
+    { word: '玫瑰', badZhuyin: 'ㄇㄟˊ ㄍㄨㄟˋ' },
   ];
   const paddedZhuyin = ` ${zhuyinText.trim()} `;
   for (const { word, badZhuyin } of pairs) {
@@ -145,6 +147,9 @@ function checkZhuyinAlignment(
     }
     if (chars[i] === '暫' && tokens[i] === 'ㄗㄢˋ') {
       errors.push(`[MOE Zhuyin] ${label}: 「暫」must be ㄓㄢˋ (found ㄗㄢˋ)`);
+    }
+    if (chars[i] === '雌' && tokens[i] === 'ㄘˊ') {
+      errors.push(`[MOE Zhuyin] ${label}: 「雌」must be ㄘ (found ㄘˊ)`);
     }
     if (chars[i] === '凸' && tokens[i] === 'ㄊㄨ') {
       errors.push(`[MOE Zhuyin] ${label}: 「凸」must be ㄊㄨˊ (found ㄊㄨ)`);
@@ -344,7 +349,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     }
 
     const storybookCards = COLLECTIBLES.filter((c) => c.artStyle === 'storybook');
-    expect(storybookCards).toHaveLength(80);
+    expect(storybookCards).toHaveLength(96);
     for (const card of storybookCards) {
       expect(card.lore, `${card.id} missing lore`).toBeDefined();
       if (card.lore) {

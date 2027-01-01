@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { buildCritterPopQuiz } from '../src/core/critterPopQuiz';
 import {
   claimPackCompletionReward,
   craftShinyCollectible,
@@ -82,11 +83,11 @@ function parseWebpHeader(buf: Buffer, label: string): WebpHeaderInfo {
   throw new Error(`Unsupported WebP chunk "${chunk}" in ${label}`);
 }
 
-describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
-  it('ships 10 deluxe Storybook packs (35 Tokens) with 80 unique collectibles & full rarity curves', () => {
+describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3 + Wave 4) — Catalog, MOE Zhuyin, WebP Budgets & Economy', () => {
+  it('ships 12 deluxe Storybook packs (35 Tokens) with 96 unique collectibles & full rarity curves', () => {
     expect(STORYBOOK_PACK_COST).toBe(35);
-    expect(STORYBOOK_PACKS).toHaveLength(10);
-    expect(STORYBOOK_COLLECTIBLES).toHaveLength(80);
+    expect(STORYBOOK_PACKS).toHaveLength(12);
+    expect(STORYBOOK_COLLECTIBLES).toHaveLength(96);
     expect(PACK_CATEGORIES.some((c) => c.id === 'storybook')).toBe(true);
 
     for (const packId of STORYBOOK_PACK_IDS) {
@@ -116,12 +117,12 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       });
     }
 
-    // Ensure classic 48 packs remain intact alongside the 10 Storybook packs
+    // Ensure classic 48 packs remain intact alongside the 12 Storybook packs
     expect(MYSTERY_PACKS.filter((p) => p.category !== 'storybook')).toHaveLength(48);
     expect(COLLECTIBLES.filter((c) => c.artStyle !== 'storybook')).toHaveLength(390);
   });
 
-  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 80 cards', () => {
+  it('enforces exact 1:1 Taiwan MOE Zhuyin alignment and zero Simplified/Mainland text on all 96 cards', () => {
     const cardNumbers = new Set<string>();
     const zhNames = new Set<string>();
 
@@ -155,7 +156,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect(allZh).not.toMatch(FORBIDDEN_SIMPLIFIED_OR_MAINLAND_RE);
     }
 
-    // Verify Taiwan MOE readings & neutral-tone (輕聲) Zhuyin accuracy across Wave 1 + Wave 2 + Wave 3
+    // Verify Taiwan MOE readings & neutral-tone (輕聲) Zhuyin accuracy across Wave 1–4
     expect(getCollectibleById('twnm-aiyu-bunny')?.lore?.zhZhuyin).toContain('ㄓㄨㄥˇ ˙ㄗ');
     expect(getCollectibleById('twnm-lantern-fox')?.lore?.zhNameZhuyin).toContain('ㄏㄨˊ ˙ㄌㄧ');
     expect(getCollectibleById('twnm-jiufen-dragon')?.lore?.zhZhuyin).toContain('ㄉㄥ ˙ㄌㄨㄥ');
@@ -177,9 +178,24 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(getCollectibleById('uspk-smoky-bunny')?.lore?.zhZhuyin).toContain('ㄊㄨㄥˊ ㄕˊ ㄕㄢˇ ㄕㄨㄛˋ');
     expect(getCollectibleById('uspk-denali-caribou')?.lore?.zhZhuyin).toContain('ㄒㄩㄣˊ ㄌㄨˋ');
     expect(getCollectibleById('twfs-springroll-bunny')?.lore?.zhZhuyin).toContain('ㄍㄠ ㄌㄧˊ ㄘㄞˋ');
+    // Wave 4 World Fairytale Princesses Taiwan MOE Zhuyin checks
+    expect(getCollectibleById('prcl-snow-white')?.lore?.zhZhuyin).toContain('ㄧㄡˇ ㄧˊ');
+    expect(getCollectibleById('prcl-glass-slipper')?.lore?.zhNameZhuyin).toContain('ㄅㄛ ˙ㄌㄧ');
+    expect(getCollectibleById('prcl-glass-slipper')?.lore?.zhZhuyin).toContain('ㄈㄚˇ ㄍㄨㄛˊ');
+    expect(getCollectibleById('prcl-bellflower-tower')?.lore?.zhNameZhuyin).toContain('ㄔㄤˊ ㄈㄚˇ');
+    expect(getCollectibleById('prcl-rose-library')?.lore?.zhNameZhuyin).toContain('ㄇㄟˊ ㄍㄨㄟ');
+    expect(getCollectibleById('prlg-little-mermaid')?.lore?.zhZhuyin).toContain('ㄏㄠˋ ㄑㄧˊ');
+    expect(getCollectibleById('prlg-magnolia-maiden')?.lore?.zhNameZhuyin).toContain('ㄏㄨㄚ ㄇㄨˋ ㄌㄢˊ');
+    expect(getCollectibleById('prlg-magnolia-maiden')?.lore?.zhZhuyin).toContain('ㄘ ㄊㄨˋ');
+    expect(getCollectibleById('prcl-twelve-dancers')?.lore?.originTag).toBe('德國・1815年格林童話');
+    expect(getCollectibleById('prcl-twelve-dancers')?.lore?.zh).toContain('祕密階梯');
+    expect(getCollectibleById('prlg-kaguya')?.lore?.zhZhuyin).toContain('ㄩㄝˋ ˙ㄌㄧㄤ');
+    expect(getCollectibleById('prlg-wild-swans')?.lore?.zhZhuyin).toContain('ㄧ ˙ㄕㄤ');
+    expect(getCollectibleById('prlg-chang-e')?.lore?.zhZhuyin).toContain('ㄉㄨㄥ ㄧㄚˋ');
+    expect(getCollectibleById('prlg-chang-e')?.lore?.zhZhuyin).toContain('ㄧㄡˋ ˙ㄗ');
   });
 
-  it('verifies all 221 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
+  it('verifies all 255 WebP assets on disk: exact dimensions, mandatory alpha transparency, file-size budgets & zero orphan files', () => {
     const publicArtDir = path.resolve(process.cwd(), 'public/art');
 
     // Guard against stray files or subdirectories directly under public/art/
@@ -226,7 +242,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect(Math.max(hdr.width, hdr.height), `decor/${file} longest edge must be 240px`).toBe(240);
     }
 
-    // 3. 22 Pack foil covers: 12 classic (8 base + 4 seasonal/savory, 360x480) + 10 Storybook (480x720), < 50 kB, zero orphans
+    // 3. 24 Pack foil covers: 12 classic (8 base + 4 seasonal/savory, 360x480) + 12 Storybook (480x720), < 50 kB, zero orphans
     const expectedPackFiles = [
       ...ALL_CLASSIC_PACK_TEXTURES.map((c) => `${c}.webp`),
       ...STORYBOOK_PACK_IDS.map((id) => `${id}.webp`),
@@ -255,7 +271,7 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       expect([hdr.width, hdr.height], `packs/${packId}.webp must be 480x720`).toEqual([480, 720]);
     }
 
-    // 4. 80 Full-art cards (540x720, < 75 kB) & 80 Transparent figurines (288x288, alpha=true, < 35 kB), zero orphans
+    // 4. 96 Full-art cards (540x720, < 75 kB) & 96 Transparent figurines (288x288, alpha=true, < 35 kB), zero orphans
     const expectedStorybookFiles = STORYBOOK_COLLECTIBLES.map((item) => `${item.id}.webp`).sort();
     const actualCardFiles = fs.readdirSync(path.join(publicArtDir, 'cards')).sort();
     const actualFigFiles = fs.readdirSync(path.join(publicArtDir, 'figurines')).sort();
@@ -440,7 +456,48 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
       state = fmBonus.state;
     }
 
-    // Export & re-import JSON backup preserving Wave 1 + Wave 2 + Wave 3 Storybook avatars, shiny, vault, room, and claimed bonuses
+    // Wave 4 single pull (princess-classic) & 5-pack burst (princess-legends)
+    state = { ...state, tokens: 300 };
+    const w4Single = openMysteryPack(state, 'princess-classic', () => 0.15);
+    expect(w4Single.ok).toBe(true);
+    if (!w4Single.ok) return;
+    expect(w4Single.state.tokens).toBe(265);
+    expect(w4Single.collectible.packId).toBe('princess-classic');
+    expect(w4Single.collectible.artStyle).toBe('storybook');
+    state = w4Single.state;
+
+    const w4Multi = openMysteryPackMulti(state, 'princess-legends', 5, () => 0.55);
+    expect(w4Multi.ok).toBe(true);
+    if (!w4Multi.ok) return;
+    expect(w4Multi.state.tokens).toBe(90);
+    expect(w4Multi.pulls).toHaveLength(5);
+    expect(w4Multi.pulls.every((p) => p.collectible.packId === 'princess-legends')).toBe(true);
+    state = w4Multi.state;
+
+    // House a Wave 4 princess figurine, craft Shiny, & complete princess-classic
+    const prClassicItems = getCollectiblesByPack('princess-classic');
+    const w4Vault: Record<string, number> = {
+      ...state.vault,
+      'prlg-chang-e': 3,
+      'prcl-glass-slipper': 2,
+    };
+    for (const item of prClassicItems) {
+      w4Vault[item.id] = Math.max(1, w4Vault[item.id] ?? 0);
+    }
+    state = { ...state, vault: w4Vault };
+    const changEShiny = craftShinyCollectible(state, 'prlg-chang-e');
+    expect(changEShiny.ok).toBe(true);
+    if (changEShiny.ok) state = changEShiny.state;
+    state = placeCritterInRoomSlot(state, 3, 'prlg-chang-e');
+    const prBonus = claimPackCompletionReward(state, 'princess-classic');
+    expect(prBonus.ok).toBe(true);
+    if (prBonus.ok) {
+      expect(prBonus.tokensAwarded).toBe(50);
+      expect(prBonus.starDustAwarded).toBe(25);
+      state = prBonus.state;
+    }
+
+    // Export & re-import JSON backup preserving Wave 1–4 Storybook avatars, shiny, vault, room, and claimed bonuses
     const json = exportPlayerStateJson(state);
     const restored = importPlayerStateJson(json);
     expect(restored.ok).toBe(true);
@@ -449,13 +506,28 @@ describe('Storybook Editions (Wave 1 + Wave 2 + Wave 3) — Catalog, MOE Zhuyin,
     expect(restored.state.shinyVault?.['twnm-boba-bear']).toBe(true);
     expect(restored.state.shinyVault?.['stmy-eclipse-pegasus']).toBe(true);
     expect(restored.state.shinyVault?.['ocrl-whale-shark']).toBe(true);
+    expect(restored.state.shinyVault?.['prlg-chang-e']).toBe(true);
     expect(restored.state.critterRoom?.slots[1]).toBe('stmy-eclipse-pegasus');
     expect(restored.state.critterRoom?.slots[2]).toBe('ocrl-whale-shark');
+    expect(restored.state.critterRoom?.slots[3]).toBe('prlg-chang-e');
     expect(restored.state.claimedPackCompletionIds).toContain('tw-nightmarket');
     expect(restored.state.claimedPackCompletionIds).toContain('tw-landmarks');
     expect(restored.state.claimedPackCompletionIds).toContain('fairytale-music');
+    expect(restored.state.claimedPackCompletionIds).toContain('princess-classic');
     expect(getCollectibleById('twnm-boba-bear')?.lore?.zhName).toBe('珍珠奶茶小熊');
     expect(getCollectibleById('stmy-eclipse-pegasus')?.lore?.zhName).toBe('日月雙子星天馬');
     expect(getCollectibleById('ocrl-whale-shark')?.lore?.zhName).toBe('星海彩虹鯨鯊王');
+    expect(getCollectibleById('prcl-glass-slipper')?.lore?.zhName).toBe('星光玻璃鞋灰姑娘');
+    expect(getCollectibleById('prlg-chang-e')?.lore?.zhName).toBe('桂花月宮嫦娥仙子');
+
+    // Verify Critter Room pop-quiz uses inclusive buddy phrasing (never animal-only 牠) for Wave 4 princesses
+    const zhPop = buildCritterPopQuiz(restored.state, 0, 'prlg-magnolia-maiden');
+    const enPop = buildCritterPopQuiz(restored.state, 3, 'prcl-snow-white');
+    expect(zhPop.isStorybookTrivia).toBe(true);
+    expect(enPop.isStorybookTrivia).toBe(true);
+    expect(zhPop.prompt).toContain('這位夥伴');
+    expect(enPop.prompt).toContain('這位夥伴');
+    expect(zhPop.prompt).not.toContain('牠');
+    expect(enPop.prompt).not.toContain('牠');
   });
 });
