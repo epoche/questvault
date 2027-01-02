@@ -1,6 +1,7 @@
 import type { DifficultyTier } from '../../core/types';
 import type { EnglishRootFamily } from './rootsGrammarTypes';
 import { GRADE6_ENGLISH_ROOT_FAMILIES } from './rootFamiliesGrade6';
+import { WAVE4_ENGLISH_ROOT_FAMILIES } from './rootFamiliesWave4';
 
 /**
  * English Roots & Affixes Builder (字根字綴工坊)
@@ -1208,6 +1209,7 @@ export const ENGLISH_ROOT_FAMILIES: EnglishRootFamily[] = [
     ],
   },
   ...GRADE6_ENGLISH_ROOT_FAMILIES,
+  ...WAVE4_ENGLISH_ROOT_FAMILIES,
 ];
 
 export function getEnglishRootFamiliesByTier(tier: DifficultyTier): EnglishRootFamily[] {

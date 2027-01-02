@@ -53,8 +53,8 @@ describe('Wave 3 — Grade 6 Zero-Gap Bridge & Bilingual Math Terms', () => {
     expect(BUILTIN_SENTENCE_PATTERN_SETS.filter((s) => s.tier === 5)).toHaveLength(5);
     expect(MEASURE_WORD_SETS.filter((s) => s.tier === 5)).toHaveLength(2);
     expect(BUILTIN_ENGLISH_CHAPTER_SERIES.filter((s) => s.tier === 5)).toHaveLength(1);
-    expect(ENGLISH_GRAMMAR_SETS.filter((s) => s.tier === 5)).toHaveLength(7);
-    expect(BUILTIN_FIGURATIVE_SETS.filter((s) => s.tier === 5)).toHaveLength(6);
+    expect(ENGLISH_GRAMMAR_SETS.filter((s) => s.tier === 5)).toHaveLength(8);
+    expect(BUILTIN_FIGURATIVE_SETS.filter((s) => s.tier === 5)).toHaveLength(7);
     expect(CLOCK_MEASURE_UNITS.filter((u) => u.tier === 5)).toHaveLength(3);
   });
 

@@ -103,18 +103,19 @@ describe('Wave E3 — Taiwan Chinese Practical Modules (Data & Core Wiring)', ()
     }
   });
 
-  it('validates all 10 Short Essay Workshop prompts', () => {
-    expect(BUILTIN_SHORT_ESSAY_PROMPTS).toHaveLength(10);
+  it('validates all 14 Short Essay Workshop prompts (3-step & 4-step practical writing)', () => {
+    expect(BUILTIN_SHORT_ESSAY_PROMPTS).toHaveLength(14);
     expect(getShortEssayPromptsByTier(3)).toHaveLength(4);
-    expect(getShortEssayPromptsByTier(4)).toHaveLength(3);
-    expect(getShortEssayPromptsByTier(5)).toHaveLength(3);
+    expect(getShortEssayPromptsByTier(4)).toHaveLength(5);
+    expect(getShortEssayPromptsByTier(5)).toHaveLength(5);
 
     const ids = new Set<string>();
     for (const prompt of BUILTIN_SHORT_ESSAY_PROMPTS) {
       expect(ids.has(prompt.id)).toBe(false);
       ids.add(prompt.id);
       expect(VALID_COLLECTIBLE_IDS.has(prompt.emblemCollectibleId)).toBe(true);
-      expect(prompt.steps).toHaveLength(3);
+      expect(prompt.steps.length).toBeGreaterThanOrEqual(3);
+      expect(prompt.steps.length).toBeLessThanOrEqual(4);
       for (const step of prompt.steps) {
         expect(step.starterChips.length).toBeGreaterThanOrEqual(2);
       }

@@ -111,18 +111,29 @@ export interface ShortEssayStep {
   minChars: number;
 }
 
+export interface ShortEssayFormatCheckItem {
+  id: string;
+  label: string;
+  /** Regex pattern (case-insensitive) tested against combined essay text */
+  pattern: string;
+  hint: string;
+}
+
 export interface ShortEssayPrompt {
   id: string;
   tier: DifficultyTier;
   title: string;
   shortTag: string;
   genreTag: string;
+  practicalFormat?: 'letter' | 'note' | 'book-report' | 'speech';
+  targetCharRange?: [number, number];
+  formatChecklist?: ShortEssayFormatCheckItem[];
   accentHex: string;
   bgHex: string;
   emblemCollectibleId: string;
   scenarioPrompt: string;
   voiceWarmupHint: string;
   vocabBank: ShortEssayVocab[];
-  steps: [ShortEssayStep, ShortEssayStep, ShortEssayStep];
+  steps: ShortEssayStep[];
   samplePreview: string;
 }

@@ -815,11 +815,13 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       if (!isRecord(obj.mathFactMastery)) return {};
       const cleaned: NonNullable<PlayerState['mathFactMastery']> = {};
       for (const [k, v] of Object.entries(obj.mathFactMastery)) {
-        const m = k.match(/^(\d{1,2})x(\d{1,2})$/);
+        const m = k.match(/^(?:(div|mul):)?(\d{1,2})x(\d{1,2})$/);
         if (!m || !isRecord(v)) continue;
-        const fa = Number(m[1]);
-        const fb = Number(m[2]);
+        const prefix = m[1];
+        const fa = Number(m[2]);
+        const fb = Number(m[3]);
         if (fa < 2 || fa > 12 || fb < 2 || fb > 12) continue;
+        const normKey = prefix === 'div' ? `div:${fa}x${fb}` : `${fa}x${fb}`;
         if (
           typeof v.attempts === 'number' &&
           typeof v.correct === 'number' &&
@@ -830,7 +832,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           v.attempts >= 0
         ) {
           const attempts = Math.floor(v.attempts);
-          cleaned[k] = {
+          cleaned[normKey] = {
             attempts,
             correct: Math.max(0, Math.min(attempts, Math.floor(v.correct))),
             avgMs: Math.max(200, Math.min(30_000, Math.round(v.avgMs))),

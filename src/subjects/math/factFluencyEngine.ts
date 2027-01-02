@@ -17,8 +17,19 @@ export type HeatmapCellStatus = 'unseen' | 'needs-focus' | 'building' | 'mastere
 export const FACT_FLUENCY_DAILY_TOKEN_CAP = 60;
 export const FACT_FLUENCY_ROUND_SIZE = 10;
 
-export function getFactHeatmapKey(a: number, b: number): string {
-  return `${a}x${b}`;
+export type FactHeatmapOp = 'multiplication' | 'division';
+
+/**
+ * Returns the canonical `mathFactMastery` key:
+ * - `'multiplication'` (default): `'7x8'` (100% legacy save compatible)
+ * - `'division'`: `'div:7x8'` (represents `56 ÷ 7 = 8`, kept independent from multiplication)
+ */
+export function getFactHeatmapKey(
+  a: number,
+  b: number,
+  op: FactHeatmapOp = 'multiplication',
+): string {
+  return op === 'division' ? `div:${a}x${b}` : `${a}x${b}`;
 }
 
 export function classifyHeatmapCell(entry?: FactMasteryEntry): HeatmapCellStatus {
@@ -92,12 +103,13 @@ function buildNumericChoices(
 function pickWeightedMultPair(
   mastery: Record<string, FactMasteryEntry> | undefined,
   rng: () => number,
+  op: FactHeatmapOp = 'multiplication',
 ): [number, number] {
   const weighted: { a: number; b: number; w: number }[] = [];
   let totalWeight = 0;
   for (let a = 2; a <= 12; a += 1) {
     for (let b = 2; b <= 12; b += 1) {
-      const status = classifyHeatmapCell(mastery?.[getFactHeatmapKey(a, b)]);
+      const status = classifyHeatmapCell(mastery?.[getFactHeatmapKey(a, b, op)]);
       const w =
         status === 'needs-focus'
           ? 4
@@ -125,9 +137,9 @@ export function generateFactFluencyQuestion(
   rng: () => number = Math.random,
 ): FactFluencyQuestion {
   if (mode === 'multiplication') {
-    const [a, b] = pickWeightedMultPair(mastery, rng);
+    const [a, b] = pickWeightedMultPair(mastery, rng, 'multiplication');
     const ans = a * b;
-    const key = getFactHeatmapKey(a, b);
+    const key = getFactHeatmapKey(a, b, 'multiplication');
     return {
       id: `ff-mul-${seq}-${key}`,
       mode,
@@ -144,11 +156,11 @@ export function generateFactFluencyQuestion(
   }
 
   if (mode === 'division') {
-    const [a, b] = pickWeightedMultPair(mastery, rng);
+    const [a, b] = pickWeightedMultPair(mastery, rng, 'division');
     const dividend = a * b;
-    const key = getFactHeatmapKey(a, b);
+    const key = getFactHeatmapKey(a, b, 'division');
     return {
-      id: `ff-div-${seq}-${key}`,
+      id: `ff-div-${seq}-${a}x${b}`,
       mode,
       factKey: key,
       prompt: `${dividend} ÷ ${a} = ?`,

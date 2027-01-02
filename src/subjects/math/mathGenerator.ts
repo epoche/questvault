@@ -3,6 +3,7 @@ import { generatePhase11MathItem } from './mathGeneratorPhase11';
 import { generateGrade6MathItem } from './mathGeneratorGrade6';
 import { generateExpansion2MathItem } from './mathGeneratorExpansion2';
 import { generateWave2MathItem } from './mathGeneratorWave2';
+import { hydrateWave4WordProblem } from './mathGeneratorWave4WordProblems';
 import type { MathQuestSet, MathSkillItem } from './types';
 
 function randInt(rng: () => number, min: number, max: number): number {
@@ -166,6 +167,14 @@ const KID_NAMES = ['Maya', 'Leo', 'Nora', 'Kai', 'Ava', 'Sam', 'Zoe', 'Eli'] as 
 export function generateDynamicMathItem(
   base: MathSkillItem,
   rng: () => number = Math.random,
+): MathSkillItem {
+  const core = generateDynamicMathItemCore(base, rng);
+  return hydrateWave4WordProblem(base, core, rng);
+}
+
+function generateDynamicMathItemCore(
+  base: MathSkillItem,
+  rng: () => number,
 ): MathSkillItem {
   const name = pick(rng, KID_NAMES);
   const name2 = pick(rng, KID_NAMES.filter((n) => n !== name));

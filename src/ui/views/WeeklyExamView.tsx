@@ -24,6 +24,14 @@ import {
 import { audioService } from '../../core/audio';
 import { getLocalDateKey } from '../../core/date';
 import {
+  formatExamCorrectAnswerLabel,
+  isEquivalentNumericAnswer,
+  isInlineTypoCorrect,
+  isMultiSelectCorrect,
+  isOrderingCorrect,
+  type InlineTypoAnswer,
+} from '../../core/exam/examFormatUpgrades';
+import {
   generatePreExamReviewPaper,
   generateWeeklyOfficialExam,
   previewWeeklyExamCoverage,
@@ -186,6 +194,10 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
   const [qIdx, setQIdx] = useState(0);
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, number>>({});
   const [spellingAnswers, setSpellingAnswers] = useState<Record<string, string>>({});
+  const [numericAnswers, setNumericAnswers] = useState<Record<string, string>>({});
+  const [multiAnswers, setMultiAnswers] = useState<Record<string, number[]>>({});
+  const [orderAnswers, setOrderAnswers] = useState<Record<string, number[]>>({});
+  const [typoAnswers, setTypoAnswers] = useState<Record<string, InlineTypoAnswer>>({});
   const [oralChecked, setOralChecked] = useState<Record<string, boolean>>({});
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [remainingSec, setRemainingSec] = useState(config.timeLimitMinutes * 60);
@@ -216,6 +228,11 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
   const [reviewMissedMap, setReviewMissedMap] = useState<Record<string, boolean>>({});
   const [reviewSelectedChoice, setReviewSelectedChoice] = useState<number | null>(null);
   const [reviewSpellingInput, setReviewSpellingInput] = useState('');
+  const [reviewNumericInput, setReviewNumericInput] = useState('');
+  const [reviewMultiSelected, setReviewMultiSelected] = useState<number[]>([]);
+  const [reviewOrderSelected, setReviewOrderSelected] = useState<number[]>([]);
+  const [reviewTypoCharIdx, setReviewTypoCharIdx] = useState<number | undefined>(undefined);
+  const [reviewTypoReplacement, setReviewTypoReplacement] = useState<string | undefined>(undefined);
   const [reviewChecked, setReviewChecked] = useState<{ isRight: boolean } | null>(null);
   const [reviewShowHint, setReviewShowHint] = useState(false);
   const [reviewSummary, setReviewSummary] = useState<{
@@ -265,6 +282,11 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
       setReviewMissedMap({});
       setReviewSelectedChoice(null);
       setReviewSpellingInput('');
+      setReviewNumericInput('');
+      setReviewMultiSelected([]);
+      setReviewOrderSelected([]);
+      setReviewTypoCharIdx(undefined);
+      setReviewTypoReplacement(undefined);
       setReviewChecked(null);
       setReviewShowHint(false);
       setReviewSummary(null);
@@ -288,6 +310,10 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
     setQIdx(0);
     setMcqAnswers({});
     setSpellingAnswers({});
+    setNumericAnswers({});
+    setMultiAnswers({});
+    setOrderAnswers({});
+    setTypoAnswers({});
     setOralChecked({});
     setFlaggedIds({});
     setRemainingSec(paper.config.timeLimitMinutes * 60);
@@ -312,6 +338,24 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
       startOfficialExamMode();
     }
   }, [initialMode, retakeInfo.allowed, startOfficialExamMode, startReviewMode]);
+
+  const isOfficialQuestionAnswered = useCallback(
+    (q: ExamQuestion): boolean => {
+      if (q.format === 'oral-rubric') return Boolean(oralChecked[q.id]);
+      if (q.format === 'spelling-input') return Boolean((spellingAnswers[q.id] ?? '').trim());
+      if (q.format === 'numeric-input') return Boolean((numericAnswers[q.id] ?? '').trim());
+      if (q.format === 'multi-select') return (multiAnswers[q.id]?.length ?? 0) > 0;
+      if (q.format === 'ordering') {
+        return (orderAnswers[q.id]?.length ?? 0) === (q.orderItems?.length ?? 0) && (q.orderItems?.length ?? 0) > 0;
+      }
+      if (q.format === 'inline-typo') {
+        const ans = typoAnswers[q.id];
+        return ans?.charIndex !== undefined && Boolean(ans?.replacement);
+      }
+      return mcqAnswers[q.id] !== undefined;
+    },
+    [mcqAnswers, multiAnswers, numericAnswers, oralChecked, orderAnswers, spellingAnswers, typoAnswers],
+  );
 
   const finalizeOfficialExam = useCallback(
     (timedOut: boolean) => {
@@ -342,6 +386,38 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
             skipped: typed.length === 0,
           };
         }
+        if (q.format === 'numeric-input') {
+          const typed = (numericAnswers[q.id] ?? '').trim();
+          return {
+            question: q,
+            correct: isEquivalentNumericAnswer(typed, q.numericAnswer, q.numericUnit, q.numericTolerance),
+            skipped: typed.length === 0,
+          };
+        }
+        if (q.format === 'multi-select') {
+          const picked = multiAnswers[q.id] ?? [];
+          return {
+            question: q,
+            correct: isMultiSelectCorrect(picked, q.multiCorrectIndices),
+            skipped: picked.length === 0,
+          };
+        }
+        if (q.format === 'ordering') {
+          const pickedOrder = orderAnswers[q.id] ?? [];
+          return {
+            question: q,
+            correct: isOrderingCorrect(pickedOrder, q.correctOrder),
+            skipped: pickedOrder.length === 0,
+          };
+        }
+        if (q.format === 'inline-typo') {
+          const ans = typoAnswers[q.id];
+          return {
+            question: q,
+            correct: isInlineTypoCorrect(ans, q),
+            skipped: ans?.charIndex === undefined && !ans?.replacement,
+          };
+        }
         const picked = mcqAnswers[q.id];
         return {
           question: q,
@@ -369,7 +445,18 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
       setDiagFilter(outcomes.some((o) => !o.correct && o.question.format !== 'oral-rubric') ? 'missed' : 'all');
       setStage('official-summary');
     },
-    [activePaper, mcqAnswers, onSettleOfficialExam, oralChecked, spellingAnswers, stopCountdown],
+    [
+      activePaper,
+      mcqAnswers,
+      multiAnswers,
+      numericAnswers,
+      onSettleOfficialExam,
+      oralChecked,
+      orderAnswers,
+      spellingAnswers,
+      stopCountdown,
+      typoAnswers,
+    ],
   );
 
   // Official Exam countdown tick (pure state update; auto-submit handled in separate effect below)
@@ -478,6 +565,57 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
     }
   };
 
+  const commitReviewResult = (isRight: boolean) => {
+    if (!currentReviewQ) return;
+    setReviewChecked({ isRight });
+    if (isRight) {
+      audioService.playCorrect(2);
+    } else {
+      setReviewMissedMap((prev) => ({ ...prev, [currentReviewQ.id]: true }));
+      audioService.playNudge();
+    }
+  };
+
+  const handleReviewCheckNumeric = () => {
+    if (!currentReviewQ || reviewChecked || !reviewNumericInput.trim()) return;
+    commitReviewResult(
+      isEquivalentNumericAnswer(
+        reviewNumericInput,
+        currentReviewQ.numericAnswer,
+        currentReviewQ.numericUnit,
+        currentReviewQ.numericTolerance,
+      ),
+    );
+  };
+
+  const handleReviewCheckMulti = () => {
+    if (!currentReviewQ || reviewChecked || reviewMultiSelected.length === 0) return;
+    commitReviewResult(isMultiSelectCorrect(reviewMultiSelected, currentReviewQ.multiCorrectIndices));
+  };
+
+  const handleReviewCheckOrdering = () => {
+    if (
+      !currentReviewQ ||
+      reviewChecked ||
+      reviewOrderSelected.length !== (currentReviewQ.orderItems?.length ?? 0)
+    ) {
+      return;
+    }
+    commitReviewResult(isOrderingCorrect(reviewOrderSelected, currentReviewQ.correctOrder));
+  };
+
+  const handleReviewCheckTypo = () => {
+    if (!currentReviewQ || reviewChecked || reviewTypoCharIdx === undefined || !reviewTypoReplacement) {
+      return;
+    }
+    commitReviewResult(
+      isInlineTypoCorrect(
+        { charIndex: reviewTypoCharIdx, replacement: reviewTypoReplacement },
+        currentReviewQ,
+      ),
+    );
+  };
+
   const handleReviewAdvance = () => {
     if (!currentReviewQ || !reviewChecked || !activePaper) return;
     audioService.stopSpeech();
@@ -485,6 +623,11 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
     const nextQueue = reviewChecked.isRight ? rest : [...rest, currentReviewQ];
     setReviewSelectedChoice(null);
     setReviewSpellingInput('');
+    setReviewNumericInput('');
+    setReviewMultiSelected([]);
+    setReviewOrderSelected([]);
+    setReviewTypoCharIdx(undefined);
+    setReviewTypoReplacement(undefined);
     setReviewChecked(null);
     setReviewShowHint(false);
 
@@ -851,12 +994,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
           {/* Question Navigator Pills */}
           <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#E5DFD3] bg-[#FFFDF9] p-2.5">
             {activePaper.questions.map((q, i) => {
-              const answered =
-                q.format === 'oral-rubric'
-                  ? Boolean(oralChecked[q.id])
-                  : q.format === 'spelling-input'
-                    ? Boolean((spellingAnswers[q.id] ?? '').trim())
-                    : mcqAnswers[q.id] !== undefined;
+              const answered = isOfficialQuestionAnswered(q);
               const flagged = Boolean(flaggedIds[q.id]);
               const isCurrent = i === qIdx;
               return (
@@ -1054,6 +1192,227 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                   </div>
                 )}
 
+                {current.format === 'numeric-input' && (
+                  <div
+                    className="rounded-2xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-4 space-y-3"
+                    style={examKeyboardPad > 0 ? { paddingBottom: `${examKeyboardPad}px` } : undefined}
+                  >
+                    <p className="text-xs font-extrabold text-[#047857]">
+                      🔢 數值填空題：請輸入整數、小數或分數（例如 12、0.75、3/4 或 1 1/2）
+                    </p>
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="text"
+                        inputMode="text"
+                        data-testid="exam-numeric-input"
+                        autoComplete="off"
+                        value={numericAnswers[current.id] ?? ''}
+                        onFocus={(e) => handleExamInputFocus(e.currentTarget)}
+                        onBlur={handleExamInputBlur}
+                        onChange={(e) =>
+                          setNumericAnswers((prev) => ({
+                            ...prev,
+                            [current.id]: e.target.value.replace(/[^\d.\-\/\s,%]/g, '').slice(0, 24),
+                          }))
+                        }
+                        placeholder="輸入數字或分數…"
+                        style={{ scrollMarginTop: '88px', scrollMarginBottom: '260px' }}
+                        className="flex-1 rounded-2xl border-2 border-[#4A3426] bg-white px-4 py-3 font-mono text-lg font-extrabold tracking-wide text-[#1C1917] focus:border-[#047857] focus:outline-none"
+                      />
+                      {current.numericUnit && (
+                        <span className="rounded-xl border-2 border-[#4A3426] bg-white px-3.5 py-3 text-sm font-extrabold text-[#4A3426] shrink-0">
+                          {current.numericUnit}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {current.format === 'multi-select' && current.choices && (
+                  <div data-testid="exam-multi-select-box" className="space-y-2.5">
+                    <p className="text-xs font-extrabold text-[#0369A1]">
+                      ☑ 複選題：請點選「所有」正確的選項（可選多項，已選 {(multiAnswers[current.id] ?? []).length} 項）
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {current.choices.map((c, cIdx) => {
+                        const pickedList = multiAnswers[current.id] ?? [];
+                        const selected = pickedList.includes(cIdx);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            data-testid={`exam-multi-choice-${cIdx}`}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              audioService.playToken();
+                              setMultiAnswers((prev) => {
+                                const cur = prev[current.id] ?? [];
+                                const next = cur.includes(cIdx)
+                                  ? cur.filter((x) => x !== cIdx)
+                                  : [...cur, cIdx].sort((a, b) => a - b);
+                                return { ...prev, [current.id]: next };
+                              });
+                            }}
+                            className={`qv-btn min-h-[60px] rounded-2xl border-2 px-4 py-3 text-left font-display text-sm sm:text-base font-extrabold flex items-center gap-3 transition-all ${
+                              selected
+                                ? 'border-[#4A3426] ring-4 ring-[#0284C7]/30 bg-[#E0F2FE] text-[#075985]'
+                                : 'border-[#E5DFD3] bg-[#FFFDF9] text-[#1C1917] hover:border-[#4A3426]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 text-xs font-extrabold ${
+                                selected
+                                  ? 'border-[#0284C7] bg-[#0284C7] text-white'
+                                  : 'border-[#4A3426] bg-white text-[#4A3426]'
+                              }`}
+                            >
+                              {selected ? '✓' : CHOICE_LETTERS[cIdx]}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <MathText text={c.label} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {current.format === 'ordering' && current.orderItems && (
+                  <div data-testid="exam-ordering-box" className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-[#6D28D9]">
+                        🔢 排序題：請依正確順序逐一點選項目（已排 {(orderAnswers[current.id] ?? []).length} / {current.orderItems.length}）
+                      </p>
+                      {(orderAnswers[current.id]?.length ?? 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOrderAnswers((prev) => ({ ...prev, [current.id]: [] }))
+                          }
+                          className="qv-btn inline-flex items-center gap-1 rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-extrabold text-[#6D28D9]"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>重新排序</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {current.orderItems.map((item, oIdx) => {
+                        const orderList = orderAnswers[current.id] ?? [];
+                        const rank = orderList.indexOf(oIdx);
+                        const isPicked = rank >= 0;
+                        return (
+                          <button
+                            key={`${current.id}-ord-${oIdx}`}
+                            type="button"
+                            data-testid={`exam-order-item-${oIdx}`}
+                            onClick={() => {
+                              audioService.playToken();
+                              setOrderAnswers((prev) => {
+                                const cur = prev[current.id] ?? [];
+                                const next = cur.includes(oIdx)
+                                  ? cur.filter((x) => x !== oIdx)
+                                  : [...cur, oIdx];
+                                return { ...prev, [current.id]: next };
+                              });
+                            }}
+                            className={`qv-btn w-full min-h-[54px] rounded-2xl border-2 px-4 py-3 text-left font-display text-sm font-extrabold flex items-center gap-3 transition-all ${
+                              isPicked
+                                ? 'border-[#4A3426] bg-[#F5F3FF] text-[#4C1D95]'
+                                : 'border-[#E5DFD3] bg-[#FFFDF9] text-[#1C1917] hover:border-[#4A3426]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${
+                                isPicked
+                                  ? 'bg-[#6D28D9] text-white'
+                                  : 'border-2 border-dashed border-[#A8A29E] bg-white text-[#78716C]'
+                              }`}
+                            >
+                              {isPicked ? rank + 1 : '—'}
+                            </span>
+                            <span className="min-w-0 flex-1">{item}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {current.format === 'inline-typo' && current.inlineTypoSentence && current.inlineTypoChoices && (
+                  <div data-testid="exam-inline-typo-box" className="space-y-3">
+                    <p className="text-xs font-extrabold text-[#BE185D]">
+                      ✏️ 第一步：點選句子裡的 1 個錯別字；第二步：選出正確國字！
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 rounded-2xl border-2 border-[#FBCFE8] bg-[#FDF2F8] p-3.5">
+                      {Array.from(current.inlineTypoSentence).map((ch, cIdx) => {
+                        const isCjk = /[\u4E00-\u9FFF]/.test(ch);
+                        const selected = typoAnswers[current.id]?.charIndex === cIdx;
+                        if (!isCjk) {
+                          return (
+                            <span
+                              key={`ch-${cIdx}`}
+                              className="inline-flex h-11 items-center px-0.5 font-display text-lg font-extrabold text-[#78716C]"
+                            >
+                              {ch}
+                            </span>
+                          );
+                        }
+                        return (
+                          <button
+                            key={`ch-${cIdx}`}
+                            type="button"
+                            data-testid={`exam-typo-char-${cIdx}`}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              audioService.playToken();
+                              setTypoAnswers((prev) => ({
+                                ...prev,
+                                [current.id]: { ...prev[current.id], charIndex: cIdx },
+                              }));
+                            }}
+                            className={`qv-btn min-h-[44px] min-w-[44px] rounded-xl border-2 px-2 font-display text-lg font-extrabold transition-all ${
+                              selected
+                                ? 'border-[#4A3426] bg-[#BE185D] text-white scale-105'
+                                : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:border-[#BE185D]'
+                            }`}
+                          >
+                            {ch}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-4 gap-2.5">
+                      {current.inlineTypoChoices.map((rep, rIdx) => {
+                        const selected = typoAnswers[current.id]?.replacement === rep;
+                        return (
+                          <button
+                            key={`rep-${rIdx}`}
+                            type="button"
+                            data-testid={`exam-typo-rep-${rIdx}`}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              audioService.playToken();
+                              setTypoAnswers((prev) => ({
+                                ...prev,
+                                [current.id]: { ...prev[current.id], replacement: rep },
+                              }));
+                            }}
+                            className={`qv-btn min-h-[52px] rounded-2xl border-2 font-display text-xl font-extrabold transition-all ${
+                              selected
+                                ? 'border-[#4A3426] bg-[#ECFDF5] text-[#047857] ring-4 ring-[#10B981]/30'
+                                : 'border-[#E5DFD3] bg-white text-[#1C1917] hover:border-[#4A3426]'
+                            }`}
+                          >
+                            {rep}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {current.format === 'oral-rubric' && current.oralGuide && (
                   <div className="rounded-2xl border-2 border-[#5EEAD4] bg-[#F0FDFA] p-4 space-y-3">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F766E]">
@@ -1150,11 +1509,9 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                   準備好交卷了嗎？
                 </h2>
                 {(() => {
-                  const unanswered = activePaper.questions.filter((q) => {
-                    if (q.format === 'oral-rubric') return false;
-                    if (q.format === 'spelling-input') return !(spellingAnswers[q.id] ?? '').trim();
-                    return mcqAnswers[q.id] === undefined;
-                  }).length;
+                  const unanswered = activePaper.questions.filter(
+                    (q) => q.format !== 'oral-rubric' && !isOfficialQuestionAnswered(q),
+                  ).length;
                   const flaggedCount = Object.values(flaggedIds).filter(Boolean).length;
                   return (
                     <div className="space-y-1.5 text-xs font-bold text-[#57534E]">
@@ -1363,6 +1720,220 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                 </div>
               </div>
             )}
+
+            {currentReviewQ.format === 'numeric-input' && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-extrabold text-[#047857]">
+                  🔢 輸入整數、小數或分數（例如 12、0.75、3/4）後點檢查：
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="text"
+                    data-testid="review-numeric-input"
+                    disabled={Boolean(reviewChecked)}
+                    value={reviewNumericInput}
+                    onChange={(e) =>
+                      setReviewNumericInput(e.target.value.replace(/[^\d.\-\/\s,%]/g, '').slice(0, 24))
+                    }
+                    placeholder="輸入數字或分數…"
+                    className="flex-1 rounded-2xl border-2 border-[#4A3426] bg-white px-4 py-2.5 font-mono text-base font-extrabold"
+                  />
+                  {currentReviewQ.numericUnit && (
+                    <span className="rounded-xl border border-[#E5DFD3] bg-[#FAF6EE] px-3 py-2 text-xs font-extrabold text-[#4A3426]">
+                      {currentReviewQ.numericUnit}
+                    </span>
+                  )}
+                  {!reviewChecked && (
+                    <button
+                      type="button"
+                      data-testid="review-numeric-check-btn"
+                      onClick={handleReviewCheckNumeric}
+                      className="qv-arcade-btn rounded-2xl border-2 border-[#4A3426] bg-[#10B981] px-5 py-2 text-xs font-extrabold text-white"
+                      style={{ borderBottomColor: '#047857' }}
+                    >
+                      檢查答案
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {currentReviewQ.format === 'multi-select' && currentReviewQ.choices && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-extrabold text-[#0369A1]">
+                  ☑ 複選題：勾選所有正確選項後點檢查（已選 {reviewMultiSelected.length} 項）
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {currentReviewQ.choices.map((c, cIdx) => {
+                    const selected = reviewMultiSelected.includes(cIdx);
+                    const isRightOpt = (currentReviewQ.multiCorrectIndices ?? []).includes(cIdx);
+                    const tone = reviewChecked
+                      ? isRightOpt
+                        ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
+                        : selected
+                          ? 'border-[#E11D48] bg-[#FFF1F2] text-[#9F1239]'
+                          : 'border-[#E5DFD3] bg-white opacity-50'
+                      : selected
+                        ? 'border-[#4A3426] bg-[#E0F2FE] text-[#075985]'
+                        : 'border-[#E5DFD3] bg-[#FFFDF9] text-[#1C1917]';
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={Boolean(reviewChecked)}
+                        onClick={() =>
+                          setReviewMultiSelected((prev) =>
+                            prev.includes(cIdx)
+                              ? prev.filter((x) => x !== cIdx)
+                              : [...prev, cIdx].sort((a, b) => a - b),
+                          )
+                        }
+                        className={`qv-btn min-h-[54px] rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-extrabold flex items-center gap-2.5 ${tone}`}
+                      >
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 border-[#4A3426] bg-white text-xs text-[#4A3426]">
+                          {selected ? '✓' : CHOICE_LETTERS[cIdx]}
+                        </span>
+                        <span className="min-w-0 flex-1">{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!reviewChecked && (
+                  <button
+                    type="button"
+                    disabled={reviewMultiSelected.length === 0}
+                    onClick={handleReviewCheckMulti}
+                    className="qv-arcade-btn rounded-2xl border-2 border-[#4A3426] bg-[#0284C7] px-5 py-2 text-xs font-extrabold text-white disabled:opacity-40"
+                    style={{ borderBottomColor: '#075985' }}
+                  >
+                    檢查複選答案
+                  </button>
+                )}
+              </div>
+            )}
+
+            {currentReviewQ.format === 'ordering' && currentReviewQ.orderItems && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold text-[#6D28D9]">
+                    🔢 依正確順序逐一點選（{reviewOrderSelected.length}/{currentReviewQ.orderItems.length}）
+                  </p>
+                  {!reviewChecked && reviewOrderSelected.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewOrderSelected([])}
+                      className="qv-btn rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-extrabold text-[#6D28D9]"
+                    >
+                      重排
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {currentReviewQ.orderItems.map((item, oIdx) => {
+                    const rank = reviewOrderSelected.indexOf(oIdx);
+                    return (
+                      <button
+                        key={`${currentReviewQ.id}-rord-${oIdx}`}
+                        type="button"
+                        disabled={Boolean(reviewChecked)}
+                        onClick={() =>
+                          setReviewOrderSelected((prev) =>
+                            prev.includes(oIdx) ? prev.filter((x) => x !== oIdx) : [...prev, oIdx],
+                          )
+                        }
+                        className={`qv-btn w-full min-h-[50px] rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-extrabold flex items-center gap-2.5 ${
+                          rank >= 0
+                            ? 'border-[#4A3426] bg-[#F5F3FF] text-[#4C1D95]'
+                            : 'border-[#E5DFD3] bg-[#FFFDF9] text-[#1C1917]'
+                        }`}
+                      >
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#6D28D9] text-xs text-white tabular-nums">
+                          {rank >= 0 ? rank + 1 : '—'}
+                        </span>
+                        <span className="min-w-0 flex-1">{item}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!reviewChecked && (
+                  <button
+                    type="button"
+                    disabled={reviewOrderSelected.length !== currentReviewQ.orderItems.length}
+                    onClick={handleReviewCheckOrdering}
+                    className="qv-arcade-btn rounded-2xl border-2 border-[#4A3426] bg-[#6D28D9] px-5 py-2 text-xs font-extrabold text-white disabled:opacity-40"
+                    style={{ borderBottomColor: '#4C1D95' }}
+                  >
+                    檢查排序
+                  </button>
+                )}
+              </div>
+            )}
+
+            {currentReviewQ.format === 'inline-typo' &&
+              currentReviewQ.inlineTypoSentence &&
+              currentReviewQ.inlineTypoChoices && (
+                <div className="space-y-3">
+                  <p className="text-xs font-extrabold text-[#BE185D]">
+                    ✏️ 先點選句中的錯字，再選正確國字後點檢查：
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 rounded-2xl border-2 border-[#FBCFE8] bg-[#FDF2F8] p-3">
+                    {Array.from(currentReviewQ.inlineTypoSentence).map((ch, cIdx) => {
+                      if (!/[\u4E00-\u9FFF]/.test(ch)) {
+                        return (
+                          <span key={`rch-${cIdx}`} className="inline-flex h-10 items-center px-0.5 font-extrabold text-[#78716C]">
+                            {ch}
+                          </span>
+                        );
+                      }
+                      const selected = reviewTypoCharIdx === cIdx;
+                      return (
+                        <button
+                          key={`rch-${cIdx}`}
+                          type="button"
+                          disabled={Boolean(reviewChecked)}
+                          onClick={() => setReviewTypoCharIdx(cIdx)}
+                          className={`qv-btn min-h-[42px] min-w-[42px] rounded-xl border-2 px-2 font-display text-base font-extrabold ${
+                            selected
+                              ? 'border-[#4A3426] bg-[#BE185D] text-white'
+                              : 'border-[#E5DFD3] bg-white text-[#1C1917]'
+                          }`}
+                        >
+                          {ch}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {currentReviewQ.inlineTypoChoices.map((rep, rIdx) => (
+                      <button
+                        key={`rrep-${rIdx}`}
+                        type="button"
+                        disabled={Boolean(reviewChecked)}
+                        onClick={() => setReviewTypoReplacement(rep)}
+                        className={`qv-btn min-h-[48px] rounded-2xl border-2 font-display text-lg font-extrabold ${
+                          reviewTypoReplacement === rep
+                            ? 'border-[#4A3426] bg-[#ECFDF5] text-[#047857]'
+                            : 'border-[#E5DFD3] bg-white text-[#1C1917]'
+                        }`}
+                      >
+                        {rep}
+                      </button>
+                    ))}
+                  </div>
+                  {!reviewChecked && (
+                    <button
+                      type="button"
+                      disabled={reviewTypoCharIdx === undefined || !reviewTypoReplacement}
+                      onClick={handleReviewCheckTypo}
+                      className="qv-arcade-btn rounded-2xl border-2 border-[#4A3426] bg-[#BE185D] px-5 py-2 text-xs font-extrabold text-white disabled:opacity-40"
+                      style={{ borderBottomColor: '#831843' }}
+                    >
+                      檢查改錯字
+                    </button>
+                  )}
+                </div>
+              )}
 
             {reviewChecked && (
               <div
@@ -1783,14 +2354,7 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                 )
                 .map(({ out, idx }) => {
                   const q = out.question;
-                  const rightLabel =
-                    q.format === 'spelling-input'
-                      ? q.expectedSpelling ?? ''
-                      : q.format === 'oral-rubric'
-                        ? '口述評分題'
-                        : q.choices && q.correctIndex !== undefined
-                          ? q.choices[q.correctIndex]?.label ?? ''
-                          : '';
+                  const rightLabel = formatExamCorrectAnswerLabel(q, false);
                   return (
                     <div
                       key={q.id}

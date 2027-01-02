@@ -103,6 +103,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
   const { isZh, t } = useChildLabels();
   const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
   const [mode, setMode] = useState<FactOperationMode>('multiplication');
+  const [heatmapOp, setHeatmapOp] = useState<'multiplication' | 'division'>('multiplication');
   const [showHeatmap, setShowHeatmap] = useState(true);
 
   const [questions, setQuestions] = useState<FactFluencyQuestion[]>([]);
@@ -147,14 +148,14 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
     let focus = 0;
     for (let a = 2; a <= 12; a += 1) {
       for (let b = 2; b <= 12; b += 1) {
-        const st = classifyHeatmapCell(sessionMastery[getFactHeatmapKey(a, b)]);
+        const st = classifyHeatmapCell(sessionMastery[getFactHeatmapKey(a, b, heatmapOp)]);
         if (st === 'mastered') mastered += 1;
         else if (st === 'building') building += 1;
         else if (st === 'needs-focus') focus += 1;
       }
     }
     return { mastered, building, focus, total: 121 };
-  }, [sessionMastery]);
+  }, [heatmapOp, sessionMastery]);
 
   const startRound = (targetMode: FactOperationMode = mode) => {
     clearTimer();
@@ -306,6 +307,9 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
                   type="button"
                   onClick={() => {
                     setMode(opt.id);
+                    if (opt.id === 'multiplication' || opt.id === 'division') {
+                      setHeatmapOp(opt.id);
+                    }
                     audioService.playToken();
                   }}
                   className={`qv-btn rounded-2xl border-2 p-3 text-left transition-all ${
@@ -338,7 +342,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             <span>{t('Start 10-Fact Lightning Round!', '開始 10 題閃電心算！')}</span>
           </button>
 
-          {/* 12x12 Multiplication Heatmap */}
+          {/* 12x12 Multiplication & Division Split Heatmap */}
           <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
@@ -348,11 +352,43 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
               >
                 <Grid3X3 className="h-4 w-4 text-[#059669]" />
                 <span>
-                  {isZh
-                    ? `12×12 乘法精熟熱力圖（已精熟 ${heatmapStats.mastered}/121 格）`
-                    : `12×12 Multiplication Mastery Heatmap (${heatmapStats.mastered}/121 Mastered)`}
+                  {heatmapOp === 'division'
+                    ? isZh
+                      ? `12×12 除法精熟熱力圖（已精熟 ${heatmapStats.mastered}/121 格）`
+                      : `12×12 Division Mastery Heatmap (${heatmapStats.mastered}/121 Mastered)`
+                    : isZh
+                      ? `12×12 乘法精熟熱力圖（已精熟 ${heatmapStats.mastered}/121 格）`
+                      : `12×12 Multiplication Mastery Heatmap (${heatmapStats.mastered}/121 Mastered)`}
                 </span>
               </button>
+              <div className="inline-flex rounded-xl border border-[#E5DFD3] bg-white p-0.5">
+                <button
+                  type="button"
+                  data-testid="fact-heatmap-toggle-mul"
+                  aria-pressed={heatmapOp === 'multiplication'}
+                  onClick={() => setHeatmapOp('multiplication')}
+                  className={`qv-btn rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                    heatmapOp === 'multiplication'
+                      ? 'bg-[#059669] text-white'
+                      : 'text-[#57534E]'
+                  }`}
+                >
+                  {isZh ? '× 乘法' : '× Multiply'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="fact-heatmap-toggle-div"
+                  aria-pressed={heatmapOp === 'division'}
+                  onClick={() => setHeatmapOp('division')}
+                  className={`qv-btn rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                    heatmapOp === 'division'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-[#57534E]'
+                  }`}
+                >
+                  {isZh ? '÷ 除法' : '÷ Divide'}
+                </button>
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#57534E]">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-3 w-3 rounded bg-[#10B981] inline-block" /> {t('Mastered', '已精熟')}
@@ -370,7 +406,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
               <div className="overflow-x-auto">
                 <div className="inline-grid grid-cols-12 gap-1 min-w-[330px] w-full">
                   <div className="h-6 flex items-center justify-center text-[10px] font-extrabold text-[#78716C]">
-                    ×
+                    {heatmapOp === 'division' ? '÷' : '×'}
                   </div>
                   {Array.from({ length: 11 }, (_, i) => i + 2).map((col) => (
                     <div
@@ -386,7 +422,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
                         {row}
                       </div>
                       {Array.from({ length: 11 }, (_, cIdx) => cIdx + 2).map((col) => {
-                        const key = getFactHeatmapKey(row, col);
+                        const key = getFactHeatmapKey(row, col, heatmapOp);
                         const status = classifyHeatmapCell(sessionMastery[key]);
                         const bg =
                           status === 'mastered'
@@ -399,10 +435,14 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
                         return (
                           <div
                             key={key}
-                            title={`${row} × ${col} = ${row * col} (${status})`}
+                            title={
+                              heatmapOp === 'division'
+                                ? `${row * col} ÷ ${row} = ${col} (${status})`
+                                : `${row} × ${col} = ${row * col} (${status})`
+                            }
                             className={`h-6 rounded flex items-center justify-center text-[9px] font-extrabold tabular-nums ${bg}`}
                           >
-                            {row * col}
+                            {heatmapOp === 'division' ? col : row * col}
                           </div>
                         );
                       })}

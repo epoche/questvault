@@ -1305,6 +1305,13 @@ export function generatePhase2MathItem(
       if (wy === wx) wy = wx < maxC - 1 ? wx + 1 : wx - 1;
       const wAns = `(${wx}, ${wy})`;
 
+      const landmark = pick(rng, [
+        'the hidden treasure chest',
+        'the coastal lighthouse',
+        'the ancient banyan tree',
+        'the starlight campsite',
+      ]);
+
       return {
         ...base,
         sprintPrompt: 'What are the coordinates of point A on the grid?',
@@ -1322,7 +1329,7 @@ export function generatePhase2MathItem(
           (k) => `(${(x + k) % maxC}, ${y})`,
         ),
         explanation: `Read across x = ${x} first, then up y = ${y} → ${ans}!`,
-        wordProblemPrompt: 'On this treasure map, point A marks the hidden chest. What is the ordered pair for point A?',
+        wordProblemPrompt: `On this adventure map, point A marks ${landmark}. What is the ordered pair for point A?`,
         wordProblemVisual: {
           kind: 'coord-grid',
           maxCoord: maxC,

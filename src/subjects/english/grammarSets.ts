@@ -4,6 +4,7 @@ import { PHASE11_ENGLISH_GRAMMAR_SETS } from './grammarSetsPhase11';
 import { GRADE6_ENGLISH_GRAMMAR_SETS } from './grammarSetsGrade6';
 import { GRADE6_ENGLISH_GRAMMAR_EXPANSION } from './grammarSetsGrade6Expansion';
 import { WAVE2B_ENGLISH_GRAMMAR_SETS } from './grammarSetsWave2B';
+import { WAVE4_ENGLISH_GRAMMAR_SETS } from './grammarSetsWave4';
 
 export const ENGLISH_GRAMMAR_SETS: GrammarRepairSet[] = [
   // ═══════════ TIER 1: FOUNDATIONAL MECHANICS (3 sets · 15 questions) ═══════════
@@ -984,6 +985,7 @@ export const ENGLISH_GRAMMAR_SETS: GrammarRepairSet[] = [
   ...GRADE6_ENGLISH_GRAMMAR_SETS,
   ...GRADE6_ENGLISH_GRAMMAR_EXPANSION,
   ...WAVE2B_ENGLISH_GRAMMAR_SETS,
+  ...WAVE4_ENGLISH_GRAMMAR_SETS,
 ];
 
 export function getEnglishGrammarSetsByTier(

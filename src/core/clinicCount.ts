@@ -9,6 +9,7 @@ export type MixedWarmupMode = 'daily-warmup' | 'mistake-clinic';
  */
 export function hasRawClinicCandidates(player: PlayerState): boolean {
   if (getTrickyWords(player.wordMastery).length > 0) return true;
+  if ((player.weeklyMistakeEvents?.length ?? 0) > 0) return true;
   const facts = player.mathFactMastery;
   if (facts && typeof facts === 'object') {
     for (const entry of Object.values(facts)) {

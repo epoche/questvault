@@ -21,11 +21,11 @@ import {
   getEnglishRootFamiliesByTier,
 } from '../src/subjects/english/rootFamilies';
 
-describe('Phase 4B Layer 1: English Word Roots & Prefixes Lab (20 Families / 100 Words)', () => {
-  it('contains 20 balanced families (4 per tier across Tiers 1-5) totaling 100 unique words with valid emblems and exact morpheme assembly', () => {
-    expect(ENGLISH_ROOT_FAMILIES).toHaveLength(20);
+describe('Phase 4B Layer 1: English Word Roots & Prefixes Lab (30 Families / 150 Words)', () => {
+  it('contains 30 families (>=4 per tier across Tiers 1-5) totaling 150 unique words with valid emblems and exact morpheme assembly', () => {
+    expect(ENGLISH_ROOT_FAMILIES).toHaveLength(30);
     for (const tier of [1, 2, 3, 4, 5] as const) {
-      expect(getEnglishRootFamiliesByTier(tier)).toHaveLength(4);
+      expect(getEnglishRootFamiliesByTier(tier).length).toBeGreaterThanOrEqual(4);
     }
 
     const seenFamilyIds = new Set<string>();
@@ -74,7 +74,7 @@ describe('Phase 4B Layer 1: English Word Roots & Prefixes Lab (20 Families / 100
       }
     }
 
-    expect(seenWords.size).toBe(100);
+    expect(seenWords.size).toBe(150);
     expect(calculateEnglishRootRunTokens(10, 10)).toBe(50);
     expect(calculateEnglishRootRunTokens(10, 5)).toBe(40);
   });

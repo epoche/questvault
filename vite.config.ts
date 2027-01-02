@@ -97,6 +97,14 @@ export default defineConfig({
                   return 'vendor-misc';
                 }
                 if (
+                  id.includes('/src/subjects/english/grammarSetsWave4') ||
+                  id.includes('/src/subjects/english/readingQuestsWave4') ||
+                  id.includes('/src/subjects/english/rootFamiliesWave4') ||
+                  id.includes('/src/subjects/english/figurativeSetsWave4')
+                ) {
+                  return 'subject-english-wave4';
+                }
+                if (
                   id.includes('/src/subjects/english/grammarSetsWave2B') ||
                   id.includes('/src/subjects/english/grammarRuleTipZh')
                 ) {
@@ -174,6 +182,9 @@ export default defineConfig({
                 if (id.includes('/src/subjects/chinese/commonEasyChars')) {
                   return 'shared-core';
                 }
+                if (id.includes('/src/subjects/chinese/shortEssayPromptsWave4')) {
+                  return 'subject-chinese-wave4';
+                }
                 if (id.includes('/src/subjects/chinese/readingQuestsWave3')) {
                   return 'subject-chinese-wave3';
                 }
@@ -243,6 +254,9 @@ export default defineConfig({
                   id.includes('/src/subjects/math/clockMeasureUnitIds')
                 ) {
                   return 'shared-core';
+                }
+                if (id.includes('/src/subjects/math/mathGeneratorWave4WordProblems')) {
+                  return 'subject-math-wave4';
                 }
                 if (id.includes('/src/subjects/math/mathZhWordProblems')) {
                   return 'subject-math-wave3';
@@ -320,7 +334,8 @@ export default defineConfig({
                 }
                 if (
                   id.includes('/src/core/exam/examGenerator') ||
-                  id.includes('/src/core/exam/examTransformers')
+                  id.includes('/src/core/exam/examTransformers') ||
+                  id.includes('/src/core/exam/examFormatUpgrades')
                 ) {
                   return 'exam-engine';
                 }

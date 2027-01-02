@@ -1,9 +1,10 @@
 import type { DifficultyTier } from '../../core/types';
 import type { ShortEssayPrompt } from './twPracticalTypes';
+import { WAVE4_SHORT_ESSAY_PROMPTS } from './shortEssayPromptsWave4';
 
 /**
- * 10 Taiwan G4–G6 (tiers 3–5) Zero-Fear 3-Step Short Essay Workshops
- * (Voice Speak-First -> 起／承轉／合 3-Card Scaffold -> Combined Essay saved to WritingLog).
+ * 14 Taiwan G4–G6 (tiers 3–5) Zero-Fear 3-Step & 4-Step Practical Essay Workshops
+ * (Voice Speak-First -> 起／承／轉／合 Scaffold -> Live Auto Checks -> Saved to WritingLog).
  */
 export const BUILTIN_SHORT_ESSAY_PROMPTS: ShortEssayPrompt[] = [
   // ── G4 (tier 3) × 4 prompts ─────────────────────────────────────────────────
@@ -401,6 +402,8 @@ export const BUILTIN_SHORT_ESSAY_PROMPTS: ShortEssayPrompt[] = [
     ],
     samplePreview: '成長路上不可能永遠順風，上學期一次測驗失誤曾讓我垂頭喪氣。冷靜後我決定痛定思痛，把常錯觀念整理成筆記天天複習，果然在下次順利捲土重來。這段經歷教會我，挫折不是終點，而是幫我們變得更強大的起點！',
   },
+  // ── Wave 4: 4-Step Practical & Extended Essays (G5–G6, 120–400 chars) ───────
+  ...WAVE4_SHORT_ESSAY_PROMPTS,
 ];
 
 export function getShortEssayPromptsByTier(tier: DifficultyTier): ShortEssayPrompt[] {

@@ -121,6 +121,13 @@ function collectSrsPriorityKeys(
   return out;
 }
 
+export const MAX_MATH_ARCADE_PROMPT_CHARS = 70;
+
+function isTierAllowedInArcade(itemTier: DifficultyTier, activeTier: DifficultyTier): boolean {
+  const minTier = Math.max(1, activeTier - 1);
+  return itemTier >= minTier && itemTier <= activeTier;
+}
+
 export function buildEnglishArcadeQuestion(
   activeTier: DifficultyTier,
   seq: number,
@@ -136,10 +143,16 @@ export function buildEnglishArcadeQuestion(
   let chosenSetWords: TargetWord[] = [];
   let isSrsBoosted = false;
 
-  // ~35% chance to inject an unseen SRS due/tricky English word when available
+  // ~35% chance to inject an unseen SRS due/tricky English word within grade guard when available
   if (options?.wordMastery && rng() < 0.36) {
-    const srsCandidates = collectSrsPriorityKeys('english', options)
-      .filter((k) => enMap.has(k) && (!seenKeys || !seenKeys.has(`en:${k}`)));
+    const srsCandidates = collectSrsPriorityKeys('english', options).filter((k) => {
+      const entry = enMap.get(k);
+      return (
+        entry &&
+        isTierAllowedInArcade(entry.word.tier, activeTier) &&
+        (!seenKeys || !seenKeys.has(`en:${k}`))
+      );
+    });
     if (srsCandidates.length > 0) {
       const pickedKey = srsCandidates[Math.min(srsCandidates.length - 1, Math.floor(rng() * Math.min(6, srsCandidates.length)))];
       const entry = enMap.get(pickedKey)!;
@@ -150,12 +163,10 @@ export function buildEnglishArcadeQuestion(
   }
 
   if (!target) {
-    const preferredSets = allSets.filter((s) => Math.abs(s.tier - activeTier) <= 1);
+    const gradeSets = allSets.filter((s) => isTierAllowedInArcade(s.tier, activeTier));
+    const poolSets = gradeSets.length > 0 ? gradeSets : allSets;
     for (let attempt = 0; attempt < 16; attempt += 1) {
-      const chosenSet =
-        preferredSets.length > 0 && rng() < 0.78
-          ? pickRandom(preferredSets, rng)
-          : pickRandom(allSets, rng);
+      const chosenSet = pickRandom(poolSets, rng);
       const candidate = pickRandom(chosenSet.words, rng);
       const key = `en:${candidate.word.toLowerCase()}`;
       target = candidate;
@@ -214,40 +225,79 @@ export function buildMathArcadeQuestion(
   const seenKeys = options?.seenKeys;
   const mathMap = getMathSkillMap();
 
-  let baseSkill: (typeof BUILTIN_MATH_SETS)[number]['items'][number] | null = null;
+  let chosenSkill: (typeof BUILTIN_MATH_SETS)[number]['items'][number] | null = null;
+  let chosenDynamic: ReturnType<typeof generateDynamicMathItem> | null = null;
   let chosenTitle = '';
   let isSrsBoosted = false;
 
-  // ~35% chance to target a weak/due math skill from wordMastery
+  // ~35% chance to target a weak/due math skill that fits timed-arcade brevity (<= 70 chars) and grade guard
   if (options?.wordMastery && rng() < 0.36) {
-    const srsCandidates = collectSrsPriorityKeys('math', options)
-      .filter((k) => mathMap.has(k) && (!seenKeys || !seenKeys.has(`math:${k}`)));
-    if (srsCandidates.length > 0) {
-      const pickedKey = srsCandidates[Math.min(srsCandidates.length - 1, Math.floor(rng() * Math.min(6, srsCandidates.length)))];
+    const srsCandidates = collectSrsPriorityKeys('math', options).filter((k) => {
+      const entry = mathMap.get(k);
+      return (
+        entry &&
+        isTierAllowedInArcade(entry.skill.tier, activeTier) &&
+        (!seenKeys || !seenKeys.has(`math:${k}`))
+      );
+    });
+    for (const pickedKey of srsCandidates.slice(0, 6)) {
       const entry = mathMap.get(pickedKey)!;
-      baseSkill = entry.skill;
-      chosenTitle = entry.setTitle;
-      isSrsBoosted = true;
+      const probe = generateDynamicMathItem(entry.skill, rng);
+      if (probe.sprintPrompt.length <= MAX_MATH_ARCADE_PROMPT_CHARS) {
+        chosenSkill = entry.skill;
+        chosenDynamic = probe;
+        chosenTitle = entry.setTitle;
+        isSrsBoosted = true;
+        break;
+      }
     }
   }
 
-  if (!baseSkill) {
-    const preferredSets = BUILTIN_MATH_SETS.filter((s) => Math.abs(s.tier - activeTier) <= 1);
-    for (let attempt = 0; attempt < 16; attempt += 1) {
-      const chosenSet =
-        preferredSets.length > 0 && rng() < 0.8
-          ? pickRandom(preferredSets, rng)
-          : pickRandom(BUILTIN_MATH_SETS, rng);
-      const candidate = pickRandom(chosenSet.items, rng);
-      baseSkill = candidate;
-      chosenTitle = chosenSet.title;
-      const key = `math:${candidate.skillLabel.toLowerCase()}`;
-      if (!seenKeys || !seenKeys.has(key)) break;
+  if (!chosenSkill || !chosenDynamic) {
+    const gradeSets = BUILTIN_MATH_SETS.filter((s) => isTierAllowedInArcade(s.tier, activeTier));
+    const poolSets = gradeSets.length > 0 ? gradeSets : BUILTIN_MATH_SETS;
+    // Build flat pool of grade-matched skills for guaranteed <= 70-char selection
+    const flatPool = poolSets.flatMap((s) => s.items.map((skill) => ({ skill, setTitle: s.title })));
+    let fallbackEntry: { skill: (typeof BUILTIN_MATH_SETS)[number]['items'][number]; dynamic: ReturnType<typeof generateDynamicMathItem>; setTitle: string } | null = null;
+
+    for (let attempt = 0; attempt < 28; attempt += 1) {
+      const candidate = pickRandom(flatPool, rng);
+      const dyn = generateDynamicMathItem(candidate.skill, rng);
+      if (dyn.sprintPrompt.length > MAX_MATH_ARCADE_PROMPT_CHARS) continue;
+      const key = `math:${candidate.skill.skillLabel.toLowerCase()}`;
+      if (!fallbackEntry) {
+        fallbackEntry = { skill: candidate.skill, dynamic: dyn, setTitle: candidate.setTitle };
+      }
+      if (!seenKeys || !seenKeys.has(key)) {
+        chosenSkill = candidate.skill;
+        chosenDynamic = dyn;
+        chosenTitle = candidate.setTitle;
+        break;
+      }
+    }
+
+    if (!chosenSkill || !chosenDynamic) {
+      if (fallbackEntry) {
+        chosenSkill = fallbackEntry.skill;
+        chosenDynamic = fallbackEntry.dynamic;
+        chosenTitle = fallbackEntry.setTitle;
+      } else {
+        // Deterministic scan across grade-locked sets for a short <= 70-char skill
+        for (const entry of flatPool) {
+          const dyn = generateDynamicMathItem(entry.skill, rng);
+          if (dyn.sprintPrompt.length <= MAX_MATH_ARCADE_PROMPT_CHARS) {
+            chosenSkill = entry.skill;
+            chosenDynamic = dyn;
+            chosenTitle = entry.setTitle;
+            break;
+          }
+        }
+      }
     }
   }
 
-  const finalSkill = baseSkill ?? BUILTIN_MATH_SETS[0].items[0];
-  const dynamic = generateDynamicMathItem(finalSkill, rng);
+  const finalSkill = chosenSkill ?? BUILTIN_MATH_SETS[0].items[0];
+  const dynamic = chosenDynamic ?? generateDynamicMathItem(finalSkill, rng);
 
   return {
     id: `math-arcade-${seq}-${dynamic.id}`,
@@ -282,8 +332,14 @@ export function buildChineseArcadeQuestion(
   let isSrsBoosted = false;
 
   if (options?.wordMastery && rng() < 0.36) {
-    const srsCandidates = collectSrsPriorityKeys('chinese', options)
-      .filter((k) => zhMap.has(k) && (!seenKeys || !seenKeys.has(`zh:${k}`)));
+    const srsCandidates = collectSrsPriorityKeys('chinese', options).filter((k) => {
+      const entry = zhMap.get(k);
+      return (
+        entry &&
+        isTierAllowedInArcade(entry.word.tier, activeTier) &&
+        (!seenKeys || !seenKeys.has(`zh:${k}`))
+      );
+    });
     if (srsCandidates.length > 0) {
       const pickedKey = srsCandidates[Math.min(srsCandidates.length - 1, Math.floor(rng() * Math.min(6, srsCandidates.length)))];
       const entry = zhMap.get(pickedKey)!;
@@ -294,12 +350,10 @@ export function buildChineseArcadeQuestion(
   }
 
   if (!target) {
-    const preferredSets = BUILTIN_CHINESE_SETS.filter((s) => Math.abs(s.tier - activeTier) <= 1);
+    const gradeSets = BUILTIN_CHINESE_SETS.filter((s) => isTierAllowedInArcade(s.tier, activeTier));
+    const poolSets = gradeSets.length > 0 ? gradeSets : BUILTIN_CHINESE_SETS;
     for (let attempt = 0; attempt < 16; attempt += 1) {
-      const chosenSet =
-        preferredSets.length > 0 && rng() < 0.78
-          ? pickRandom(preferredSets, rng)
-          : pickRandom(BUILTIN_CHINESE_SETS, rng);
+      const chosenSet = pickRandom(poolSets, rng);
       const candidate = pickRandom(chosenSet.words, rng);
       target = candidate;
       chosenSetWords = chosenSet.words;

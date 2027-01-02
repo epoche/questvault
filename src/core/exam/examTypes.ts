@@ -15,7 +15,14 @@ export type ExamSubjectTag =
   | 'logic'
   | 'onestudy';
 
-export type ExamQuestionFormat = 'mcq' | 'spelling-input' | 'oral-rubric';
+export type ExamQuestionFormat =
+  | 'mcq'
+  | 'spelling-input'
+  | 'oral-rubric'
+  | 'numeric-input'
+  | 'multi-select'
+  | 'ordering'
+  | 'inline-typo';
 
 export type ExamMode = 'official' | 'review';
 
@@ -285,6 +292,26 @@ export interface ExamQuestion {
   choices?: ExamChoice[];
   correctIndex?: number;
   expectedSpelling?: string;
+  /** For `numeric-input`: canonical numeric or fraction answer (e.g. "3/4", "120", "1.5") */
+  numericAnswer?: string;
+  /** For `numeric-input`: optional display unit shown beside input (e.g. "cm", "平方公分") */
+  numericUnit?: string;
+  /** For `numeric-input`: numeric comparison tolerance (default 1e-6) */
+  numericTolerance?: number;
+  /** For `multi-select`: sorted 0-based indices into `choices` that are ALL required */
+  multiCorrectIndices?: number[];
+  /** For `ordering`: shuffled items to place into correct sequence */
+  orderItems?: string[];
+  /** For `ordering`: 0-based indices into `orderItems` in correct sequential order */
+  correctOrder?: number[];
+  /** For `inline-typo`: short Chinese sentence containing exactly 1 wrong Hanzi */
+  inlineTypoSentence?: string;
+  /** For `inline-typo`: 0-based code-point index of wrong Hanzi in `Array.from(inlineTypoSentence)` */
+  inlineTypoWrongIndex?: number;
+  /** For `inline-typo`: 4 candidate Hanzi replacements */
+  inlineTypoChoices?: [string, string, string, string];
+  /** For `inline-typo`: exact correct Hanzi replacement */
+  inlineTypoCorrect?: string;
   oralGuide?: ExamOralGuide;
   explanation: string;
   explanationZhuyin?: string;

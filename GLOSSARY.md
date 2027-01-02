@@ -25,22 +25,22 @@ _Avoid_: Deck, pack (reserve "Pack" for Mystery Packs)
 ## Curriculum Arenas & Labs
 
 **English ELA (G2–G6)**:
-112 Word Sets (560 words; Stages 0–2 complete the quest, Stage 3 zero-fear 3-step Sentence Studio is optional bonus), 20 Readings, 30 Grammar Sets (100% Taiwan Traditional Chinese `ruleTipZh` bridges), 5 Chapter Novel Series, 20 Root Families, and 18 Figurative Language Labs.
+112 Word Sets (560 words; Stages 0–2 complete the quest, Stage 3 zero-fear 3-step Sentence Studio is optional bonus), **22 Readings (incl. G5–G6 200–400w Paired Passages with cross-text comparison & Two-Part Evidence)**, **34 Grammar & Paragraph/Revision Lab Sets** (100% Taiwan Traditional Chinese `ruleTipZh` bridges), 5 Chapter Novel Series, **30 Root Families (150 unique words incl. 10 Greek/Latin academic roots)**, and **20 Figurative & Word Analogy Labs**.
 
 **Spelling Bee Arena & Exam Prep**:
 Dedicated Scripps-style studio covering **95 built-in sets / 475 words** (`One Bee` 160 / `Two Bee` 215 incl. 9 Homophone Twin pairs / `Three Bee` 100 + 10 Etymology Origin Guides + Taiwan TC meanings & `zh-TW` TTS + stressed syllables) PLUS **up to 500-word school list import**, **Exam Countdown & Exam-Aware SRS (`spellingExamEngine.ts`, calibrating tile-only standard practice at `<= 65%` until blind typing or oral stage verifies)**, **Multi-Voice Pronouncer & Mock Bee Stage (`SpellingPronouncerView`)**, 4-state mastery (`verified`, `need-review`, `self-known`, `unseen`), Full-Level Sweep & Quick Check (`SpellingDiagnosticView`), Study List Quick Triage, and 90s Spell-Off.
 
 **Math Visual Engine (G2–G6)**:
-63 dynamic visual units (252 unique skills, including Grade 6 negative numbers, LCM/GCF & 2×2 logic) with textbook stacked fractions (`MathText` / `SvgFraction`), 63-unit Taiwan 108 bilingual math terminology (`mathZhTerms.ts`), **42-unit G4–G6 Taiwan Monthly-Exam Chinese Word Problem Bridge (`mathZhWordProblems.ts` + bilingual Bar Model toggle)**, anti-spoiler 3-stage Math Coach, iPad Math Scratchpad Canvas, 13 Clock & Measurement units, Fact Fluency heatmap, and Bar-Model word problems.
+63 dynamic visual units (**252/252 100% dynamically hydrated skills & word problems**, including Grade 6 negative numbers, LCM/GCF & 2×2 logic) with textbook stacked fractions (`MathText` / `SvgFraction`), 63-unit Taiwan 108 bilingual math terminology (`mathZhTerms.ts`), **42-unit G4–G6 Taiwan Monthly-Exam Chinese Word Problem Bridge (`mathZhWordProblems.ts` + bilingual Bar Model toggle)**, anti-spoiler 3-stage Math Coach, iPad Math Scratchpad Canvas, 13 Clock & Measurement units, **independent Multiplication (`axb`) & Division (`div:axb`) 12×12 Fact Fluency heatmaps**, and **10 Bar-Model word problem units** (incl. Singapore Math Before-After Transfer Invariant & TIMSS non-routine reasoning).
 
 **Traditional Chinese & Practical Workshop (小二～小六)**:
-124 Word Sets (620 words, Taiwan MOE orthography & toggleable 1:1 Zhuyin on by default), **22 read-along Readings** (incl. G5–G6 350–500 character multi-paragraph classical, non-continuous timetable, and data/history long texts with **3-step progressive Zhuyin weaning `全注音 → 僅難字 → 無注音`**), 10 Chapter Series, 28 Radical Families (140 unique characters), 24 Sentence Pattern & Illness/Transformation sets, 20 Look-Alike sets, 35 Measure & Idiom sets, Heritage Learner Zhuyin Phonetics Lab (平捲舌／前後鼻音／二三聲), Apple Pencil Mi-zi-ge Handwriting Practice (`handwritingMemoStore.ts`), plus **Taiwan Practical Workshop** (16 Typo/Punctuation sets, 18 Chinese Rhetoric sets covering all 14 devices, 10 Short Essay prompts).
+124 Word Sets (620 words, Taiwan MOE orthography & toggleable 1:1 Zhuyin on by default), **22 read-along Readings** (incl. G5–G6 350–500 character multi-paragraph classical, non-continuous timetable, and data/history long texts with **3-step progressive Zhuyin weaning `全注音 → 僅難字 → 無注音`**), 10 Chapter Series, 28 Radical Families (140 unique characters), 24 Sentence Pattern & Illness/Transformation sets, 20 Look-Alike sets, 35 Measure & Idiom sets, Heritage Learner Zhuyin Phonetics Lab (平捲舌／前後鼻音／二三聲), Apple Pencil Mi-zi-ge Handwriting Practice (`handwritingMemoStore.ts`), plus **Taiwan Practical Workshop** (16 Typo/Punctuation sets, 18 Chinese Rhetoric sets covering all 14 devices, **14 Short Essay prompts incl. 4 G5–G6 4-step practical writing genres with live automated checks**).
 
 **Explore Lab (自然與社會探索館)**:
 Taiwan 108-curriculum **Science (30 units / 200 questions, 100% G4–G6 experimental variables & data-graph inquiry coverage)** and **Taiwan Social Studies & History/Geography (29 units / 174 questions)** with anti-spoiler encyclopedia SVGs (including `experiment-graph` fair-test/trend/comparison charts), **Interactive Taiwan Map & History Timeline**, and **6 Hands-on Science Mini-Labs**, feeding into `wordMastery`, Mistake Clinic, and Parent Radar.
 
 **Logic & Spatial Lab (邏輯與空間實驗室)**:
-8 dynamic visual reasoning and 3D spatial modules (`rotation-mirror`, `iso-cubes`, `cube-nets`, `paper-folding`, `balance-scale`, `pattern-matrix`, `logic-grid`, `robot-coding`) supporting deep-linking from Weekly Focus Auto-Pilot.
+8 dynamic visual reasoning and 3D spatial modules (`rotation-mirror`, `iso-cubes`, `cube-nets`, `paper-folding`, `balance-scale`, `pattern-matrix`, `logic-grid`, `robot-coding`) supporting deep-linking from Weekly Focus Auto-Pilot and Mistake Clinic routing.
 
 ---
 
@@ -57,10 +57,10 @@ Optional, zero-cost, user-owned bidirectional sync via a single personal Google 
 Unified cross-subject reward currencies protected by synchronous re-entry locks, daily caps, grade-scaled anti-farming, and `realDoneTodayCount > 0` Daily Mission Chest gating. Star Dust melts duplicates, awards full-pack & Lv.5 Soulmate bonuses, and unlocks unowned Collectibles via Star Dust Wishes.
 
 **Placement Quest & Mastery Queue**:
-Adaptive per-subject calibration (`PlacementShell`) and anti-brute-force re-queue engine (`useMasteryQueue`) that teaches missed items with zero Tokens until answered cleanly, feeding `1 → 3 → 7 → 21`-day SRS, Mistake Clinic (`🩺`), and Arcade tricky-word injection.
+Adaptive per-subject calibration (`PlacementShell`) and anti-brute-force re-queue engine (`useMasteryQueue`) that teaches missed items with zero Tokens until answered cleanly, feeding `1 → 3 → 7 → 21`-day SRS, **Full-Module Mistake Clinic (`🩺`, routing Rhetoric, Typo, Look-Alike, Measure/Idiom, Radicals, Sentence Patterns, EN Roots/Grammar/Figurative/Analogies, Bar Models, Logic & Spatial, and Mul/Div Facts)**, and **Grade-Locked Arcade Hall (`[tier-1, tier]` + `<= 70`-char Math Arcade filter)**.
 
 **Weekly Gatekeeper Exam (每週黃金把關考卷)**:
-Auto-assembled non-repeating weekly exam drawing from a **524-item held-out bank** (100% Pool A/B coverage across 262 static units, including all 22 Chinese reading sets and **100% 1:1 MOE 2021 Zhuyin across all 388 CJK exam prompts** via lazy `exam-bank-zhuyin`) plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
+Auto-assembled non-repeating weekly exam drawing from a **540-item held-out bank** (100% Pool A/B coverage across 270 static units, including all 22 Chinese reading sets and **100% 1:1 MOE 2021 Zhuyin across all CJK exam prompts** via lazy `exam-bank-zhuyin`) + **36 DOK 2–3 Multi-Format questions** (`numeric-input` with decimal/fraction equivalence, `multi-select`, `ordering`, `inline-typo`) keeping **pure 4-choice MCQ `<= 65%`**, plus OneStudy+ blind-spot defenses (AI Prompt/JSON import & parent oral grading), untimed Pre-Exam Review Paper, timed 20-question Official Exam (80% pass / 95% crown, once-weekly reward cap, max 2 retakes/day), and anti-spoiler dual-track A4 printing.
 
 ---
 

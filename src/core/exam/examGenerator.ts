@@ -46,6 +46,7 @@ import { HELD_OUT_CHINESE_EXAM_BANK } from './heldOutBanks/chineseExamBank';
 import { HELD_OUT_ENGLISH_EXAM_BANK } from './heldOutBanks/englishExamBank';
 import { HELD_OUT_SCIENCE_EXAM_BANK } from './heldOutBanks/exploreScienceExamBank';
 import { HELD_OUT_SOCIAL_EXAM_BANK } from './heldOutBanks/exploreSocialExamBank';
+import { upgradeExamPaperFormats } from './examFormatUpgrades';
 import { resolveWeeklyExamConfig, weekSeedFromKey } from './weeklyExamLedger';
 import {
   collectWeeklyExamScope,
@@ -724,6 +725,14 @@ export function generatePreExamReviewPaper(
         : `這週記錄到 ${initialCount} 題弱點，已搭配本週與同年級重點補足為 ${questions.length} 題考前複習卷。`;
   }
 
+  const upgradedQuestions = upgradeExamPaperFormats(
+    questions,
+    'review',
+    resolveTierForSubject(player, 'chinese'),
+    rng,
+    emptyExcl,
+  );
+
   return {
     paperId: `rev-${weekKey}-${seed}`,
     weekKey,
@@ -731,8 +740,8 @@ export function generatePreExamReviewPaper(
     seed,
     createdAt: now.toISOString(),
     config,
-    questions,
-    coverage: buildCoverageSummary(scope, questions, usedFallbackFill, fallbackNoticeZh),
+    questions: upgradedQuestions,
+    coverage: buildCoverageSummary(scope, upgradedQuestions, usedFallbackFill, fallbackNoticeZh),
   };
 }
 
@@ -1140,8 +1149,17 @@ export function generateWeeklyOfficialExam(
         : `本週已納入 ${fromRealWeeklyCount} 題實學／弱點／OneStudy+ 題目，其餘由本週課表與同年級全新保留題補足至 ${autoQuestions.length + oralQuestions.length} 題。`;
   }
 
+  // Upgrade formats for DOK 2-3 variety (numeric-input, multi-select, ordering, inline-typo) and <= 65% MCQ
+  const upgradedAuto = upgradeExamPaperFormats(
+    autoQuestions,
+    'official',
+    resolveTierForSubject(player, 'chinese'),
+    rng,
+    excludeFp,
+  );
+
   // Interleave auto-graded questions cleanly across subjects, then append Tier-3 oral checkpoints at the end
-  const finalQuestions = [...shuffleWithRng(autoQuestions, rng), ...oralQuestions];
+  const finalQuestions = [...shuffleWithRng(upgradedAuto, rng), ...oralQuestions];
 
   return {
     paperId: `exam-${weekKey}-${seed}`,

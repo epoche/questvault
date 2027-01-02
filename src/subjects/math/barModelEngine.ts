@@ -8,7 +8,9 @@ export type BarModelKind =
   | 'bm-compare-mult-sum'
   | 'bm-compare-diff-sum'
   | 'bm-rect-perimeter-side'
-  | 'bm-fraction-of-set';
+  | 'bm-fraction-of-set'
+  | 'bm-before-after-invariant'
+  | 'bm-timss-reasoning';
 
 export interface BarModelSpec {
   layout: 'part-whole' | 'comparison' | 'equal-groups' | 'perimeter' | 'fraction-bar';
@@ -134,6 +136,26 @@ export const BAR_MODEL_UNITS: BarModelUnitMeta[] = [
     emblemCollectibleId: 'space-saturn-cat',
     accentHex: '#D97706',
     bgHex: '#FFFBEB',
+  },
+  {
+    id: 'bm-before-after-invariant',
+    tier: 4,
+    title: 'Before-After Transfer Invariant',
+    subtitle: 'Singapore Math: internal transfers keep the total unchanged—work backward from the After bar!',
+    ccssTag: '5.OA.A.2',
+    emblemCollectibleId: 'twwl-blue-magpie',
+    accentHex: '#0F766E',
+    bgHex: '#F0FDFA',
+  },
+  {
+    id: 'bm-timss-reasoning',
+    tier: 5,
+    title: 'TIMSS Non-Routine Reasoning',
+    subtitle: 'Filter out extra distractor facts and verify multi-step reasoning cleanly',
+    ccssTag: '6.EE.B.7',
+    emblemCollectibleId: 'twwl-black-bear',
+    accentHex: '#9333EA',
+    bgHex: '#FAF5FF',
   },
 ];
 
@@ -610,6 +632,166 @@ export function generateBarModelQuestion(
             color: i < numer ? '#D97706' : '#10B981',
             hidden: true,
           })),
+        },
+      };
+    }
+
+    case 'bm-before-after-invariant': {
+      const mult = pickInt(2, 3, rng);
+      const unitVal = pickInt(12, 24, rng);
+      const total = (mult + 1) * unitVal;
+      const transfer = pickInt(4, unitVal - 4, rng);
+      const mayaAfter = mult * unitVal;
+      const mayaBefore = mayaAfter + transfer;
+      const { choices, correctChoice } = buildChoiceStrings(
+        mayaBefore,
+        'cards',
+        [mayaAfter, mayaAfter - transfer, unitVal + transfer, total - transfer],
+        rng,
+      );
+      return {
+        id: `bm-bai-${seq}-${total}-${mult}-${transfer}`,
+        modelId,
+        tier: 4,
+        title: 'Before-After Transfer Invariant',
+        storyPrompt: `Maya and Leo have ${total} collectible cards altogether. After Maya gives ${transfer} cards to Leo, Maya now has ${mult} times as many cards as Leo. How many cards did Maya have AT FIRST?`,
+        storyPromptZh: `【前後總和不變】小美與阿明兩人共有 ${total} 張圖鑑卡。小美給阿明 ${transfer} 張後，小美的張數剛好是阿明的 ${mult} 倍。請問小美「原本」有幾張圖鑑卡？`,
+        step1Question: `Step 1 (Total Unchanged): Divide ${total} into ${mult + 1} equal After units to find Maya's After count`,
+        step1QuestionZh: `第一步（內部轉移總和不變）：先算後來 1 份 = ${total} ÷ ${mult + 1}，再算小美後來有幾張`,
+        step1Equation: `(${total} ÷ ${mult + 1}) × ${mult} = ${mayaAfter}`,
+        step1Answer: mayaAfter,
+        step2Equation: `${mayaAfter} + ${transfer} = ${mayaBefore}`,
+        correctAnswer: mayaBefore,
+        unit: 'cards',
+        choices,
+        correctChoice,
+        explanation: `Internal transfers never change the total (${total}). After the transfer, ${mult + 1} units = ${total}, so 1 unit = ${unitVal} and Maya has ${mayaAfter} cards. Working backward before giving ${transfer} away: ${mayaAfter} + ${transfer} = ${mayaBefore} cards!`,
+        explanationZh: `兩人互相給卡時「總數 ${total} 張不變」！後來總共分成 ${mult + 1} 份，每份 ${unitVal} 張，所以小美後來有 ${mayaAfter} 張；倒推回還沒給出 ${transfer} 張之前：${mayaAfter} + ${transfer} = ${mayaBefore} 張！`,
+        visual: {
+          layout: 'comparison',
+          totalLabel: 'Invariant Total',
+          totalValue: `${total} cards`,
+          segments: Array.from({ length: mult }, (_, i) => ({
+            label: i === 0 ? 'Maya (After)' : '1 unit',
+            value: `${unitVal}`,
+            color: '#0F766E',
+            hidden: true,
+          })),
+          secondaryRow: {
+            title: 'Leo (After)',
+            segments: [
+              {
+                label: '1 unit',
+                value: `${unitVal}`,
+                color: '#F59E0B',
+                hidden: true,
+                widthRatio: 1 / mult,
+              },
+            ],
+          },
+        },
+      };
+    }
+
+    case 'bm-timss-reasoning': {
+      const useAgeInvariant = seq % 2 === 0;
+      if (useAgeInvariant) {
+        const targetMult = pickInt(2, 3, rng);
+        const kidFuture = pickInt(12, 18, rng);
+        const momFuture = targetMult * kidFuture;
+        const ageGap = momFuture - kidFuture;
+        const years = pickInt(3, 8, rng);
+        const kidNow = kidFuture - years;
+        const momNow = momFuture - years;
+        const extraBooks = pickInt(14, 28, rng);
+        const { choices, correctChoice } = buildChoiceStrings(
+          years,
+          'years',
+          [kidFuture, years + 2, Math.max(1, years - 2), ageGap],
+          rng,
+        );
+        return {
+          id: `bm-timss-age-${seq}-${momNow}-${kidNow}-${targetMult}`,
+          modelId,
+          tier: 5,
+          title: 'TIMSS Non-Routine Reasoning',
+          storyPrompt: `Today Mom is ${momNow} years old, Maya is ${kidNow} years old, and Maya owns ${extraBooks} storybooks. In how many years will Mom be ${targetMult} times as old as Maya?`,
+          storyPromptZh: `【TIMSS 推理＋多餘條件】今年媽媽 ${momNow} 歲、小美 ${kidNow} 歲，小美書架上有 ${extraBooks} 本故事書。請問「幾年後」媽媽的年齡剛好是小美的 ${targetMult} 倍？`,
+          step1Question: `Step 1 (Ignore extra books! Age gap stays constant): Find Mom − Maya = ${momNow} − ${kidNow}`,
+          step1QuestionZh: `第一步（剔除多餘條件「故事書」！年齡差永遠不變）：先算兩人年齡差 ${momNow} − ${kidNow}`,
+          step1Equation: `${momNow} − ${kidNow} = ${ageGap}`,
+          step1Answer: ageGap,
+          step2Equation: `(${ageGap} ÷ ${targetMult - 1}) − ${kidNow} = ${years}`,
+          correctAnswer: years,
+          unit: 'years',
+          choices,
+          correctChoice,
+          explanation: `The ${extraBooks} storybooks are extra distractor data. Their age gap (${ageGap} years) never changes! When Mom is ${targetMult}× Maya's age, ${targetMult - 1} ${targetMult - 1 === 1 ? 'unit' : 'units'} = ${ageGap}, so Maya will be ${kidFuture} (${kidFuture} − ${kidNow} = ${years} years from now).`,
+          explanationZh: `${extraBooks} 本書是干擾的多餘條件！兩人年齡差永遠是 ${ageGap} 歲，當媽媽是小美 ${targetMult} 倍時，相差 ${targetMult - 1} 份 = ${ageGap} 歲，小美那時為 ${kidFuture} 歲，所以是 ${kidFuture} − ${kidNow} = ${years} 年後！`,
+          visual: {
+            layout: 'part-whole',
+            totalLabel: 'Mom (Future Age)',
+            totalValue: `${momFuture} yrs`,
+            totalHidden: true,
+            segments: [
+              {
+                label: 'Maya (Future)',
+                value: `${kidFuture}`,
+                color: '#9333EA',
+                hidden: true,
+                widthRatio: 1 / targetMult,
+              },
+              {
+                label: 'Constant Age Gap',
+                value: `${ageGap}`,
+                color: '#EC4899',
+                hidden: true,
+                widthRatio: (targetMult - 1) / targetMult,
+              },
+            ],
+          },
+        };
+      }
+
+      const boxes = pickInt(4, 7, rng);
+      const perBox = pickInt(12, 18, rng);
+      const totalMags = boxes * perBox;
+      const sold = pickInt(15, totalMags - 12, rng);
+      const left = totalMags - sold;
+      const extraBookmarks = pickInt(20, 45, rng);
+      const { choices, correctChoice } = buildChoiceStrings(
+        left,
+        'magazines',
+        [left + extraBookmarks, totalMags, sold, left + perBox],
+        rng,
+      );
+      return {
+        id: `bm-timss-filter-${seq}-${boxes}-${perBox}-${sold}`,
+        modelId,
+        tier: 5,
+        title: 'TIMSS Non-Routine Reasoning',
+        storyPrompt: `A school bookstore unpacks ${boxes} boxes with ${perBox} science magazines in each box, plus a jar of ${extraBookmarks} free bookmarks on the counter. By Friday, ${sold} science magazines are sold. How many science magazines are left?`,
+        storyPromptZh: `【TIMSS 推理＋多餘條件】校園書店進了 ${boxes} 箱科學雜誌，每箱 ${perBox} 本，櫃檯上另外放了一罐 ${extraBookmarks} 張免費書籤。到星期五共賣出 ${sold} 本科學雜誌，請問還剩下幾本科學雜誌？`,
+        step1Question: `Step 1 (Ignore the ${extraBookmarks} bookmarks): Find total science magazines (${boxes} × ${perBox})`,
+        step1QuestionZh: `第一步（先剔除無關條件「書籤」）：算全部科學雜誌有 ${boxes} × ${perBox} 本`,
+        step1Equation: `${boxes} × ${perBox} = ${totalMags}`,
+        step1Answer: totalMags,
+        step2Equation: `${totalMags} − ${sold} = ${left}`,
+        correctAnswer: left,
+        unit: 'magazines',
+        choices,
+        correctChoice,
+        explanation: `Notice the ${extraBookmarks} bookmarks are irrelevant to counting magazines! Total magazines = ${boxes} × ${perBox} = ${totalMags}. Remaining = ${totalMags} − ${sold} = ${left} magazines.`,
+        explanationZh: `題目問的是「科學雜誌」，所以 ${extraBookmarks} 張書籤是多餘條件！全部雜誌有 ${boxes} × ${perBox} = ${totalMags} 本，賣出 ${sold} 本後剩下 ${totalMags} − ${sold} = ${left} 本。`,
+        visual: {
+          layout: 'part-whole',
+          totalLabel: 'Science Magazines',
+          totalValue: `${totalMags}`,
+          totalHidden: true,
+          segments: [
+            { label: 'Sold', value: `${sold}`, color: '#F59E0B', widthRatio: sold / totalMags },
+            { label: 'Left', value: `${left}`, color: '#9333EA', hidden: true, widthRatio: left / totalMags },
+          ],
         },
       };
     }

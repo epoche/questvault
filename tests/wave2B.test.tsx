@@ -34,12 +34,12 @@ describe('Wave 2B — English & Chinese Core Curriculum Upgrades', () => {
     cleanup();
   });
 
-  it('gives 100% of English Grammar Repair questions (all 30 sets / 150 Qs) Taiwan ruleTipZh bilingual bridges', () => {
-    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(30);
+  it('gives 100% of English Grammar Repair questions (all 34 sets / 170 Qs) Taiwan ruleTipZh bilingual bridges', () => {
+    expect(ENGLISH_GRAMMAR_SETS).toHaveLength(34);
     expect(WAVE2B_ENGLISH_GRAMMAR_SETS).toHaveLength(7);
 
     const allQs = ENGLISH_GRAMMAR_SETS.flatMap((s) => s.questions);
-    expect(allQs).toHaveLength(150);
+    expect(allQs).toHaveLength(170);
 
     for (const q of allQs) {
       const zh = getGrammarRuleTipZh(q);

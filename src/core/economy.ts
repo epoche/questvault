@@ -182,7 +182,8 @@ export interface MixedWarmupOutcomeInput {
   correct: boolean;
   masteryRef?:
     | { kind: 'word'; word: string; subjectId: SubjectId; tier: DifficultyTier }
-    | { kind: 'math-fact'; a: number; b: number };
+    | { kind: 'math-fact'; a: number; b: number; op?: 'multiplication' | 'division' }
+    | { kind: 'weekly-event'; questId: string };
 }
 
 export function getTodayClinicTokensEarned(state: PlayerState, todayKey: string): number {
@@ -205,9 +206,10 @@ export function awardMixedWarmupCompletion(
   const safeTotal = Math.max(1, outcomes.length);
   const correctCount = outcomes.filter((o) => o.correct).length;
 
-  // Apply mastery healing / SRS updates for every linked word or math fact
+  // Apply mastery healing / SRS updates for every linked word, math fact, or weekly mistake event
   let nextWordMastery = state.wordMastery;
   let nextMathFacts = state.mathFactMastery;
+  let nextWeeklyEvents = state.weeklyMistakeEvents;
   let healedCount = 0;
 
   for (const out of outcomes) {
@@ -220,11 +222,32 @@ export function awardMixedWarmupCompletion(
         outcome: out.correct ? 'clean' : 'missed',
         nowIso,
       });
-      if (out.correct) healedCount += 1;
+      if (out.correct) {
+        healedCount += 1;
+        if (nextWeeklyEvents && nextWeeklyEvents.length > 0) {
+          const targetWord = out.masteryRef.word;
+          const filtered = nextWeeklyEvents.filter(
+            (ev) => (ev.sourceQuestId || '').trim() !== targetWord && (ev.itemKey || '').trim() !== targetWord,
+          );
+          if (filtered.length !== nextWeeklyEvents.length) {
+            nextWeeklyEvents = filtered;
+          }
+        }
+      }
     } else if (out.masteryRef.kind === 'math-fact') {
-      const key = getFactHeatmapKey(out.masteryRef.a, out.masteryRef.b);
+      const key = getFactHeatmapKey(out.masteryRef.a, out.masteryRef.b, out.masteryRef.op);
       nextMathFacts = recordFactAttempt(nextMathFacts, key, out.correct, out.correct ? 2600 : 5000);
       if (out.correct) healedCount += 1;
+    } else if (out.masteryRef.kind === 'weekly-event') {
+      if (out.correct) {
+        healedCount += 1;
+        if (nextWeeklyEvents && nextWeeklyEvents.length > 0) {
+          const targetQuest = out.masteryRef.questId;
+          nextWeeklyEvents = nextWeeklyEvents.filter(
+            (ev) => (ev.sourceQuestId || ev.itemKey || '').trim() !== targetQuest,
+          );
+        }
+      }
     }
   }
 
@@ -255,6 +278,7 @@ export function awardMixedWarmupCompletion(
         tokens: state.tokens + tokensAwarded,
         wordMastery: nextWordMastery,
         mathFactMastery: nextMathFacts,
+        ...(nextWeeklyEvents !== state.weeklyMistakeEvents ? { weeklyMistakeEvents: nextWeeklyEvents } : {}),
         streakDays: nextStreak,
         lastActiveDate: nextLastActive,
         ...(passed ? { dailyMixedWarmupDate: todayKey } : {}),
@@ -278,6 +302,7 @@ export function awardMixedWarmupCompletion(
       tokens: state.tokens + tokensAwarded,
       wordMastery: nextWordMastery,
       mathFactMastery: nextMathFacts,
+      ...(nextWeeklyEvents !== state.weeklyMistakeEvents ? { weeklyMistakeEvents: nextWeeklyEvents } : {}),
       streakDays: nextStreak,
       lastActiveDate: nextLastActive,
       clinicDailyTokens: {

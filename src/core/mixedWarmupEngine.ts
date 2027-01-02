@@ -7,14 +7,25 @@ import {
 import { getDueReviewItems, getTrickyWords } from './mastery';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
+import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { stripHanziSpoilerHint } from '../subjects/chinese/confusableDistractors';
+import { BUILTIN_LOOK_ALIKE_SETS } from '../subjects/chinese/lookAlikeSets';
+import { BUILTIN_MEASURE_IDIOM_SETS } from '../subjects/chinese/measureIdiomSets';
+import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
+import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
+import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import type { ChineseTargetWord } from '../subjects/chinese/types';
+import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
+import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
+import { ENGLISH_ROOT_FAMILIES } from '../subjects/english/rootFamilies';
 import { BUILTIN_WORD_SETS } from '../subjects/english/wordSets';
 import type { TargetWord } from '../subjects/english/types';
 import { generateLogicReasoningQuestion } from '../subjects/logic/logicReasoningEngine';
 import {
+  ALL_LOGIC_MODULES,
   LOGIC_REASONING_MODULES,
   SPATIAL_MODULES,
+  type LogicModuleId,
   type LogicQuestion,
   type LogicReasoningModuleId,
   type LogicVisualSpec,
@@ -22,11 +33,21 @@ import {
 } from '../subjects/logic/logicTypes';
 import { generateSpatialQuestion } from '../subjects/logic/spatialEngine';
 import {
+  BAR_MODEL_UNITS,
+  generateBarModelQuestion,
+  type BarModelKind,
+  type BarModelSpec,
+} from '../subjects/math/barModelEngine';
+import {
   generateClockMeasureQuestion,
   type ClockMeasureUnitId,
   type ClockMeasureVisualSpec,
 } from '../subjects/math/clockMeasureEngine';
-import { classifyHeatmapCell, getFactHeatmapKey } from '../subjects/math/factFluencyEngine';
+import {
+  classifyHeatmapCell,
+  getFactHeatmapKey,
+  type FactHeatmapOp,
+} from '../subjects/math/factFluencyEngine';
 import { generateDynamicMathItem } from '../subjects/math/mathGenerator';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import type { MathVisualSpec } from '../subjects/math/types';
@@ -44,7 +65,8 @@ export type MixedWarmupSubjectTag = 'english' | 'math' | 'chinese' | 'logic' | '
 
 export type MixedWarmupMasteryRef =
   | { kind: 'word'; word: string; subjectId: SubjectId; tier: DifficultyTier }
-  | { kind: 'math-fact'; a: number; b: number };
+  | { kind: 'math-fact'; a: number; b: number; op?: FactHeatmapOp }
+  | { kind: 'weekly-event'; questId: string };
 
 export interface MixedWarmupChoice {
   id: string;
@@ -66,6 +88,7 @@ export interface MixedWarmupItem {
   mathVisual?: MathVisualSpec;
   revealMathVisualOnFeedback?: boolean;
   clockMeasureVisual?: ClockMeasureVisualSpec;
+  barModelVisual?: BarModelSpec;
   logicVisual?: LogicVisualSpec;
   logicFeedbackVisual?: LogicVisualSpec;
   exploreVisual?: ExploreVisualSpec;
@@ -290,10 +313,15 @@ function buildMathFactItem(
   sourceLabelEn: string,
   sourceLabelZh: string,
   rng: () => number,
+  op: FactHeatmapOp = 'multiplication',
 ): MixedWarmupItem {
-  const answer = a * b;
+  const isDiv = op === 'division';
+  const product = a * b;
+  const answer = isDiv ? b : product;
   const candidates = shuffleWithRng(
-    [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, answer + 2, answer - 2, answer + 10],
+    isDiv
+      ? [b + 1, b - 1, b + 2, b - 2, a, b + 3]
+      : [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, answer + 2, answer - 2, answer + 10],
     rng,
   );
   const distractors: number[] = [];
@@ -313,19 +341,23 @@ function buildMathFactItem(
   }
   const all = shuffleWithRng([answer, ...distractors.slice(0, 3)], rng);
   const correctIndex = all.indexOf(answer);
-  const itemId = `mw-fact-${seq}-${a}x${b}`;
+  const itemId = `mw-fact-${op === 'division' ? 'div-' : ''}${seq}-${a}x${b}`;
 
   return {
     id: itemId,
     subjectTag: 'math',
     sourceLabelEn,
     sourceLabelZh,
-    prompt: `${a} × ${b} = ?`,
-    subHint: `${sourceLabelEn} · ${sourceLabelZh} (${a} × ${b})`,
+    prompt: isDiv ? `${product} ÷ ${a} = ?` : `${a} × ${b} = ?`,
+    subHint: isDiv
+      ? `${sourceLabelEn} · ${sourceLabelZh} (${product} ÷ ${a})`
+      : `${sourceLabelEn} · ${sourceLabelZh} (${a} × ${b})`,
     choices: all.map((v, idx) => ({ id: `${itemId}-opt-${idx}`, label: String(v) })),
     correctIndex,
-    explanation: `${a} × ${b} = ${answer}! Great mental math focus!`,
-    masteryRef: { kind: 'math-fact', a, b },
+    explanation: isDiv
+      ? `${a} × ${b} = ${product}, so ${product} ÷ ${a} = ${b}!`
+      : `${a} × ${b} = ${answer}! Great mental math focus!`,
+    masteryRef: { kind: 'math-fact', a, b, op },
   };
 }
 
@@ -348,18 +380,22 @@ function logicQuestionToMixedItem(lq: LogicQuestion, isZhPreferred: boolean): Mi
   };
 }
 
-function getWeakMathFacts(player: PlayerState): { a: number; b: number; severity: number }[] {
+function getWeakMathFacts(
+  player: PlayerState,
+): { a: number; b: number; op: FactHeatmapOp; severity: number }[] {
   const map = player.mathFactMastery;
   if (!map || typeof map !== 'object') return [];
-  const results: { a: number; b: number; severity: number }[] = [];
-  for (let a = 2; a <= 12; a += 1) {
-    for (let b = 2; b <= 12; b += 1) {
-      const entry = map[getFactHeatmapKey(a, b)];
-      const status = classifyHeatmapCell(entry);
-      if (status === 'needs-focus' || status === 'building') {
-        const acc = entry && entry.attempts > 0 ? entry.correct / entry.attempts : 0;
-        const severity = (status === 'needs-focus' ? 100 : 50) + Math.round((1 - acc) * 40);
-        results.push({ a, b, severity });
+  const results: { a: number; b: number; op: FactHeatmapOp; severity: number }[] = [];
+  for (const op of ['multiplication', 'division'] as const) {
+    for (let a = 2; a <= 12; a += 1) {
+      for (let b = 2; b <= 12; b += 1) {
+        const entry = map[getFactHeatmapKey(a, b, op)];
+        const status = classifyHeatmapCell(entry);
+        if (status === 'needs-focus' || status === 'building') {
+          const acc = entry && entry.attempts > 0 ? entry.correct / entry.attempts : 0;
+          const severity = (status === 'needs-focus' ? 100 : 50) + Math.round((1 - acc) * 40);
+          results.push({ a, b, op, severity });
+        }
       }
     }
   }
@@ -457,26 +493,326 @@ function isValidExploreMistakeKey(word: string): boolean {
   return Boolean(m && VALID_EXPLORE_UNIT_ID_SET.has(m[1].toLowerCase()));
 }
 
+const BAR_MODEL_ID_SET = new Set<string>(BAR_MODEL_UNITS.map((u) => u.id));
+const SPATIAL_ID_SET = new Set<string>(SPATIAL_MODULES.map((m) => m.id));
+const LOGIC_ID_SET = new Set<string>(ALL_LOGIC_MODULES.map((m) => m.id));
+
+type ClinicBuilderFn = (seq: number, missed: number, rng: () => number) => MixedWarmupItem;
+
+let _enExtraClinicLookup: Map<string, ClinicBuilderFn> | null = null;
+function getEnglishExtraClinicLookup(): Map<string, ClinicBuilderFn> {
+  if (!_enExtraClinicLookup) {
+    const map = new Map<string, ClinicBuilderFn>();
+    // English Root Families (keyed by item.word)
+    for (const fam of ENGLISH_ROOT_FAMILIES) {
+      for (const item of fam.items) {
+        const k = item.word.toLowerCase();
+        if (map.has(k)) continue;
+        map.set(k, (seq, missed, rng) => {
+          const peers = shuffleWithRng(
+            fam.items.filter((x) => x.word.toLowerCase() !== k).map((x) => x.word),
+            rng,
+          ).slice(0, 3);
+          const all = shuffleWithRng([item.word, ...peers], rng);
+          return {
+            id: `clinic-enroot-${seq}-${item.word}`,
+            subjectTag: 'english',
+            sourceLabelEn: `Clinic · Roots (${missed}×)`,
+            sourceLabelZh: `字根急救 · 曾錯 ${missed} 次`,
+            prompt: item.sprintSentence,
+            subHint: fam.title,
+            speakText: item.sprintSentence.replace(/___/g, 'blank'),
+            speakLang: 'en-US',
+            choices: all.map((label, i) => ({ id: `opt-${i}`, label })),
+            correctIndex: Math.max(0, all.indexOf(item.word)),
+            explanation: `${item.word} (${item.formula}) means ${item.meaning}.`,
+            masteryRef: { kind: 'word', word: item.word, subjectId: 'english', tier: fam.tier },
+          };
+        });
+      }
+    }
+    // English Grammar & Paragraph/Revision Lab (keyed by q.targetAnswer)
+    for (const set of ENGLISH_GRAMMAR_SETS) {
+      for (const q of set.questions) {
+        const k = q.targetAnswer.toLowerCase();
+        if (map.has(k)) continue;
+        map.set(k, (seq, missed, rng) => {
+          const perm = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-engram-${seq}-${q.id}`,
+            subjectTag: 'english',
+            sourceLabelEn: `Clinic · Grammar (${missed}×)`,
+            sourceLabelZh: `文法修訂急救 · 曾錯 ${missed} 次`,
+            prompt: q.promptSentence,
+            subHint: set.title,
+            speakText: q.promptSentence.replace(/___/g, 'blank'),
+            speakLang: 'en-US',
+            choices: perm.map((origIdx, i) => ({ id: `opt-${i}`, label: q.choices[origIdx] })),
+            correctIndex: Math.max(0, perm.indexOf(q.correctIndex)),
+            explanation: q.ruleTipZh ? `${q.ruleTip}（${q.ruleTipZh}）` : q.ruleTip,
+            masteryRef: { kind: 'word', word: q.targetAnswer, subjectId: 'english', tier: set.tier },
+          };
+        });
+      }
+    }
+    // English Figurative & Word Analogies (keyed by highlightPhrase || correctChoice)
+    for (const set of BUILTIN_FIGURATIVE_SETS) {
+      for (const q of set.questions) {
+        const rawKey = q.highlightPhrase?.trim() || q.choices[q.correctIndex];
+        const k = rawKey.toLowerCase();
+        if (map.has(k)) continue;
+        map.set(k, (seq, missed, rng) => {
+          const perm = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-enfig-${seq}-${q.id}`,
+            subjectTag: 'english',
+            sourceLabelEn: `Clinic · ${set.categoryTag} (${missed}×)`,
+            sourceLabelZh: `修辭類比急救 · 曾錯 ${missed} 次`,
+            prompt: `${q.passage}\n${q.question}`,
+            subHint: `${set.title} · ${set.categoryTag}`,
+            speakText: q.spokenText,
+            speakLang: 'en-US',
+            choices: perm.map((origIdx, i) => ({ id: `opt-${i}`, label: q.choices[origIdx] })),
+            correctIndex: Math.max(0, perm.indexOf(q.correctIndex)),
+            explanation: `${q.explanationEn}（${q.explanationZh}）`,
+            masteryRef: { kind: 'word', word: rawKey, subjectId: 'english', tier: set.tier },
+          };
+        });
+      }
+    }
+    _enExtraClinicLookup = map;
+  }
+  return _enExtraClinicLookup;
+}
+
+let _zhExtraClinicLookup: Map<string, ClinicBuilderFn> | null = null;
+function getChineseExtraClinicLookup(): Map<string, ClinicBuilderFn> {
+  if (!_zhExtraClinicLookup) {
+    const map = new Map<string, ClinicBuilderFn>();
+    // Chinese Rhetoric (keyed by item.focusKey)
+    for (const set of BUILTIN_CHINESE_RHETORIC_SETS) {
+      for (const item of set.items) {
+        if (map.has(item.focusKey)) continue;
+        map.set(item.focusKey, (seq, missed, rng) => {
+          const perm = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-zhrhet-${seq}-${item.id}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Rhetoric (${missed}×)`,
+            sourceLabelZh: `修辭急救 · 曾錯 ${missed} 次`,
+            prompt: `${item.prompt}\n「${item.passage}」`,
+            subHint: set.title,
+            speakText: item.passage,
+            speakLang: 'zh-TW',
+            choices: perm.map((origIdx, i) => ({ id: `opt-${i}`, label: item.choices[origIdx] })),
+            correctIndex: Math.max(0, perm.indexOf(item.correctIndex)),
+            explanation: item.explanation,
+            masteryRef: { kind: 'word', word: item.focusKey, subjectId: 'chinese', tier: set.tier },
+          };
+        });
+      }
+    }
+    // Chinese Typo & Punctuation (keyed by item.focusWord)
+    for (const set of BUILTIN_TYPO_PUNCTUATION_SETS) {
+      for (const item of set.items) {
+        if (map.has(item.focusWord)) continue;
+        map.set(item.focusWord, (seq, missed, rng) => {
+          const shuffled = shuffleWithRng(item.choices, rng);
+          return {
+            id: `clinic-zhtp-${seq}-${item.id}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Typo/Punct (${missed}×)`,
+            sourceLabelZh: `改錯標點急救 · 曾錯 ${missed} 次`,
+            prompt: `${item.promptHint}\n「${item.rawSentence}」`,
+            subHint: `${set.title} · 題型：${item.kind === 'typo' ? '改錯別字' : '標點符號'}`,
+            speakText: item.rawSentence.replace(/\[[^\]]+\]|___/g, '空格'),
+            speakLang: 'zh-TW',
+            choices: shuffled.map((label, i) => ({ id: `opt-${i}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(item.correctAnswer)),
+            explanation: item.explanation,
+            masteryRef: { kind: 'word', word: item.focusWord, subjectId: 'chinese', tier: set.tier },
+          };
+        });
+      }
+    }
+    // Chinese Look-Alike Hanzi (keyed by q.targetChar)
+    for (const set of BUILTIN_LOOK_ALIKE_SETS) {
+      for (const q of set.questions) {
+        if (map.has(q.targetChar)) continue;
+        map.set(q.targetChar, (seq, missed, rng) => {
+          const shuffled = shuffleWithRng(q.choices, rng);
+          return {
+            id: `clinic-zhla-${seq}-${q.id}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Look-Alike (${missed}×)`,
+            sourceLabelZh: `形近字急救 · 曾錯 ${missed} 次`,
+            prompt: q.promptSentence,
+            promptZhuyin: q.promptZhuyin,
+            subHint: `${set.title} · ${q.englishBridge}`,
+            speakText: q.promptSentence.replace(/___/g, '什麼'),
+            speakLang: 'zh-TW',
+            choices: shuffled.map((label, i) => ({ id: `opt-${i}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(q.targetChar)),
+            explanation: `正確字為「${q.targetChar}」（${q.targetZhuyin}）：${q.spokenFullSentence}`,
+            masteryRef: { kind: 'word', word: q.targetChar, subjectId: 'chinese', tier: set.tier },
+          };
+        });
+      }
+    }
+    // Chinese Measure Words & Idioms (keyed by q.targetAnswer)
+    for (const set of BUILTIN_MEASURE_IDIOM_SETS) {
+      for (const q of set.questions) {
+        if (map.has(q.targetAnswer)) continue;
+        map.set(q.targetAnswer, (seq, missed, rng) => {
+          const perm = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-zhmi-${seq}-${q.id}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Measure/Idiom (${missed}×)`,
+            sourceLabelZh: `量詞成語急救 · 曾錯 ${missed} 次`,
+            prompt: q.promptSentence,
+            subHint: `${set.title} · ${q.englishBridge}`,
+            speakText: q.promptSentence.replace(/___/g, '什麼'),
+            speakLang: 'zh-TW',
+            choices: perm.map((origIdx, i) => ({
+              id: `opt-${i}`,
+              label: q.choices[origIdx],
+              zhuyin: q.choiceZhuyins[origIdx],
+            })),
+            correctIndex: Math.max(0, perm.indexOf(q.correctIndex)),
+            explanation: `正解：「${q.targetAnswer}」（${q.englishBridge}）— ${q.spokenFullSentence}`,
+            masteryRef: { kind: 'word', word: q.targetAnswer, subjectId: 'chinese', tier: set.tier },
+          };
+        });
+      }
+    }
+    // Chinese Radicals (keyed by item.char)
+    for (const fam of BUILTIN_RADICAL_FAMILIES) {
+      for (const item of fam.items) {
+        if (map.has(item.char)) continue;
+        map.set(item.char, (seq, missed, rng) => {
+          const peers = shuffleWithRng(
+            fam.items.filter((x) => x.char !== item.char),
+            rng,
+          ).slice(0, 3);
+          const all = shuffleWithRng([item, ...peers], rng);
+          return {
+            id: `clinic-zhrad-${seq}-${item.char}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Radical (${missed}×)`,
+            sourceLabelZh: `部首急救 · 曾錯 ${missed} 次`,
+            prompt: item.blankSentence,
+            subHint: fam.title,
+            speakText: item.blankSentence.replace(/___/g, '什麼'),
+            speakLang: 'zh-TW',
+            choices: all.map((c, i) => ({ id: `opt-${i}`, label: c.char, zhuyin: c.zhuyin })),
+            correctIndex: Math.max(0, all.findIndex((c) => c.char === item.char)),
+            explanation: `「${item.char}」（${item.zhuyin}）＝ ${item.radicalName}＋${item.component}（${item.sampleWord}）`,
+            masteryRef: { kind: 'word', word: item.char, subjectId: 'chinese', tier: fam.tier },
+          };
+        });
+      }
+    }
+    // Chinese Sentence Patterns (keyed by item.fillAnswer or set.id)
+    for (const set of BUILTIN_SENTENCE_PATTERN_SETS) {
+      for (const item of set.items) {
+        const builder: ClinicBuilderFn = (seq, missed, rng) => {
+          const shuffled = shuffleWithRng(item.fillChoices, rng);
+          return {
+            id: `clinic-zhsp-${seq}-${item.id}`,
+            subjectTag: 'chinese',
+            sourceLabelEn: `Clinic · Sentence (${missed}×)`,
+            sourceLabelZh: `句型病句急救 · 曾錯 ${missed} 次`,
+            prompt: item.fillPrompt,
+            promptZhuyin: item.fillPromptZhuyin,
+            subHint: set.title,
+            speakText: item.fillPrompt.replace(/___/g, '什麼'),
+            speakLang: 'zh-TW',
+            choices: shuffled.map((label, i) => ({ id: `opt-${i}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(item.fillAnswer)),
+            explanation: item.explanation,
+            masteryRef: { kind: 'word', word: item.fillAnswer, subjectId: 'chinese', tier: set.tier },
+          };
+        };
+        if (!map.has(item.fillAnswer)) map.set(item.fillAnswer, builder);
+        if (!map.has(set.id)) map.set(set.id, builder);
+      }
+    }
+    _zhExtraClinicLookup = map;
+  }
+  return _zhExtraClinicLookup;
+}
+
+function resolveLogicModuleIdFromKey(raw: string): LogicModuleId | null {
+  const s = raw.trim().toLowerCase();
+  const stripped = s.startsWith('logic-') ? s.slice(6) : s;
+  return LOGIC_ID_SET.has(stripped) ? (stripped as LogicModuleId) : null;
+}
+
+function collectWeeklyExtraClinicEvents(
+  player: PlayerState,
+  alreadyIncludedKeys?: ReadonlySet<string>,
+): {
+  kind: 'bar-model' | 'logic' | 'sentence-pattern';
+  questId: string;
+  label: string;
+  tier: DifficultyTier;
+}[] {
+  const events = player.weeklyMistakeEvents ?? [];
+  const seen = new Set<string>(alreadyIncludedKeys ? Array.from(alreadyIncludedKeys) : []);
+  const out: {
+    kind: 'bar-model' | 'logic' | 'sentence-pattern';
+    questId: string;
+    label: string;
+    tier: DifficultyTier;
+  }[] = [];
+  for (const ev of events) {
+    const qid = (ev.sourceQuestId || ev.itemKey || '').trim();
+    if (!qid || seen.has(qid)) continue;
+    if (BAR_MODEL_ID_SET.has(qid)) {
+      seen.add(qid);
+      out.push({ kind: 'bar-model', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+    } else if (resolveLogicModuleIdFromKey(qid)) {
+      seen.add(qid);
+      out.push({ kind: 'logic', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+    } else if (BUILTIN_SENTENCE_PATTERN_SETS.some((s) => s.id === qid)) {
+      seen.add(qid);
+      out.push({ kind: 'sentence-pattern', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+    }
+  }
+  return out;
+}
+
 /**
  * Counts how many active mistakes / weak spots are currently waiting in the Mistake Clinic.
  */
 export function countClinicPatients(player: PlayerState): number {
   const enLookup = getEnglishLookup();
+  const enExtra = getEnglishExtraClinicLookup();
   const zhLookup = getChineseLookup();
+  const zhExtra = getChineseExtraClinicLookup();
   const mathLookup = getMathLookup();
 
-  const trickyEn = getTrickyWords(player.wordMastery, 'english').filter((r) =>
-    enLookup.has(r.word.toLowerCase()),
+  const trickyEn = getTrickyWords(player.wordMastery, 'english').filter(
+    (r) => enLookup.has(r.word.toLowerCase()) || enExtra.has(r.word.toLowerCase()),
   );
   const trickyZh = getTrickyWords(player.wordMastery, 'chinese').filter(
-    (r) => zhLookup.has(r.word) || isValidExploreMistakeKey(r.word),
+    (r) => zhLookup.has(r.word) || isValidExploreMistakeKey(r.word) || zhExtra.has(r.word),
   );
   const trickyMath = getTrickyWords(player.wordMastery, 'math').filter(
-    (r) => mathLookup.has(r.word.toLowerCase()) || matchClockMeasureUnitFromSkillKey(r.word) !== null,
+    (r) =>
+      mathLookup.has(r.word.toLowerCase()) ||
+      matchClockMeasureUnitFromSkillKey(r.word) !== null ||
+      BAR_MODEL_ID_SET.has(r.word),
   );
   const weakFacts = getWeakMathFacts(player).filter((f) => f.severity >= 100);
+  const alreadyIncluded = new Set<string>([
+    ...trickyMath.map((r) => r.word),
+    ...trickyZh.map((r) => r.word),
+  ]);
+  const extraEvents = collectWeeklyExtraClinicEvents(player, alreadyIncluded);
 
-  return trickyEn.length + trickyZh.length + trickyMath.length + weakFacts.length;
+  return trickyEn.length + trickyZh.length + trickyMath.length + weakFacts.length + extraEvents.length;
 }
 
 /**
@@ -548,9 +884,9 @@ export function buildDailyMixedWarmup(
   const weakFacts = getWeakMathFacts(player);
   if (weakFacts.length > 0) {
     const wf = weakFacts[0];
-    usedMathKeys.add(`fact:${wf.a}x${wf.b}`);
+    usedMathKeys.add(`fact:${wf.op}:${wf.a}x${wf.b}`);
     mathItems.push(
-      buildMathFactItem(wf.a, wf.b, 1, 'Math · Fact Focus', '數學 · 心算加強', rng),
+      buildMathFactItem(wf.a, wf.b, 1, 'Math · Fact Focus', '數學 · 心算加強', rng, wf.op),
     );
   }
   const mathPriority = [
@@ -725,7 +1061,9 @@ export function buildMistakeClinicSession(
 ): MixedWarmupItem[] {
   const rng = mulberry32(seed || 54321);
   const enLookup = getEnglishLookup();
+  const enExtra = getEnglishExtraClinicLookup();
   const zhLookup = getChineseLookup();
+  const zhExtra = getChineseExtraClinicLookup();
   const mathLookup = getMathLookup();
 
   interface Candidate {
@@ -736,20 +1074,30 @@ export function buildMistakeClinicSession(
   const candidates: Candidate[] = [];
 
   for (const rec of getTrickyWords(player.wordMastery, 'english')) {
-    const hit = enLookup.get(rec.word.toLowerCase());
-    if (!hit) continue;
-    candidates.push({
-      priority: rec.missed * 10 - rec.correctFirstTry,
-      build: (seq) =>
-        buildTargetedEnglishItem(
-          hit.word,
-          hit.setWords,
-          seq,
-          `Clinic · Missed ${rec.missed}×`,
-          `英文急救 · 曾錯 ${rec.missed} 次`,
-          rng,
-        ),
-    });
+    const keyLower = rec.word.toLowerCase();
+    const hit = enLookup.get(keyLower);
+    if (hit) {
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) =>
+          buildTargetedEnglishItem(
+            hit.word,
+            hit.setWords,
+            seq,
+            `Clinic · Missed ${rec.missed}×`,
+            `英文急救 · 曾錯 ${rec.missed} 次`,
+            rng,
+          ),
+      });
+      continue;
+    }
+    const extraBuilder = enExtra.get(keyLower);
+    if (extraBuilder) {
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) => extraBuilder(seq, rec.missed, rng),
+      });
+    }
   }
 
   const exploreLookup = getExploreLookup();
@@ -793,19 +1141,29 @@ export function buildMistakeClinicSession(
     }
 
     const hit = zhLookup.get(rec.word);
-    if (!hit) continue;
-    candidates.push({
-      priority: rec.missed * 10 - rec.correctFirstTry,
-      build: (seq) =>
-        buildTargetedChineseItem(
-          hit.word,
-          hit.setWords,
-          seq,
-          `Clinic · Missed ${rec.missed}×`,
-          `中文急救 · 曾錯 ${rec.missed} 次`,
-          rng,
-        ),
-    });
+    if (hit) {
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) =>
+          buildTargetedChineseItem(
+            hit.word,
+            hit.setWords,
+            seq,
+            `Clinic · Missed ${rec.missed}×`,
+            `中文急救 · 曾錯 ${rec.missed} 次`,
+            rng,
+          ),
+      });
+      continue;
+    }
+
+    const extraBuilder = zhExtra.get(rec.word);
+    if (extraBuilder) {
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) => extraBuilder(seq, rec.missed, rng),
+      });
+    }
   }
 
   const cmUsedIds = new Set<string>();
@@ -825,6 +1183,30 @@ export function buildMistakeClinicSession(
             rng,
             cmUsedIds,
           ),
+      });
+      continue;
+    }
+    if (BAR_MODEL_ID_SET.has(rec.word)) {
+      const bmKind = rec.word as BarModelKind;
+      candidates.push({
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq) => {
+          const bq = generateBarModelQuestion(bmKind, seq, rng);
+          const shuffled = shuffleWithRng(bq.choices, rng);
+          return {
+            id: `clinic-bm-${seq}-${bq.id}`,
+            subjectTag: 'math',
+            sourceLabelEn: `Clinic · Bar Model (${rec.missed}×)`,
+            sourceLabelZh: `線段圖急救 · 曾錯 ${rec.missed} 次`,
+            prompt: bq.storyPrompt,
+            subHint: bq.step1Question,
+            barModelVisual: bq.visual,
+            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
+            explanation: bq.explanation,
+            masteryRef: { kind: 'word', word: rec.word, subjectId: 'math', tier: rec.tier },
+          };
+        },
       });
       continue;
     }
@@ -863,8 +1245,78 @@ export function buildMistakeClinicSession(
     candidates.push({
       priority: wf.severity,
       build: (seq) =>
-        buildMathFactItem(wf.a, wf.b, seq, 'Clinic · Fact Heal', '心算急救 · 弱點補強', rng),
+        buildMathFactItem(
+          wf.a,
+          wf.b,
+          seq,
+          wf.op === 'division' ? 'Clinic · Division Fact Heal' : 'Clinic · Fact Heal',
+          wf.op === 'division' ? '除法心算急救 · 弱點補強' : '乘法心算急救 · 弱點補強',
+          rng,
+          wf.op,
+        ),
     });
+  }
+
+  // Wave 4: Route Bar Model, Logic Lab, and Sentence Pattern mistakes logged in weeklyMistakeEvents
+  const alreadyIncludedKeys = new Set<string>([
+    ...getTrickyWords(player.wordMastery, 'math').map((r) => r.word),
+    ...getTrickyWords(player.wordMastery, 'chinese').map((r) => r.word),
+  ]);
+  for (const extra of collectWeeklyExtraClinicEvents(player, alreadyIncludedKeys)) {
+    if (extra.kind === 'bar-model') {
+      const bmKind = extra.questId as BarModelKind;
+      candidates.push({
+        priority: 25,
+        build: (seq) => {
+          const bq = generateBarModelQuestion(bmKind, seq, rng);
+          const shuffled = shuffleWithRng(bq.choices, rng);
+          return {
+            id: `clinic-bm-ev-${seq}-${bq.id}`,
+            subjectTag: 'math',
+            sourceLabelEn: 'Clinic · Bar Model',
+            sourceLabelZh: '線段圖常錯急救',
+            prompt: bq.storyPrompt,
+            subHint: bq.step1Question,
+            barModelVisual: bq.visual,
+            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
+            explanation: bq.explanation,
+            masteryRef: { kind: 'weekly-event', questId: extra.questId },
+          };
+        },
+      });
+    } else if (extra.kind === 'logic') {
+      const modId = resolveLogicModuleIdFromKey(extra.questId);
+      if (modId) {
+        candidates.push({
+          priority: 25,
+          build: (seq) => {
+            const qSeed = Math.abs(((seed || 54321) * 41 + seq * 89) | 0) + 1;
+            const lq = SPATIAL_ID_SET.has(modId)
+              ? generateSpatialQuestion(modId as SpatialModuleId, qSeed)
+              : generateLogicReasoningQuestion(modId as LogicReasoningModuleId, qSeed);
+            return {
+              ...logicQuestionToMixedItem(lq, true),
+              id: `clinic-logic-${seq}-${lq.id}`,
+              sourceLabelEn: 'Clinic · Logic & Spatial',
+              sourceLabelZh: '邏輯空間常錯急救',
+              masteryRef: { kind: 'weekly-event', questId: extra.questId },
+            };
+          },
+        });
+      }
+    } else if (extra.kind === 'sentence-pattern') {
+      const spBuilder = zhExtra.get(extra.questId);
+      if (spBuilder) {
+        candidates.push({
+          priority: 25,
+          build: (seq) => ({
+            ...spBuilder(seq, 1, rng),
+            masteryRef: { kind: 'weekly-event', questId: extra.questId },
+          }),
+        });
+      }
+    }
   }
 
   candidates.sort((a, b) => b.priority - a.priority);

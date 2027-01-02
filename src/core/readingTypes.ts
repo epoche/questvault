@@ -10,6 +10,9 @@ export type ReadingSkillTag =
   | "Author's Purpose"
   | 'Cause & Effect'
   | 'Character & Plot'
+  | 'Text Evidence'
+  | 'Compare & Contrast'
+  | 'Point of View'
   | '語境理解'
   | '成語運用'
   | '文意推論'

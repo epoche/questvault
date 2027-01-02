@@ -7,6 +7,7 @@ export type FigurativeCategory =
   | 'idiom'
   | 'hyperbole-alliteration'
   | 'context-clues'
+  | 'analogy'
   | 'mixed';
 
 export interface FigurativeQuestion {

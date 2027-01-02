@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, Printer, X } from 'lucide-react';
+import { formatExamCorrectAnswerLabel } from '../../core/exam/examFormatUpgrades';
 import { EXAM_SUBJECT_META, type GeneratedExamPaper } from '../../core/exam/examTypes';
 import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
 import { BarModelSvg } from '../artwork/BarModelSvg';
@@ -314,6 +315,71 @@ export const PrintableExamModal: React.FC<PrintableExamModalProps> = ({
                         </div>
                       )}
 
+                      {q.format === 'numeric-input' && (
+                        <div className="pt-1 flex items-center gap-2 text-xs font-bold text-[#57534E]">
+                          <span>請寫出正確數值（整數、小數或分數皆可）：</span>
+                          <span className="inline-block min-w-[140px] border-b-2 border-[#4A3426]">
+                            &nbsp;
+                          </span>
+                          {q.numericUnit && (
+                            <span className="font-extrabold text-[#1C1917]">{q.numericUnit}</span>
+                          )}
+                        </div>
+                      )}
+
+                      {q.format === 'multi-select' && q.choices && (
+                        <div className="space-y-1.5 pt-1">
+                          <p className="text-[11px] font-extrabold text-[#0369A1]">
+                            ☑ 複選題：請勾選「所有」正確選項
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {q.choices.map((c, cIdx) => (
+                              <div
+                                key={c.id}
+                                className="flex items-center gap-2 rounded-xl border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1C1917]"
+                              >
+                                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 border-[#4A3426] text-[10px]">
+                                  &nbsp;
+                                </span>
+                                <span>
+                                  {CHOICE_LETTERS[cIdx]}. <MathText text={c.label} />
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {q.format === 'ordering' && q.orderItems && (
+                        <div className="space-y-1.5 pt-1">
+                          <p className="text-[11px] font-extrabold text-[#6D28D9]">
+                            🔢 排序題：請在括號內依序填入 1 ～ {q.orderItems.length}
+                          </p>
+                          <div className="space-y-1">
+                            {q.orderItems.map((item, oIdx) => (
+                              <div
+                                key={`${q.id}-ord-${oIdx}`}
+                                className="flex items-center gap-2 rounded-xl border border-[#D6D3D1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1C1917]"
+                              >
+                                <span className="font-mono font-extrabold text-[#4A3426]">( &nbsp;&nbsp; )</span>
+                                <span>{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {q.format === 'inline-typo' && q.inlineTypoSentence && (
+                        <div className="space-y-1.5 pt-1">
+                          <p className="rounded-xl border border-[#E5DFD3] bg-white px-3 py-2 text-sm font-extrabold tracking-wide text-[#1C1917]">
+                            「{q.inlineTypoSentence}」
+                          </p>
+                          <p className="text-xs font-bold text-[#57534E]">
+                            請圈出句中錯字並改寫：（錯字：______ → 正字：______）
+                          </p>
+                        </div>
+                      )}
+
                       {q.format === 'oral-rubric' && q.oralGuide && (
                         <div className="rounded-xl border border-dashed border-[#0F766E] bg-[#F0FDFA] p-2.5 text-xs text-[#115E59] space-y-1">
                           <p className="font-extrabold">
@@ -348,14 +414,7 @@ export const PrintableExamModal: React.FC<PrintableExamModalProps> = ({
 
               <div className="space-y-2">
                 {paper.questions.map((q, idx) => {
-                  const ansLabel =
-                    q.format === 'spelling-input'
-                      ? q.expectedSpelling ?? ''
-                      : q.format === 'oral-rubric'
-                        ? '家長口述評分（⭕/🔺/❌）'
-                        : q.choices && q.correctIndex !== undefined
-                          ? `${CHOICE_LETTERS[q.correctIndex]}. ${q.choices[q.correctIndex]?.label ?? ''}`
-                          : '';
+                  const ansLabel = formatExamCorrectAnswerLabel(q, true);
                   return (
                     <div
                       key={`key-${q.id}`}

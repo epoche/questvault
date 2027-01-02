@@ -59,10 +59,17 @@ interface ChineseShortEssayViewProps {
   onGoToMarket: () => void;
 }
 
-const STEP_STYLES = [
+const STEP_STYLES_3 = [
   { border: '#93C5FD', bg: '#EFF6FF', badge: '#1D4ED8', label: '① 起' },
   { border: '#FCD34D', bg: '#FFFBEB', badge: '#B45309', label: '② 承轉' },
   { border: '#6EE7B7', bg: '#ECFDF5', badge: '#047857', label: '③ 合' },
+] as const;
+
+const STEP_STYLES_4 = [
+  { border: '#93C5FD', bg: '#EFF6FF', badge: '#1D4ED8', label: '① 起' },
+  { border: '#FCD34D', bg: '#FFFBEB', badge: '#B45309', label: '② 承' },
+  { border: '#C4B5FD', bg: '#F5F3FF', badge: '#6D28D9', label: '③ 轉' },
+  { border: '#6EE7B7', bg: '#ECFDF5', badge: '#047857', label: '④ 合' },
 ] as const;
 
 export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
@@ -84,8 +91,12 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
   const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
-  const [paragraphs, setParagraphs] = useState<[string, string, string]>(['', '', '']);
-  const [activeStepIdx, setActiveStepIdx] = useState<0 | 1 | 2>(0);
+  const stepCount = prompt.steps.length;
+  const isFourStep = stepCount >= 4;
+  const stepStyles = isFourStep ? STEP_STYLES_4 : STEP_STYLES_3;
+
+  const [paragraphs, setParagraphs] = useState<string[]>(() => prompt.steps.map(() => ''));
+  const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [showSample, setShowSample] = useState(false);
 
   // Optional Step 1: Speak-First Voice Brainstorm
@@ -149,6 +160,26 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
       audioService.stopSpeech();
     };
   }, [clearAllTimers]);
+
+  const prevPromptIdRef = useRef<string>(prompt.id);
+  useEffect(() => {
+    if (prevPromptIdRef.current === prompt.id) return;
+    prevPromptIdRef.current = prompt.id;
+    releaseMediaResources(true);
+    audioService.stopSpeech();
+    setLockedPolicy(rewardPolicy);
+    resetTelemetry();
+    settledRef.current = false;
+    setParagraphs(prompt.steps.map(() => ''));
+    setActiveStepIdx(0);
+    setShowSample(false);
+    setVoiceMemoId(undefined);
+    setVoiceDurationSec(undefined);
+    setVoiceError(null);
+    setDone(false);
+    setFinalAwarded(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompt.id]);
 
   const handleStartVoice = async () => {
     if (!canRecordVoice || recordingLockRef.current || isRecording) return;
@@ -226,19 +257,19 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
     }
   };
 
-  const updateParagraph = (idx: 0 | 1 | 2, val: string) => {
+  const updateParagraph = (idx: number, val: string) => {
     setParagraphs((prev) => {
-      const next: [string, string, string] = [...prev] as [string, string, string];
+      const next = [...prev];
       next[idx] = val;
       return next;
     });
   };
 
-  const insertChip = (idx: 0 | 1 | 2, chip: string) => {
+  const insertChip = (idx: number, chip: string) => {
     setActiveStepIdx(idx);
     setParagraphs((prev) => {
-      const next: [string, string, string] = [...prev] as [string, string, string];
-      const cur = next[idx].trim();
+      const next = Array.from({ length: stepCount }, (_, i) => prev[i] ?? '');
+      const cur = (next[idx] ?? '').trim();
       next[idx] = cur ? `${cur}${chip}` : chip;
       return next;
     });
@@ -247,28 +278,65 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
 
   const insertVocab = (word: string) => {
     setParagraphs((prev) => {
-      const next: [string, string, string] = [...prev] as [string, string, string];
-      const cur = next[activeStepIdx];
-      next[activeStepIdx] = `${cur}${word}`;
+      const next = Array.from({ length: stepCount }, (_, i) => prev[i] ?? '');
+      const safeIdx = Math.min(activeStepIdx, Math.max(0, stepCount - 1));
+      const cur = next[safeIdx] ?? '';
+      next[safeIdx] = `${cur}${word}`;
       return next;
     });
     audioService.speak(word, 'zh-TW');
   };
 
-  const stepMet = prompt.steps.map((s, i) => paragraphs[i].trim().length >= s.minChars);
+  const boundedParagraphs = useMemo(
+    () => Array.from({ length: stepCount }, (_, i) => paragraphs[i] ?? ''),
+    [paragraphs, stepCount],
+  );
+  const stepMet = prompt.steps.map((s, i) => boundedParagraphs[i].trim().length >= s.minChars);
   const allStepsReady = stepMet.every(Boolean);
   const combinedEssay = useMemo(
     () =>
-      paragraphs
+      boundedParagraphs
         .map((p) => p.trim())
         .filter(Boolean)
         .join('\n'),
-    [paragraphs],
+    [boundedParagraphs],
   );
   const totalChars = useMemo(
-    () => paragraphs.reduce((sum, p) => sum + p.trim().length, 0),
-    [paragraphs],
+    () => boundedParagraphs.reduce((sum, p) => sum + p.trim().length, 0),
+    [boundedParagraphs],
   );
+
+  // Wave 4: Real-time automatic checks (target vocab, full-width Taiwan punctuation, target length, practical format elements)
+  const essayAutoChecks = useMemo(() => {
+    const matchedVocab = prompt.vocabBank
+      .map((v) => v.word)
+      .filter((w) => combinedEssay.includes(w));
+    const hasFullWidthEnd = /[。！？][」』》】）]*$/m.test(combinedEssay);
+    const hasFullWidthPause = /[，、；：。！？]/.test(combinedEssay);
+    const hasHalfWidthWarn = /[,!?]/.test(combinedEssay);
+    const punctuationOk = hasFullWidthEnd && hasFullWidthPause && !hasHalfWidthWarn;
+    const minTarget = prompt.targetCharRange?.[0] ?? (isFourStep ? 120 : 45);
+    const maxTarget = prompt.targetCharRange?.[1] ?? (isFourStep ? 400 : 240);
+    const lengthOk = totalChars >= minTarget;
+    const formatChecks = (prompt.formatChecklist ?? []).map((fc) => {
+      let passed = false;
+      try {
+        passed = new RegExp(fc.pattern, 'i').test(combinedEssay);
+      } catch {
+        passed = false;
+      }
+      return { ...fc, passed };
+    });
+    return {
+      matchedVocab,
+      punctuationOk,
+      hasHalfWidthWarn,
+      minTarget,
+      maxTarget,
+      lengthOk,
+      formatChecks,
+    };
+  }, [combinedEssay, isFourStep, prompt.formatChecklist, prompt.targetCharRange, prompt.vocabBank, totalChars]);
 
   const handleSubmitEssay = () => {
     if (!allStepsReady || settledRef.current) return;
@@ -307,7 +375,7 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
     setLockedPolicy(rewardPolicy);
     resetTelemetry();
     settledRef.current = false;
-    setParagraphs(['', '', '']);
+    setParagraphs(prompt.steps.map(() => ''));
     setActiveStepIdx(0);
     setVoiceMemoId(undefined);
     setVoiceDurationSec(undefined);
@@ -322,7 +390,7 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
         <div className="qv-surface rounded-3xl p-6 sm:p-8 space-y-5 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-3.5 py-1 text-xs font-extrabold text-[#047857]">
             <Trophy className="h-4 w-4" />
-            <span>三段式小短文已完成並存進作品集！</span>
+            <span>{isFourStep ? '四段式應用短文' : '三段式小短文'}已完成並存進作品集！</span>
           </div>
 
           <div className="flex flex-col items-center gap-2">
@@ -333,7 +401,7 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
               className="border-2 border-[#4A3426]"
             />
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              《{prompt.title}》
+              {prompt.title.includes('《') ? prompt.title : `《${prompt.title}》`}
             </h1>
             <p className="text-xs sm:text-sm font-bold text-[#57534E]">
               共 {totalChars} 字 · 家長檢視室與孩子紀錄頁皆已同步收藏！
@@ -459,9 +527,21 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
             className="border-2 border-[#4A3426] shrink-0"
           />
           <div className="space-y-1 flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1 rounded-full bg-[#FFFBEB] border border-[#FCD34D] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-[#FFFBEB] border border-[#FCD34D] px-2.5 py-0.5 text-xs font-extrabold text-[#B45309]">
               <PenLine className="h-3.5 w-3.5" />
-              <span>📝 三段式小短文工作坊</span>
+              <span>
+                {prompt.practicalFormat === 'letter'
+                  ? '✉️ 台灣應用文 · 書信五要素工作坊'
+                  : prompt.practicalFormat === 'note'
+                    ? '🗒️ 台灣應用文 · 便條寫作工作坊'
+                    : prompt.practicalFormat === 'book-report'
+                      ? '📚 台灣高年級 · 四段讀書心得工作坊'
+                      : prompt.practicalFormat === 'speech'
+                        ? '🎤 台灣高年級 · 四段演講稿工作坊'
+                        : isFourStep
+                          ? '📝 四段式起承轉合／應用文工作坊'
+                          : '📝 三段式小短文工作坊'}
+              </span>
             </div>
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
               {prompt.title}
@@ -517,32 +597,39 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
         {/* Vocab Bank */}
         <div className="space-y-2">
           <div className="text-xs font-extrabold text-[#57534E]">
-            ✨ 好詞百寶箱（點選即可發音並加入目前正在寫的段落）：
+            ✨ 好詞百寶箱（點選即可發音並加入目前正在寫的段落 · 已用 {essayAutoChecks.matchedVocab.length}/{prompt.vocabBank.length}）：
           </div>
           <div className="flex flex-wrap gap-2">
-            {prompt.vocabBank.map((v) => (
-              <button
-                key={v.word}
-                type="button"
-                data-testid={`essay-vocab-${v.word}`}
-                title={v.hint}
-                onClick={() => insertVocab(v.word)}
-                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-[#E5DFD3] bg-[#FAF7F2] hover:border-[#D97706] hover:bg-[#FFFBEB] px-3 py-1.5 text-sm font-extrabold text-[#4A3426]"
-              >
-                <RubyWord word={v.word} zhuyin={v.zhuyin} showZhuyin={showZhuyin} />
-                <span className="text-[11px] font-semibold text-[#78716C]">· {v.hint}</span>
-              </button>
-            ))}
+            {prompt.vocabBank.map((v) => {
+              const used = essayAutoChecks.matchedVocab.includes(v.word);
+              return (
+                <button
+                  key={v.word}
+                  type="button"
+                  data-testid={`essay-vocab-${v.word}`}
+                  title={v.hint}
+                  onClick={() => insertVocab(v.word)}
+                  className={`qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-sm font-extrabold ${
+                    used
+                      ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857]'
+                      : 'border-[#E5DFD3] bg-[#FAF7F2] hover:border-[#D97706] hover:bg-[#FFFBEB] text-[#4A3426]'
+                  }`}
+                >
+                  {used && <span className="text-xs">✓</span>}
+                  <RubyWord word={v.word} zhuyin={v.zhuyin} showZhuyin={showZhuyin} />
+                  <span className="text-[11px] font-semibold text-[#78716C]">· {v.hint}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Step 2: 起 / 承轉 / 合 3-Card Scaffold */}
+      {/* Step 2: 3-Card or 4-Card Scaffold */}
       <div className="space-y-3.5">
-        {prompt.steps.map((step, idx) => {
-          const stepIdx = idx as 0 | 1 | 2;
-          const st = STEP_STYLES[stepIdx];
-          const val = paragraphs[stepIdx];
+        {prompt.steps.map((step, stepIdx) => {
+          const st = stepStyles[stepIdx % stepStyles.length];
+          const val = paragraphs[stepIdx] ?? '';
           const len = val.trim().length;
           const ok = len >= step.minChars;
           return (
@@ -605,6 +692,71 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
         })}
       </div>
 
+      {/* Live Automatic Writing Checks Panel */}
+      <section
+        data-testid="essay-auto-checks"
+        className="qv-surface rounded-3xl border-2 border-[#E5DFD3] bg-[#FFFDF9] p-4 sm:p-5 space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm sm:text-base font-extrabold text-[#4A3426]">
+            🔍 寫作小幫手自動體檢（即時更新）
+          </h2>
+          <span className="rounded-full bg-[#FAF6EE] border border-[#E5DFD3] px-2.5 py-0.5 text-xs font-extrabold text-[#6B5B4D] tabular-nums">
+            目標字數：{essayAutoChecks.minTarget}–{essayAutoChecks.maxTarget} 字（目前 {totalChars} 字）
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold">
+          <div
+            className={`rounded-xl border px-3 py-2 ${
+              essayAutoChecks.matchedVocab.length > 0
+                ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#047857]'
+                : 'border-[#E5DFD3] bg-white text-[#6B5B4D]'
+            }`}
+          >
+            {essayAutoChecks.matchedVocab.length > 0
+              ? `✅ 已運用目標詞彙（${essayAutoChecks.matchedVocab.length}/${prompt.vocabBank.length}）：${essayAutoChecks.matchedVocab.join('、')}`
+              : '⬜ 試著從上方百寶箱選用 1–2 個目標好詞！'}
+          </div>
+          <div
+            className={`rounded-xl border px-3 py-2 ${
+              essayAutoChecks.punctuationOk
+                ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#047857]'
+                : 'border-[#E5DFD3] bg-white text-[#6B5B4D]'
+            }`}
+          >
+            {essayAutoChecks.punctuationOk
+              ? '✅ 正確使用台灣全形標點符號（，。！？）'
+              : essayAutoChecks.hasHalfWidthWarn
+                ? '⚠️ 偵測到半形標點（, ! ?），建議換成全形「，。！？」'
+                : '⬜ 記得加上全形逗號「，」與結尾句號「。！？」。'}
+          </div>
+          <div
+            className={`rounded-xl border px-3 py-2 ${
+              essayAutoChecks.lengthOk
+                ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#047857]'
+                : 'border-[#E5DFD3] bg-white text-[#6B5B4D]'
+            }`}
+          >
+            {essayAutoChecks.lengthOk
+              ? `✅ 篇幅飽滿達標（${totalChars} 字 ≥ ${essayAutoChecks.minTarget} 字）`
+              : `⬜ 建議再補充 ${Math.max(1, essayAutoChecks.minTarget - totalChars)} 字，讓段落更完整`}
+          </div>
+          {essayAutoChecks.formatChecks.map((fc) => (
+            <div
+              key={fc.id}
+              title={fc.hint}
+              className={`rounded-xl border px-3 py-2 ${
+                fc.passed
+                  ? 'border-[#6EE7B7] bg-[#ECFDF5] text-[#047857]'
+                  : 'border-[#E5DFD3] bg-white text-[#6B5B4D]'
+              }`}
+            >
+              {fc.passed ? `✅ ${fc.label}` : `⬜ ${fc.label}`}
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Step 3: Combined Essay Preview & Save */}
       <section className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -634,7 +786,7 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
         </div>
 
         {showSample && (
-          <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs sm:text-sm font-bold text-[#78350F] leading-relaxed">
+          <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs sm:text-sm font-bold text-[#78350F] leading-relaxed whitespace-pre-line">
             🌟 參考範例：{prompt.samplePreview}
           </div>
         )}
@@ -645,7 +797,7 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-[#D6D3D1] bg-[#FAF7F2] p-4 text-xs sm:text-sm font-semibold text-[#78716C] text-center">
-            填寫上方三張段落卡片後，這裡會自動組合成你的完整短文！
+            填寫上方 {stepCount} 張段落卡片後，這裡會自動組合成你的完整短文！
           </p>
         )}
 
@@ -661,7 +813,9 @@ export const ChineseShortEssayView: React.FC<ChineseShortEssayViewProps> = ({
           <span>
             {allStepsReady
               ? `完成短文並存進作品集！（+${applyQuestRewardMultiplier(SHORT_ESSAY_REWARD_TOKENS, policyMult, lockedPolicy?.maxTokensCap)} 代幣）`
-              : '完成起、承轉、合三張卡片的建議字數就能收藏領獎！'}
+              : isFourStep
+                ? '完成起、承、轉、合四張卡片的建議字數就能收藏領獎！'
+                : '完成起、承轉、合三張卡片的建議字數就能收藏領獎！'}
           </span>
         </button>
       </section>

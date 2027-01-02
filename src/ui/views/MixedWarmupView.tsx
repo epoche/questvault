@@ -26,6 +26,7 @@ import {
 import type { PlayerState } from '../../core/types';
 import { getLocalDateKey } from '../../subjects/english/runEngine';
 import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
+import { BarModelSvg } from '../artwork/BarModelSvg';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
 import { ExploreSocialSvg } from '../artwork/ExploreSocialSvg';
@@ -461,6 +462,16 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
             className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center"
           >
             <ClockMeasureSvg spec={current.clockMeasureVisual} revealed={answered} />
+          </div>
+        )}
+
+        {/* Bar Model Visual (Wave 4 Mistake Clinic Full-Module Closed Loop) */}
+        {current.barModelVisual && (
+          <div
+            data-testid="clinic-bar-model-visual"
+            className="rounded-2xl border-2 border-[#E7E2D8] bg-[#FAF8F4] p-4 flex justify-center"
+          >
+            <BarModelSvg spec={current.barModelVisual} revealed={answered} />
           </div>
         )}
 

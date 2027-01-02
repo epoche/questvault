@@ -150,10 +150,10 @@ describe('Phase 5B — Math Fact Fluency Dojo (Fuzz & Adaptive Heatmap)', () => 
 });
 
 describe('Phase 5B — Two-Step Bar Model Lab (1,760+ Reverse-Formula Fuzz Audit)', () => {
-  it('defines 8 unique Bar Model units across Tiers 1–4', () => {
-    expect(BAR_MODEL_UNITS).toHaveLength(8);
-    expect(new Set(BAR_MODEL_UNITS.map((u) => u.id)).size).toBe(8);
-    expect(BAR_MODEL_UNITS.map((u) => u.tier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+  it('defines 10 unique Bar Model units across Tiers 1–5', () => {
+    expect(BAR_MODEL_UNITS).toHaveLength(10);
+    expect(new Set(BAR_MODEL_UNITS.map((u) => u.id)).size).toBe(10);
+    expect(BAR_MODEL_UNITS.map((u) => u.tier)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4, 5]);
   });
 
   it('independently reverse-verifies all 8 Bar Model formulas across 220 seeds each (1,760 items) + anti-spoiler checks', () => {
