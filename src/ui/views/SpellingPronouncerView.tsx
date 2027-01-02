@@ -60,6 +60,7 @@ export interface SpellingPronouncerCompletePayload {
   queueMode: SpellingPronouncerQueueMode;
   examTargetItems?: readonly Pick<SpellingItem, 'word'>[];
   dailyTarget?: number;
+  isMistakeRetest?: boolean;
 }
 
 export interface SpellingPronouncerCompleteResult {
@@ -72,6 +73,7 @@ export interface SpellingPronouncerCompleteResult {
 
 interface SpellingPronouncerViewProps {
   player: PlayerState;
+  initialQueueMode?: SpellingPronouncerQueueMode;
   onChangeVoicePref?: (pref: SpellingPronouncerVoicePref) => void;
   onCompleteSession: (
     payload: SpellingPronouncerCompletePayload,
@@ -111,6 +113,7 @@ const SPEED_OPTIONS: ReadonlyArray<{ rate: PronouncerSpeed; label: string }> = [
  */
 export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
   player,
+  initialQueueMode = 'smart-priority',
   onChangeVoicePref,
   onCompleteSession,
   onExit,
@@ -122,7 +125,7 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
 
   const [phase, setPhase] = useState<PronouncerPhase>('setup');
   const [perspective, setPerspective] = useState<PronouncerPerspective>('parent-judge');
-  const [queueMode, setQueueMode] = useState<SpellingPronouncerQueueMode>('smart-priority');
+  const [queueMode, setQueueMode] = useState<SpellingPronouncerQueueMode>(initialQueueMode);
   const [roundSize, setRoundSize] = useState<number>(15);
   const [speechSpeed, setSpeechSpeed] = useState<PronouncerSpeed>(0.9);
   const [voicePref, setVoicePref] = useState<SpellingPronouncerVoicePref>(
@@ -265,9 +268,28 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
     [availableVoices, voicePref],
   );
 
-  const launchDrill = () => {
+  const [isMissedRetestRun, setIsMissedRetestRun] = useState(false);
+
+  const launchDrillWithItems = (nextItems: SpellingItem[], isRetest: boolean) => {
+    if (nextItems.length === 0) return;
     clearAll();
     audioService.stopSpeech();
+    completedRef.current = false;
+    gradingRef.current = false;
+    prevVoiceUriRef.current = undefined;
+    voiceSaltRef.current = 0;
+    setIsMissedRetestRun(isRetest);
+    setItems(nextItems);
+    setCurrentIdx(0);
+    setOutcomes([]);
+    setCurrentStreak(0);
+    setMaxStreak(0);
+    setSoloRevealed(false);
+    setSummaryResult(null);
+    setPhase('drilling');
+  };
+
+  const launchDrill = () => {
     const nextSeed = runSeed + 1;
     setRunSeed(nextSeed);
     const nextItems = buildPronouncerQueue(
@@ -277,19 +299,15 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
       todayKey,
       nextSeed * 19 + (Date.now() % 997),
     );
-    if (nextItems.length === 0) return;
-    completedRef.current = false;
-    gradingRef.current = false;
-    prevVoiceUriRef.current = undefined;
-    voiceSaltRef.current = 0;
-    setItems(nextItems);
-    setCurrentIdx(0);
-    setOutcomes([]);
-    setCurrentStreak(0);
-    setMaxStreak(0);
-    setSoloRevealed(false);
-    setSummaryResult(null);
-    setPhase('drilling');
+    launchDrillWithItems(nextItems, false);
+  };
+
+  const launchMissedRetest = () => {
+    const missedSet = new Set(
+      outcomes.filter((o) => !o.firstTryCorrect).map((o) => o.word.trim().toLowerCase()),
+    );
+    const missedItems = items.filter((it) => missedSet.has(it.word.trim().toLowerCase()));
+    launchDrillWithItems(missedItems, true);
   };
 
   const finishDrill = useCallback(
@@ -309,6 +327,7 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
         queueMode,
         examTargetItems: examSnap?.targetItems,
         dailyTarget: examSnap?.dailyQuota.totalTarget,
+        isMistakeRetest: isMissedRetestRun,
       });
       setSummaryResult(res);
       if (res.tokensAwarded > 0 || res.dailyBonusAwarded > 0) {
@@ -318,7 +337,7 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
       }
       setPhase('summary');
     },
-    [clearAll, examSnap, onCompleteSession, onExit, queueMode],
+    [clearAll, examSnap, isMissedRetestRun, onCompleteSession, onExit, queueMode],
   );
 
   const handleGrade = (firstTryCorrect: boolean) => {
@@ -407,10 +426,15 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
               <Mic className="h-3.5 w-3.5" />
-              <span>多語音口頭抽考結算 · 已同步至記憶曲線（SRS）</span>
+              <span>
+                {isMissedRetestRun
+                  ? '錯字口頭重考結算 · 已同步至記憶曲線（SRS）'
+                  : '多語音口頭抽考結算 · 已同步至記憶曲線（SRS）'}
+              </span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-              🎙️ 口考完成！{correctCount}/{outcomes.length} 題（{accuracyPct}%）
+              🎙️ {isMissedRetestRun ? '錯字口考完成！' : '口考完成！'}
+              {correctCount}/{outcomes.length} 題（{accuracyPct}%）
             </h1>
           </div>
 
@@ -440,7 +464,9 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
                 {summaryResult.graduatedWords.length} 詞畢業
               </div>
               <div className="text-[11px] font-bold text-[#6D28D9]">
-                口考認證已記入歷史紀錄
+                {summaryResult.graduatedWords.length > 0
+                  ? 'SRS 將在 1–2 天後自動複查'
+                  : '口考認證已記入歷史紀錄'}
               </div>
             </div>
           </div>
@@ -468,6 +494,17 @@ export const SpellingPronouncerView: React.FC<SpellingPronouncerViewProps> = ({
           )}
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
+            {missedWords.length > 0 && (
+              <button
+                type="button"
+                data-testid="pronouncer-retest-missed-btn"
+                onClick={launchMissedRetest}
+                className="qv-btn flex-1 inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-sm font-extrabold text-white"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>🎯 只重考這 {missedWords.length} 個錯字</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={launchDrill}

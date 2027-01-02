@@ -536,6 +536,7 @@ export function buildStudyListEntries(
   customSets: readonly SpellingSet[],
   completedSpellingIds: readonly string[],
   wordMastery: Record<string, WordMasteryRecord>,
+  spellingVerifiedWords?: Record<string, import('../../core/types').SpellingVerifiedRecord>,
 ): StudyListEntry[] {
   const completedSet = new Set(completedSpellingIds);
   const allSets: SpellingSet[] = [...customSets, ...builtinSets];
@@ -547,16 +548,18 @@ export function buildStudyListEntries(
       const key = item.word.trim().toLowerCase();
       const rec = wordMastery[key];
       const isEnglishRec = rec && (rec.subjectId ?? 'english') === 'english' ? rec : undefined;
-      const missedCount = isEnglishRec?.missed ?? 0;
+      const vRec = spellingVerifiedWords?.[key];
+      const missedCount = Math.max(vRec?.missedCount ?? 0, isEnglishRec?.missed ?? 0);
       const isTricky =
-        Boolean(isEnglishRec) &&
-        missedCount > 0 &&
-        (isEnglishRec?.correctFirstTry ?? 0) < missedCount + 2;
+        Boolean(vRec && !vRec.verified && (vRec.missedCount ?? 0) > 0) ||
+        (Boolean(isEnglishRec) &&
+          (isEnglishRec?.missed ?? 0) > 0 &&
+          (isEnglishRec?.correctFirstTry ?? 0) < (isEnglishRec?.missed ?? 0) + 2);
 
       let status: StudyListStatus = 'to-learn';
       if (isTricky) {
         status = 'tricky';
-      } else if (setCompleted || (isEnglishRec && isEnglishRec.correctFirstTry >= 1)) {
+      } else if (vRec?.verified || setCompleted || (isEnglishRec && isEnglishRec.correctFirstTry >= 1)) {
         status = 'mastered';
       }
 

@@ -55,7 +55,7 @@ export interface SpellingBeeCompletionPayload {
   tokensEarned: number;
   rawTokensEarned: number;
   accuracyPct: number;
-  wordOutcomes: { word: string; firstTryCorrect: boolean }[];
+  wordOutcomes: { word: string; firstTryCorrect: boolean; usedTiles?: boolean }[];
 }
 
 export interface SpellingBeeCompletionResult {
@@ -153,6 +153,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
   const advancingRef = useRef(false);
   const vocabAnsweringRef = useRef(false);
   const completedRef = useRef(false);
+  const usedTilesByIdRef = useRef<Record<string, boolean>>({});
   const beeModeRef = useRef<SpellingBeeMode>(beeMode);
   beeModeRef.current = beeMode;
   const timerRef = useRef<number | null>(null);
@@ -447,6 +448,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
         wordOutcomes: questSet.items.map((it) => ({
           word: it.word,
           firstTryCorrect: !finalMissedMap[it.id],
+          usedTiles: usedTilesByIdRef.current[it.id] ?? inputMode === 'tiles',
         })),
       });
       const awarded =
@@ -460,7 +462,7 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
       else audioService.playCorrect(3);
       setFinished(true);
     },
-    [clearTimers, onComplete, policyMult, questSet],
+    [clearTimers, inputMode, onComplete, policyMult, questSet],
   );
 
   const maybeTriggerVocabRound = useCallback(
@@ -508,6 +510,9 @@ export const SpellingBeeView: React.FC<SpellingBeeViewProps> = ({
 
     if (candidate === currentItem.word.toLowerCase()) {
       const wasMissedBefore = Boolean(missedIds[currentItem.id]);
+      if (!wasMissedBefore) {
+        usedTilesByIdRef.current[currentItem.id] = inputMode === 'tiles';
+      }
       const nextFirstTry = wasMissedBefore ? firstTryRight : firstTryRight + 1;
       const nextCompleted = completedCount + 1;
 

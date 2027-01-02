@@ -93,6 +93,8 @@ interface ParentViewProps {
   onDeleteCustomSpellingSet?: (id: string) => void;
   onOpenSpellingExamSetup?: () => void;
   onOpenSpellingPronouncer?: () => void;
+  onStartSpellingMistakeRetest?: (scope: 'today' | 'all') => void;
+  onOpenSpellingPronouncerWeak?: () => void;
   onOpenSpellingPrintPrep?: () => void;
   onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
@@ -164,6 +166,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onDeleteCustomSpellingSet,
   onOpenSpellingExamSetup,
   onOpenSpellingPronouncer,
+  onStartSpellingMistakeRetest,
+  onOpenSpellingPronouncerWeak,
   onOpenSpellingPrintPrep,
   onSetParentPin,
   onUpdateWeeklyGoal,
@@ -1093,6 +1097,8 @@ export const ParentView: React.FC<ParentViewProps> = ({
           player={player}
           onStartEnglishRun={onStartEnglishRun}
           onStartChineseRun={onStartChineseRun}
+          onStartSpellingMistakeRetest={onStartSpellingMistakeRetest}
+          onOpenSpellingPronouncerWeak={onOpenSpellingPronouncerWeak}
           onToggleRunGuided={onToggleRunGuided}
           onRemoveSoloCheck={onRemoveSoloCheck}
           onLaunchQuestById={onLaunchQuestById}

@@ -328,13 +328,56 @@ export function computeWeeklySnapshot(
   };
 }
 
+let _builtinEnWordSet: Set<string> | null = null;
+function getBuiltinEnWordSet(): Set<string> {
+  if (!_builtinEnWordSet) {
+    const words = new Set<string>();
+    for (const s of BUILTIN_WORD_SETS) {
+      for (const w of s.words) {
+        words.add(w.word.trim().toLowerCase());
+      }
+    }
+    for (const fam of ENGLISH_ROOT_FAMILIES) {
+      for (const it of fam.items) {
+        words.add(it.word.trim().toLowerCase());
+      }
+    }
+    for (const gs of ENGLISH_GRAMMAR_SETS) {
+      for (const q of gs.questions) {
+        words.add(q.targetAnswer.trim().toLowerCase());
+      }
+    }
+    for (const fs of BUILTIN_FIGURATIVE_SETS) {
+      for (const q of fs.questions) {
+        const keyLabel = (q.highlightPhrase?.trim() || q.choices[q.correctIndex] || '')
+          .trim()
+          .toLowerCase();
+        if (keyLabel) words.add(keyLabel);
+      }
+    }
+    _builtinEnWordSet = words;
+  }
+  return _builtinEnWordSet;
+}
+
 export function getWeakSpotRadar(
   wordMastery: Record<string, WordMasteryRecord>,
   subjectId?: SubjectId,
   limit = 10,
   includeExplore = true,
+  excludeSpellingVerifiedWords?: Record<string, import('./types').SpellingVerifiedRecord>,
+  customWordSets?: readonly import('./types').CustomWordSetRecord[],
 ): WeakSpotItem[] {
   const rows: WeakSpotItem[] = [];
+  const builtinEnWords = excludeSpellingVerifiedWords ? getBuiltinEnWordSet() : null;
+  const customEnWords =
+    excludeSpellingVerifiedWords && customWordSets && customWordSets.length > 0
+      ? new Set(
+          customWordSets
+            .filter((s) => s.subjectId !== 'chinese')
+            .flatMap((s) => s.words.map((w) => w.word.trim().toLowerCase())),
+        )
+      : null;
   const exploreBuckets = new Map<
     string,
     {
@@ -354,6 +397,23 @@ export function getWeakSpotRadar(
     const recSubj: SubjectId = rec.subjectId ?? 'english';
     if (subjectId && recSubj !== subjectId) continue;
     if (rec.missed <= 0 && rec.correctFirstTry >= rec.seen) continue;
+    if (
+      recSubj === 'english' &&
+      excludeSpellingVerifiedWords &&
+      builtinEnWords
+    ) {
+      const lowerKey = rec.word
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘]/g, "'")
+        .replace(/[–—]/g, '-')
+        .replace(/\s+/g, ' ');
+      const isNonSpellingEnglish =
+        builtinEnWords.has(lowerKey) || (customEnWords ? customEnWords.has(lowerKey) : false);
+      if (excludeSpellingVerifiedWords[lowerKey] && !isNonSpellingEnglish) {
+        continue;
+      }
+    }
 
     if (isExploreKey) {
       const parts = rec.word.split(':');

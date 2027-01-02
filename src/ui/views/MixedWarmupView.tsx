@@ -7,6 +7,7 @@ import {
   HeartPulse,
   RotateCcw,
   Sparkles,
+  Target,
   Volume2,
   XCircle,
   Zap,
@@ -25,6 +26,7 @@ import {
 } from '../../core/mixedWarmupEngine';
 import type { PlayerState } from '../../core/types';
 import { getLocalDateKey } from '../../subjects/english/runEngine';
+import { getSpellingNeedReviewStats } from '../../subjects/english/spellingStateHelpers';
 import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
 import { BarModelSvg } from '../artwork/BarModelSvg';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
@@ -52,6 +54,7 @@ interface MixedWarmupViewProps {
     passed: boolean;
   };
   onSwitchMode: (nextMode: MixedWarmupMode) => void;
+  onStartSpellingMistakeRetest?: (scope: 'today' | 'all') => void;
   onExit: () => void;
   onGoToMarket: () => void;
 }
@@ -74,6 +77,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
   onToggleZhuyin,
   onComplete,
   onSwitchMode,
+  onStartSpellingMistakeRetest,
   onExit,
   onGoToMarket,
 }) => {
@@ -100,6 +104,10 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
   const isClinic = mode === 'mistake-clinic';
   const todayKey = getLocalDateKey();
   const alreadyClaimedWarmupToday = player.dailyMixedWarmupDate === todayKey;
+  const spellingMistakeStats = useMemo(
+    () => getSpellingNeedReviewStats(player, todayKey),
+    [player.spellingWordFlags, player.spellingVerifiedWords, todayKey],
+  );
 
   // Build questions once per mode/roundNonce (frozen for the session so mastery updates don't reshuffle mid-round)
   const items: MixedWarmupItem[] = useMemo(() => {
@@ -192,7 +200,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
     setScratchpad({});
   };
 
-  // ── 1. Empty Mistake Clinic Celebration Screen ──
+  // ── 1. Empty Mistake Clinic Celebration Screen (with Spelling Bee dual-track routing!) ──
   if (isClinic && items.length === 0) {
     return (
       <div className="mx-auto max-w-xl space-y-5 py-4">
@@ -205,13 +213,52 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           <span>返回首頁</span>
         </button>
 
+        {spellingMistakeStats.totalCount > 0 && onStartSpellingMistakeRetest && (
+          <div
+            data-testid="clinic-spelling-retest-card"
+            className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFF7ED] via-white to-[#FEF3C7]/70 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-3"
+          >
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-0.5 text-xs font-extrabold text-[#C2410C]">
+              <Target className="h-3.5 w-3.5" />
+              <span>🐝 Spelling Bee 錯字專屬重考（不混入四選一）</span>
+            </div>
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+              還有 {spellingMistakeStats.totalCount} 個拼字錯字待補考！
+            </h1>
+            <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+              Spelling Bee 錯字不用四選一選擇題考，直接用「先重背閃卡 → 聽音拼字原方式重考」最有效！
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {spellingMistakeStats.todayCount > 0 && (
+                <button
+                  type="button"
+                  data-testid="clinic-spelling-retest-today-btn"
+                  onClick={() => onStartSpellingMistakeRetest('today')}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+                >
+                  <Target className="h-4 w-4" />
+                  <span>📖 重背＋重考今日錯字 ({spellingMistakeStats.todayCount})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="clinic-spelling-retest-all-btn"
+                onClick={() => onStartSpellingMistakeRetest('all')}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FFFBEB] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#92400E]"
+              >
+                <span>🟠 全部拼字錯字 ({spellingMistakeStats.totalCount})</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 sm:p-8 text-center shadow-[0_6px_0_#1C1917] space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-[#1C1917] bg-[#ECFDF5] text-3xl">
             🩺
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            錯題診所全綠燈！
-          </h1>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+            英、數、中四選一錯題全綠燈！
+          </h2>
           <p className="text-sm font-semibold text-[#57534E] leading-relaxed">
             太棒了！目前沒有需要急救修補的英、數、中常錯詞或心算弱點題。
             <br />
@@ -405,6 +452,34 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           />
         </div>
       </div>
+
+      {/* Dual-Track Spelling Bee Mistake Routing Banner (never mixed into 4-choice) */}
+      {isClinic && spellingMistakeStats.totalCount > 0 && onStartSpellingMistakeRetest && (
+        <div
+          data-testid="clinic-spelling-retest-banner"
+          className="rounded-2xl border-2 border-[#FDBA74] bg-gradient-to-r from-[#FFF7ED] to-[#FFFBEB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="min-w-0 text-xs font-extrabold text-[#9A3412]">
+            🐝 Spelling Bee 拼字錯字不混入四選一（
+            {spellingMistakeStats.todayCount > 0
+              ? `今日 ${spellingMistakeStats.todayCount} 詞 · 共 ${spellingMistakeStats.totalCount} 詞`
+              : `共 ${spellingMistakeStats.totalCount} 詞待補考`}
+            ）
+          </div>
+          <button
+            type="button"
+            data-testid="clinic-spelling-retest-banner-btn"
+            onClick={() => {
+              audioService.stopSpeech();
+              onStartSpellingMistakeRetest(spellingMistakeStats.todayCount > 0 ? 'today' : 'all');
+            }}
+            className="qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#EA580C] px-3 py-1 text-xs font-extrabold text-white"
+          >
+            <Target className="h-3.5 w-3.5" />
+            <span>改用 Spelling Bee 重考</span>
+          </button>
+        </div>
+      )}
 
       {/* Question Card */}
       <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">

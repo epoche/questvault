@@ -2,9 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Coins,
   Delete,
+  Eye,
+  EyeOff,
   Flag,
   HelpCircle,
   Keyboard,
@@ -13,6 +16,7 @@ import {
   RotateCcw,
   ShoppingBag,
   Sparkles,
+  Square,
   Stethoscope,
   Target,
   Trophy,
@@ -37,16 +41,21 @@ import {
   BEE_MASTERY_TROPHY_PCT,
   buildProgressiveSweepItems,
   buildQuickDiagnosticItems,
+  buildSpellingMistakeRetestItems,
   computeBeeLevelMastery,
   computeSessionOriginBreakdown,
   DEFAULT_SESSION_SIZE_BY_LEVEL,
   estimateRemainingSweepSessions,
   getSpellingItemsByBeeLevel,
+  getSpellingWordGraduationStreak,
   getTodaySpellingDiagnosticTokensEarned,
+  normalizeSpellingWordKey,
+  REVIEW_GRADUATION_STREAK,
   SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP,
   SPELLING_SESSION_SIZE_OPTIONS,
   type SpellingDiagnosticMode,
   type SpellingDiagnosticRewardResult,
+  type SpellingRetestScope,
   type SpellingWordOutcomeInput,
 } from '../../subjects/english/spellingDiagnosticEngine';
 import {
@@ -62,6 +71,7 @@ import {
 } from '../../subjects/english/spellingOrigins';
 import {
   buildSpellingLetterTiles,
+  GENERIC_CUSTOM_SPELLING_DEF,
   maskSpoilerWords,
   splitWordTrickyHighlight,
   type SpellingItem,
@@ -84,6 +94,7 @@ export interface SpellingDiagnosticCompleteInput {
   reviewWordKeys?: string[];
   targetQuestSetId?: string;
   dailyTarget?: number;
+  isStrictBlind?: boolean;
 }
 
 interface SpellingDiagnosticViewProps {
@@ -92,11 +103,16 @@ interface SpellingDiagnosticViewProps {
   isAvatarShiny?: boolean;
   initialLevel?: SpellingBeeLevel;
   initialMode?: SpellingDiagnosticMode;
+  initialRetestScope?: 'today' | 'all';
+  initialRetestWords?: string[];
+  initialInputMode?: 'tiles' | 'keyboard';
+  initialVoiceMode?: SpellingVoiceMode;
+  initialStrictMockRetest?: boolean;
   targetQuestSetId?: string;
   onChangePreferredSessionSize: (size: SpellingDiagnosticSessionSize) => void;
   onChangeVoicePref?: (pref: SpellingPronouncerVoicePref) => void;
   onCompleteSession: (input: SpellingDiagnosticCompleteInput) => SpellingDiagnosticRewardResult;
-  onStartWeakDrill: (missedItems: SpellingItem[], level: SpellingBeeLevel) => void;
+  onStartWeakDrill?: (missedItems: SpellingItem[], level: SpellingBeeLevel) => void;
   onExit: () => void;
   onGoToMarket: () => void;
 }
@@ -129,7 +145,7 @@ const VOICE_MODE_OPTIONS: ReadonlyArray<{
   },
 ];
 
-type DiagnosticPhase = 'setup' | 'testing' | 'summary';
+type DiagnosticPhase = 'setup' | 'study' | 'testing' | 'summary';
 
 interface QuestionFeedback {
   correct: boolean;
@@ -138,10 +154,10 @@ interface QuestionFeedback {
 }
 
 /**
- * Lazy-loaded Spelling Bee 分級測驗、考完全部、今日備賽配額＆全真 Mock Bee 模擬賽專館。
+ * Lazy-loaded Spelling Bee 分級測驗、考完全部、今日備賽配額、全真 Mock Bee 模擬賽＆錯字重背重考專館。
  * - 零 HTML 表單元素（嚴守沙盒鐵律）
  * - 支援 One Bee / Two Bee / Three Bee ＋ 備賽範圍（含 500 詞學校官方字表）
- * - 支援「🏁 考完全部」、「🩺 快速小測」、「🚀 今日備賽配額（Exam-Aware SRS）」與「🎭 全真 Mock Bee（純英文／隱藏字長／純鍵盤／多語音發音官）」
+ * - 支援「🏁 考完全部」、「🩺 快速小測」、「🚀 今日備賽配額（Exam-Aware SRS）」、「🎭 全真 Mock Bee」與「🔁 錯字重背閃卡 → 原方式重考」
  */
 export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
   player,
@@ -149,22 +165,31 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
   isAvatarShiny = false,
   initialLevel = 'one-bee',
   initialMode = 'sweep',
+  initialRetestScope = 'today',
+  initialRetestWords,
+  initialInputMode,
+  initialVoiceMode,
+  initialStrictMockRetest = false,
   targetQuestSetId,
   onChangePreferredSessionSize,
   onChangeVoicePref,
   onCompleteSession,
-  onStartWeakDrill,
   onExit,
   onGoToMarket,
 }) => {
-  const [phase, setPhase] = useState<DiagnosticPhase>('setup');
+  const [phase, setPhase] = useState<DiagnosticPhase>(() =>
+    initialMode === 'mistake-retest' ? 'study' : 'setup',
+  );
   const [selectedLevel, setSelectedLevel] = useState<SpellingBeeLevel>(initialLevel);
   const [selectedMode, setSelectedMode] = useState<SpellingDiagnosticMode>(initialMode);
   const [voiceMode, setVoiceMode] = useState<SpellingVoiceMode>(
-    initialMode === 'mock-stage' ? 'en-only' : 'bilingual',
+    initialVoiceMode ?? (initialMode === 'mock-stage' || initialStrictMockRetest ? 'en-only' : 'bilingual'),
   );
   const [inputMode, setInputMode] = useState<'tiles' | 'keyboard'>(
-    initialMode === 'mock-stage' ? 'keyboard' : 'tiles',
+    initialInputMode ??
+      (initialMode === 'mock-stage' || initialMode === 'mistake-retest' || initialStrictMockRetest
+        ? 'keyboard'
+        : 'tiles'),
   );
   const [localSessionSize, setLocalSessionSize] = useState<SpellingDiagnosticSessionSize>(
     () =>
@@ -176,7 +201,19 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
     () => player.spellingPreferredSessionSize !== undefined,
   );
 
-  // Multi-voice Computer Pronouncer state (used in mock-stage & optionally daily-prep)
+  // Mistake retest & study flashcard state
+  const [retestScope, setRetestScope] = useState<SpellingRetestScope>(() =>
+    initialRetestWords && initialRetestWords.length > 0 ? 'session' : initialRetestScope,
+  );
+  const [retestExplicitWords, setRetestExplicitWords] = useState<string[] | undefined>(
+    initialRetestWords,
+  );
+  const [isStrictMockRetest, setIsStrictMockRetest] = useState<boolean>(initialStrictMockRetest);
+  const [studyCoverWords, setStudyCoverWords] = useState<boolean>(false);
+  const [studyPeekedIds, setStudyPeekedIds] = useState<Record<string, boolean>>({});
+  const [studyReadingIdx, setStudyReadingIdx] = useState<number | null>(null);
+
+  // Multi-voice Computer Pronouncer state (used in mock-stage & strict mock retest)
   const [pronouncerPref, setPronouncerPref] = useState<SpellingPronouncerVoicePref>(() => {
     const saved = player.spellingExamPlan?.pronouncerVoicePref;
     if (saved && saved.mode !== 'parent-read') return saved;
@@ -208,6 +245,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
   const completedRef = useRef(false);
   const advanceTimerRef = useRef<number | null>(null);
   const speakTimerRef = useRef<number | null>(null);
+  const studyReadTimerRef = useRef<number | null>(null);
+  const studyReadSeqRef = useRef(0);
   const prevVoiceUriRef = useRef<string | undefined>(undefined);
   const voiceSaltRef = useRef(0);
   const availableVoicesRef = useRef(availableVoices);
@@ -221,7 +260,18 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
 
   const { bottomPaddingPx, handleFocus, handleBlur } = useKeyboardSafeArea();
 
+  const stopStudyAutoRead = useCallback(() => {
+    studyReadSeqRef.current += 1;
+    if (studyReadTimerRef.current !== null) {
+      window.clearTimeout(studyReadTimerRef.current);
+      studyReadTimerRef.current = null;
+    }
+    setStudyReadingIdx(null);
+    audioService.stopSpeech();
+  }, []);
+
   const clearTimers = useCallback(() => {
+    studyReadSeqRef.current += 1;
     if (advanceTimerRef.current !== null) {
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
@@ -230,6 +280,11 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
       window.clearTimeout(speakTimerRef.current);
       speakTimerRef.current = null;
     }
+    if (studyReadTimerRef.current !== null) {
+      window.clearTimeout(studyReadTimerRef.current);
+      studyReadTimerRef.current = null;
+    }
+    setStudyReadingIdx(null);
   }, []);
 
   useEffect(() => {
@@ -267,8 +322,21 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
 
   const activeSummary = levelSummaries[selectedLevel];
   const activeBeeMeta = BEE_LEVEL_META[selectedLevel];
-  const isMockStage = selectedMode === 'mock-stage';
+  const isMistakeRetest = selectedMode === 'mistake-retest';
+  const isMockStage = selectedMode === 'mock-stage' || (isMistakeRetest && isStrictMockRetest);
   const isDailyPrep = selectedMode === 'daily-prep';
+
+  const retestPlayerSource = summaryResult?.state ?? player;
+  const retestBatch = useMemo(
+    () =>
+      buildSpellingMistakeRetestItems(retestPlayerSource, {
+        scope: retestScope,
+        todayKey,
+        explicitWords: retestScope === 'session' ? retestExplicitWords : undefined,
+        maxCount: 20,
+      }),
+    [retestPlayerSource, retestScope, todayKey, retestExplicitWords],
+  );
 
   const remainingSweepSessions = useMemo(
     () => estimateRemainingSweepSessions(activeSummary.untestedCount, localSessionSize),
@@ -428,6 +496,46 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
     [phase, isMockStage, currentIdx],
   );
 
+  const launchTestingWithItems = useCallback(
+    (
+      nextItems: SpellingItem[],
+      lvl: SpellingBeeLevel,
+      mode: SpellingDiagnosticMode,
+      opts?: { reviewBoost?: boolean; strictMock?: boolean },
+    ) => {
+      if (nextItems.length === 0) return;
+      clearTimers();
+      audioService.stopSpeech();
+      completedRef.current = false;
+      submittingRef.current = false;
+      advancingRef.current = false;
+      prevVoiceUriRef.current = undefined;
+      setSelectedLevel(lvl);
+      setSelectedMode(mode);
+      const enableStrictMock = mode === 'mock-stage' || Boolean(opts?.strictMock);
+      setIsStrictMockRetest(mode === 'mistake-retest' ? Boolean(opts?.strictMock) : false);
+      if (enableStrictMock) {
+        setVoiceMode('en-only');
+        voiceModeRef.current = 'en-only';
+        setInputMode('keyboard');
+      }
+      setIsReviewBoostRun(Boolean(opts?.reviewBoost));
+      setItems(nextItems);
+      setCurrentIdx(0);
+      setOutcomes([]);
+      setCurrentStreak(0);
+      setMaxStreak(0);
+      voiceSaltRef.current = 0;
+      setTypedText('');
+      setPickedTileIndices([]);
+      setShowEnClues(false);
+      setFeedback(null);
+      setSummaryResult(null);
+      setPhase('testing');
+    },
+    [clearTimers],
+  );
+
   const launchSession = useCallback(
     (
       lvl: SpellingBeeLevel,
@@ -444,6 +552,18 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
       let nextItems: SpellingItem[] = [];
       let reviewBoost = false;
       batchMetaRef.current = { newWordKeys: [], reviewWordKeys: [] };
+
+      if (mode === 'mistake-retest') {
+        setSelectedLevel(lvl);
+        setSelectedMode('mistake-retest');
+        setIsStrictMockRetest(false);
+        setRetestExplicitWords(undefined);
+        setRetestScope('today');
+        setStudyCoverWords(false);
+        setStudyPeekedIds({});
+        setPhase('study');
+        return;
+      }
 
       if (mode === 'daily-prep') {
         const batch = buildDailyExamPrepBatch(
@@ -476,35 +596,80 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         reviewBoost = batch.isReviewBoostSweep;
       }
 
-      if (nextItems.length === 0) return;
+      launchTestingWithItems(nextItems, lvl, mode, { reviewBoost });
+    },
+    [clearTimers, launchTestingWithItems, player, runSeed, todayKey],
+  );
 
-      completedRef.current = false;
-      submittingRef.current = false;
-      advancingRef.current = false;
-      prevVoiceUriRef.current = undefined;
-      setSelectedLevel(lvl);
-      setSelectedMode(mode);
-      if (mode === 'mock-stage') {
+  const openStudyRetestForWords = useCallback(
+    (words: readonly string[], preserveStrictMock: boolean) => {
+      if (words.length === 0) return;
+      clearTimers();
+      audioService.stopSpeech();
+      setSelectedMode('mistake-retest');
+      setIsStrictMockRetest(preserveStrictMock);
+      if (preserveStrictMock) {
+        setInputMode('keyboard');
         setVoiceMode('en-only');
         voiceModeRef.current = 'en-only';
-        setInputMode('keyboard');
       }
-      setIsReviewBoostRun(reviewBoost);
-      setItems(nextItems);
-      setCurrentIdx(0);
-      setOutcomes([]);
-      setCurrentStreak(0);
-      setMaxStreak(0);
-      voiceSaltRef.current = 0;
-      setTypedText('');
-      setPickedTileIndices([]);
-      setShowEnClues(false);
-      setFeedback(null);
-      setSummaryResult(null);
-      setPhase('testing');
+      setRetestExplicitWords([...words]);
+      setRetestScope('session');
+      setStudyCoverWords(false);
+      setStudyPeekedIds({});
+      setPhase('study');
     },
-    [clearTimers, player, runSeed, todayKey],
+    [clearTimers],
   );
+
+  const returnToSetupLobby = useCallback(() => {
+    stopStudyAutoRead();
+    clearTimers();
+    audioService.stopSpeech();
+    setIsStrictMockRetest(false);
+    setRetestExplicitWords(undefined);
+    setSelectedMode((prev) =>
+      prev === 'mistake-retest' ? (examSnap ? 'daily-prep' : 'sweep') : prev,
+    );
+    setPhase('setup');
+  }, [clearTimers, examSnap, stopStudyAutoRead]);
+
+  const handleToggleStudyAutoRead = () => {
+    if (studyReadingIdx !== null) {
+      stopStudyAutoRead();
+      return;
+    }
+    const studyItems = retestBatch.items;
+    if (studyItems.length === 0) return;
+    const seq = studyReadSeqRef.current + 1;
+    studyReadSeqRef.current = seq;
+
+    const readAt = (idx: number) => {
+      if (studyReadSeqRef.current !== seq) return;
+      if (idx >= studyItems.length) {
+        setStudyReadingIdx(null);
+        return;
+      }
+      setStudyReadingIdx(idx);
+      audioService.speak(studyItems[idx].word, 'en-US', 0.88, {
+        onEnd: () => {
+          if (studyReadSeqRef.current !== seq) return;
+          studyReadTimerRef.current = window.setTimeout(() => {
+            studyReadTimerRef.current = null;
+            readAt(idx + 1);
+          }, 680);
+        },
+        onError: () => {
+          if (studyReadSeqRef.current === seq) setStudyReadingIdx(null);
+        },
+        onCancel: () => {
+          if (studyReadSeqRef.current === seq) setStudyReadingIdx(null);
+        },
+      });
+    };
+
+    readAt(0);
+  };
 
   const finishDiagnostic = useCallback(
     (finalOutcomes: SpellingWordOutcomeInput[], bestStreak: number) => {
@@ -518,7 +683,9 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         mode: selectedMode,
         outcomes: finalOutcomes,
         levelItems:
-          selectedMode === 'daily-prep' || selectedMode === 'mock-stage'
+          selectedMode === 'daily-prep' ||
+          selectedMode === 'mock-stage' ||
+          selectedMode === 'mistake-retest'
             ? examSnap?.targetItems ?? getSpellingItemsByBeeLevel(selectedLevel)
             : getSpellingItemsByBeeLevel(selectedLevel),
         maxStreak: bestStreak,
@@ -526,6 +693,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
         reviewWordKeys: batchMetaRef.current.reviewWordKeys,
         targetQuestSetId,
         dailyTarget: examSnap?.dailyQuota.totalTarget,
+        isStrictBlind: isMockStage,
       });
       setSummaryResult(res);
       if (res.newlyUnlockedTier || res.totalTokensAwarded > 0) {
@@ -535,7 +703,15 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
       }
       setPhase('summary');
     },
-    [clearTimers, onCompleteSession, selectedLevel, selectedMode, examSnap, targetQuestSetId],
+    [
+      clearTimers,
+      onCompleteSession,
+      selectedLevel,
+      selectedMode,
+      examSnap,
+      targetQuestSetId,
+      isMockStage,
+    ],
   );
 
   const advanceQuestion = useCallback(
@@ -566,7 +742,11 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
 
     const nextOutcomes: SpellingWordOutcomeInput[] = [
       ...outcomes,
-      { word: currentItem.word, firstTryCorrect: isCorrect },
+      {
+        word: currentItem.word,
+        firstTryCorrect: isCorrect,
+        usedTiles: !isMockStage && inputMode === 'tiles',
+      },
     ];
     const nextStreak = isCorrect ? currentStreak + 1 : 0;
     const nextBest = Math.max(maxStreak, nextStreak);
@@ -630,10 +810,429 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
     return items.filter((it) => missedSet.has(it.word.trim().toLowerCase()));
   }, [items, outcomes]);
 
+  const progressedItems = useMemo(() => {
+    const progSet = new Set(
+      (summaryResult?.progressedWords ?? []).map((w) => normalizeSpellingWordKey(w)),
+    );
+    if (progSet.size === 0) return [];
+    return items.filter((it) => progSet.has(normalizeSpellingWordKey(it.word)));
+  }, [items, summaryResult]);
+
+  const remainingToRetestWords = useMemo(() => {
+    const keys: string[] = [];
+    const seen = new Set<string>();
+    for (const it of [...missedItems, ...progressedItems]) {
+      const k = normalizeSpellingWordKey(it.word);
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        keys.push(it.word);
+      }
+    }
+    return keys;
+  }, [missedItems, progressedItems]);
+
   const originBreakdown = useMemo(
     () => (phase === 'summary' ? computeSessionOriginBreakdown(items, outcomes) : []),
     [phase, items, outcomes],
   );
+
+  // ═══════════ PHASE S: MISTAKE STUDY FLASHCARDS -> SAME-MODE RETEST ═══════════
+  if (phase === 'study') {
+    const studyItems = retestBatch.items;
+    const effectiveScope = retestBatch.effectiveScope;
+    const hasSessionExplicit = Boolean(retestExplicitWords && retestExplicitWords.length > 0);
+    const activeInputIsKeyboard = isMockStage || inputMode === 'keyboard';
+
+    return (
+      <div
+        data-testid="spelling-mistake-study"
+        className="mx-auto max-w-3xl space-y-4 pb-10"
+      >
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleSafeExit}
+            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>返回</span>
+          </button>
+
+          {/* Scope Toggle: Session / Today / All Need-Review */}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="錯字重考範圍">
+            {hasSessionExplicit && (
+              <button
+                type="button"
+                data-testid="retest-scope-session"
+                aria-pressed={effectiveScope === 'session'}
+                onClick={() => {
+                  stopStudyAutoRead();
+                  setRetestScope('session');
+                  setStudyPeekedIds({});
+                }}
+                className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums ${
+                  effectiveScope === 'session'
+                    ? 'border-[#1C1917] bg-[#EA580C] text-white'
+                    : 'border-[#FED7AA] bg-white text-[#9A3412]'
+                }`}
+              >
+                🎯 本輪錯字 ({retestExplicitWords!.length})
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="retest-scope-today"
+              disabled={retestBatch.todayCount === 0}
+              aria-pressed={effectiveScope === 'today'}
+              onClick={() => {
+                stopStudyAutoRead();
+                setRetestScope('today');
+                setStudyPeekedIds({});
+              }}
+              className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums disabled:opacity-45 ${
+                effectiveScope === 'today'
+                  ? 'border-[#1C1917] bg-[#EA580C] text-white'
+                  : 'border-[#FED7AA] bg-white text-[#9A3412]'
+              }`}
+            >
+              🔥 今日剛錯 ({retestBatch.todayCount})
+            </button>
+            <button
+              type="button"
+              data-testid="retest-scope-all"
+              disabled={retestBatch.totalCount === 0}
+              aria-pressed={effectiveScope === 'all'}
+              onClick={() => {
+                stopStudyAutoRead();
+                setRetestScope('all');
+                setStudyPeekedIds({});
+              }}
+              className={`qv-btn min-h-[36px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums disabled:opacity-45 ${
+                effectiveScope === 'all'
+                  ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                  : 'border-[#E5DFD3] bg-white text-[#57534E]'
+              }`}
+            >
+              🟠 全部待補考 ({retestBatch.totalCount})
+            </button>
+          </div>
+        </div>
+
+        {/* Empty State: All Clear! */}
+        {studyItems.length === 0 ? (
+          <div
+            data-testid="spelling-mistake-study-empty"
+            className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 sm:p-8 text-center shadow-[0_6px_0_#1C1917] space-y-4"
+          >
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-[#1C1917] bg-[#ECFDF5] text-3xl">
+              🎉
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
+              Spelling Bee 錯字全數清空！
+            </h1>
+            <p className="text-sm font-semibold text-[#57534E]">
+              目前沒有待補考的拼字錯字，考前記憶曲線（SRS）會在 1–2 天後自動提醒複查喔！
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={returnToSetupLobby}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-5 py-2 font-display text-sm font-extrabold text-white"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>去挑一場新挑戰</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSafeExit}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] px-5 py-2 font-display text-sm font-extrabold text-[#1C1917]"
+              >
+                <span>返回</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
+            {/* Study Header */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-0.5 text-[11px] font-extrabold text-[#C2410C]">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>
+                    Step 1 / 2 · 先重背這 {studyItems.length} 個錯字，再用原 Spelling Bee 方式重考
+                  </span>
+                </div>
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+                  📖 錯字重背閃卡（{studyItems.length} 詞）
+                </h1>
+                <p className="text-xs font-semibold text-[#57534E]">
+                  看音節與易錯字母、聽發音並用「遮字自測」確認記熟，按下方開始就能立刻只重考這批字！
+                </p>
+              </div>
+
+              {/* Cover & Peek + Auto-Read Controls */}
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="retest-study-cover-toggle"
+                  aria-pressed={studyCoverWords}
+                  onClick={() => {
+                    setStudyCoverWords((v) => !v);
+                    setStudyPeekedIds({});
+                  }}
+                  className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold ${
+                    studyCoverWords
+                      ? 'border-[#7C3AED] bg-[#7C3AED] text-white'
+                      : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
+                  }`}
+                >
+                  {studyCoverWords ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  <span>{studyCoverWords ? '顯示全部拼法' : '遮字自測'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="retest-study-autoread-btn"
+                  onClick={handleToggleStudyAutoRead}
+                  className={`qv-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold ${
+                    studyReadingIdx !== null
+                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
+                      : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
+                  }`}
+                >
+                  {studyReadingIdx !== null ? (
+                    <>
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                      <span>停止朗讀</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5" />
+                      <span>連續聽全部</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Study Flashcards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[54vh] overflow-y-auto pr-1">
+              {studyItems.map((it, idx) => {
+                const key = normalizeSpellingWordKey(it.word);
+                const vRec = retestPlayerSource.spellingVerifiedWords?.[key];
+                const zh = it.zhMeaning || getSpellingZhMeaning(it.word);
+                const originGuide = SPELLING_ORIGIN_GUIDES[it.languageOfOrigin];
+                const gradStreak = getSpellingWordGraduationStreak(it.word, retestPlayerSource);
+                const isCovered = studyCoverWords && !studyPeekedIds[it.id];
+                const isReading = studyReadingIdx === idx;
+                const trickyParts = splitWordTrickyHighlight(it.word, it.trickyPart, false);
+
+                return (
+                  <div
+                    key={it.id}
+                    data-testid={`retest-study-card-${key}`}
+                    className={`rounded-2xl border-2 p-3.5 space-y-2 transition-colors ${
+                      isReading
+                        ? 'border-[#2563EB] bg-[#EFF6FF]'
+                        : 'border-[#E5DFD3] bg-[#FAF8F4]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        {isCovered ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStudyPeekedIds((prev) => ({ ...prev, [it.id]: true }))
+                            }
+                            className="qv-btn inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#A8A29E] bg-white px-3 py-1 font-mono text-sm font-extrabold text-[#57534E]"
+                          >
+                            <span>
+                              {it.word[0]?.toUpperCase()}{' '}
+                              {'_ '.repeat(Math.max(1, it.word.length - 1)).trim()}
+                            </span>
+                            <span className="font-sans text-[11px] text-[#7C3AED]">偷看</span>
+                          </button>
+                        ) : (
+                          <div className="font-display text-xl font-extrabold tracking-wide text-[#1C1917] break-words">
+                            <span>{trickyParts.before}</span>
+                            {trickyParts.match && (
+                              <span className="rounded bg-[#FEF08A] px-0.5 text-[#9A3412] underline decoration-[#EA580C] decoration-2">
+                                {trickyParts.match}
+                              </span>
+                            )}
+                            <span>{trickyParts.after}</span>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-bold text-[#57534E]">
+                          {!isCovered && it.syllables && it.syllables !== it.word && (
+                            <span className="rounded bg-white border border-[#E5DFD3] px-1.5 py-0.5 font-mono text-[#1D4ED8]">
+                              {it.syllables}
+                            </span>
+                          )}
+                          {zh && <span className="text-[#9A3412] font-extrabold">{zh}</span>}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-1 shrink-0 tabular-nums">
+                        {(vRec?.missedCount ?? 0) > 0 && (
+                          <span className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-extrabold text-[#DC2626]">
+                            曾錯 {vRec!.missedCount}×
+                          </span>
+                        )}
+                        {gradStreak > 0 && gradStreak < REVIEW_GRADUATION_STREAK && (
+                          <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-extrabold text-[#B45309]">
+                            方塊 {gradStreak}/{REVIEW_GRADUATION_STREAK}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {it.definition &&
+                      it.definition !== GENERIC_CUSTOM_SPELLING_DEF &&
+                      !it.definition.startsWith('Listen carefully and spell') && (
+                        <p className="text-[11px] font-semibold text-[#57534E] leading-snug">
+                          {it.isUnenrichedCustom ? '📝' : originGuide.emoji} {it.definition}
+                        </p>
+                      )}
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopStudyAutoRead();
+                          speakEnglishWord(it.word, 0.9);
+                        }}
+                        className="qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#BFDBFE] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1D4ED8]"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        <span>正常</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopStudyAutoRead();
+                          speakEnglishWord(it.word, 0.72);
+                        }}
+                        className="qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#E5DFD3] bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#57534E]"
+                      >
+                        <span>🐢 慢速</span>
+                      </button>
+                      {zh && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopStudyAutoRead();
+                            audioService.speak(zh, 'zh-TW', 0.92);
+                          }}
+                          className="qv-btn inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-extrabold text-[#92400E]"
+                        >
+                          <span>🇹🇼 中文</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Same-Mode Retest Settings Strip */}
+            <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[#1C1917]">
+                  Step 2 · 重考方式（已延續原本設定，可隨時調整）
+                </span>
+                {isStrictMockRetest && (
+                  <span className="rounded-full border border-[#1C1917] bg-[#1E1B4B] px-2.5 py-0.5 text-[10px] font-extrabold text-[#FDE047]">
+                    🎭 延續全真模擬賽（純英＋多語音）
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="retest-input-keyboard"
+                  aria-pressed={activeInputIsKeyboard}
+                  onClick={() => setInputMode('keyboard')}
+                  className={`qv-btn min-h-[36px] rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
+                    activeInputIsKeyboard
+                      ? 'border-[#1C1917] bg-[#059669] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  ⌨️ 純鍵盤盲拼（拼對 1 次畢業）
+                </button>
+                <button
+                  type="button"
+                  data-testid="retest-input-tiles"
+                  aria-pressed={!activeInputIsKeyboard}
+                  onClick={() => {
+                    setIsStrictMockRetest(false);
+                    setInputMode('tiles');
+                  }}
+                  className={`qv-btn min-h-[36px] rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
+                    !activeInputIsKeyboard
+                      ? 'border-[#1C1917] bg-[#D97706] text-white'
+                      : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                  }`}
+                >
+                  🔤 字母方塊（需連對 2 次畢業）
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="重考語音提示">
+                {VOICE_MODE_OPTIONS.map((vm) => {
+                  const active = (isStrictMockRetest ? 'en-only' : voiceMode) === vm.id;
+                  return (
+                    <button
+                      key={vm.id}
+                      type="button"
+                      data-testid={`retest-voice-${vm.id}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        if (vm.id !== 'en-only') setIsStrictMockRetest(false);
+                        voiceModeRef.current = vm.id;
+                        setVoiceMode(vm.id);
+                      }}
+                      className={`qv-btn min-h-[34px] rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        active
+                          ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                          : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                      }`}
+                    >
+                      {vm.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Big Start Retest Button */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <p className="text-[11px] font-bold text-[#78716C]">
+                💡 錯字重考過關後會移出待補考清單，並由記憶曲線（SRS）在 1–2 天後自動複查確認；不重複灌水今日新字配額。
+              </p>
+              <button
+                type="button"
+                data-testid="retest-start-exam-btn"
+                onClick={() => {
+                  stopStudyAutoRead();
+                  launchTestingWithItems(studyItems, selectedLevel, 'mistake-retest', {
+                    strictMock: isStrictMockRetest,
+                  });
+                }}
+                className="qv-btn shrink-0 min-h-[52px] rounded-2xl border-3 border-[#1C1917] bg-[#059669] px-6 py-3 font-display text-base font-extrabold text-white shadow-[0_4px_0_#065F46] inline-flex items-center justify-center gap-2"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                <span>🚀 我背好了！開始重考 ({studyItems.length} 詞)</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // ═══════════ PHASE C: SUMMARY & WEAKNESS RADAR ═══════════
   if (phase === 'summary' && summaryResult) {
@@ -643,6 +1242,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
       masteryAfter.untestedCount,
       localSessionSize,
     );
+    const graduatedWords = summaryResult.graduatedWords ?? [];
+    const progressedWords = summaryResult.progressedWords ?? [];
 
     return (
       <div
@@ -661,7 +1262,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setPhase('setup')}
+            onClick={returnToSetupLobby}
             className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#1C1917]"
           >
             <RotateCcw className="h-4 w-4" />
@@ -676,11 +1277,13 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-[11px] font-extrabold text-[#6D28D9]">
                 {isQuick ? <Stethoscope className="h-3.5 w-3.5" /> : <Flag className="h-3.5 w-3.5" />}
                 <span>
-                  {isMockStage
-                    ? `Mock Bee Stage Complete · ${examSnap?.plan.title ?? activeBeeMeta.label}`
-                    : isDailyPrep
-                      ? `Daily Exam Prep Complete · ${examSnap?.plan.title ?? activeBeeMeta.label}`
-                      : `${isQuick ? 'Quick Check Complete' : 'Sweep Batch Complete'} · ${activeBeeMeta.label}`}
+                  {isMistakeRetest
+                    ? '錯字重考完成 · Mistake Retest Complete'
+                    : isMockStage
+                      ? `Mock Bee Stage Complete · ${examSnap?.plan.title ?? activeBeeMeta.label}`
+                      : isDailyPrep
+                        ? `Daily Exam Prep Complete · ${examSnap?.plan.title ?? activeBeeMeta.label}`
+                        : `${isQuick ? 'Quick Check Complete' : 'Sweep Batch Complete'} · ${activeBeeMeta.label}`}
                 </span>
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
@@ -688,11 +1291,15 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
                   ? `👑 ${activeBeeMeta.label} Golden Crown Unlocked!`
                   : summaryResult.newlyUnlockedTier === 'trophy'
                     ? `🏅 ${activeBeeMeta.label} Level Trophy Unlocked!`
-                    : isMockStage
-                      ? '🎭 Mock Bee Stage Results!'
-                      : isDailyPrep
-                        ? '🚀 Daily Exam Prep Results!'
-                        : `🎯 ${activeBeeMeta.label} Results Are In!`}
+                    : isMistakeRetest
+                      ? remainingToRetestWords.length === 0
+                        ? '🎉 這批錯字全部重考畢業啦！'
+                        : '🔁 錯字重考結算完成！'
+                      : isMockStage
+                        ? '🎭 Mock Bee Stage Results!'
+                        : isDailyPrep
+                          ? '🚀 Daily Exam Prep Results!'
+                          : `🎯 ${activeBeeMeta.label} Results Are In!`}
               </h1>
             </div>
             <CollectibleArt id={equippedCollectibleId} size={74} shiny={isAvatarShiny} />
@@ -719,8 +1326,8 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             </div>
           )}
 
-          {/* Visual Dual-Ring Radar SVG (built-in Bee levels show Trophy/Crown badge; exam modes show scope coverage without false Bee certification) */}
-          {!isMockStage && !isDailyPrep && (
+          {/* Visual Dual-Ring Radar SVG (built-in Bee levels show Trophy/Crown badge; exam/retest modes show scope coverage without false Bee certification) */}
+          {!isMockStage && !isDailyPrep && !isMistakeRetest && (
             <SpellingDiagnosticSvg
               level={selectedLevel}
               testedCount={masteryAfter.testedCount}
@@ -735,16 +1342,18 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             />
           )}
 
-          {/* Mock Bee / Daily Prep Stage Streak Highlight */}
-          {(isMockStage || isDailyPrep) && (
+          {/* Mock Bee / Daily Prep / Mistake Retest Highlight */}
+          {(isMockStage || isDailyPrep || isMistakeRetest) && (
             <div
               data-testid="diagnostic-exam-summary-banner"
               className="rounded-2xl border-2 border-[#DDD6FE] bg-[#F5F3FF] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[#5B21B6]"
             >
               <span>
-                {isMockStage
-                  ? `🎭 全真模擬賽結算：最長連對 ${maxStreak} 輪 · 已記入備賽模擬紀錄！`
-                  : `🚀 今日備賽配額批次完成！已同步更新考前記憶曲線（SRS）與今日進度。`}
+                {isMistakeRetest
+                  ? `🔁 錯字重考結算：畢業 ${graduatedWords.length} 詞${progressedWords.length > 0 ? ` · 方塊推進 ${progressedWords.length} 詞` : ''} · 仍待補強 ${missedItems.length} 詞`
+                  : isMockStage
+                    ? `🎭 全真模擬賽結算：最長連對 ${maxStreak} 輪 · 已記入備賽模擬紀錄！`
+                    : `🚀 今日備賽配額批次完成！已同步更新考前記憶曲線（SRS）與今日進度。`}
               </span>
               {examSnap && (
                 <span className="rounded-full bg-white border border-[#C4B5FD] px-2.5 py-0.5 tabular-nums">
@@ -758,29 +1367,33 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-2xl border-2 border-[#DDD6FE] bg-[#F5F3FF] p-3.5 space-y-1">
               <div className="text-xs font-extrabold text-[#6D28D9]">
-                {isMockStage
-                  ? 'Mock Stage Score'
-                  : isDailyPrep
-                    ? 'Daily Prep Score'
-                    : isQuick
-                      ? 'Quick Check Score'
-                      : 'This Batch Score'}
+                {isMistakeRetest
+                  ? 'Retest Score'
+                  : isMockStage
+                    ? 'Mock Stage Score'
+                    : isDailyPrep
+                      ? 'Daily Prep Score'
+                      : isQuick
+                        ? 'Quick Check Score'
+                        : 'This Batch Score'}
               </div>
               <div className="font-display text-2xl font-extrabold text-[#5B21B6] tabular-nums">
                 {summaryResult.correctCount}/{summaryResult.totalCount} ({summaryResult.accuracyPct}%)
               </div>
               <p className="text-[11px] font-bold text-[#6D28D9]">
-                {isMockStage
-                  ? `Best Stage Streak: ${maxStreak} in a row`
-                  : isQuick
-                    ? 'Sweep all words in this level to earn the Trophy'
-                    : 'Words spelled cleanly are now marked ✅ Verified'}
+                {isMistakeRetest
+                  ? `畢業 ${graduatedWords.length} 詞 · SRS 將於 1–2 天後自動複查`
+                  : isMockStage
+                    ? `Best Stage Streak: ${maxStreak} in a row`
+                    : isQuick
+                      ? 'Sweep all words in this level to earn the Trophy'
+                      : 'Words spelled cleanly are now marked ✅ Verified'}
               </p>
             </div>
 
             <div className="rounded-2xl border-2 border-[#A7F3D0] bg-[#ECFDF5] p-3.5 space-y-1">
               <div className="text-xs font-extrabold text-[#065F46]">
-                {isMockStage || isDailyPrep
+                {isMockStage || isDailyPrep || isMistakeRetest
                   ? 'Exam Scope Tested'
                   : `Level Tested (${activeBeeMeta.label})`}
               </div>
@@ -808,6 +1421,59 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               </p>
             </div>
           </div>
+
+          {/* Graduated Words Celebration */}
+          {graduatedWords.length > 0 && (
+            <div
+              data-testid="diagnostic-graduated-words-banner"
+              className="rounded-2xl border-2 border-[#34D399] bg-[#ECFDF5] p-4 space-y-2"
+            >
+              <p className="text-xs font-extrabold text-[#065F46]">
+                🎓 本輪畢業移出待補考清單（{graduatedWords.length} 詞 · SRS 將在 1–2 天後自動複查）：
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {graduatedWords.map((w) => {
+                  const zh = getSpellingZhMeaning(w);
+                  return (
+                    <span
+                      key={w}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#6EE7B7] bg-white px-2.5 py-1 text-xs font-extrabold text-[#047857]"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
+                      <span>{w}</span>
+                      {zh && <span className="text-[11px] font-bold opacity-80">({zh})</span>}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Tile-Only 1/2 Progress Banner */}
+          {progressedWords.length > 0 && (
+            <div
+              data-testid="diagnostic-progressed-words-banner"
+              className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-2"
+            >
+              <p className="text-xs font-extrabold text-[#92400E]">
+                ⏳ 字母方塊已拼對 1/{REVIEW_GRADUATION_STREAK} 次（{progressedWords.length} 詞）— 再拼對 1 次，或改用「純鍵盤盲拼」拼對 1 次即正式畢業：
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {progressedWords.map((w) => {
+                  const zh = getSpellingZhMeaning(w);
+                  return (
+                    <span
+                      key={w}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-white px-2.5 py-1 text-xs font-extrabold text-[#92400E]"
+                    >
+                      <span>{w}</span>
+                      {zh && <span className="text-[11px] font-bold opacity-80">({zh})</span>}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Language of Origin Weakness Breakdown */}
           {originBreakdown.length > 0 && (
@@ -867,11 +1533,11 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           {missedItems.length > 0 && (
             <div className="rounded-2xl border-2 border-[#FED7AA] bg-[#FFF7ED] p-4 space-y-2">
               <p className="text-xs font-extrabold text-[#9A3412]">
-                🟠 {missedItems.length} word{missedItems.length === 1 ? '' : 's'} added to your Needs Review list:
+                🟠 本輪錯字已加入待補考清單（{missedItems.length} 詞）：
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {missedItems.map((it) => {
-                  const zh = getSpellingZhMeaning(it.word);
+                  const zh = it.zhMeaning || getSpellingZhMeaning(it.word);
                   return (
                     <span
                       key={it.id}
@@ -894,27 +1560,41 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
             );
             return (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {missedItems.length > 0 && (
+                {remainingToRetestWords.length > 0 && (
                   <button
                     type="button"
-                    data-testid="diagnostic-drill-missed-btn"
-                    onClick={() => {
-                      clearTimers();
-                      audioService.stopSpeech();
-                      onStartWeakDrill(missedItems, selectedLevel);
-                    }}
+                    data-testid="diagnostic-study-retest-missed-btn"
+                    onClick={() => openStudyRetestForWords(remainingToRetestWords, isMockStage)}
                     className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-sm font-extrabold text-white inline-flex items-center justify-center gap-1.5"
                   >
                     <Target className="h-4 w-4" />
                     <span>
-                      {missedItems.length > 10
-                        ? `Practice First 10 Missed (${missedItems.length} total)`
-                        : `Practice ${missedItems.length} Missed Word${missedItems.length === 1 ? '' : 's'}`}
+                      📖 先重背這 {remainingToRetestWords.length} 個字 → 同方式重考
                     </span>
                   </button>
                 )}
 
-                {isMockStage ? (
+                {isMistakeRetest ? (
+                  retestBatch.totalCount > 0 && remainingToRetestWords.length === 0 && (
+                    <button
+                      type="button"
+                      data-testid="diagnostic-continue-retest-all-btn"
+                      onClick={() => {
+                        clearTimers();
+                        audioService.stopSpeech();
+                        setRetestExplicitWords(undefined);
+                        setRetestScope('all');
+                        setStudyCoverWords(false);
+                        setStudyPeekedIds({});
+                        setPhase('study');
+                      }}
+                      className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 font-display text-sm font-extrabold text-white inline-flex items-center justify-center gap-1.5"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      <span>🟠 繼續重考其他累積錯字 ({retestBatch.totalCount})</span>
+                    </button>
+                  )
+                ) : isMockStage ? (
                   <button
                     type="button"
                     data-testid="diagnostic-continue-mock-btn"
@@ -1052,7 +1732,7 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
               data-testid="mock-stage-strict-badge"
               className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#1E1B4B] px-3 py-1 text-[11px] font-extrabold text-[#FDE047]"
             >
-              🎭 全真模擬賽 · 純英文鍵盤 · 連對 {currentStreak} 輪
+              🎭 {isMistakeRetest ? '錯字模擬重考' : '全真模擬賽'} · 純英文鍵盤 · 連對 {currentStreak} 輪
             </span>
           )}
         </div>
@@ -1074,15 +1754,17 @@ export const SpellingDiagnosticView: React.FC<SpellingDiagnosticViewProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917]">
-                {selectedMode === 'mock-stage'
-                  ? `🎭 Mock Bee Stage · ${examSnap?.plan.title ?? 'Official Stage'}`
-                  : selectedMode === 'daily-prep'
-                    ? `🚀 今日備賽配額 · ${examSnap?.plan.title ?? activeBeeMeta.label}`
-                    : selectedMode === 'quick'
-                      ? `🩺 Quick Check · ${activeBeeMeta.bees} ${activeBeeMeta.label}`
-                      : isReviewBoostRun
-                        ? `🔥 Retest Unverified Words · ${activeBeeMeta.bees} ${activeBeeMeta.label}`
-                        : `🏁 Full Level Sweep · ${activeBeeMeta.bees} ${activeBeeMeta.label}`}
+                {selectedMode === 'mistake-retest'
+                  ? `🔁 錯字原方式重考 · ${inputMode === 'keyboard' || isMockStage ? '純鍵盤盲拼' : '字母方塊'}`
+                  : selectedMode === 'mock-stage'
+                    ? `🎭 Mock Bee Stage · ${examSnap?.plan.title ?? 'Official Stage'}`
+                    : selectedMode === 'daily-prep'
+                      ? `🚀 今日備賽配額 · ${examSnap?.plan.title ?? activeBeeMeta.label}`
+                      : selectedMode === 'quick'
+                        ? `🩺 Quick Check · ${activeBeeMeta.bees} ${activeBeeMeta.label}`
+                        : isReviewBoostRun
+                          ? `🔥 Retest Unverified Words · ${activeBeeMeta.bees} ${activeBeeMeta.label}`
+                          : `🏁 Full Level Sweep · ${activeBeeMeta.bees} ${activeBeeMeta.label}`}
               </h1>
               <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 text-xs font-extrabold text-[#6D28D9] tabular-nums">
                 Word {currentIdx + 1} / {items.length}

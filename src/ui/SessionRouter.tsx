@@ -249,10 +249,20 @@ export type ActiveSession =
       kind: 'spelling-diagnostic';
       initialLevel?: SpellingBeeLevel;
       initialMode?: SpellingDiagnosticMode;
+      initialRetestScope?: 'today' | 'all';
+      initialRetestWords?: string[];
+      initialInputMode?: 'tiles' | 'keyboard';
+      initialVoiceMode?: import('./views/SpellingDiagnosticView').SpellingVoiceMode;
+      initialStrictMockRetest?: boolean;
       targetQuestSetId?: string;
-      returnTo?: 'home' | 'spelling-hub';
+      returnTo?: 'home' | 'spelling-hub' | 'spelling-study-list' | 'parent' | 'mistake-clinic';
+      runInstance?: number;
     }
-  | { kind: 'spelling-pronouncer'; returnTo?: 'home' | 'spelling-hub' | 'parent' }
+  | {
+      kind: 'spelling-pronouncer';
+      initialQueueMode?: import('../subjects/english/spellingExamEngine').SpellingPronouncerQueueMode;
+      returnTo?: 'home' | 'spelling-hub' | 'parent';
+    }
   | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
   | { kind: 'math-fluency' }
@@ -276,13 +286,13 @@ export function getSessionKey(session: ActiveSession): string {
     case 'spelling-study-list':
       return session.kind;
     case 'spelling-pronouncer':
-      return `${session.kind}:${session.returnTo ?? 'home'}`;
+      return `${session.kind}:${session.returnTo ?? 'home'}:${session.initialQueueMode ?? 'smart-priority'}`;
     case 'weekly-exam':
       return `${session.kind}:${session.weekKey ?? 'current'}:${session.initialMode ?? 'lobby'}`;
     case 'logic-lab':
       return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
     case 'spelling-diagnostic':
-      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}:${session.targetQuestSetId ?? ''}`;
+      return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}:${session.initialRetestScope ?? ''}:${session.targetQuestSetId ?? ''}:${session.runInstance ?? 0}`;
     case 'explore-lab':
       return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
     case 'mixed-warmup':
@@ -484,6 +494,11 @@ export interface SessionRouterHandlers {
     level: SpellingBeeLevel | 'all',
     returnTo: 'spelling-hub' | 'spelling-study-list',
   ) => void;
+  onStartSpellingMistakeRetest: (opts: {
+    scope: 'today' | 'all';
+    returnTo: 'home' | 'spelling-hub' | 'spelling-study-list' | 'parent' | 'mistake-clinic';
+    explicitWords?: string[];
+  }) => void;
   onStartSpellingSpotCheck: (
     level: SpellingBeeLevel | 'all',
     returnTo: 'spelling-hub' | 'spelling-study-list',
@@ -556,6 +571,16 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onOpenSpellingExamSetup={handlers.onOpenSpellingExamSetup}
           onOpenSpellingPronouncer={() =>
             handlers.setSession({ kind: 'spelling-pronouncer', returnTo: 'parent' })
+          }
+          onStartSpellingMistakeRetest={(scope) =>
+            handlers.onStartSpellingMistakeRetest({ scope, returnTo: 'parent' })
+          }
+          onOpenSpellingPronouncerWeak={() =>
+            handlers.setSession({
+              kind: 'spelling-pronouncer',
+              initialQueueMode: 'weak-and-trouble',
+              returnTo: 'parent',
+            })
           }
           onOpenSpellingPrintPrep={handlers.onOpenSpellingPrintPrep}
           onSetParentPin={handlers.onSetParentPin}
@@ -721,6 +746,9 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onToggleZhuyin={handlers.onToggleZhuyin}
           onComplete={handlers.onCompleteMixedWarmup}
           onSwitchMode={(nextMode) => handlers.setSession({ kind: 'mixed-warmup', mode: nextMode })}
+          onStartSpellingMistakeRetest={(scope) =>
+            handlers.onStartSpellingMistakeRetest({ scope, returnTo: 'mistake-clinic' })
+          }
           onExit={handlers.clearActiveSession}
           onGoToMarket={handlers.goToMarket}
         />
@@ -1043,6 +1071,9 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             })
           }
           onStartFocusReview={(lvl) => handlers.onStartSpellingFocusReview(lvl, 'spelling-hub')}
+          onStartMistakeRetest={(scope) =>
+            handlers.onStartSpellingMistakeRetest({ scope, returnTo: 'spelling-hub' })
+          }
           onStartSpellOff={() =>
             handlers.setSession({ kind: 'spell-off', returnTo: 'spelling-hub' })
           }
@@ -1078,7 +1109,13 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
       const handleExitDiagnostic =
         active.returnTo === 'spelling-hub'
           ? () => handlers.setSession({ kind: 'spelling-hub' })
-          : handlers.clearActiveSession;
+          : active.returnTo === 'spelling-study-list'
+            ? () => handlers.setSession({ kind: 'spelling-study-list', returnTo: 'spelling-hub' })
+            : active.returnTo === 'parent'
+              ? () => handlers.setSession({ kind: 'parent' })
+              : active.returnTo === 'mistake-clinic'
+                ? () => handlers.setSession({ kind: 'mixed-warmup', mode: 'mistake-clinic' })
+                : handlers.clearActiveSession;
       return (
         <SpellingDiagnosticView
           key={key}
@@ -1087,6 +1124,11 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           isAvatarShiny={isAvatarShiny}
           initialLevel={active.initialLevel}
           initialMode={active.initialMode}
+          initialRetestScope={active.initialRetestScope}
+          initialRetestWords={active.initialRetestWords}
+          initialInputMode={active.initialInputMode}
+          initialVoiceMode={active.initialVoiceMode}
+          initialStrictMockRetest={active.initialStrictMockRetest}
           targetQuestSetId={active.targetQuestSetId}
           onChangePreferredSessionSize={handlers.onSetSpellingPreferredSessionSize}
           onChangeVoicePref={handlers.onChangeSpellingPronouncerVoicePref}
@@ -1108,6 +1150,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
         <SpellingPronouncerView
           key={key}
           player={player}
+          initialQueueMode={active.initialQueueMode}
           onChangeVoicePref={handlers.onChangeSpellingPronouncerVoicePref}
           onCompleteSession={handlers.onCompleteSpellingPronouncer}
           onExit={handleExitPronouncer}

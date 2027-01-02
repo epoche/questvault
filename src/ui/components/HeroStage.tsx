@@ -23,6 +23,7 @@ import {
 } from '../../core/economy';
 import type { MixedWarmupMode } from '../../core/clinicCount';
 import type { PlayerState, SubjectId } from '../../core/types';
+import { getSpellingNeedReviewStats } from '../../subjects/english/spellingStateHelpers';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 
 export interface HeroStageProps {
@@ -83,6 +84,7 @@ export const HeroStage: React.FC<HeroStageProps> = ({
   onStartChineseListening,
 }) => {
   const isZh = activeSubjectId === 'chinese' || player.childUiLanguage === 'zh-TW';
+  const spellingNeedReviewCount = getSpellingNeedReviewStats(player, todayKey).totalCount;
 
   const arcadeGames: {
     id: string;
@@ -306,6 +308,14 @@ export const HeroStage: React.FC<HeroStageProps> = ({
             >
               <Mic className="h-4 w-4 text-[#D97706]" />
               <span>Spelling Bee</span>
+              {spellingNeedReviewCount > 0 && (
+                <span
+                  data-testid="hero-spelling-mistakes-badge"
+                  className="rounded-full bg-[#EA580C] px-1.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums"
+                >
+                  {spellingNeedReviewCount}
+                </span>
+              )}
             </button>
           )}
 

@@ -127,6 +127,7 @@ interface HomeViewProps {
   onOpenExploreLab?: (opts?: { domain?: 'science' | 'social'; unitId?: string }) => void;
   onOpenSpellingHub?: () => void;
   onStartSpellingDailyPrep?: () => void;
+  onStartSpellingMistakeRetest?: (scope: 'today' | 'all') => void;
   onOpenSpellingPronouncer?: () => void;
   onOpenSpellingExamSetup?: () => void;
   onClaimSpellingExamMilestone?: (milestone: import('../../core/types').SpellingExamMilestonePct) => void;
@@ -233,6 +234,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenExploreLab,
   onOpenSpellingHub,
   onStartSpellingDailyPrep,
+  onStartSpellingMistakeRetest,
   onOpenSpellingPronouncer,
   onOpenSpellingExamSetup,
   onClaimSpellingExamMilestone,
@@ -858,6 +860,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               if (onStartSpellingDailyPrep) onStartSpellingDailyPrep();
               else onOpenSpellingHub?.();
             }}
+            onStartMistakeRetest={onStartSpellingMistakeRetest}
             onOpenPronouncer={onOpenSpellingPronouncer}
             onOpenSetup={onOpenSpellingExamSetup}
             onClaimMilestone={onClaimSpellingExamMilestone}

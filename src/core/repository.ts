@@ -49,6 +49,7 @@ import {
 import {
   isValidSpellingDateKey,
   MAX_SPELLING_MOCK_HISTORY,
+  normalizeSpellingWordKey,
 } from '../subjects/english/spellingStateHelpers';
 import {
   CUSTOM_SPELLING_WORD_RE,
@@ -1061,7 +1062,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           for (const rawWord of rawSet.words) {
             if (cleanWords.length >= wordCap) break;
             if (!isRecord(rawWord) || typeof rawWord.word !== 'string') continue;
-            const w = rawWord.word.trim().toLowerCase().replace(/[’‘]/g, "'");
+            const w = normalizeSpellingWordKey(rawWord.word);
             if (!CUSTOM_SPELLING_WORD_RE.test(w) || seenW.has(w)) continue;
             seenW.add(w);
             const def =
@@ -1128,13 +1129,12 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           : undefined;
 
       // Phase 14+: Spelling Bee self-marking flags, verified words (with Exam-Aware SRS), diagnostic records & exam plan
-      const SPELLING_WORD_KEY_RE = /^[a-z]{2,24}$/;
       const sanitizedWordFlags: Record<string, 'need-review' | 'self-known'> = {};
       if (isRecord(obj.spellingWordFlags)) {
         for (const [rawKey, rawFlag] of Object.entries(obj.spellingWordFlags)) {
-          const cleanKey = rawKey.trim().toLowerCase();
+          const cleanKey = normalizeSpellingWordKey(rawKey);
           if (
-            SPELLING_WORD_KEY_RE.test(cleanKey) &&
+            CUSTOM_SPELLING_WORD_RE.test(cleanKey) &&
             (rawFlag === 'need-review' || rawFlag === 'self-known')
           ) {
             sanitizedWordFlags[cleanKey] = rawFlag;
@@ -1145,8 +1145,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
       const sanitizedVerifiedWords: NonNullable<PlayerState['spellingVerifiedWords']> = {};
       if (isRecord(obj.spellingVerifiedWords)) {
         for (const [rawKey, rawRec] of Object.entries(obj.spellingVerifiedWords)) {
-          const cleanKey = rawKey.trim().toLowerCase();
-          if (!SPELLING_WORD_KEY_RE.test(cleanKey) || !isRecord(rawRec)) continue;
+          const cleanKey = normalizeSpellingWordKey(rawKey);
+          if (!CUSTOM_SPELLING_WORD_RE.test(cleanKey) || !isRecord(rawRec)) continue;
           const attempts =
             typeof rawRec.attempts === 'number' && Number.isFinite(rawRec.attempts) && rawRec.attempts >= 0
               ? Math.floor(rawRec.attempts)
@@ -1407,8 +1407,8 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
                   new Set(
                     rawH.missedWords
                       .filter((w): w is string => typeof w === 'string')
-                      .map((w) => w.trim().toLowerCase())
-                      .filter((w) => SPELLING_WORD_KEY_RE.test(w)),
+                      .map((w) => normalizeSpellingWordKey(w))
+                      .filter((w) => CUSTOM_SPELLING_WORD_RE.test(w)),
                   ),
                 ).slice(0, 25)
               : [];

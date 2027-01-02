@@ -138,6 +138,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       customPlayableSets,
       completedSpellingIds,
       wordMastery,
+      spellingVerifiedWords,
     );
     return base.map((entry) => ({
       ...entry,
@@ -145,7 +146,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       graduationStreak: getSpellingWordGraduationStreak(entry.item.word, masterySlice),
       zhMeaning: entry.item.zhMeaning || getSpellingZhMeaning(entry.item.word),
     }));
-  }, [customPlayableSets, completedSpellingIds, wordMastery, masterySlice]);
+  }, [customPlayableSets, completedSpellingIds, wordMastery, spellingVerifiedWords, masterySlice]);
 
   const activeBeeLevelScope: 'all' | SpellingBeeLevel =
     levelFilter === 'one-bee' || levelFilter === 'two-bee' || levelFilter === 'three-bee'
@@ -162,9 +163,11 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
     let selfKnown = 0;
     let unseen = 0;
 
-    // Scoped built-in counts for the Focus Review / Spot-Check launch buttons
+    // Scoped counts (include parent-imported custom lists when viewing All or Custom!)
     let scopedNeedReview = 0;
     let scopedSelfKnown = 0;
+    const seenScopedReviewKeys = new Set<string>();
+    const seenScopedSelfKeys = new Set<string>();
 
     for (const entry of allEntries) {
       if (entry.isCustom) custom += 1;
@@ -178,11 +181,24 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       else unseen += 1;
 
       const inDrillScope =
-        !entry.isCustom &&
-        (activeBeeLevelScope === 'all' || entry.set.beeLevel === activeBeeLevelScope);
+        levelFilter === 'custom'
+          ? entry.isCustom
+          : activeBeeLevelScope === 'all'
+            ? true
+            : !entry.isCustom && entry.set.beeLevel === activeBeeLevelScope;
       if (inDrillScope) {
-        if (entry.masteryStatus === 'need-review') scopedNeedReview += 1;
-        else if (entry.masteryStatus === 'self-known') scopedSelfKnown += 1;
+        const wKey = entry.item.word.trim().toLowerCase();
+        if (entry.masteryStatus === 'need-review' && !seenScopedReviewKeys.has(wKey)) {
+          seenScopedReviewKeys.add(wKey);
+          scopedNeedReview += 1;
+        } else if (
+          !entry.isCustom &&
+          entry.masteryStatus === 'self-known' &&
+          !seenScopedSelfKeys.has(wKey)
+        ) {
+          seenScopedSelfKeys.add(wKey);
+          scopedSelfKnown += 1;
+        }
       }
     }
 
@@ -200,7 +216,7 @@ export const SpellingStudyListView: React.FC<SpellingStudyListViewProps> = ({
       scopedNeedReview,
       scopedSelfKnown,
     };
-  }, [allEntries, activeBeeLevelScope]);
+  }, [allEntries, activeBeeLevelScope, levelFilter]);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

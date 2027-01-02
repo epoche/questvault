@@ -11,7 +11,7 @@ import type {
   SpellingWordFlag,
 } from '../../core/types';
 import type { SpellingBeeLevel } from './spellingOrigins';
-import type { SpellingItem } from './spellingTypes';
+import { CUSTOM_SPELLING_WORD_RE, type SpellingItem } from './spellingTypes';
 
 export type SpellingWordMasteryStatus =
   | 'verified'
@@ -19,7 +19,12 @@ export type SpellingWordMasteryStatus =
   | 'self-known'
   | 'unseen';
 
-export type SpellingDiagnosticMode = 'quick' | 'sweep' | 'daily-prep' | 'mock-stage';
+export type SpellingDiagnosticMode =
+  | 'quick'
+  | 'sweep'
+  | 'daily-prep'
+  | 'mock-stage'
+  | 'mistake-retest';
 export type SpellingOutcomeSource =
   | 'standard'
   | 'diagnostic'
@@ -28,7 +33,8 @@ export type SpellingOutcomeSource =
   | 'spot-check'
   | 'daily-prep'
   | 'oral-pronouncer'
-  | 'mock-stage';
+  | 'mock-stage'
+  | 'mistake-retest';
 
 export const SPELLING_DIAGNOSTIC_DAILY_TOKEN_CAP = 120;
 export const SPELLING_SESSION_SIZE_OPTIONS: readonly SpellingDiagnosticSessionSize[] = [
@@ -83,7 +89,29 @@ export function makeSpellingExamPrepQuestId(dayIndex: 1 | 2 | 3 | 4 | 5): string
 }
 
 export function normalizeSpellingWordKey(word: string): string {
-  return word.trim().toLowerCase();
+  return word
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[–—]/g, '-')
+    .replace(/\s+/g, ' ');
+}
+
+export function buildFallbackSpellingItem(wordKey: string): SpellingItem {
+  const clean = normalizeSpellingWordKey(wordKey);
+  return {
+    id: `retest-fallback-${clean}`,
+    word: clean,
+    syllables: clean,
+    partOfSpeech: 'noun',
+    languageOfOrigin: 'latin',
+    ruleTag: 'Custom Retest',
+    trickyPart: '',
+    definition: `Listen carefully and spell (${clean.length} letters).`,
+    contextSentence: 'Please spell ___ carefully.',
+    memoryTip: 'Listen carefully and break the word into syllables.',
+    isUnenrichedCustom: true,
+  };
 }
 
 export function isValidSpellingDateKey(dateKey: unknown): dateKey is string {
@@ -233,7 +261,7 @@ export function setSpellingWordFlag(
   flag: SpellingWordFlag | null,
 ): PlayerState {
   const key = normalizeSpellingWordKey(word);
-  if (!key || !/^[a-z]{2,24}$/.test(key)) return state;
+  if (!key || !CUSTOM_SPELLING_WORD_RE.test(key)) return state;
 
   const prevFlags = state.spellingWordFlags ?? {};
   const prevVerified = state.spellingVerifiedWords ?? {};
@@ -443,20 +471,87 @@ export function updateSpellingExamDailyProgress(
   };
 }
 
+export interface SpellingNeedReviewStats {
+  todayCount: number;
+  totalCount: number;
+  todayMissedKeys: string[];
+  allNeedReviewKeys: string[];
+}
+
+/**
+ * Zero-catalog helper summarizing all currently flagged `need-review` spelling words,
+ * separated into words missed today (`lastMissedAt` on `todayKey`) vs all accumulated
+ * need-review words (sorted: missed today first -> highest `missedCount` -> most recent miss).
+ */
+export function getSpellingNeedReviewStats(
+  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords'>,
+  todayKey: string,
+): SpellingNeedReviewStats {
+  const flags = player.spellingWordFlags ?? {};
+  const verified = player.spellingVerifiedWords ?? {};
+  const validToday = isValidSpellingDateKey(todayKey);
+
+  const entries: Array<{
+    key: string;
+    missedToday: boolean;
+    missedCount: number;
+    lastMissedMs: number;
+  }> = [];
+
+  for (const [rawKey, flag] of Object.entries(flags)) {
+    if (flag !== 'need-review') continue;
+    const key = normalizeSpellingWordKey(rawKey);
+    if (!key) continue;
+    const rec = verified[key];
+    const lastMissedDate = rec?.lastMissedAt ? isoToLocalDateKey(rec.lastMissedAt) : '';
+    const missedToday = Boolean(validToday && lastMissedDate === todayKey);
+    const lastMissedMs = rec?.lastMissedAt ? Date.parse(rec.lastMissedAt) || 0 : 0;
+    entries.push({
+      key,
+      missedToday,
+      missedCount: rec?.missedCount ?? 0,
+      lastMissedMs,
+    });
+  }
+
+  entries.sort(
+    (a, b) =>
+      Number(b.missedToday) - Number(a.missedToday) ||
+      b.missedCount - a.missedCount ||
+      b.lastMissedMs - a.lastMissedMs ||
+      a.key.localeCompare(b.key),
+  );
+
+  const allNeedReviewKeys = entries.map((e) => e.key);
+  const todayMissedKeys = entries.filter((e) => e.missedToday).map((e) => e.key);
+  return {
+    todayCount: todayMissedKeys.length,
+    totalCount: allNeedReviewKeys.length,
+    todayMissedKeys,
+    allNeedReviewKeys,
+  };
+}
+
 export interface SpellingWordOutcomeInput {
   word: string;
   firstTryCorrect: boolean;
+  /** True when answered via letter-tile taps; false when blind-typed via keyboard */
+  usedTiles?: boolean;
 }
 
 export interface ApplySpellingOutcomesOptions {
   todayKey?: string;
   examDate?: string;
   isOralOrStage?: boolean;
+  /** Default input mode for outcomes that don't specify `usedTiles` per-item */
+  usedTiles?: boolean;
 }
 
 export interface ApplySpellingOutcomesResult {
   state: PlayerState;
   graduatedWords: string[];
+  /** Need-review words passed 1/2 times via letter tiles (still need 1 more pass or 1 blind pass) */
+  progressedWords: string[];
   newlyFlaggedReviewWords: string[];
 }
 
@@ -468,7 +563,7 @@ export function applySpellingWordOutcomes(
   options?: ApplySpellingOutcomesOptions,
 ): ApplySpellingOutcomesResult {
   if (outcomes.length === 0) {
-    return { state, graduatedWords: [], newlyFlaggedReviewWords: [] };
+    return { state, graduatedWords: [], progressedWords: [], newlyFlaggedReviewWords: [] };
   }
 
   const nextFlags: Record<string, SpellingWordFlag> = { ...(state.spellingWordFlags ?? {}) };
@@ -476,6 +571,7 @@ export function applySpellingWordOutcomes(
     ...(state.spellingVerifiedWords ?? {}),
   };
   const graduatedWords: string[] = [];
+  const progressedWords: string[] = [];
   const newlyFlaggedReviewWords: string[] = [];
 
   const resolvedTodayKey =
@@ -488,7 +584,7 @@ export function applySpellingWordOutcomes(
 
   for (const out of outcomes) {
     const key = normalizeSpellingWordKey(out.word);
-    if (!key || !/^[a-z]{2,24}$/.test(key)) continue;
+    if (!key || !CUSTOM_SPELLING_WORD_RE.test(key)) continue;
 
     const prevRec = nextVerified[key];
     const attempts = (prevRec?.attempts ?? 0) + 1;
@@ -517,8 +613,13 @@ export function applySpellingWordOutcomes(
 
     const nextStreak = (prevRec?.consecutiveCorrect ?? 0) + 1;
     const nextOral = prevOral + (isOralOrStage ? 1 : 0);
+    const itemUsedTiles = out.usedTiles ?? options?.usedTiles;
+    const requiresTwoPassGraduation =
+      wasNeedReview &&
+      !isOralOrStage &&
+      (itemUsedTiles === true || (source === 'review-focus' && itemUsedTiles !== false));
 
-    if (source === 'review-focus' && wasNeedReview) {
+    if (requiresTwoPassGraduation) {
       if (nextStreak >= REVIEW_GRADUATION_STREAK) {
         delete nextFlags[key];
         const nextSrs = 1;
@@ -530,6 +631,8 @@ export function applySpellingWordOutcomes(
               examDate: resolvedExamDate,
             })
           : undefined;
+        const prevHadFullVerify = Boolean(prevRec?.verified && !prevRec.tileOnly) || nextOral > 0;
+        const nextTileOnly = itemUsedTiles === true && !prevHadFullVerify ? true : undefined;
         nextVerified[key] = {
           attempts,
           verified: true,
@@ -540,6 +643,7 @@ export function applySpellingWordOutcomes(
           srsLevel: nextSrs,
           ...(nextReviewDate ? { nextReviewDate } : {}),
           ...(nextOral > 0 ? { oralVerifiedCount: nextOral } : {}),
+          ...(nextTileOnly ? { tileOnly: true } : {}),
         };
         graduatedWords.push(key);
       } else {
@@ -554,6 +658,7 @@ export function applySpellingWordOutcomes(
           ...(isValidSpellingDateKey(resolvedTodayKey) ? { nextReviewDate: resolvedTodayKey } : {}),
           ...(prevOral > 0 ? { oralVerifiedCount: prevOral } : {}),
         };
+        progressedWords.push(key);
       }
     } else {
       const wasDue =
@@ -575,8 +680,13 @@ export function applySpellingWordOutcomes(
               examDate: resolvedExamDate,
             })
           : prevRec?.nextReviewDate;
-      const prevHadFullVerify = Boolean(prevRec?.verified && !prevRec.tileOnly) || nextOral > 0;
-      const nextTileOnly = source === 'standard' && !prevHadFullVerify ? true : undefined;
+      const isExplicitBlind = itemUsedTiles === false || isOralOrStage;
+      const prevHadFullVerify =
+        isExplicitBlind || Boolean(prevRec?.verified && !prevRec.tileOnly) || nextOral > 0;
+      const nextTileOnly =
+        (itemUsedTiles === true || (source === 'standard' && !isExplicitBlind)) && !prevHadFullVerify
+          ? true
+          : undefined;
 
       nextVerified[key] = {
         attempts,
@@ -598,6 +708,7 @@ export function applySpellingWordOutcomes(
 
   return {
     graduatedWords,
+    progressedWords,
     newlyFlaggedReviewWords,
     state: {
       ...state,
@@ -739,6 +850,8 @@ export interface SpellingDiagnosticRewardResult {
   newlyUnlockedTier: 'trophy' | 'crown' | null;
   masteryAfter: BeeLevelMasterySummary;
   graduatedWords: string[];
+  /** Need-review words passed 1/2 via letter tiles (still need 1 more pass or 1 blind pass) */
+  progressedWords?: string[];
   newlyFlaggedReviewWords: string[];
 }
 
@@ -764,6 +877,7 @@ export function recordSpellingDiagnosticSessionFromItems(
     outcomes: readonly SpellingWordOutcomeInput[];
     todayKey: string;
     nowIso?: string;
+    isStrictBlind?: boolean;
   },
 ): SpellingDiagnosticRewardResult {
   const nowIso = input.nowIso ?? new Date().toISOString();
@@ -778,7 +892,9 @@ export function recordSpellingDiagnosticSessionFromItems(
         ? 'daily-prep'
         : input.mode === 'mock-stage'
           ? 'mock-stage'
-          : 'sweep';
+          : input.mode === 'mistake-retest'
+            ? 'mistake-retest'
+            : 'sweep';
 
   const outcomeApplied = applySpellingWordOutcomes(
     state,
@@ -788,7 +904,7 @@ export function recordSpellingDiagnosticSessionFromItems(
     {
       todayKey: input.todayKey,
       examDate: state.spellingExamPlan?.examDate,
-      isOralOrStage: input.mode === 'mock-stage',
+      isOralOrStage: input.mode === 'mock-stage' || Boolean(input.isStrictBlind),
     },
   );
 
@@ -861,6 +977,7 @@ export function recordSpellingDiagnosticSessionFromItems(
     newlyUnlockedTier,
     masteryAfter,
     graduatedWords: outcomeApplied.graduatedWords,
+    progressedWords: outcomeApplied.progressedWords,
     newlyFlaggedReviewWords: outcomeApplied.newlyFlaggedReviewWords,
   };
 }

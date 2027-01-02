@@ -6,8 +6,8 @@ import {
   type SpellingOriginId,
 } from './spellingOrigins';
 import {
-  ENGLISH_SPELLING_SETS,
   getAllSpellingItems,
+  getSpellingItemLookup,
   getSpellingSetsByBeeLevel,
 } from './spellingSets';
 import {
@@ -17,9 +17,11 @@ import {
   BEE_MASTERY_CROWN_UPGRADE_BONUS,
   BEE_MASTERY_TROPHY_BONUS,
   BEE_MASTERY_TROPHY_PCT,
+  buildFallbackSpellingItem,
   calculateDiagnosticRawSessionTokens,
   computeBeeLevelMasteryFromItems,
   DEFAULT_SESSION_SIZE_BY_LEVEL,
+  getSpellingNeedReviewStats,
   getSpellingWordGraduationStreak,
   getSpellingWordMasteryStatus,
   getTodaySpellingDiagnosticTokensEarned,
@@ -37,11 +39,16 @@ import {
   type BeeLevelMasterySummary,
   type SpellingDiagnosticMode,
   type SpellingDiagnosticRewardResult,
+  type SpellingNeedReviewStats,
   type SpellingOutcomeSource,
   type SpellingWordMasteryStatus,
   type SpellingWordOutcomeInput,
 } from './spellingStateHelpers';
-import type { SpellingItem, SpellingSet } from './spellingTypes';
+import {
+  customSpellingRecordToSet,
+  type SpellingItem,
+  type SpellingSet,
+} from './spellingTypes';
 
 export {
   applySpellingWordOutcomes,
@@ -53,6 +60,7 @@ export {
   calculateDiagnosticRawSessionTokens,
   computeBeeLevelMasteryFromItems,
   DEFAULT_SESSION_SIZE_BY_LEVEL,
+  getSpellingNeedReviewStats,
   getSpellingWordGraduationStreak,
   getSpellingWordMasteryStatus,
   getTodaySpellingDiagnosticTokensEarned,
@@ -70,6 +78,7 @@ export {
   type BeeLevelMasterySummary,
   type SpellingDiagnosticMode,
   type SpellingDiagnosticRewardResult,
+  type SpellingNeedReviewStats,
   type SpellingOutcomeSource,
   type SpellingWordMasteryStatus,
   type SpellingWordOutcomeInput,
@@ -225,26 +234,155 @@ export function buildProgressiveSweepItems(
 }
 
 /**
+ * Returns all unique playable SpellingItems across built-in Bee levels PLUS any parent-imported
+ * `customSpellingSets`, preserving rich built-in metadata and layering custom `zhMeaning`.
+ */
+export function getAllPlayableSpellingItems(
+  player?: Pick<PlayerState, 'customSpellingSets'>,
+): SpellingItem[] {
+  const seen = new Map<string, SpellingItem>();
+  for (const item of getAllSpellingItems()) {
+    const key = normalizeSpellingWordKey(item.word);
+    if (key && !seen.has(key)) seen.set(key, item);
+  }
+  const customRecords = player?.customSpellingSets ?? [];
+  if (customRecords.length > 0) {
+    const lookup = getSpellingItemLookup();
+    for (const rec of customRecords) {
+      const playable = customSpellingRecordToSet(rec, lookup);
+      for (const item of playable.items) {
+        const key = normalizeSpellingWordKey(item.word);
+        if (!key) continue;
+        const existing = seen.get(key);
+        if (!existing) {
+          seen.set(key, item);
+        } else if (item.zhMeaning && !existing.zhMeaning) {
+          seen.set(key, { ...existing, zhMeaning: item.zhMeaning });
+        }
+      }
+    }
+  }
+  return Array.from(seen.values());
+}
+
+export type SpellingRetestScope = 'today' | 'all' | 'session';
+
+export interface SpellingMistakeRetestBatch {
+  effectiveScope: SpellingRetestScope;
+  items: SpellingItem[];
+  todayCount: number;
+  totalCount: number;
+}
+
+/**
+ * Resolves the child's Spelling Bee mistake retest queue across BOTH built-in 460 words AND
+ * parent-imported custom 500-word school lists:
+ * - `explicitWords` (session scope): exact words missed in the round just completed
+ * - `scope: 'today'`: words missed today (`lastMissedAt` on `todayKey`); falls back to `'all'` if 0 today
+ * - `scope: 'all'`: all accumulated `need-review` words (today's misses first -> highest `missedCount`)
+ */
+export function buildSpellingMistakeRetestItems(
+  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords' | 'customSpellingSets'>,
+  options: {
+    scope: SpellingRetestScope;
+    todayKey: string;
+    explicitWords?: readonly string[];
+    maxCount?: number;
+  },
+): SpellingMistakeRetestBatch {
+  const stats = getSpellingNeedReviewStats(player, options.todayKey);
+  const allPlayable = getAllPlayableSpellingItems(player);
+  const byKey = new Map<string, SpellingItem>();
+  for (const item of allPlayable) {
+    const key = normalizeSpellingWordKey(item.word);
+    if (key && !byKey.has(key)) byKey.set(key, item);
+  }
+
+  const maxCount = Math.max(1, Math.min(30, Math.floor(options.maxCount ?? 20)));
+  const resolveKeys = (keys: readonly string[]): SpellingItem[] => {
+    const picked: SpellingItem[] = [];
+    const seen = new Set<string>();
+    for (const raw of keys) {
+      const key = normalizeSpellingWordKey(raw);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      picked.push(byKey.get(key) ?? buildFallbackSpellingItem(key));
+      if (picked.length >= maxCount) break;
+    }
+    return picked;
+  };
+
+  if (options.explicitWords && options.explicitWords.length > 0) {
+    const explicitItems = resolveKeys(options.explicitWords);
+    if (explicitItems.length > 0) {
+      return {
+        effectiveScope: 'session',
+        items: explicitItems,
+        todayCount: stats.todayCount,
+        totalCount: stats.totalCount,
+      };
+    }
+  }
+
+  if (options.scope === 'today' && stats.todayMissedKeys.length > 0) {
+    return {
+      effectiveScope: 'today',
+      items: resolveKeys(stats.todayMissedKeys),
+      todayCount: stats.todayCount,
+      totalCount: stats.totalCount,
+    };
+  }
+
+  return {
+    effectiveScope: stats.allNeedReviewKeys.length > 0 ? 'all' : options.scope,
+    items: resolveKeys(stats.allNeedReviewKeys),
+    todayCount: stats.todayCount,
+    totalCount: stats.totalCount,
+  };
+}
+
+/**
  * Builds a playable SpellingSet targeting the child's `need-review` words (5–10 words)
  * for direct launch inside `SpellingBeeView`.
+ * Includes parent-imported `customSpellingSets` when `levelFilter === 'all'`.
  */
 export function buildNeedReviewFocusSet(
-  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords'>,
+  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords' | 'customSpellingSets'>,
   levelFilter: 'all' | SpellingBeeLevel = 'all',
   maxCount = 8,
   seed = 1,
 ): SpellingSet | null {
   const pool =
-    levelFilter === 'all' ? getAllSpellingItems() : getSpellingItemsByBeeLevel(levelFilter);
+    levelFilter === 'all'
+      ? getAllPlayableSpellingItems(player)
+      : getSpellingItemsByBeeLevel(levelFilter);
   const reviewItems = pool.filter(
     (item) => getSpellingWordMasteryStatus(item.word, player) === 'need-review',
   );
+  if (levelFilter === 'all') {
+    const seenKeys = new Set(reviewItems.map((item) => normalizeSpellingWordKey(item.word)));
+    for (const [rawKey, flag] of Object.entries(player.spellingWordFlags ?? {})) {
+      if (flag !== 'need-review') continue;
+      const key = normalizeSpellingWordKey(rawKey);
+      if (!key || seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      reviewItems.push(buildFallbackSpellingItem(key));
+    }
+  }
   if (reviewItems.length === 0) return null;
 
-  const picked = deterministicShuffle(reviewItems, seed * 41 + 3).slice(
-    0,
-    Math.max(1, Math.min(maxCount, reviewItems.length)),
-  );
+  // Prioritize highest missedCount & most recent misses first, shuffling ties deterministically
+  const shuffled = deterministicShuffle(reviewItems, seed * 41 + 3);
+  shuffled.sort((a, b) => {
+    const ra = player.spellingVerifiedWords?.[normalizeSpellingWordKey(a.word)];
+    const rb = player.spellingVerifiedWords?.[normalizeSpellingWordKey(b.word)];
+    const missDiff = (rb?.missedCount ?? 0) - (ra?.missedCount ?? 0);
+    if (missDiff !== 0) return missDiff;
+    const tsDiff = (Date.parse(rb?.lastMissedAt ?? '') || 0) - (Date.parse(ra?.lastMissedAt ?? '') || 0);
+    return tsDiff;
+  });
+
+  const picked = shuffled.slice(0, Math.max(1, Math.min(maxCount, shuffled.length)));
   const levelLabel =
     levelFilter === 'one-bee'
       ? 'One Bee'
@@ -259,7 +397,7 @@ export function buildNeedReviewFocusSet(
     tier: levelFilter === 'three-bee' ? 4 : levelFilter === 'one-bee' ? 2 : 3,
     beeLevel: levelFilter === 'all' ? 'two-bee' : levelFilter,
     title: `Targeted Weak Words · 不熟單字複習 (${picked.length})`,
-    subtitle: `${levelLabel} 弱字加強 · 連續拼對 2 次就畢業成「✅ 考過已會」！`,
+    subtitle: `${levelLabel} 弱字加強 · 純鍵盤盲拼 1 次過關，字母方塊連對 2 次畢業！`,
     badge: 'Weak-Word Drill',
     emblemCollectibleId: 'space-astro-corgi',
     items: picked,
@@ -455,7 +593,7 @@ export function getSpellingSetMasteryCounts(
 }
 
 export function getGlobalSpellingFlagCounts(
-  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords'>,
+  player: Pick<PlayerState, 'spellingWordFlags' | 'spellingVerifiedWords' | 'customSpellingSets'>,
 ): {
   totalWords: number;
   verified: number;
@@ -467,16 +605,13 @@ export function getGlobalSpellingFlagCounts(
   let needReview = 0;
   let selfKnown = 0;
   let unseen = 0;
-  let totalWords = 0;
-  for (const set of ENGLISH_SPELLING_SETS) {
-    for (const item of set.items) {
-      totalWords += 1;
-      const st = getSpellingWordMasteryStatus(item.word, player);
-      if (st === 'verified') verified += 1;
-      else if (st === 'need-review') needReview += 1;
-      else if (st === 'self-known') selfKnown += 1;
-      else unseen += 1;
-    }
+  const allItems = getAllPlayableSpellingItems(player);
+  for (const item of allItems) {
+    const st = getSpellingWordMasteryStatus(item.word, player);
+    if (st === 'verified') verified += 1;
+    else if (st === 'need-review') needReview += 1;
+    else if (st === 'self-known') selfKnown += 1;
+    else unseen += 1;
   }
-  return { totalWords, verified, needReview, selfKnown, unseen };
+  return { totalWords: allItems.length, verified, needReview, selfKnown, unseen };
 }

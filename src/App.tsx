@@ -1261,31 +1261,22 @@ export const App: React.FC = () => {
       outcomes: input.outcomes,
       todayKey: today,
       nowIso,
+      isStrictBlind: input.isStrictBlind,
     });
 
     const tier: DifficultyTier =
       input.level === 'three-bee' ? 4 : input.level === 'two-bee' ? 3 : 2;
-    let nextMastery = diagRes.state.wordMastery;
-    for (const out of input.outcomes) {
-      nextMastery = recordWordOutcome(nextMastery, {
-        word: out.word,
-        subjectId: 'english',
-        tier,
-        outcome: out.firstTryCorrect ? 'clean' : 'missed',
-        nowIso,
-      });
-    }
 
-    let nextState: PlayerState = {
-      ...diagRes.state,
-      wordMastery: nextMastery,
-    };
+    // Dual-track isolation: Spelling Bee outcomes live strictly in `spellingWordFlags` & `spellingVerifiedWords`
+    // (never polluting general English reading `wordMastery` or 4-choice Mistake Clinic / Weak-Spot Radar).
+    let nextState: PlayerState = diagRes.state;
 
     // Update Exam Countdown daily progress tracker & one-time daily bonus when a plan is active
+    // Anti-inflation guard: `mistake-retest` re-drills already-tested words and must NOT inflate daily new-word quota.
     let dailyBonusAwarded = 0;
     const resolvedDailyTarget =
       input.dailyTarget ?? nextState.spellingExamPlan?.dailyWordCap ?? 15;
-    if (nextState.spellingExamPlan && input.outcomes.length > 0) {
+    if (nextState.spellingExamPlan && input.outcomes.length > 0 && input.mode !== 'mistake-retest') {
       const inferredNewCount =
         input.newWordKeys !== undefined
           ? input.newWordKeys.length
@@ -1333,13 +1324,17 @@ export const App: React.FC = () => {
           : makeSpellingExamPrepQuestId(effectiveDay)
         : input.mode === 'mock-stage'
           ? 'spelling-mock-stage'
-          : `spelling-diag-${input.level}-${input.mode}`;
+          : input.mode === 'mistake-retest'
+            ? 'spelling-mistake-retest'
+            : `spelling-diag-${input.level}-${input.mode}`;
     const resolvedQuestTitle =
       input.mode === 'daily-prep'
         ? `🐝 ${nextState.spellingExamPlan?.title ?? 'Spelling Bee'} Daily Prep (${diagRes.correctCount}/${diagRes.totalCount})`
         : input.mode === 'mock-stage'
           ? `🎭 Mock Bee Stage (${diagRes.correctCount}/${diagRes.totalCount})`
-          : `Spelling ${levelMeta.label} ${input.mode === 'quick' ? 'Quick Check' : 'Full Sweep'} (${diagRes.correctCount}/${diagRes.totalCount})`;
+          : input.mode === 'mistake-retest'
+            ? `🔁 Spelling 錯字重考 (${diagRes.correctCount}/${diagRes.totalCount})`
+            : `Spelling ${levelMeta.label} ${input.mode === 'quick' ? 'Quick Check' : 'Full Sweep'} (${diagRes.correctCount}/${diagRes.totalCount})`;
 
     const totalTokensAwarded = diagRes.totalTokensAwarded + dailyBonusAwarded;
     const summary = {
@@ -1368,6 +1363,7 @@ export const App: React.FC = () => {
         nowIso,
       );
     } else if (
+      input.mode !== 'mistake-retest' &&
       nextState.spellingExamPlan?.dailyPrepTracker?.dateKey === today &&
       nextState.spellingExamPlan.dailyPrepTracker.wordsPracticed >= resolvedDailyTarget
     ) {
@@ -1385,7 +1381,12 @@ export const App: React.FC = () => {
           subjectTag: 'spelling' as const,
           sourceQuestId: resolvedQuestSetId,
           itemKey: o.word,
-          label: input.mode === 'mock-stage' ? 'Mock Bee Stage' : `Spelling ${levelMeta.label}`,
+          label:
+            input.mode === 'mock-stage'
+              ? 'Mock Bee Stage'
+              : input.mode === 'mistake-retest'
+                ? 'Spelling 錯字重考'
+                : `Spelling ${levelMeta.label}`,
           tier,
         })),
         nowIso,
@@ -1423,40 +1424,28 @@ export const App: React.FC = () => {
     const cappedRes = awardCappedSpellingDiagnosticTokens(outcomeRes.state, rawTokens, today);
 
     const tier = getSubjectTier('english');
-    let nextMastery = cappedRes.state.wordMastery;
-    for (const out of payload.outcomes) {
-      nextMastery = recordWordOutcome(nextMastery, {
-        word: out.word,
-        subjectId: 'english',
-        tier,
-        outcome: out.firstTryCorrect ? 'clean' : 'missed',
-        nowIso,
-      });
-    }
-
-    let nextState: PlayerState = {
-      ...cappedRes.state,
-      wordMastery: nextMastery,
-    };
+    let nextState: PlayerState = cappedRes.state;
 
     let dailyBonusAwarded = 0;
     const plan = nextState.spellingExamPlan;
     const dailyTarget = payload.dailyTarget ?? plan?.dailyWordCap ?? 15;
     if (plan && totalCount > 0) {
-      const inferredNewCount = payload.outcomes.filter((o) => {
-        const k = o.word.trim().toLowerCase();
-        return !((preVerified[k]?.attempts ?? 0) > 0);
-      }).length;
-      const inferredReviewCount = Math.max(0, totalCount - inferredNewCount);
-      const dailyUpdate = updateSpellingExamDailyProgress(nextState, {
-        todayKey: today,
-        practicedWordsCount: totalCount,
-        newWordsCount: inferredNewCount,
-        reviewedWordsCount: inferredReviewCount,
-        dailyTarget,
-      });
-      nextState = dailyUpdate.state;
-      dailyBonusAwarded = dailyUpdate.dailyBonusAwarded;
+      if (!payload.isMistakeRetest) {
+        const inferredNewCount = payload.outcomes.filter((o) => {
+          const k = o.word.trim().toLowerCase();
+          return !((preVerified[k]?.attempts ?? 0) > 0);
+        }).length;
+        const inferredReviewCount = Math.max(0, totalCount - inferredNewCount);
+        const dailyUpdate = updateSpellingExamDailyProgress(nextState, {
+          todayKey: today,
+          practicedWordsCount: totalCount,
+          newWordsCount: inferredNewCount,
+          reviewedWordsCount: inferredReviewCount,
+          dailyTarget,
+        });
+        nextState = dailyUpdate.state;
+        dailyBonusAwarded = dailyUpdate.dailyBonusAwarded;
+      }
 
       const readinessPctAtTime =
         payload.examTargetItems && payload.examTargetItems.length > 0
@@ -1482,8 +1471,10 @@ export const App: React.FC = () => {
     const summary = {
       id: `en-spell-oral-${Date.now().toString(36)}`,
       subjectId: 'english' as const,
-      questSetId: 'spelling-oral-pronouncer',
-      questSetTitle: `🎙️ Spelling Oral Pronouncer (${correctCount}/${totalCount})`,
+      questSetId: payload.isMistakeRetest ? 'spelling-oral-retest' : 'spelling-oral-pronouncer',
+      questSetTitle: payload.isMistakeRetest
+        ? `🎙️ Spelling 錯字口考重測 (${correctCount}/${totalCount})`
+        : `🎙️ Spelling Oral Pronouncer (${correctCount}/${totalCount})`,
       completedAt: nowIso,
       accuracyPct,
       maxCombo: payload.maxStreak,
@@ -1497,6 +1488,7 @@ export const App: React.FC = () => {
     };
 
     if (
+      !payload.isMistakeRetest &&
       nextState.spellingExamPlan?.dailyPrepTracker?.dateKey === today &&
       nextState.spellingExamPlan.dailyPrepTracker.wordsPracticed >= dailyTarget
     ) {
@@ -1533,28 +1525,34 @@ export const App: React.FC = () => {
     };
   };
 
+  const handleStartSpellingMistakeRetest = (opts: {
+    scope: 'today' | 'all';
+    returnTo: 'home' | 'spelling-hub' | 'spelling-study-list' | 'parent' | 'mistake-clinic';
+    explicitWords?: string[];
+  }) => {
+    audioService.stopSpeech();
+    setSession({
+      kind: 'spelling-diagnostic',
+      initialMode: 'mistake-retest',
+      initialRetestScope: opts.scope,
+      initialRetestWords: opts.explicitWords,
+      returnTo: opts.returnTo,
+      runInstance: Date.now(),
+    });
+  };
+
   const handleStartWeakDrillFromDiagnostic = (
     missedItems: SpellingItem[],
     level: SpellingBeeLevel,
   ) => {
     if (missedItems.length === 0) return;
     audioService.stopSpeech();
-    const drillItems = missedItems.slice(0, 10);
-    const levelMeta = BEE_LEVEL_META[level];
     setSession({
-      kind: 'spelling',
-      set: {
-        id: SPELLING_FOCUS_REVIEW_SET_ID,
-        tier: level === 'three-bee' ? 4 : level === 'two-bee' ? 3 : 2,
-        beeLevel: level,
-        title: `${levelMeta.label} Missed Words Review (${drillItems.length})`,
-        subtitle: 'Practice your tricky words · Spell cleanly twice in a row to graduate!',
-        badge: 'Weak-Word Drill',
-        emblemCollectibleId: 'space-astro-corgi',
-        items: drillItems,
-      },
-      initialMode: 'practice',
-      initialStudyWarmup: false,
+      kind: 'spelling-diagnostic',
+      initialLevel: level,
+      initialMode: 'mistake-retest',
+      initialRetestScope: 'today',
+      initialRetestWords: missedItems.map((it) => it.word),
       returnTo: 'spelling-hub',
       runInstance: Date.now(),
     });
@@ -1564,6 +1562,10 @@ export const App: React.FC = () => {
     levelFilter: 'all' | SpellingBeeLevel,
     returnTo: 'spelling-hub' | 'spelling-study-list' = 'spelling-study-list',
   ) => {
+    if (levelFilter === 'all') {
+      handleStartSpellingMistakeRetest({ scope: 'today', returnTo });
+      return;
+    }
     const seq = ++sessionLaunchSeqRef.current;
     void import('./subjects/english/spellingDiagnosticEngine')
       .then(({ buildNeedReviewFocusSet }) => {
@@ -1575,7 +1577,7 @@ export const App: React.FC = () => {
           kind: 'spelling',
           set: focusSet,
           initialMode: 'practice',
-          initialStudyWarmup: false,
+          initialStudyWarmup: true,
           returnTo,
           runInstance: Date.now(),
         });
@@ -1620,6 +1622,7 @@ export const App: React.FC = () => {
         payload.wordOutcomes,
         source,
         nowIso,
+        { todayKey: today },
       );
       const firstTryCorrectCount = payload.wordOutcomes.filter((w) => w.firstTryCorrect).length;
       const drillRawTokens = calculateDiagnosticRawSessionTokens(
@@ -1631,16 +1634,6 @@ export const App: React.FC = () => {
         drillRawTokens,
         today,
       );
-      let nextMastery = cappedRes.state.wordMastery;
-      for (const out of payload.wordOutcomes) {
-        nextMastery = recordWordOutcome(nextMastery, {
-          word: out.word,
-          subjectId: 'english',
-          tier: payload.tier,
-          outcome: out.firstTryCorrect ? 'clean' : 'missed',
-          nowIso,
-        });
-      }
       const summary = {
         id: `en-spell-drill-${Date.now().toString(36)}`,
         subjectId: 'english' as const,
@@ -1654,7 +1647,6 @@ export const App: React.FC = () => {
       const focusRunUpdate = appendRunsWithArchive(cappedRes.state, [summary], MAX_RUN_HISTORY);
       let nextState: PlayerState = {
         ...cappedRes.state,
-        wordMastery: nextMastery,
         runHistory: focusRunUpdate.runHistory,
         ...(focusRunUpdate.archivedDailyLog ? { archivedDailyLog: focusRunUpdate.archivedDailyLog } : {}),
       };
@@ -1669,6 +1661,9 @@ export const App: React.FC = () => {
       };
     }
 
+    const missedKeys = payload.wordOutcomes
+      .filter((w) => !w.firstTryCorrect)
+      .map((w) => w.word);
     const questRes = completeQuestRun(playerRef.current, {
       subjectId: 'english',
       questSetId: payload.setId,
@@ -1680,19 +1675,17 @@ export const App: React.FC = () => {
       todayKey: today,
       nowIso,
       runIdPrefix: 'en-spell',
+      tier: payload.tier,
       wordsInSet: payload.wordOutcomes.map((w) => w.word),
-      wordOutcomes: payload.wordOutcomes.map((out) => ({
-        word: out.word,
-        subjectId: 'english',
-        tier: payload.tier,
-        outcome: out.firstTryCorrect ? 'clean' : 'missed',
-      })),
+      wordOutcomes: [],
+      ...(missedKeys.length > 0 ? { missedItemKeys: missedKeys } : {}),
     });
     const outcomeRes = applySpellingWordOutcomes(
       questRes.state,
       payload.wordOutcomes,
       'standard',
       nowIso,
+      { todayKey: today },
     );
     commitPlayer(() => outcomeRes.state);
     return {
@@ -1719,20 +1712,10 @@ export const App: React.FC = () => {
         payload.outcomes,
         'diagnostic',
         nowIso,
+        { todayKey: today },
       );
       nextState = outcomeApplied.state;
-      let nextMastery = nextState.wordMastery;
       const missedSpellOff = payload.outcomes.filter((o) => !o.firstTryCorrect);
-      for (const o of payload.outcomes) {
-        nextMastery = recordWordOutcome(nextMastery, {
-          word: o.word,
-          subjectId: 'english',
-          tier: getSubjectTier('english'),
-          outcome: o.firstTryCorrect ? 'clean' : 'missed',
-          nowIso,
-        });
-      }
-      nextState = { ...nextState, wordMastery: nextMastery };
       if (missedSpellOff.length > 0) {
         nextState = recordWeeklyMistakeEvents(
           nextState,
@@ -2296,6 +2279,7 @@ export const App: React.FC = () => {
     onCompleteSpellingDiagnostic: handleCompleteSpellingDiagnostic,
     onStartWeakDrillFromDiagnostic: handleStartWeakDrillFromDiagnostic,
     onStartSpellingFocusReview: handleStartSpellingFocusReview,
+    onStartSpellingMistakeRetest: handleStartSpellingMistakeRetest,
     onStartSpellingSpotCheck: handleStartSpellingSpotCheck,
     onCompleteSpelling: handleCompleteSpelling,
     onCompleteSpellOff: handleCompleteSpellOff,
@@ -2431,6 +2415,9 @@ export const App: React.FC = () => {
                     initialMode: 'daily-prep',
                     returnTo: 'home',
                   })
+                }
+                onStartSpellingMistakeRetest={(scope) =>
+                  handleStartSpellingMistakeRetest({ scope, returnTo: 'home' })
                 }
                 onOpenSpellingPronouncer={() =>
                   setSession({ kind: 'spelling-pronouncer', returnTo: 'home' })

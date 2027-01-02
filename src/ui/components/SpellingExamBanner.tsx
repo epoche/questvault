@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
   CheckCircle2,
@@ -6,17 +6,22 @@ import {
   Mic,
   Play,
   Settings2,
+  Target,
 } from 'lucide-react';
 import { getLocalDateKey } from '../../core/date';
 import type { PlayerState, SpellingExamMilestonePct } from '../../core/types';
 import type { SpellingExamSnapshot } from '../../subjects/english/spellingExamEngine';
-import { SPELLING_EXAM_MILESTONE_REWARDS } from '../../subjects/english/spellingStateHelpers';
+import {
+  getSpellingNeedReviewStats,
+  SPELLING_EXAM_MILESTONE_REWARDS,
+} from '../../subjects/english/spellingStateHelpers';
 import { useIsChildZh } from '../i18n/ChildLangContext';
 
 interface SpellingExamBannerProps {
   player: PlayerState;
   isZh?: boolean;
   onStartDailyPrep: () => void;
+  onStartMistakeRetest?: (scope: 'today' | 'all') => void;
   onOpenPronouncer?: () => void;
   onOpenSetup?: () => void;
   onClaimMilestone?: (milestone: SpellingExamMilestonePct) => void;
@@ -31,6 +36,7 @@ export const SpellingExamBanner: React.FC<SpellingExamBannerProps> = ({
   player,
   isZh: isZhProp,
   onStartDailyPrep,
+  onStartMistakeRetest,
   onOpenPronouncer,
   onOpenSetup,
   onClaimMilestone,
@@ -40,6 +46,10 @@ export const SpellingExamBanner: React.FC<SpellingExamBannerProps> = ({
   const [snap, setSnap] = useState<SpellingExamSnapshot | null>(null);
   const hasPlan = Boolean(player.spellingExamPlan);
   const todayKey = getLocalDateKey();
+  const mistakeStats = useMemo(
+    () => getSpellingNeedReviewStats(player, todayKey),
+    [player.spellingWordFlags, player.spellingVerifiedWords, todayKey],
+  );
 
   useEffect(() => {
     if (!hasPlan) {
@@ -196,6 +206,28 @@ export const SpellingExamBanner: React.FC<SpellingExamBannerProps> = ({
             </>
           )}
         </button>
+
+        {onStartMistakeRetest && mistakeStats.totalCount > 0 && (
+          <button
+            type="button"
+            data-testid="home-spelling-retest-mistakes"
+            onClick={() =>
+              onStartMistakeRetest(mistakeStats.todayCount > 0 ? 'today' : 'all')
+            }
+            className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-3 py-1.5 font-display text-xs font-extrabold text-white tabular-nums"
+          >
+            <Target className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {mistakeStats.todayCount > 0
+                ? isZh
+                  ? `重考今日錯字 (${mistakeStats.todayCount})`
+                  : `Retest Missed (${mistakeStats.todayCount})`
+                : isZh
+                  ? `重考錯字 (${mistakeStats.totalCount})`
+                  : `Retest Weak (${mistakeStats.totalCount})`}
+            </span>
+          </button>
+        )}
 
         {onOpenPronouncer && (
           <button

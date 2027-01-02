@@ -2264,11 +2264,10 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(screen.getByTestId('spelling-diagnostic-summary').textContent).toContain('0/10 (0%)');
     expect(screen.getByTestId('spelling-diagnostic-summary').textContent).toContain('10/160');
 
-    // Clicking "立刻專攻這次錯的" passes the missed items to onStartWeakDrill
-    fireEvent.click(screen.getByTestId('diagnostic-drill-missed-btn'));
-    expect(onStartWeakDrill).toHaveBeenCalledTimes(1);
-    expect(onStartWeakDrill.mock.calls[0][0]).toHaveLength(10);
-    expect(onStartWeakDrill.mock.calls[0][1]).toBe('one-bee');
+    // Clicking "先重背這 10 個字 → 同方式重考" enters the built-in 2-step study flashcard screen with all 10 missed words
+    fireEvent.click(screen.getByTestId('diagnostic-study-retest-missed-btn'));
+    expect(screen.getByTestId('spelling-mistake-study')).toBeTruthy();
+    expect(screen.getByTestId('retest-scope-session').textContent).toContain('(10)');
 
     stopSpy.mockClear();
     unmount();

@@ -33,6 +33,7 @@ import {
 } from '../../subjects/english/spellingDiagnosticEngine';
 import { computeSpellingExamSnapshot } from '../../subjects/english/spellingExamEngine';
 import {
+  getSpellingNeedReviewStats,
   SPELLING_EXAM_MILESTONES,
   SPELLING_EXAM_MILESTONE_REWARDS,
 } from '../../subjects/english/spellingStateHelpers';
@@ -57,6 +58,7 @@ interface SpellingHubViewProps {
   onDeleteCustomSet: (id: string) => void;
   onOpenDiagnostic?: (level?: SpellingBeeLevel, mode?: SpellingDiagnosticMode) => void;
   onStartFocusReview?: (levelFilter: 'all' | SpellingBeeLevel) => void;
+  onStartMistakeRetest?: (scope: 'today' | 'all') => void;
   onOpenExamSetup?: () => void;
   onStartDailyExamPrep?: () => void;
   onStartMockBee?: () => void;
@@ -86,6 +88,7 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   onDeleteCustomSet,
   onOpenDiagnostic,
   onStartFocusReview,
+  onStartMistakeRetest,
   onOpenExamSetup,
   onStartDailyExamPrep,
   onStartMockBee,
@@ -111,6 +114,10 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
   const spellingLookup = useMemo(() => getSpellingItemLookup(), []);
 
   const globalFlagCounts = useMemo(() => getGlobalSpellingFlagCounts(player), [player]);
+  const mistakeStats = useMemo(
+    () => getSpellingNeedReviewStats(player, todayKey),
+    [player.spellingWordFlags, player.spellingVerifiedWords, todayKey],
+  );
   const examSnap = useMemo(
     () => computeSpellingExamSnapshot(player, todayKey),
     [player, todayKey],
@@ -357,6 +364,24 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
               </button>
             )}
 
+            {onStartMistakeRetest && mistakeStats.totalCount > 0 && (
+              <button
+                type="button"
+                data-testid="hub-exam-retest-mistakes"
+                onClick={() =>
+                  onStartMistakeRetest(mistakeStats.todayCount > 0 ? 'today' : 'all')
+                }
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white tabular-nums"
+              >
+                <Target className="h-4 w-4 shrink-0" />
+                <span>
+                  {mistakeStats.todayCount > 0
+                    ? `錯字重背重考 (今日 ${mistakeStats.todayCount} / 共 ${mistakeStats.totalCount})`
+                    : `錯字重背重考 (${mistakeStats.totalCount} 詞)`}
+                </span>
+              </button>
+            )}
+
             {onOpenPronouncer && (
               <button
                 type="button"
@@ -461,16 +486,24 @@ export const SpellingHubView: React.FC<SpellingHubViewProps> = ({
               </button>
             )}
 
-            {onStartFocusReview && (
+            {(onStartMistakeRetest || onStartFocusReview) && (
               <button
                 type="button"
                 data-testid="hub-start-focus-review"
-                disabled={globalFlagCounts.needReview === 0}
-                onClick={() => onStartFocusReview('all')}
-                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45"
+                disabled={Math.max(globalFlagCounts.needReview, mistakeStats.totalCount) === 0}
+                onClick={() => {
+                  if (onStartMistakeRetest) {
+                    onStartMistakeRetest(mistakeStats.todayCount > 0 ? 'today' : 'all');
+                  } else {
+                    onStartFocusReview?.('all');
+                  }
+                }}
+                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white disabled:opacity-45 tabular-nums"
               >
                 <Target className="h-4 w-4" />
-                <span>Review Weak Words ({globalFlagCounts.needReview})</span>
+                <span>
+                  Review Weak Words ({Math.max(globalFlagCounts.needReview, mistakeStats.totalCount)})
+                </span>
               </button>
             )}
 

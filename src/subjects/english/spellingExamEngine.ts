@@ -12,7 +12,9 @@ import {
 } from './spellingSets';
 import {
   addDaysToSpellingDateKey,
+  buildFallbackSpellingItem,
   daysBetweenSpellingDateKeys,
+  getSpellingNeedReviewStats,
   getSpellingWordGraduationStreak,
   getSpellingWordMasteryStatus,
   isSpellingMilestoneOnCooldown,
@@ -23,7 +25,11 @@ import {
   SPELLING_EXAM_MILESTONE_REWARDS,
   type SpellingWordMasteryStatus,
 } from './spellingStateHelpers';
-import { customSpellingRecordToSet, type SpellingItem } from './spellingTypes';
+import {
+  CUSTOM_SPELLING_WORD_RE,
+  customSpellingRecordToSet,
+  type SpellingItem,
+} from './spellingTypes';
 
 export type SpellingExamPhase = 'sweep' | 'taper' | 'exam-day' | 'post-exam';
 export type SpellingExamPaceStatus = 'completed' | 'ahead' | 'on-track' | 'behind';
@@ -773,18 +779,63 @@ export function buildPronouncerQueue(
   }
 
   if (mode === 'weak-and-trouble') {
-    const weakPool = snap
+    const stats = getSpellingNeedReviewStats(player, todayKey);
+    const playableByKey = new Map<string, SpellingItem>();
+    for (const it of pool) {
+      const k = normalizeSpellingWordKey(it.word);
+      if (k && !playableByKey.has(k)) playableByKey.set(k, it);
+    }
+    for (const it of getAllSpellingItems()) {
+      const k = normalizeSpellingWordKey(it.word);
+      if (k && !playableByKey.has(k)) playableByKey.set(k, it);
+    }
+    const customRecords = player.customSpellingSets ?? [];
+    if (customRecords.length > 0) {
+      const lookup = getSpellingItemLookup();
+      for (const rec of customRecords) {
+        for (const it of customSpellingRecordToSet(rec, lookup).items) {
+          const k = normalizeSpellingWordKey(it.word);
+          if (k && !playableByKey.has(k)) playableByKey.set(k, it);
+        }
+      }
+    }
+
+    const seenWeak = new Set<string>();
+    const activeNeedReview: SpellingItem[] = [];
+    for (const k of stats.allNeedReviewKeys) {
+      if (!k || seenWeak.has(k)) continue;
+      seenWeak.add(k);
+      activeNeedReview.push(playableByKey.get(k) ?? buildFallbackSpellingItem(k));
+    }
+
+    const historicalTrouble: SpellingItem[] = [];
+    const baseHistorical = snap
       ? snap.troubleWords.map((t) => t.item)
       : pool.filter((it) => {
-          const st = getSpellingWordMasteryStatus(it.word, player);
           const rec = player.spellingVerifiedWords?.[normalizeSpellingWordKey(it.word)];
-          return st === 'need-review' || (rec?.missedCount ?? 0) >= 1;
+          return (rec?.missedCount ?? 0) >= 1;
         });
-    if (weakPool.length > 0) {
-      return deterministicShuffle(weakPool.slice(0, Math.max(safeCount * 2, 20)), seed * 31 + 1).slice(
-        0,
-        Math.min(safeCount, weakPool.length),
-      );
+    for (const it of baseHistorical) {
+      const k = normalizeSpellingWordKey(it.word);
+      if (!k || seenWeak.has(k)) continue;
+      seenWeak.add(k);
+      historicalTrouble.push(it);
+    }
+
+    if (activeNeedReview.length > 0 || historicalTrouble.length > 0) {
+      const targetLen = Math.min(safeCount, activeNeedReview.length + historicalTrouble.length);
+      if (activeNeedReview.length >= targetLen) {
+        return deterministicShuffle(
+          activeNeedReview.slice(0, Math.max(targetLen * 2, 20)),
+          seed * 31 + 1,
+        ).slice(0, targetLen);
+      }
+      const remaining = targetLen - activeNeedReview.length;
+      const topUp = deterministicShuffle(
+        historicalTrouble.slice(0, Math.max(remaining * 2, 20)),
+        seed * 31 + 7,
+      ).slice(0, remaining);
+      return deterministicShuffle([...activeNeedReview, ...topUp], seed * 31 + 1);
     }
   }
 
@@ -877,7 +928,11 @@ export function countExamWordsTestedInWindow(
  */
 export function buildUnenrichedWordsAiPrompt(words: readonly string[]): string {
   const unique = Array.from(
-    new Set(words.map((w) => w.trim().toLowerCase()).filter((w) => /^[a-z]{2,24}$/.test(w))),
+    new Set(
+      words
+        .map((w) => normalizeSpellingWordKey(w))
+        .filter((w) => CUSTOM_SPELLING_WORD_RE.test(w)),
+    ),
   ).slice(0, 80);
   if (unique.length === 0) return '';
   return [
