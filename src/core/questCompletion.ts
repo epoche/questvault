@@ -93,6 +93,8 @@ export interface QuestCompletionInput {
   zhuyinOn?: boolean;
   /** Optional fine-grained missed item keys for modules without wordOutcomes (e.g. reading/bar-model/sentence) */
   missedItemKeys?: string[];
+  /** Suppress fallback weeklyMistakeEvent when a mode tracks mistakes in its own dedicated store (e.g. Chinese Listening) */
+  suppressFallbackMistakeEvent?: boolean;
 }
 
 function inferExamSubjectTag(subjectId: SubjectId, questSetId: string): ExamSubjectTag {
@@ -195,7 +197,11 @@ export function completeQuestRun(
         tier: safeTier,
       });
     }
-  } else if ((!input.wordOutcomes || input.wordOutcomes.length === 0) && safeAcc < 80) {
+  } else if (
+    !input.suppressFallbackMistakeEvent &&
+    (!input.wordOutcomes || input.wordOutcomes.length === 0) &&
+    safeAcc < 80
+  ) {
     mistakeEvents.push({
       subjectTag: examTag,
       sourceQuestId: input.questSetId,

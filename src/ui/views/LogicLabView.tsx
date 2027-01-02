@@ -36,6 +36,7 @@ interface LogicLabViewProps {
   player: PlayerState;
   initialLang?: 'zh' | 'en';
   initialModuleId?: LogicModuleId;
+  returnLabel?: string;
   onCompleteModule: (
     moduleId: LogicModuleId,
     correctCount: number,
@@ -51,6 +52,7 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
   player,
   initialLang,
   initialModuleId,
+  returnLabel,
   onCompleteModule,
   onExit,
   onGoToMarket,
@@ -263,11 +265,11 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleBackToHub}
+              onClick={returnLabel ? onExit : handleBackToHub}
               className="qv-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
             >
-              <Brain className="h-4 w-4" />
-              <span>{isZh ? '回邏輯空間館' : 'Back to Lab'}</span>
+              {returnLabel ? <ArrowLeft className="h-4 w-4" /> : <Brain className="h-4 w-4" />}
+              <span>{returnLabel ?? (isZh ? '回邏輯空間館' : 'Back to Lab')}</span>
             </button>
             {sessionSummary.tokensAwarded > 0 && (
               <button
@@ -298,11 +300,11 @@ export const LogicLabView: React.FC<LogicLabViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            onClick={handleBackToHub}
+            onClick={returnLabel ? onExit : handleBackToHub}
             className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5DFD3] bg-white px-3.5 py-2 text-xs font-extrabold text-[#57534E]"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>{isZh ? '回模組列表' : 'Modules'}</span>
+            <span>{returnLabel ?? (isZh ? '回模組列表' : 'Modules')}</span>
           </button>
 
           <div className="flex items-center gap-2">

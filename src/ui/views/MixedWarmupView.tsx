@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Coins,
+  Headphones,
   HeartPulse,
   RotateCcw,
   Sparkles,
@@ -20,14 +21,18 @@ import {
 import {
   buildDailyMixedWarmup,
   buildMistakeClinicSession,
+  summarizeClinicPatients,
+  type MistakeClinicSubjectFilter,
   type MixedWarmupItem,
   type MixedWarmupMode,
   type MixedWarmupSubjectTag,
 } from '../../core/mixedWarmupEngine';
 import type { PlayerState } from '../../core/types';
+import { getChineseListeningMistakeStats } from '../../subjects/chinese/listeningMistakeHelpers';
 import { getLocalDateKey } from '../../subjects/english/runEngine';
 import { getSpellingNeedReviewStats } from '../../subjects/english/spellingStateHelpers';
 import { isSocialExploreVisual } from '../../subjects/explore/exploreTypes';
+import { getRedMathFactStats } from '../../subjects/math/factFluencyEngine';
 import { BarModelSvg } from '../artwork/BarModelSvg';
 import { ClockMeasureSvg } from '../artwork/ClockMeasureSvg';
 import { ExploreScienceSvg } from '../artwork/ExploreScienceSvg';
@@ -53,22 +58,37 @@ interface MixedWarmupViewProps {
     alreadyClaimedToday: boolean;
     passed: boolean;
   };
+  onSavePartialClinicOutcomes?: (outcomes: MixedWarmupOutcomeInput[]) => void;
   onSwitchMode: (nextMode: MixedWarmupMode) => void;
   onStartSpellingMistakeRetest?: (scope: 'today' | 'all') => void;
+  onStartMathFluencyWeak?: () => void;
+  onStartChineseListeningRetest?: (scope: 'today' | 'all') => void;
+  initialSubjectFilter?: MistakeClinicSubjectFilter;
+  initialTodayOnly?: boolean;
+  initialPrioritizeKey?: string;
+  returnLabel?: string;
   onExit: () => void;
   onGoToMarket: () => void;
 }
 
 const SUBJECT_BADGE: Record<
   MixedWarmupSubjectTag,
-  { bg: string; text: string; emoji: string }
+  { bg: string; text: string; emoji: string; zhLabel: string }
 > = {
-  english: { bg: '#EFF6FF', text: '#1D4ED8', emoji: '📘' },
-  math: { bg: '#ECFDF5', text: '#047857', emoji: '📐' },
-  chinese: { bg: '#FDF2F8', text: '#BE185D', emoji: '🏮' },
-  logic: { bg: '#F5F3FF', text: '#6D28D9', emoji: '🧠' },
-  explore: { bg: '#F0FDFA', text: '#0F766E', emoji: '🔬' },
+  english: { bg: '#EFF6FF', text: '#1D4ED8', emoji: '📘', zhLabel: 'English' },
+  math: { bg: '#ECFDF5', text: '#047857', emoji: '📐', zhLabel: '數學' },
+  chinese: { bg: '#FDF2F8', text: '#BE185D', emoji: '🏮', zhLabel: '中文' },
+  logic: { bg: '#F5F3FF', text: '#6D28D9', emoji: '🧠', zhLabel: '邏輯' },
+  explore: { bg: '#F0FDFA', text: '#0F766E', emoji: '🔬', zhLabel: '自然社會' },
 };
+
+const CLINIC_SUBJECT_ORDER: readonly MixedWarmupSubjectTag[] = [
+  'english',
+  'math',
+  'chinese',
+  'explore',
+  'logic',
+];
 
 export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
   mode,
@@ -76,12 +96,25 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
   showZhuyin,
   onToggleZhuyin,
   onComplete,
+  onSavePartialClinicOutcomes,
   onSwitchMode,
   onStartSpellingMistakeRetest,
+  onStartMathFluencyWeak,
+  onStartChineseListeningRetest,
+  initialSubjectFilter = 'all',
+  initialTodayOnly = false,
+  initialPrioritizeKey,
+  returnLabel = '返回首頁',
   onExit,
   onGoToMarket,
 }) => {
   const [roundNonce, setRoundNonce] = useState(0);
+  const [subjectFilter, setSubjectFilter] = useState<MistakeClinicSubjectFilter>(initialSubjectFilter);
+  const [todayOnly, setTodayOnly] = useState<boolean>(initialTodayOnly);
+  const [activePrioritizeKey, setActivePrioritizeKey] = useState<string | undefined>(
+    initialPrioritizeKey,
+  );
+  const [activeOnlyKeys, setActiveOnlyKeys] = useState<string[] | undefined>(undefined);
   const [qIndex, setQIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
@@ -93,43 +126,109 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
     healedCount: number;
     alreadyClaimedToday: boolean;
     passed: boolean;
+    missedClinicKeys: string[];
   } | null>(null);
 
   const answeringRef = useRef(false);
   const settledRef = useRef(false);
   const outcomesRef = useRef<MixedWarmupOutcomeInput[]>([]);
+  const missedKeysRef = useRef<string[]>([]);
 
   useEffect(() => () => audioService.stopSpeech(), []);
 
   const isClinic = mode === 'mistake-clinic';
   const todayKey = getLocalDateKey();
   const alreadyClaimedWarmupToday = player.dailyMixedWarmupDate === todayKey;
+  const clinicSummary = useMemo(
+    () => (isClinic ? summarizeClinicPatients(player, todayKey) : null),
+    [isClinic, player, todayKey],
+  );
   const spellingMistakeStats = useMemo(
     () => getSpellingNeedReviewStats(player, todayKey),
     [player.spellingWordFlags, player.spellingVerifiedWords, todayKey],
   );
+  const listeningMistakeStats = useMemo(
+    () => getChineseListeningMistakeStats(player, todayKey),
+    [player.chineseListeningMistakes, todayKey],
+  );
+  const redMathStats = useMemo(
+    () => getRedMathFactStats(player.mathFactMastery),
+    [player.mathFactMastery],
+  );
 
-  // Build questions once per mode/roundNonce (frozen for the session so mastery updates don't reshuffle mid-round)
+  // Build questions once per mode/roundNonce/filter (frozen for the round so mastery updates don't reshuffle mid-round)
   const items: MixedWarmupItem[] = useMemo(() => {
     const seed = (Date.now() ^ (roundNonce * 2654435761)) >>> 0;
     return isClinic
-      ? buildMistakeClinicSession(player, seed, 6)
+      ? buildMistakeClinicSession(player, seed, 6, {
+          subjectFilter,
+          todayOnly,
+          todayKey,
+          prioritizeKey: activePrioritizeKey,
+          onlyKeys: activeOnlyKeys,
+        })
       : buildDailyMixedWarmup(player, seed, new Date().toISOString(), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, roundNonce]);
+  }, [mode, roundNonce, subjectFilter, todayOnly, activePrioritizeKey, activeOnlyKeys]);
 
-  const handleRestart = () => {
+  const resetRoundState = () => {
     audioService.stopSpeech();
     answeringRef.current = false;
     settledRef.current = false;
     outcomesRef.current = [];
+    missedKeysRef.current = [];
     setQIndex(0);
     setSelectedChoice(null);
     setCorrectCount(0);
     setScratchpad({});
     setSummary(null);
+  };
+
+  const handleRestart = (opts?: {
+    nextSubject?: MistakeClinicSubjectFilter;
+    nextTodayOnly?: boolean;
+    onlyKeys?: string[];
+  }) => {
+    resetRoundState();
+    if (opts?.nextSubject !== undefined) setSubjectFilter(opts.nextSubject);
+    if (opts?.nextTodayOnly !== undefined) setTodayOnly(opts.nextTodayOnly);
+    setActivePrioritizeKey(undefined);
+    setActiveOnlyKeys(opts?.onlyKeys && opts.onlyKeys.length > 0 ? opts.onlyKeys : undefined);
     setRoundNonce((n) => n + 1);
     audioService.playToken();
+  };
+
+  const handleSwitchClinicFilter = (
+    nextSubject: MistakeClinicSubjectFilter,
+    nextTodayOnly: boolean,
+  ) => {
+    if (
+      nextSubject === subjectFilter &&
+      nextTodayOnly === todayOnly &&
+      !activeOnlyKeys &&
+      !summary
+    ) {
+      return;
+    }
+    if (isClinic && outcomesRef.current.length > 0 && !settledRef.current) {
+      onSavePartialClinicOutcomes?.(outcomesRef.current);
+    }
+    resetRoundState();
+    setSubjectFilter(nextSubject);
+    setTodayOnly(nextTodayOnly);
+    setActivePrioritizeKey(undefined);
+    setActiveOnlyKeys(undefined);
+    setRoundNonce((n) => n + 1);
+    audioService.playToken();
+  };
+
+  const handleSafeExit = () => {
+    if (isClinic && outcomesRef.current.length > 0 && !settledRef.current) {
+      onSavePartialClinicOutcomes?.(outcomesRef.current);
+      outcomesRef.current = [];
+    }
+    audioService.stopSpeech();
+    onExit();
   };
 
   const handleToggleScratchpad = (key: string) => {
@@ -161,6 +260,9 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
       ...outcomesRef.current,
       { correct: isRight, masteryRef: current.masteryRef },
     ];
+    if (!isRight && current.clinicKey && !missedKeysRef.current.includes(current.clinicKey)) {
+      missedKeysRef.current = [...missedKeysRef.current, current.clinicKey];
+    }
 
     if (isRight) {
       const nextCorrect = correctCount + 1;
@@ -185,6 +287,7 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
         healedCount: res.healedCount,
         alreadyClaimedToday: res.alreadyClaimedToday,
         passed: res.passed,
+        missedClinicKeys: [...missedKeysRef.current],
       });
       if (res.passed) {
         audioService.playChest();
@@ -200,81 +303,344 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
     setScratchpad({});
   };
 
-  // ── 1. Empty Mistake Clinic Celebration Screen (with Spelling Bee dual-track routing!) ──
-  if (isClinic && items.length === 0) {
+  const scopedTodayCount = clinicSummary
+    ? subjectFilter === 'all'
+      ? clinicSummary.todayTotal
+      : clinicSummary.todayBySubject[subjectFilter]
+    : 0;
+
+  const renderClinicFilterBar = () => {
+    if (!isClinic || !clinicSummary) return null;
+    if (clinicSummary.total === 0 && subjectFilter === 'all' && !todayOnly) return null;
+    const visibleSubjects = CLINIC_SUBJECT_ORDER.filter(
+      (tag) => clinicSummary.bySubject[tag] > 0 || subjectFilter === tag,
+    );
     return (
-      <div className="mx-auto max-w-xl space-y-5 py-4">
+      <div
+        data-testid="clinic-filter-bar"
+        className="rounded-2xl border border-[#E5DFD3] bg-white px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="錯題診所科目篩選">
+          <button
+            type="button"
+            data-testid="clinic-filter-all"
+            aria-pressed={subjectFilter === 'all'}
+            onClick={() => handleSwitchClinicFilter('all', todayOnly)}
+            className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums ${
+              subjectFilter === 'all'
+                ? 'border-[#1C1917] bg-[#1C1917] text-white'
+                : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
+            }`}
+          >
+            全部 ({clinicSummary.total})
+          </button>
+          {visibleSubjects.map((tag) => {
+            const meta = SUBJECT_BADGE[tag];
+            const active = subjectFilter === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                data-testid={`clinic-filter-${tag}`}
+                aria-pressed={active}
+                onClick={() => handleSwitchClinicFilter(tag, todayOnly)}
+                className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums ${
+                  active
+                    ? 'border-[#1C1917] bg-[#059669] text-white'
+                    : 'border-[#E5DFD3] bg-[#FAF8F4] text-[#57534E]'
+                }`}
+              >
+                {meta.emoji} {meta.zhLabel} ({clinicSummary.bySubject[tag]})
+              </button>
+            );
+          })}
+        </div>
+
         <button
           type="button"
-          onClick={onExit}
+          data-testid="clinic-filter-today-toggle"
+          aria-pressed={todayOnly}
+          disabled={!todayOnly && scopedTodayCount === 0}
+          onClick={() => handleSwitchClinicFilter(subjectFilter, !todayOnly)}
+          className={`qv-btn min-h-[34px] shrink-0 rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums disabled:opacity-45 ${
+            todayOnly
+              ? 'border-[#1C1917] bg-[#EA580C] text-white'
+              : 'border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412]'
+          }`}
+        >
+          🔥 今日剛錯 ({scopedTodayCount})
+        </button>
+      </div>
+    );
+  };
+
+  const renderDualTrackBanners = (compact: boolean) => {
+    if (!isClinic) return null;
+    const showSpelling =
+      spellingMistakeStats.totalCount > 0 &&
+      Boolean(onStartSpellingMistakeRetest) &&
+      (subjectFilter === 'all' || subjectFilter === 'english');
+    const showListening =
+      listeningMistakeStats.totalCount > 0 &&
+      Boolean(onStartChineseListeningRetest) &&
+      (subjectFilter === 'all' || subjectFilter === 'chinese');
+    const showFluency =
+      redMathStats.totalRedCount > 0 &&
+      Boolean(onStartMathFluencyWeak) &&
+      (subjectFilter === 'all' || subjectFilter === 'math');
+
+    if (!showSpelling && !showListening && !showFluency) return null;
+
+    if (!compact) {
+      return (
+        <div className="space-y-3">
+          {showSpelling && onStartSpellingMistakeRetest && (
+            <div
+              data-testid="clinic-spelling-retest-card"
+              className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFF7ED] via-white to-[#FEF3C7]/70 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-3"
+            >
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-0.5 text-xs font-extrabold text-[#C2410C]">
+                <Target className="h-3.5 w-3.5" />
+                <span>🐝 Spelling Bee 錯字專屬重考（不混入四選一）</span>
+              </div>
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+                還有 {spellingMistakeStats.totalCount} 個拼字錯字待補考！
+              </h1>
+              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+                Spelling Bee 錯字不用四選一選擇題考，直接用「先重背閃卡 → 聽音拼字原方式重考」最有效！
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {spellingMistakeStats.todayCount > 0 && (
+                  <button
+                    type="button"
+                    data-testid="clinic-spelling-retest-today-btn"
+                    onClick={() => onStartSpellingMistakeRetest('today')}
+                    className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+                  >
+                    <Target className="h-4 w-4" />
+                    <span>📖 重背＋重考今日錯字 ({spellingMistakeStats.todayCount})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="clinic-spelling-retest-all-btn"
+                  onClick={() => onStartSpellingMistakeRetest('all')}
+                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FFFBEB] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#92400E]"
+                >
+                  <span>🟠 全部拼字錯字 ({spellingMistakeStats.totalCount})</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showListening && onStartChineseListeningRetest && (
+            <div
+              data-testid="clinic-listening-retest-card"
+              className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#F0FDFA] via-white to-[#CCFBF1]/60 p-5 shadow-[0_6px_0_#1C1917] space-y-2.5"
+            >
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#5EEAD4] bg-[#F0FDFA] px-3 py-0.5 text-xs font-extrabold text-[#0F766E]">
+                <span>🎧 中文聽音辨字待重聽（不混入閱讀四選一）</span>
+              </div>
+              <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
+                共有 {listeningMistakeStats.totalCount} 題聽錯字詞／注音辨音，直接回原模式聽聲音重考！
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="clinic-listening-retest-btn"
+                  onClick={() =>
+                    onStartChineseListeningRetest(
+                      listeningMistakeStats.todayCount > 0 ? 'today' : 'all',
+                    )
+                  }
+                  className="qv-btn inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#0D9488] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
+                >
+                  <span>
+                    🎧 原模式聽音重考（
+                    {listeningMistakeStats.todayCount > 0
+                      ? `今日 ${listeningMistakeStats.todayCount}`
+                      : `全部 ${listeningMistakeStats.totalCount}`}
+                    ）
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showFluency && onStartMathFluencyWeak && (
+            <div
+              data-testid="clinic-fluency-weak-card"
+              className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#ECFDF5] via-white to-[#D1FAE5]/60 p-5 shadow-[0_6px_0_#1C1917] flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="text-xs font-extrabold text-[#047857]">
+                  ⚡ 心算道場紅字弱點（{redMathStats.totalRedCount} 格）
+                </div>
+                <p className="text-xs font-semibold text-[#57534E]">
+                  想用原版限時四色鍵盤＋12×12 熱力圖專攻乘除紅字？
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="clinic-fluency-weak-btn"
+                onClick={onStartMathFluencyWeak}
+                className="qv-btn inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-4 py-1.5 text-xs font-extrabold text-white"
+              >
+                <span>⚡ 進心算道場衝紅字</span>
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2">
+        {showSpelling && onStartSpellingMistakeRetest && (
+          <div
+            data-testid="clinic-spelling-retest-banner"
+            className="rounded-2xl border-2 border-[#FDBA74] bg-gradient-to-r from-[#FFF7ED] to-[#FFFBEB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="min-w-0 text-xs font-extrabold text-[#9A3412]">
+              🐝 Spelling Bee 拼字錯字不混入四選一（
+              {spellingMistakeStats.todayCount > 0
+                ? `今日 ${spellingMistakeStats.todayCount} 詞 · 共 ${spellingMistakeStats.totalCount} 詞`
+                : `共 ${spellingMistakeStats.totalCount} 詞待補考`}
+              ）
+            </div>
+            <button
+              type="button"
+              data-testid="clinic-spelling-retest-banner-btn"
+              onClick={() => {
+                if (outcomesRef.current.length > 0 && !settledRef.current) {
+                  onSavePartialClinicOutcomes?.(outcomesRef.current);
+                  outcomesRef.current = [];
+                }
+                audioService.stopSpeech();
+                onStartSpellingMistakeRetest(spellingMistakeStats.todayCount > 0 ? 'today' : 'all');
+              }}
+              className="qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#EA580C] px-3 py-1 text-xs font-extrabold text-white"
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span>改用 Spelling Bee 重考</span>
+            </button>
+          </div>
+        )}
+
+        {showListening && onStartChineseListeningRetest && (
+          <div
+            data-testid="clinic-listening-retest-banner"
+            className="rounded-2xl border-2 border-[#5EEAD4] bg-gradient-to-r from-[#F0FDFA] to-[#CCFBF1]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="min-w-0 text-xs font-extrabold text-[#0F766E]">
+              🎧 中文聽音辨字待重聽（
+              {listeningMistakeStats.todayCount > 0
+                ? `今日 ${listeningMistakeStats.todayCount} 題 · 共 ${listeningMistakeStats.totalCount} 題`
+                : `共 ${listeningMistakeStats.totalCount} 題`}
+              ）
+            </div>
+            <button
+              type="button"
+              data-testid="clinic-listening-retest-banner-btn"
+              onClick={() => {
+                if (outcomesRef.current.length > 0 && !settledRef.current) {
+                  onSavePartialClinicOutcomes?.(outcomesRef.current);
+                  outcomesRef.current = [];
+                }
+                audioService.stopSpeech();
+                onStartChineseListeningRetest(
+                  listeningMistakeStats.todayCount > 0 ? 'today' : 'all',
+                );
+              }}
+              className="qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#1C1917] bg-[#0D9488] px-3 py-1 text-xs font-extrabold text-white"
+            >
+              <Headphones className="h-3.5 w-3.5" />
+              <span>改用聽音辨字重考</span>
+            </button>
+          </div>
+        )}
+
+        {showFluency && onStartMathFluencyWeak && (
+          <div
+            data-testid="clinic-fluency-weak-banner"
+            className="rounded-2xl border-2 border-[#6EE7B7] bg-gradient-to-r from-[#ECFDF5] to-[#D1FAE5]/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="min-w-0 text-xs font-extrabold text-[#065F46]">
+              ⚡ 12×12 心算道場還有 {redMathStats.totalRedCount} 格紅字，可直接開限時特訓！
+            </div>
+            <button
+              type="button"
+              data-testid="clinic-fluency-weak-banner-btn"
+              onClick={() => {
+                if (outcomesRef.current.length > 0 && !settledRef.current) {
+                  onSavePartialClinicOutcomes?.(outcomesRef.current);
+                  outcomesRef.current = [];
+                }
+                audioService.stopSpeech();
+                onStartMathFluencyWeak();
+              }}
+              className="qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#059669] px-3 py-1 text-xs font-extrabold text-white"
+            >
+              <span>⚡ 進心算道場衝紅字</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // ── 1. Empty Mistake Clinic Celebration Screen (with filter & dual-track routing!) ──
+  if (isClinic && items.length === 0) {
+    const hasOtherPatients = (clinicSummary?.total ?? 0) > 0;
+    const activeSubjLabel =
+      subjectFilter === 'all' ? '全部科目' : SUBJECT_BADGE[subjectFilter].zhLabel;
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 py-3">
+        <button
+          type="button"
+          onClick={handleSafeExit}
           className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5DFD3] bg-white px-3.5 py-2 text-xs font-extrabold text-[#57534E]"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>返回首頁</span>
+          <span>{returnLabel}</span>
         </button>
 
-        {spellingMistakeStats.totalCount > 0 && onStartSpellingMistakeRetest && (
-          <div
-            data-testid="clinic-spelling-retest-card"
-            className="rounded-3xl border-3 border-[#1C1917] bg-gradient-to-br from-[#FFF7ED] via-white to-[#FEF3C7]/70 p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-3"
-          >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-3 py-0.5 text-xs font-extrabold text-[#C2410C]">
-              <Target className="h-3.5 w-3.5" />
-              <span>🐝 Spelling Bee 錯字專屬重考（不混入四選一）</span>
-            </div>
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
-              還有 {spellingMistakeStats.totalCount} 個拼字錯字待補考！
-            </h1>
-            <p className="text-xs sm:text-sm font-semibold text-[#57534E]">
-              Spelling Bee 錯字不用四選一選擇題考，直接用「先重背閃卡 → 聽音拼字原方式重考」最有效！
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {spellingMistakeStats.todayCount > 0 && (
-                <button
-                  type="button"
-                  data-testid="clinic-spelling-retest-today-btn"
-                  onClick={() => onStartSpellingMistakeRetest('today')}
-                  className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white"
-                >
-                  <Target className="h-4 w-4" />
-                  <span>📖 重背＋重考今日錯字 ({spellingMistakeStats.todayCount})</span>
-                </button>
-              )}
-              <button
-                type="button"
-                data-testid="clinic-spelling-retest-all-btn"
-                onClick={() => onStartSpellingMistakeRetest('all')}
-                className="qv-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#FFFBEB] px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-[#92400E]"
-              >
-                <span>🟠 全部拼字錯字 ({spellingMistakeStats.totalCount})</span>
-              </button>
-            </div>
-          </div>
-        )}
+        {renderClinicFilterBar()}
+        {renderDualTrackBanners(false)}
 
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 sm:p-8 text-center shadow-[0_6px_0_#1C1917] space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-[#1C1917] bg-[#ECFDF5] text-3xl">
             🩺
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-            英、數、中四選一錯題全綠燈！
+            {todayOnly
+              ? `${activeSubjLabel}今日剛錯已全數清零！`
+              : subjectFilter !== 'all'
+                ? `${activeSubjLabel}四選一錯題全綠燈！`
+                : '英、數、中四選一錯題全綠燈！'}
           </h2>
           <p className="text-sm font-semibold text-[#57534E] leading-relaxed">
-            太棒了！目前沒有需要急救修補的英、數、中常錯詞或心算弱點題。
-            <br />
-            要不要來一場 5 分鐘四科綜合暖身賽保持手感？
+            {hasOtherPatients
+              ? `目前篩選範圍已清空，其他科目或先前累積還有 ${clinicSummary!.total} 題待急救錯題！`
+              : '太棒了！目前沒有需要急救修補的英、數、中常錯詞或心算弱點題。要不要來一場 5 分鐘跨科暖身賽保持手感？'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            {hasOtherPatients && (
+              <button
+                type="button"
+                data-testid="clinic-empty-show-all-btn"
+                onClick={() => handleSwitchClinicFilter('all', false)}
+                className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-5 py-2.5 font-display text-sm font-extrabold text-white"
+                style={{ borderBottomColor: '#065F46' }}
+              >
+                <HeartPulse className="h-4 w-4" />
+                <span>查看其餘待急救錯題 ({clinicSummary!.total})</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
-                answeringRef.current = false;
-                settledRef.current = false;
-                outcomesRef.current = [];
-                setQIndex(0);
-                setSelectedChoice(null);
-                setCorrectCount(0);
-                setSummary(null);
+                resetRoundState();
                 onSwitchMode('daily-warmup');
               }}
               className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
@@ -285,10 +651,10 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={onExit}
+              onClick={handleSafeExit}
               className="qv-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
             >
-              <span>回學習主頁</span>
+              <span>{returnLabel}</span>
             </button>
           </div>
         </div>
@@ -299,6 +665,17 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
   // ── 2. Completion Summary Screen ──
   if (summary) {
     const acc = Math.round((summary.correctCount / Math.max(1, summary.total)) * 100);
+    const remainingInFilter = clinicSummary
+      ? subjectFilter === 'all'
+        ? todayOnly
+          ? clinicSummary.todayTotal
+          : clinicSummary.total
+        : todayOnly
+          ? clinicSummary.todayBySubject[subjectFilter]
+          : clinicSummary.bySubject[subjectFilter]
+      : 0;
+    const remainingTotal = clinicSummary?.total ?? 0;
+
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 sm:p-8 text-center shadow-[0_6px_0_#1C1917] space-y-5">
@@ -342,21 +719,45 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            {isClinic && summary.missedClinicKeys.length > 0 && (
+              <button
+                type="button"
+                data-testid="clinic-retest-missed-btn"
+                onClick={() => handleRestart({ onlyKeys: summary.missedClinicKeys })}
+                className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-5 py-2.5 font-display text-sm font-extrabold text-white"
+                style={{ borderBottomColor: '#9A3412' }}
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>🔁 只重考剛答錯的 {summary.missedClinicKeys.length} 題</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleRestart}
+              onClick={() => {
+                if (isClinic && remainingInFilter === 0 && remainingTotal > 0) {
+                  handleRestart({ nextSubject: 'all', nextTodayOnly: false });
+                } else {
+                  handleRestart();
+                }
+              }}
               className="qv-arcade-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-5 py-2.5 font-display text-sm font-extrabold text-white"
               style={{ borderBottomColor: '#1E3A8A' }}
             >
               <RotateCcw className="h-4 w-4" />
-              <span>{isClinic ? '繼續修補更多錯題' : '再來一輪新題組'}</span>
+              <span>
+                {isClinic
+                  ? remainingInFilter === 0 && remainingTotal > 0
+                    ? `切換其餘科目錯題 (${remainingTotal})`
+                    : '繼續修補更多錯題'
+                  : '再來一輪新題組'}
+              </span>
             </button>
             <button
               type="button"
-              onClick={onExit}
+              onClick={handleSafeExit}
               className="qv-btn inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl border-2 border-[#1C1917] bg-white px-5 py-2.5 font-display text-sm font-extrabold text-[#1C1917]"
             >
-              <span>返回首頁</span>
+              <span>{returnLabel}</span>
             </button>
             {summary.tokensAwarded > 0 && (
               <button
@@ -390,11 +791,11 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onExit}
+          onClick={handleSafeExit}
           className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E5DFD3] bg-white px-3.5 py-2 text-xs font-extrabold text-[#57534E]"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>返回首頁</span>
+          <span>{returnLabel}</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -408,7 +809,12 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           >
             {isClinic ? <HeartPulse className="h-3.5 w-3.5" /> : <Zap className="h-3.5 w-3.5" />}
             <span>
-              {isClinic ? '錯題急救診所' : '每日 5 分鐘暖身'} · {qIndex + 1}/{items.length}
+              {isClinic
+                ? activeOnlyKeys
+                  ? '本輪錯題再重考'
+                  : '錯題急救診所'
+                : '每日 5 分鐘暖身'}{' '}
+              · {qIndex + 1}/{items.length}
             </span>
           </span>
           <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-extrabold text-[#047857] tabular-nums">
@@ -429,6 +835,9 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Live Subject & Today Filter Bar (Mistake Clinic only) */}
+      {renderClinicFilterBar()}
 
       {/* Healing / Warmup Progress Bar */}
       <div className="rounded-2xl border border-[#E5DFD3] bg-white px-4 py-2.5 space-y-1.5">
@@ -453,33 +862,8 @@ export const MixedWarmupView: React.FC<MixedWarmupViewProps> = ({
         </div>
       </div>
 
-      {/* Dual-Track Spelling Bee Mistake Routing Banner (never mixed into 4-choice) */}
-      {isClinic && spellingMistakeStats.totalCount > 0 && onStartSpellingMistakeRetest && (
-        <div
-          data-testid="clinic-spelling-retest-banner"
-          className="rounded-2xl border-2 border-[#FDBA74] bg-gradient-to-r from-[#FFF7ED] to-[#FFFBEB] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
-        >
-          <div className="min-w-0 text-xs font-extrabold text-[#9A3412]">
-            🐝 Spelling Bee 拼字錯字不混入四選一（
-            {spellingMistakeStats.todayCount > 0
-              ? `今日 ${spellingMistakeStats.todayCount} 詞 · 共 ${spellingMistakeStats.totalCount} 詞`
-              : `共 ${spellingMistakeStats.totalCount} 詞待補考`}
-            ）
-          </div>
-          <button
-            type="button"
-            data-testid="clinic-spelling-retest-banner-btn"
-            onClick={() => {
-              audioService.stopSpeech();
-              onStartSpellingMistakeRetest(spellingMistakeStats.todayCount > 0 ? 'today' : 'all');
-            }}
-            className="qv-btn inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#EA580C] px-3 py-1 text-xs font-extrabold text-white"
-          >
-            <Target className="h-3.5 w-3.5" />
-            <span>改用 Spelling Bee 重考</span>
-          </button>
-        </div>
-      )}
+      {/* Dual-Track Native-Mode Routing Banners (Spelling Bee / Chinese Listening / Math Fluency) */}
+      {renderDualTrackBanners(true)}
 
       {/* Question Card */}
       <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">

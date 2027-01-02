@@ -219,9 +219,16 @@ export type ActiveSession =
   | { kind: 'weekly-exam'; initialMode?: 'lobby' | 'review' | 'official'; weekKey?: string }
   | { kind: 'reading'; set: ReadingQuestSet }
   | { kind: 'zh-chapter'; series: ChapterSeries }
-  | { kind: 'logic-lab'; initialModuleId?: LogicModuleId }
+  | { kind: 'logic-lab'; initialModuleId?: LogicModuleId; returnTo?: 'home' | 'parent' }
   | { kind: 'explore-lab'; initialDomain?: ExploreDomain; initialUnitId?: string }
-  | { kind: 'mixed-warmup'; mode: MixedWarmupMode }
+  | {
+      kind: 'mixed-warmup';
+      mode: MixedWarmupMode;
+      initialSubjectFilter?: import('../core/mixedWarmupEngine').MistakeClinicSubjectFilter;
+      initialTodayOnly?: boolean;
+      initialPrioritizeKey?: string;
+      returnTo?: 'home' | 'parent';
+    }
   | { kind: 'tower'; subjectId: SubjectId }
   | { kind: 'boss'; subjectId: SubjectId }
   | { kind: 'fishing'; subjectId: SubjectId }
@@ -265,8 +272,12 @@ export type ActiveSession =
     }
   | { kind: 'spell-off'; returnTo?: 'home' | 'spelling-hub' }
   | { kind: 'en-chapter'; series: EnglishChapterSeries }
-  | { kind: 'math-fluency' }
-  | { kind: 'bar-model'; unit: BarModelUnitMeta }
+  | {
+      kind: 'math-fluency';
+      initialWeakOnly?: boolean;
+      returnTo?: 'home' | 'parent' | 'mistake-clinic';
+    }
+  | { kind: 'bar-model'; unit: BarModelUnitMeta; returnTo?: 'home' | 'parent' }
   | { kind: 'clock-measure'; unit: ClockMeasureUnitMeta }
   | { kind: 'sentence-pattern'; set: SentencePatternSet }
   | { kind: 'look-alike'; set: LookAlikeHanziSet }
@@ -274,29 +285,36 @@ export type ActiveSession =
   | { kind: 'chinese-rhetoric'; set: ChineseRhetoricSet }
   | { kind: 'short-essay'; prompt: ShortEssayPrompt }
   | { kind: 'figurative'; set: FigurativeQuestSet }
-  | { kind: 'zh-listening' };
+  | {
+      kind: 'zh-listening';
+      initialMode?: 'vocab' | 'phonetics' | 'mistake-retest';
+      initialRetestScope?: 'today' | 'all';
+      returnTo?: 'home' | 'parent' | 'mistake-clinic';
+    };
 
 export function getSessionKey(session: ActiveSession): string {
   switch (session.kind) {
     case 'parent':
-    case 'math-fluency':
-    case 'zh-listening':
     case 'spell-off':
     case 'spelling-hub':
     case 'spelling-study-list':
       return session.kind;
+    case 'math-fluency':
+      return `${session.kind}:${session.initialWeakOnly ? 'weak' : 'hub'}:${session.returnTo ?? 'home'}`;
+    case 'zh-listening':
+      return `${session.kind}:${session.initialMode ?? 'vocab'}:${session.initialRetestScope ?? 'all'}:${session.returnTo ?? 'home'}`;
     case 'spelling-pronouncer':
       return `${session.kind}:${session.returnTo ?? 'home'}:${session.initialQueueMode ?? 'smart-priority'}`;
     case 'weekly-exam':
       return `${session.kind}:${session.weekKey ?? 'current'}:${session.initialMode ?? 'lobby'}`;
     case 'logic-lab':
-      return `${session.kind}:${session.initialModuleId ?? 'hub'}`;
+      return `${session.kind}:${session.initialModuleId ?? 'hub'}:${session.returnTo ?? 'home'}`;
     case 'spelling-diagnostic':
       return `${session.kind}:${session.initialLevel ?? 'one-bee'}:${session.initialMode ?? 'sweep'}:${session.initialRetestScope ?? ''}:${session.targetQuestSetId ?? ''}:${session.runInstance ?? 0}`;
     case 'explore-lab':
       return `${session.kind}:${session.initialDomain ?? 'science'}:${session.initialUnitId ?? 'lobby'}`;
     case 'mixed-warmup':
-      return `${session.kind}:${session.mode}`;
+      return `${session.kind}:${session.mode}:${session.initialSubjectFilter ?? 'all'}:${session.initialTodayOnly ? '1' : '0'}:${session.initialPrioritizeKey ?? ''}:${session.returnTo ?? 'home'}`;
     case 'tower':
     case 'boss':
     case 'fishing':
@@ -327,6 +345,7 @@ export function getSessionKey(session: ActiveSession): string {
     case 'english-root':
       return `${session.kind}:${session.family.id}`;
     case 'bar-model':
+      return `${session.kind}:${session.unit.id}:${session.returnTo ?? 'home'}`;
     case 'clock-measure':
       return `${session.kind}:${session.unit.id}`;
   }
@@ -457,6 +476,20 @@ export interface SessionRouterHandlers {
     alreadyClaimedToday: boolean;
     passed: boolean;
   };
+  onSavePartialClinicOutcomes?: (outcomes: MixedWarmupOutcomeInput[]) => void;
+  onStartMistakeClinic: (opts: {
+    subjectFilter?: import('../core/mixedWarmupEngine').MistakeClinicSubjectFilter;
+    todayOnly?: boolean;
+    prioritizeKey?: string;
+    returnTo?: 'home' | 'parent';
+  }) => void;
+  onStartMathFluencyWeak: (returnTo?: 'home' | 'parent' | 'mistake-clinic') => void;
+  onStartChineseListeningRetest: (opts: {
+    scope: 'today' | 'all';
+    returnTo?: 'home' | 'parent' | 'mistake-clinic';
+  }) => void;
+  onLaunchBarModelFromParent: (unitId: string) => void;
+  onLaunchLogicFromParent: (moduleId: LogicModuleId) => void;
   onCompleteTowerDefense: (
     payload: TowerDefenseCompletionPayload,
   ) => { tokensAwarded: number; remainingDailyCap: number };
@@ -582,6 +615,15 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
               returnTo: 'parent',
             })
           }
+          onStartMistakeClinic={(opts) =>
+            handlers.onStartMistakeClinic({ ...opts, returnTo: 'parent' })
+          }
+          onStartMathFluencyWeak={() => handlers.onStartMathFluencyWeak('parent')}
+          onStartChineseListeningRetest={(scope) =>
+            handlers.onStartChineseListeningRetest({ scope, returnTo: 'parent' })
+          }
+          onLaunchBarModelUnit={handlers.onLaunchBarModelFromParent}
+          onLaunchLogicModule={handlers.onLaunchLogicFromParent}
           onOpenSpellingPrintPrep={handlers.onOpenSpellingPrintPrep}
           onSetParentPin={handlers.onSetParentPin}
           onUpdateWeeklyGoal={handlers.onUpdateWeeklyGoal}
@@ -706,19 +748,25 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onGoToMarket={handlers.goToMarket}
         />
       );
-    case 'logic-lab':
+    case 'logic-lab': {
+      const handleExitLogic =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : handlers.clearActiveSession;
       return (
         <LogicLabView
           key={key}
           player={player}
           initialLang={activeSubjectId === 'chinese' ? 'zh' : undefined}
           initialModuleId={active.initialModuleId}
+          returnLabel={active.returnTo === 'parent' ? '返回家長室' : undefined}
           onCompleteModule={handlers.onCompleteLogicModule}
-          onExit={handlers.clearActiveSession}
+          onExit={handleExitLogic}
           onGoToMarket={handlers.goToMarket}
           onActiveRunChange={handlers.setLabRunActive}
         />
       );
+    }
     case 'explore-lab':
       return (
         <ExploreLabView
@@ -736,7 +784,11 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onActiveRunChange={handlers.setLabRunActive}
         />
       );
-    case 'mixed-warmup':
+    case 'mixed-warmup': {
+      const handleExitWarmup =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : handlers.clearActiveSession;
       return (
         <MixedWarmupView
           key={key}
@@ -745,14 +797,30 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           showZhuyin={showZhuyin}
           onToggleZhuyin={handlers.onToggleZhuyin}
           onComplete={handlers.onCompleteMixedWarmup}
-          onSwitchMode={(nextMode) => handlers.setSession({ kind: 'mixed-warmup', mode: nextMode })}
+          onSavePartialClinicOutcomes={handlers.onSavePartialClinicOutcomes}
+          onSwitchMode={(nextMode) =>
+            handlers.setSession({
+              kind: 'mixed-warmup',
+              mode: nextMode,
+              returnTo: active.returnTo,
+            })
+          }
           onStartSpellingMistakeRetest={(scope) =>
             handlers.onStartSpellingMistakeRetest({ scope, returnTo: 'mistake-clinic' })
           }
-          onExit={handlers.clearActiveSession}
+          onStartMathFluencyWeak={() => handlers.onStartMathFluencyWeak('mistake-clinic')}
+          onStartChineseListeningRetest={(scope) =>
+            handlers.onStartChineseListeningRetest({ scope, returnTo: 'mistake-clinic' })
+          }
+          initialSubjectFilter={active.initialSubjectFilter}
+          initialTodayOnly={active.initialTodayOnly}
+          initialPrioritizeKey={active.initialPrioritizeKey}
+          returnLabel={active.returnTo === 'parent' ? '返回家長室' : undefined}
+          onExit={handleExitWarmup}
           onGoToMarket={handlers.goToMarket}
         />
       );
+    }
     case 'tower':
       return (
         <TowerDefenseView
@@ -1288,18 +1356,37 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           onGoToMarket={handlers.goToMarket}
         />
       );
-    case 'math-fluency':
+    case 'math-fluency': {
+      const handleExitFluency =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : active.returnTo === 'mistake-clinic'
+            ? () => handlers.setSession({ kind: 'mixed-warmup', mode: 'mistake-clinic' })
+            : handlers.clearActiveSession;
+      const fluencyReturnLabel =
+        active.returnTo === 'parent'
+          ? '返回家長室'
+          : active.returnTo === 'mistake-clinic'
+            ? '返回錯題診所'
+            : undefined;
       return (
         <FactFluencyView
           key={key}
           factMastery={player.mathFactMastery}
           fluencyTokensToday={mathFluencyDailyEarned}
+          initialWeakOnly={active.initialWeakOnly}
+          returnLabel={fluencyReturnLabel}
           onComplete={handlers.onCompleteMathFluency}
-          onExit={handlers.clearActiveSession}
+          onExit={handleExitFluency}
           onGoToMarket={handlers.goToMarket}
         />
       );
-    case 'bar-model':
+    }
+    case 'bar-model': {
+      const handleExitBarModel =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : handlers.clearActiveSession;
       return (
         <BarModelQuestView
           key={key}
@@ -1314,11 +1401,13 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             questTier: active.unit.tier,
             completedIds: player.completedBarModelIds ?? [],
           })}
+          returnLabel={active.returnTo === 'parent' ? '返回家長室' : undefined}
           onComplete={handlers.onCompleteBarModel}
-          onExit={handlers.clearActiveSession}
+          onExit={handleExitBarModel}
           onGoToMarket={handlers.goToMarket}
         />
       );
+    }
     case 'clock-measure':
       return (
         <ClockMeasureQuestView
@@ -1478,6 +1567,18 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
       );
     case 'zh-listening': {
       const zhTier = getSubjectTier('chinese');
+      const handleExitListening =
+        active.returnTo === 'parent'
+          ? () => handlers.setSession({ kind: 'parent' })
+          : active.returnTo === 'mistake-clinic'
+            ? () => handlers.setSession({ kind: 'mixed-warmup', mode: 'mistake-clinic' })
+            : handlers.clearActiveSession;
+      const listeningReturnLabel =
+        active.returnTo === 'parent'
+          ? '返回家長室'
+          : active.returnTo === 'mistake-clinic'
+            ? '返回錯題診所'
+            : undefined;
       return (
         <ChineseListeningView
           key={`${key}:${zhTier}`}
@@ -1490,8 +1591,12 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             todayKey,
             questTier: zhTier,
           })}
+          listeningMistakes={player.chineseListeningMistakes}
+          initialMode={active.initialMode}
+          initialRetestScope={active.initialRetestScope}
+          returnLabel={listeningReturnLabel}
           onToggleZhuyin={handlers.onToggleZhuyin}
-          onExit={handlers.clearActiveSession}
+          onExit={handleExitListening}
           onComplete={handlers.onCompleteChineseListening}
         />
       );

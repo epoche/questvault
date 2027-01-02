@@ -15,17 +15,25 @@ import {
   XCircle,
 } from 'lucide-react';
 import { audioService } from '../../core/audio';
+import { getLocalDateKey } from '../../core/date';
 import { applyQuestRewardMultiplier, type QuestRewardPolicy } from '../../core/economy';
-import type { DifficultyTier } from '../../core/types';
+import type { ChineseListeningMistakeRecord, DifficultyTier } from '../../core/types';
 import {
   buildChineseListeningSession,
+  buildChineseListeningVocabRetestQuestions,
   type ChineseListeningChoice,
   type ChineseListeningQuestion,
 } from '../../subjects/chinese/listeningEngine';
 import {
+  buildHeritagePhoneticQuestionById,
   buildHeritagePhoneticSession,
   type HeritagePhoneticCategory,
+  type HeritagePhoneticQuestion,
 } from '../../subjects/chinese/heritagePhoneticsLab';
+import {
+  getChineseListeningMistakeStats,
+  type ChineseListeningOutcomeInput,
+} from '../../subjects/chinese/listeningMistakeHelpers';
 import { CHINESE_TIER_META } from '../../subjects/chinese/wordSets';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
@@ -37,12 +45,20 @@ export interface ChineseListeningCompletionPayload {
   tokensEarned: number;
   rawTokensEarned: number;
   wordOutcomes: { word: string; correct: boolean }[];
+  /** Dedicated audio-first listening outcomes (both vocab & phonetics) stored in `chineseListeningMistakes` */
+  listeningOutcomes?: ChineseListeningOutcomeInput[];
+  /** True when user stays inside ChineseListeningView to immediately retest missed items */
+  keepOpen?: boolean;
 }
 
 interface ChineseListeningViewProps {
   tier: DifficultyTier;
   showZhuyin: boolean;
   rewardPolicy?: QuestRewardPolicy;
+  listeningMistakes?: Record<string, ChineseListeningMistakeRecord>;
+  initialMode?: 'vocab' | 'phonetics' | 'mistake-retest';
+  initialRetestScope?: 'today' | 'all';
+  returnLabel?: string;
   onToggleZhuyin: () => void;
   onExit: () => void;
   onComplete: (payload: ChineseListeningCompletionPayload) => void;
@@ -79,56 +95,157 @@ export function calculateListeningTokens(correctCount: number, totalCount: numbe
 }
 
 interface ActiveListeningQuestion extends ChineseListeningQuestion {
+  sourceMode: 'vocab' | 'phonetics';
+  mistakeKey: string;
+  phoneticItemId?: string;
   phoneticBadge?: string;
   phoneticCategoryLabel?: string;
   phoneticTip?: string;
+}
+
+function heritageQuestionToActive(
+  hq: HeritagePhoneticQuestion,
+  tier: DifficultyTier,
+): ActiveListeningQuestion {
+  return {
+    id: hq.id,
+    sourceMode: 'phonetics',
+    mistakeKey: `hp:${hq.item.id}`,
+    phoneticItemId: hq.item.id,
+    spokenText: hq.item.targetWord,
+    choices: hq.choices,
+    phoneticBadge: hq.item.contrastBadge,
+    phoneticCategoryLabel: hq.item.categoryLabel,
+    phoneticTip: hq.item.coachingTip,
+    targetWord: {
+      word: hq.item.targetWord,
+      zhuyin: hq.item.targetZhuyin,
+      tier,
+      partOfSpeech: 'noun',
+      englishBridge: hq.item.englishMeaning,
+      plainBridge: hq.item.coachingTip,
+      contextSentence: hq.item.contextSentence,
+      sprintSentence: hq.item.contextSentence,
+      upgradeBefore: '',
+      upgradePlainSpan: '',
+      upgradeAfter: '',
+    },
+  };
 }
 
 export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   tier,
   showZhuyin,
   rewardPolicy,
+  listeningMistakes,
+  initialMode = 'vocab',
+  initialRetestScope = 'today',
+  returnLabel = '離開',
   onToggleZhuyin,
   onExit,
   onComplete,
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
-  const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
-  const [labMode, setLabMode] = useState<'vocab' | 'phonetics'>('vocab');
+  const todayKey = getLocalDateKey();
+  const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
+    () => rewardPolicy,
+  );
+  const [labMode, setLabMode] = useState<'vocab' | 'phonetics' | 'mistake-retest'>(initialMode);
   const [phoneticCat, setPhoneticCat] = useState<HeritagePhoneticCategory>('all');
+  const [retestScope, setRetestScope] = useState<'today' | 'all'>(initialRetestScope);
+  const [roundNonce, setRoundNonce] = useState(0);
+  const [explicitRetestQuestions, setExplicitRetestQuestions] = useState<
+    ActiveListeningQuestion[] | null
+  >(null);
+
+  const mistakeStats = useMemo(
+    () => getChineseListeningMistakeStats({ chineseListeningMistakes: listeningMistakes }, todayKey),
+    [listeningMistakes, todayKey],
+  );
+
   const vocabSession = useMemo(() => buildChineseListeningSession(tier), [tier]);
+
+  const savedRetestQuestions = useMemo<ActiveListeningQuestion[]>(() => {
+    const entries =
+      retestScope === 'today' && mistakeStats.todayEntries.length > 0
+        ? mistakeStats.todayEntries
+        : mistakeStats.allEntries;
+    if (entries.length === 0) return [];
+    const vocabKeys = entries
+      .filter((e) => e.record.mode === 'vocab')
+      .map((e) => e.key);
+    const vocabQs = buildChineseListeningVocabRetestQuestions(vocabKeys);
+    const vocabByWord = new Map(vocabQs.map((q) => [q.targetWord.word, q]));
+
+    const out: ActiveListeningQuestion[] = [];
+    entries.slice(0, 12).forEach((entry, idx) => {
+      if (entry.record.mode === 'phonetics') {
+        const hq = buildHeritagePhoneticQuestionById(
+          entry.record.itemId ?? entry.key.replace(/^hp:/, ''),
+          2027 + roundNonce * 31 + idx * 17,
+        );
+        if (hq) {
+          out.push(heritageQuestionToActive(hq, entry.record.tier ?? tier));
+        }
+      } else {
+        const vq = vocabByWord.get(entry.key);
+        if (vq) {
+          out.push({
+            ...vq,
+            id: `${vq.id}-${roundNonce}`,
+            sourceMode: 'vocab',
+            mistakeKey: entry.key,
+          });
+        }
+      }
+    });
+    return out;
+  }, [mistakeStats, retestScope, roundNonce, tier]);
+
   const questions = useMemo<ActiveListeningQuestion[]>(() => {
-    if (labMode === 'vocab') return vocabSession.questions;
-    return buildHeritagePhoneticSession(phoneticCat, 2027 + tier * 17).map((hq) => ({
-      id: hq.id,
-      spokenText: hq.item.targetWord,
-      choices: hq.choices,
-      phoneticBadge: hq.item.contrastBadge,
-      phoneticCategoryLabel: hq.item.categoryLabel,
-      phoneticTip: hq.item.coachingTip,
-      targetWord: {
-        word: hq.item.targetWord,
-        zhuyin: hq.item.targetZhuyin,
-        tier,
-        partOfSpeech: 'noun',
-        englishBridge: hq.item.englishMeaning,
-        plainBridge: hq.item.coachingTip,
-        contextSentence: hq.item.contextSentence,
-        sprintSentence: hq.item.contextSentence,
-        upgradeBefore: '',
-        upgradePlainSpan: '',
-        upgradeAfter: '',
-      },
-    }));
-  }, [labMode, phoneticCat, tier, vocabSession.questions]);
+    if (explicitRetestQuestions && explicitRetestQuestions.length > 0) {
+      return explicitRetestQuestions;
+    }
+    if (labMode === 'mistake-retest') {
+      return savedRetestQuestions;
+    }
+    if (labMode === 'vocab') {
+      return vocabSession.questions.map((q) => ({
+        ...q,
+        sourceMode: 'vocab',
+        mistakeKey: q.targetWord.word,
+      }));
+    }
+    return buildHeritagePhoneticSession(phoneticCat, 2027 + tier * 17 + roundNonce * 29).map((hq) =>
+      heritageQuestionToActive(hq, tier),
+    );
+  }, [
+    explicitRetestQuestions,
+    labMode,
+    phoneticCat,
+    roundNonce,
+    savedRetestQuestions,
+    tier,
+    vocabSession.questions,
+  ]);
   const tierMeta = CHINESE_TIER_META[tier];
 
-  const [phase, setPhase] = useState<'playing' | 'summary'>('playing');
+  const [phase, setPhase] = useState<'review' | 'playing' | 'summary'>(() =>
+    initialMode === 'mistake-retest' ? 'review' : 'playing',
+  );
   const [questionIdx, setQuestionIdx] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [wordOutcomes, setWordOutcomes] = useState<{ word: string; correct: boolean }[]>([]);
+  const [wordOutcomes, setWordOutcomes] = useState<
+    {
+      word: string;
+      correct: boolean;
+      mistakeKey: string;
+      sourceMode: 'vocab' | 'phonetics';
+      phoneticItemId?: string;
+    }[]
+  >([]);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     pickedWord: string;
@@ -143,17 +260,28 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   const totalCount = questions.length;
   const currentQuestion = questions[questionIdx];
 
-  const switchMode = (nextMode: 'vocab' | 'phonetics', nextCat: HeritagePhoneticCategory = phoneticCat) => {
+  const switchMode = (
+    nextMode: 'vocab' | 'phonetics' | 'mistake-retest',
+    nextCat: HeritagePhoneticCategory = phoneticCat,
+  ) => {
     if (completedRef.current || phase === 'summary') return;
-    if (nextMode === labMode && (nextMode === 'vocab' || nextCat === phoneticCat) && questionIdx === 0 && !feedback) {
+    if (
+      nextMode === labMode &&
+      (nextMode !== 'phonetics' || nextCat === phoneticCat) &&
+      questionIdx === 0 &&
+      !feedback &&
+      !explicitRetestQuestions
+    ) {
       return;
     }
     audioService.stopSpeech();
     answeringRef.current = false;
     advancingRef.current = false;
+    setLockedPolicy(rewardPolicy);
+    setExplicitRetestQuestions(null);
     setLabMode(nextMode);
     setPhoneticCat(nextCat);
-    setPhase('playing');
+    setPhase(nextMode === 'mistake-retest' ? 'review' : 'playing');
     setQuestionIdx(0);
     setShowHint(false);
     setCombo(0);
@@ -168,13 +296,23 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
     : rawReward.total;
   const reward = { ...rawReward, total: finalTokens };
 
-  // Reset locks cleanly whenever question or phase transitions
+  // Refresh lockedPolicy whenever resting in the pre-round review phase (e.g. after keepOpen Round 1 claim)
+  useEffect(() => {
+    if (phase === 'review') {
+      setLockedPolicy(rewardPolicy);
+    }
+  }, [phase, rewardPolicy]);
+
+  // Reset locks cleanly whenever question or phase transitions (completedRef resets only after leaving summary)
   useEffect(() => {
     answeringRef.current = false;
     advancingRef.current = false;
+    if (phase === 'review') {
+      completedRef.current = false;
+    }
   }, [questionIdx, phase]);
 
-  // Auto-speak the target word whenever a new question appears
+  // Auto-speak the target word whenever a new question appears in playing phase
   useEffect(() => {
     if (phase !== 'playing' || !currentQuestion) return;
     audioService.speak(currentQuestion.targetWord.word, 'zh-TW', 0.92);
@@ -240,7 +378,13 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
 
     setWordOutcomes((prev) => [
       ...prev,
-      { word: currentQuestion.targetWord.word, correct: isCorrect },
+      {
+        word: currentQuestion.targetWord.word,
+        correct: isCorrect,
+        mistakeKey: currentQuestion.mistakeKey,
+        sourceMode: currentQuestion.sourceMode,
+        phoneticItemId: currentQuestion.phoneticItemId,
+      },
     ]);
     setFeedback({
       isCorrect,
@@ -264,12 +408,20 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
     }
   };
 
-  const handleClaimReward = () => {
+  const emitCompletion = (keepOpen: boolean) => {
     if (completedRef.current) return;
     completedRef.current = true;
     setClaimed(true);
     audioService.stopSpeech();
     audioService.playToken();
+
+    const listeningOutcomes: ChineseListeningOutcomeInput[] = wordOutcomes.map((o) => ({
+      key: o.mistakeKey,
+      mode: o.sourceMode,
+      correct: o.correct,
+      ...(o.phoneticItemId ? { itemId: o.phoneticItemId } : {}),
+      tier,
+    }));
 
     onComplete({
       tier,
@@ -277,10 +429,56 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
       totalCount,
       tokensEarned: reward.total,
       rawTokensEarned: rawReward.total,
-      // Heritage phonetics items are cross-tier minimal pairs (not tiered vocab catalog words);
-      // emit empty wordOutcomes so they never overwrite catalog word tiers or create phantom SRS entries.
-      wordOutcomes: labMode === 'phonetics' ? [] : wordOutcomes,
+      // Keep universal reading `wordMastery` clean of audio-first listening / heritage phonetic misses
+      wordOutcomes: [],
+      listeningOutcomes,
+      keepOpen,
     });
+  };
+
+  const handleClaimReward = () => {
+    emitCompletion(false);
+  };
+
+  const handleStartSessionMissedRetest = () => {
+    if (phase !== 'summary' || advancingRef.current) return;
+    const missedQuestions = questions.filter((_, idx) => wordOutcomes[idx] && !wordOutcomes[idx].correct);
+    if (missedQuestions.length === 0) return;
+    advancingRef.current = true;
+    // Save & claim current round results without closing the view
+    if (!completedRef.current) {
+      emitCompletion(true);
+    }
+    const nextNonce = roundNonce + 1;
+    setRoundNonce(nextNonce);
+    // Re-shuffle choices on each missed question for honest audio-first retest
+    const rebuilt: ActiveListeningQuestion[] = missedQuestions.map((q, idx) => {
+      if (q.sourceMode === 'phonetics' && q.phoneticItemId) {
+        const hq = buildHeritagePhoneticQuestionById(q.phoneticItemId, 3037 + nextNonce * 41 + idx * 13);
+        if (hq) return heritageQuestionToActive(hq, tier);
+      }
+      const vocabRebuilt = buildChineseListeningVocabRetestQuestions([q.targetWord.word])[0];
+      if (vocabRebuilt) {
+        return {
+          ...vocabRebuilt,
+          id: `${vocabRebuilt.id}-session-${nextNonce}-${idx}`,
+          sourceMode: 'vocab',
+          mistakeKey: q.mistakeKey,
+        };
+      }
+      return { ...q, id: `${q.id}-retest-${nextNonce}-${idx}` };
+    });
+
+    setClaimed(false);
+    setExplicitRetestQuestions(rebuilt);
+    setLabMode('mistake-retest');
+    setQuestionIdx(0);
+    setShowHint(false);
+    setCombo(0);
+    setMaxCombo(0);
+    setWordOutcomes([]);
+    setFeedback(null);
+    setPhase('review');
   };
 
   // Keyboard shortcuts (1-4 to pick, Enter/Space to advance, R to replay)
@@ -335,7 +533,7 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
               className="qv-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#57534E] hover:bg-[#F3EFE7]"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>離開</span>
+              <span>{returnLabel}</span>
             </button>
 
             <span
@@ -346,9 +544,11 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
             </span>
 
             <span className="rounded-full bg-[#F3EFE7] px-2.5 py-1 text-xs font-extrabold text-[#1C1917] tabular-nums">
-              {phase === 'summary'
-                ? `完成 ${totalCount} / ${totalCount} 題`
-                : `第 ${questionIdx + 1} / ${totalCount} 題`}
+              {phase === 'review'
+                ? `複習 ${totalCount} 題`
+                : phase === 'summary'
+                  ? `完成 ${totalCount} / ${totalCount} 題`
+                  : `第 ${questionIdx + 1} / ${totalCount} 題`}
             </span>
           </div>
 
@@ -379,8 +579,8 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
           </div>
         </div>
 
-        {/* Mode Switcher: Standard Vocab vs. Heritage Learner Zhuyin Phonetics */}
-        {phase === 'playing' && !claimed && (
+        {/* Mode Switcher: Standard Vocab vs. Heritage Phonetics vs. Saved Listening Mistakes */}
+        {phase !== 'summary' && !claimed && (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <button
               type="button"
@@ -406,6 +606,20 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
             >
               🎯 華裔注音辨音專訓
             </button>
+            {(mistakeStats.totalCount > 0 || labMode === 'mistake-retest') && (
+              <button
+                type="button"
+                data-testid="listening-mode-mistake-retest"
+                onClick={() => switchMode('mistake-retest')}
+                className={`qv-btn rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums transition-colors ${
+                  labMode === 'mistake-retest'
+                    ? 'border-[#1C1917] bg-[#EA580C] text-white'
+                    : 'border-[#FED7AA] bg-[#FFF7ED] text-[#9A3412]'
+                }`}
+              >
+                🎧 待重聽錯題 ({explicitRetestQuestions ? explicitRetestQuestions.length : mistakeStats.totalCount})
+              </button>
+            )}
 
             {labMode === 'phonetics' && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -443,6 +657,164 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
           />
         </div>
       </div>
+
+        {/* PRE-RETEST PHONETIC & VOCAB REVIEW DECK */}
+        {phase === 'review' && (
+          <section
+            data-testid="listening-mistake-review"
+            className="qv-surface rounded-3xl p-5 sm:p-6 space-y-4"
+          >
+            {totalCount === 0 ? (
+              <div className="text-center py-6 space-y-3">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-[#1C1917] bg-[#ECFDF5] text-3xl">
+                  🎉
+                </div>
+                <h1 className="font-display text-2xl font-extrabold text-[#1C1917]">
+                  中文聽音辨字錯題全數清空！
+                </h1>
+                <p className="text-sm font-semibold text-[#57534E]">
+                  目前沒有待重聽的字詞或注音辨音題，可以挑一組新挑戰繼續練習耳朵喔！
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('vocab')}
+                    className="qv-btn min-h-[42px] rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+                  >
+                    👂 開始詞彙聽辨
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('phonetics')}
+                    className="qv-btn min-h-[42px] rounded-2xl border-2 border-[#1C1917] bg-[#0D9488] px-4 py-2 text-xs sm:text-sm font-extrabold text-white"
+                  >
+                    🎯 開始華裔注音辨音
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-0.5 text-xs font-extrabold text-[#C2410C]">
+                      🎧 Step 1 / 2 · 先複習發音秘訣，再用純聽音重考
+                    </span>
+                    <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
+                      聽錯字詞複習小卡（{totalCount} 題）
+                    </h1>
+                  </div>
+                  {!explicitRetestQuestions && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-testid="listening-retest-scope-today"
+                        disabled={mistakeStats.todayCount === 0}
+                        aria-pressed={retestScope === 'today' && mistakeStats.todayCount > 0}
+                        onClick={() => setRetestScope('today')}
+                        className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums disabled:opacity-45 ${
+                          retestScope === 'today' && mistakeStats.todayCount > 0
+                            ? 'border-[#1C1917] bg-[#EA580C] text-white'
+                            : 'border-[#FED7AA] bg-white text-[#9A3412]'
+                        }`}
+                      >
+                        🔥 今日剛錯 ({mistakeStats.todayCount})
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="listening-retest-scope-all"
+                        aria-pressed={retestScope === 'all' || mistakeStats.todayCount === 0}
+                        onClick={() => setRetestScope('all')}
+                        className={`qv-btn min-h-[34px] rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums ${
+                          retestScope === 'all' || mistakeStats.todayCount === 0
+                            ? 'border-[#1C1917] bg-[#EA580C] text-white'
+                            : 'border-[#FED7AA] bg-white text-[#9A3412]'
+                        }`}
+                      >
+                        🟠 全部待補考 ({mistakeStats.totalCount})
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[52vh] overflow-y-auto pr-1">
+                  {questions.map((q) => (
+                    <div
+                      key={q.id}
+                      data-testid={`listening-review-card-${q.mistakeKey}`}
+                      className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-display text-xl font-extrabold text-[#1C1917]">
+                            <RubyWord
+                              word={q.targetWord.word}
+                              zhuyin={q.targetWord.zhuyin}
+                              showZhuyin={true}
+                              zhuyinClassName="text-[#2563EB]"
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {q.phoneticBadge && (
+                              <span className="rounded-full bg-[#F0FDFA] border border-[#5EEAD4] px-2 py-0.5 text-[10px] font-extrabold text-[#0F766E]">
+                                🎯 {q.phoneticBadge}
+                              </span>
+                            )}
+                            <span className="text-[11px] font-bold text-[#1D4ED8]">
+                              {q.targetWord.englishBridge}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => audioService.speak(q.targetWord.word, 'zh-TW', 0.85)}
+                          aria-label={`朗讀 ${q.targetWord.word}`}
+                          className="qv-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#BFDBFE] bg-white text-[#2563EB]"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <p className="text-xs font-semibold text-[#57534E] leading-snug">
+                        {q.phoneticTip
+                          ? `💡 ${q.phoneticTip}`
+                          : `意思：${q.targetWord.plainBridge}`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-xs font-bold text-[#78716C]">
+                    💡 純聽音重考答對 1 次即移出待重聽清單！
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="listening-start-retest-btn"
+                    onClick={() => {
+                      if (questions.length === 0) return;
+                      audioService.stopSpeech();
+                      completedRef.current = false;
+                      answeringRef.current = false;
+                      advancingRef.current = false;
+                      setQuestionIdx(0);
+                      setShowHint(false);
+                      setCombo(0);
+                      setMaxCombo(0);
+                      setWordOutcomes([]);
+                      setFeedback(null);
+                      setClaimed(false);
+                      setPhase('playing');
+                    }}
+                    className="qv-arcade-btn inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#059669] px-6 py-2.5 font-display text-sm sm:text-base font-extrabold text-white"
+                    style={{ borderBottomColor: '#065F46' }}
+                  >
+                    <Headphones className="h-5 w-5" />
+                    <span>我聽熟了！開始純聽音重考 ({totalCount} 題)</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         {/* PLAYING PHASE */}
         {phase === 'playing' && currentQuestion && (
@@ -816,7 +1188,21 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-1 flex justify-center">
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+              {wordOutcomes.some((o) => !o.correct) && (
+                <button
+                  type="button"
+                  data-testid="listening-retest-missed-btn"
+                  onClick={handleStartSessionMissedRetest}
+                  className="qv-arcade-btn inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-6 py-4 font-display text-base sm:text-lg font-extrabold text-white"
+                  style={{ borderBottomColor: '#9A3412' }}
+                >
+                  <Headphones className="h-5 w-5" />
+                  <span>
+                    🔁 先複習發音 → 重聽剛錯的 {wordOutcomes.filter((o) => !o.correct).length} 題
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={claimed}

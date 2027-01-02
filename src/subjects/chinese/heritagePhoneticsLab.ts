@@ -377,3 +377,26 @@ export function buildHeritagePhoneticSession(
     };
   });
 }
+
+/**
+ * Rebuilds a single Heritage Phonetics minimal-pair question by itemId or targetWord
+ * with freshly shuffled choices for authentic audio-first mistake retesting.
+ */
+export function buildHeritagePhoneticQuestionById(
+  itemIdOrWord: string,
+  seed = 2027,
+): HeritagePhoneticQuestion | null {
+  const clean = itemIdOrWord.trim();
+  if (!clean) return null;
+  const item = HERITAGE_PHONETIC_ITEMS.find((it) => it.id === clean || it.targetWord === clean);
+  if (!item) return null;
+  const rawChoices: HeritagePhoneticChoice[] = [
+    { word: item.targetWord, zhuyin: item.targetZhuyin, isTarget: true },
+    ...item.distractors.map((d) => ({ word: d.word, zhuyin: d.zhuyin, isTarget: false })),
+  ];
+  return {
+    id: `${item.id}-retest-${seed % 997}`,
+    item,
+    choices: seededShuffle(rawChoices, seed + item.id.length * 41),
+  };
+}

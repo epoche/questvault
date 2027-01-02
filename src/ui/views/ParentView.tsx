@@ -95,6 +95,15 @@ interface ParentViewProps {
   onOpenSpellingPronouncer?: () => void;
   onStartSpellingMistakeRetest?: (scope: 'today' | 'all') => void;
   onOpenSpellingPronouncerWeak?: () => void;
+  onStartMistakeClinic?: (opts: {
+    subjectFilter?: import('../../core/mixedWarmupEngine').MistakeClinicSubjectFilter;
+    todayOnly?: boolean;
+    prioritizeKey?: string;
+  }) => void;
+  onStartMathFluencyWeak?: () => void;
+  onStartChineseListeningRetest?: (scope: 'today' | 'all') => void;
+  onLaunchBarModelUnit?: (unitId: string) => void;
+  onLaunchLogicModule?: (moduleId: import('../../subjects/logic/logicTypes').LogicModuleId) => void;
   onOpenSpellingPrintPrep?: () => void;
   onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
   onUpdateWeeklyGoal?: (goal: WeeklyGoalConfig) => void;
@@ -168,6 +177,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
   onOpenSpellingPronouncer,
   onStartSpellingMistakeRetest,
   onOpenSpellingPronouncerWeak,
+  onStartMistakeClinic,
+  onStartMathFluencyWeak,
+  onStartChineseListeningRetest,
+  onLaunchBarModelUnit,
+  onLaunchLogicModule,
   onOpenSpellingPrintPrep,
   onSetParentPin,
   onUpdateWeeklyGoal,
@@ -1099,6 +1113,11 @@ export const ParentView: React.FC<ParentViewProps> = ({
           onStartChineseRun={onStartChineseRun}
           onStartSpellingMistakeRetest={onStartSpellingMistakeRetest}
           onOpenSpellingPronouncerWeak={onOpenSpellingPronouncerWeak}
+          onStartMistakeClinic={onStartMistakeClinic}
+          onStartMathFluencyWeak={onStartMathFluencyWeak}
+          onStartChineseListeningRetest={onStartChineseListeningRetest}
+          onLaunchBarModelUnit={onLaunchBarModelUnit}
+          onLaunchLogicModule={onLaunchLogicModule}
           onToggleRunGuided={onToggleRunGuided}
           onRemoveSoloCheck={onRemoveSoloCheck}
           onLaunchQuestById={onLaunchQuestById}

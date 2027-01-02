@@ -312,3 +312,37 @@ export function buildChineseListeningSession(
     questions,
   };
 }
+
+/**
+ * Builds targeted Traditional Chinese audio-first listening retest questions for specific
+ * missed vocabulary words (preserving authentic confusable/homophone-safe distractors).
+ */
+export function buildChineseListeningVocabRetestQuestions(
+  targetWords: readonly string[],
+  wordSets: ChineseWordSet[] = BUILTIN_CHINESE_SETS,
+  rng: () => number = Math.random,
+): ChineseListeningQuestion[] {
+  const pool = flattenUniqueEntries(wordSets);
+  const byWord = new Map<string, PoolEntry>();
+  for (const entry of pool) {
+    if (!byWord.has(entry.word.word)) byWord.set(entry.word.word, entry);
+  }
+  const allValidWords = new Set<string>(pool.map((e) => e.word.word));
+
+  const seen = new Set<string>();
+  const out: ChineseListeningQuestion[] = [];
+  for (const raw of targetWords) {
+    const key = raw.trim();
+    if (!key || seen.has(key)) continue;
+    const entry = byWord.get(key);
+    if (!entry) continue;
+    seen.add(key);
+    out.push({
+      id: `zhlisten-retest-${out.length}-${entry.word.word}`,
+      targetWord: entry.word,
+      spokenText: entry.word.word,
+      choices: pickListeningChoices(entry, pool, allValidWords, rng),
+    });
+  }
+  return out;
+}

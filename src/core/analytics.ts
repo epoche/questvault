@@ -105,9 +105,23 @@ export interface WeeklySnapshot {
   totalChapterSeriesCount: number;
 }
 
+export type WeakSpotRadarFilter = SubjectId | 'explore' | 'logic';
+
+export type WeakSpotNativeLaunch =
+  | { kind: 'bar-model'; unitId: string }
+  | { kind: 'logic'; moduleId: LogicModuleMeta['id'] };
+
 export interface WeakSpotItem {
   word: string;
   subjectId: SubjectId;
+  /** Fine-grained radar bucket distinguishing 'explore' (Science/Social) and 'logic' from pure 'chinese'/'math' */
+  radarGroup?: WeakSpotRadarFilter;
+  /** Raw lookup key for pinning the exact item as Question #1 in Mistake Clinic */
+  clinicKey?: string;
+  /** True when missed on `todayKey` */
+  missedToday?: boolean;
+  /** Optional direct native-view launch target (Bar Model 2-step or Logic & Spatial module) */
+  nativeLaunch?: WeakSpotNativeLaunch;
   tier: DifficultyTier;
   missed: number;
   seen: number;
@@ -362,11 +376,13 @@ function getBuiltinEnWordSet(): Set<string> {
 
 export function getWeakSpotRadar(
   wordMastery: Record<string, WordMasteryRecord>,
-  subjectId?: SubjectId,
+  subjectFilter?: WeakSpotRadarFilter,
   limit = 10,
   includeExplore = true,
   excludeSpellingVerifiedWords?: Record<string, import('./types').SpellingVerifiedRecord>,
   customWordSets?: readonly import('./types').CustomWordSetRecord[],
+  todayKey?: string,
+  weeklyMistakeEvents?: readonly import('./exam/examTypes').WeeklyMistakeEvent[],
 ): WeakSpotItem[] {
   const rows: WeakSpotItem[] = [];
   const builtinEnWords = excludeSpellingVerifiedWords ? getBuiltinEnWordSet() : null;
@@ -382,94 +398,208 @@ export function getWeakSpotRadar(
     string,
     {
       word: string;
+      unitId: string;
       subjectId: SubjectId;
       tier: DifficultyTier;
       missed: number;
       seen: number;
       correctFirstTry: number;
       srsLevel: number;
+      missedToday: boolean;
     }
   >();
 
-  for (const rec of Object.values(wordMastery)) {
-    const isExploreKey = rec.word.trim().toLowerCase().startsWith('explore:');
-    if (isExploreKey && !includeExplore) continue;
-    const recSubj: SubjectId = rec.subjectId ?? 'english';
-    if (subjectId && recSubj !== subjectId) continue;
-    if (rec.missed <= 0 && rec.correctFirstTry >= rec.seen) continue;
-    if (
-      recSubj === 'english' &&
-      excludeSpellingVerifiedWords &&
-      builtinEnWords
-    ) {
-      const lowerKey = rec.word
-        .trim()
-        .toLowerCase()
-        .replace(/[’‘]/g, "'")
-        .replace(/[–—]/g, '-')
-        .replace(/\s+/g, ' ');
-      const isNonSpellingEnglish =
-        builtinEnWords.has(lowerKey) || (customEnWords ? customEnWords.has(lowerKey) : false);
-      if (excludeSpellingVerifiedWords[lowerKey] && !isNonSpellingEnglish) {
+  if (subjectFilter !== 'logic') {
+    for (const rec of Object.values(wordMastery)) {
+      const isExploreKey = rec.word.trim().toLowerCase().startsWith('explore:');
+      if (isExploreKey && !includeExplore && subjectFilter !== 'explore') continue;
+      const recSubj: SubjectId = rec.subjectId ?? 'english';
+      const group: WeakSpotRadarFilter = isExploreKey ? 'explore' : recSubj;
+      const matchesFilter =
+        !subjectFilter ||
+        group === subjectFilter ||
+        (subjectFilter === 'chinese' && isExploreKey && includeExplore);
+      if (!matchesFilter) continue;
+      if (rec.missed <= 0 && rec.correctFirstTry >= rec.seen) continue;
+      if (
+        recSubj === 'english' &&
+        excludeSpellingVerifiedWords &&
+        builtinEnWords
+      ) {
+        const lowerKey = rec.word
+          .trim()
+          .toLowerCase()
+          .replace(/[’‘]/g, "'")
+          .replace(/[–—]/g, '-')
+          .replace(/\s+/g, ' ');
+        const isNonSpellingEnglish =
+          builtinEnWords.has(lowerKey) || (customEnWords ? customEnWords.has(lowerKey) : false);
+        if (excludeSpellingVerifiedWords[lowerKey] && !isNonSpellingEnglish) {
+          continue;
+        }
+      }
+
+      const isMissedToday = Boolean(
+        todayKey && rec.lastMissedAt && isoToLocalDateKey(rec.lastMissedAt) === todayKey,
+      );
+
+      if (isExploreKey) {
+        const parts = rec.word.split(':');
+        const unitId = (parts[1] ?? '').trim();
+        const unitMeta = EXPLORE_UNIT_META_LIST.find((u) => u.id === unitId);
+        const displayWord = unitMeta
+          ? `${unitMeta.domain === 'science' ? '自然' : '社會'}·${unitMeta.title}`
+          : `探索題·${unitId}`;
+        const bucketKey = `${recSubj}|${displayWord}`;
+        const existing = exploreBuckets.get(bucketKey);
+        if (existing) {
+          existing.missed += rec.missed;
+          existing.seen += rec.seen;
+          existing.correctFirstTry += rec.correctFirstTry;
+          existing.srsLevel = Math.min(existing.srsLevel, rec.srsLevel ?? 0);
+          existing.missedToday = existing.missedToday || isMissedToday;
+          if (rec.tier > existing.tier) existing.tier = rec.tier;
+        } else {
+          exploreBuckets.set(bucketKey, {
+            word: displayWord,
+            unitId,
+            subjectId: recSubj,
+            tier: rec.tier,
+            missed: rec.missed,
+            seen: rec.seen,
+            correctFirstTry: rec.correctFirstTry,
+            srsLevel: rec.srsLevel ?? 0,
+            missedToday: isMissedToday,
+          });
+        }
         continue;
       }
+
+      const accuracyPct =
+        rec.seen > 0 ? Math.round((rec.correctFirstTry / rec.seen) * 100) : 0;
+      rows.push({
+        word: rec.word,
+        subjectId: recSubj,
+        radarGroup: group,
+        clinicKey: rec.word,
+        ...(isMissedToday ? { missedToday: true } : {}),
+        tier: rec.tier,
+        missed: rec.missed,
+        seen: rec.seen,
+        correctFirstTry: rec.correctFirstTry,
+        accuracyPct,
+        srsLevel: rec.srsLevel ?? 0,
+      });
     }
 
-    if (isExploreKey) {
-      const parts = rec.word.split(':');
-      const unitId = (parts[1] ?? '').trim();
-      const unitMeta = EXPLORE_UNIT_META_LIST.find((u) => u.id === unitId);
-      const displayWord = unitMeta
-        ? `${unitMeta.domain === 'science' ? '自然' : '社會'}·${unitMeta.title}`
-        : `探索題·${unitId}`;
-      const bucketKey = `${recSubj}|${displayWord}`;
-      const existing = exploreBuckets.get(bucketKey);
-      if (existing) {
-        existing.missed += rec.missed;
-        existing.seen += rec.seen;
-        existing.correctFirstTry += rec.correctFirstTry;
-        existing.srsLevel = Math.min(existing.srsLevel, rec.srsLevel ?? 0);
-        if (rec.tier > existing.tier) existing.tier = rec.tier;
-      } else {
-        exploreBuckets.set(bucketKey, {
-          word: displayWord,
-          subjectId: recSubj,
-          tier: rec.tier,
-          missed: rec.missed,
-          seen: rec.seen,
-          correctFirstTry: rec.correctFirstTry,
-          srsLevel: rec.srsLevel ?? 0,
-        });
-      }
-      continue;
+    for (const bucket of exploreBuckets.values()) {
+      rows.push({
+        word: bucket.word,
+        subjectId: bucket.subjectId,
+        radarGroup: 'explore',
+        clinicKey: `explore:${bucket.unitId}`,
+        ...(bucket.missedToday ? { missedToday: true } : {}),
+        tier: bucket.tier,
+        missed: bucket.missed,
+        seen: bucket.seen,
+        correctFirstTry: bucket.correctFirstTry,
+        accuracyPct:
+          bucket.seen > 0 ? Math.round((bucket.correctFirstTry / bucket.seen) * 100) : 0,
+        srsLevel: bucket.srsLevel,
+      });
     }
-
-    const accuracyPct =
-      rec.seen > 0 ? Math.round((rec.correctFirstTry / rec.seen) * 100) : 0;
-    rows.push({
-      word: rec.word,
-      subjectId: recSubj,
-      tier: rec.tier,
-      missed: rec.missed,
-      seen: rec.seen,
-      correctFirstTry: rec.correctFirstTry,
-      accuracyPct,
-      srsLevel: rec.srsLevel ?? 0,
-    });
   }
 
-  for (const bucket of exploreBuckets.values()) {
-    rows.push({
-      word: bucket.word,
-      subjectId: bucket.subjectId,
-      tier: bucket.tier,
-      missed: bucket.missed,
-      seen: bucket.seen,
-      correctFirstTry: bucket.correctFirstTry,
-      accuracyPct:
-        bucket.seen > 0 ? Math.round((bucket.correctFirstTry / bucket.seen) * 100) : 0,
-      srsLevel: bucket.srsLevel,
-    });
+  // Phase 3: Surface Bar Model (math) & Logic & Spatial (logic) weeklyMistakeEvents in Parent Weak-Spot Radar
+  if (weeklyMistakeEvents && weeklyMistakeEvents.length > 0) {
+    const barBuckets = new Map<
+      string,
+      { unitId: string; title: string; tier: DifficultyTier; missed: number; missedToday: boolean }
+    >();
+    const logicBuckets = new Map<
+      LogicModuleMeta['id'],
+      { moduleId: LogicModuleMeta['id']; title: string; tier: DifficultyTier; missed: number; missedToday: boolean }
+    >();
+
+    for (const ev of weeklyMistakeEvents) {
+      const qid = (ev.sourceQuestId || ev.itemKey || '').trim();
+      if (!qid) continue;
+      const isToday = Boolean(todayKey && ev.dateKey === todayKey);
+
+      const barUnit = BAR_MODEL_UNITS.find((u) => u.id === qid);
+      if (barUnit) {
+        if (subjectFilter && subjectFilter !== 'math') continue;
+        const prev = barBuckets.get(barUnit.id);
+        if (prev) {
+          prev.missed += 1;
+          prev.missedToday = prev.missedToday || isToday;
+        } else {
+          barBuckets.set(barUnit.id, {
+            unitId: barUnit.id,
+            title: `線段圖 · ${barUnit.title}`,
+            tier: ev.tier ?? barUnit.tier,
+            missed: 1,
+            missedToday: isToday,
+          });
+        }
+        continue;
+      }
+
+      const strippedLogic = qid.toLowerCase().startsWith('logic-')
+        ? qid.toLowerCase().slice(6)
+        : qid.toLowerCase();
+      const logicMod = ALL_LOGIC_MODULES.find((m) => m.id === strippedLogic);
+      if (logicMod) {
+        if (subjectFilter && subjectFilter !== 'logic') continue;
+        const prev = logicBuckets.get(logicMod.id);
+        if (prev) {
+          prev.missed += 1;
+          prev.missedToday = prev.missedToday || isToday;
+        } else {
+          logicBuckets.set(logicMod.id, {
+            moduleId: logicMod.id,
+            title: `邏輯空間 · ${logicMod.zhTitle}`,
+            tier: ev.tier ?? 3,
+            missed: 1,
+            missedToday: isToday,
+          });
+        }
+      }
+    }
+
+    for (const bm of barBuckets.values()) {
+      rows.push({
+        word: bm.title,
+        subjectId: 'math',
+        radarGroup: 'math',
+        clinicKey: bm.unitId,
+        ...(bm.missedToday ? { missedToday: true } : {}),
+        nativeLaunch: { kind: 'bar-model', unitId: bm.unitId },
+        tier: bm.tier,
+        missed: bm.missed,
+        seen: bm.missed,
+        correctFirstTry: 0,
+        accuracyPct: 0,
+        srsLevel: 0,
+      });
+    }
+
+    for (const lm of logicBuckets.values()) {
+      rows.push({
+        word: lm.title,
+        subjectId: 'math',
+        radarGroup: 'logic',
+        clinicKey: `logic-${lm.moduleId}`,
+        ...(lm.missedToday ? { missedToday: true } : {}),
+        nativeLaunch: { kind: 'logic', moduleId: lm.moduleId },
+        tier: lm.tier,
+        missed: lm.missed,
+        seen: lm.missed,
+        correctFirstTry: 0,
+        accuracyPct: 0,
+        srsLevel: 0,
+      });
+    }
   }
 
   return rows

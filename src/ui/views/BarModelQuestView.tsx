@@ -4,6 +4,7 @@ import {
   Coins,
   Languages,
   Lightbulb,
+  RotateCcw,
   ShoppingBag,
   Trophy,
   X,
@@ -44,6 +45,7 @@ interface BarModelQuestViewProps {
   equippedCollectibleId: string;
   isAvatarShiny?: boolean;
   rewardPolicy?: QuestRewardPolicy;
+  returnLabel?: string;
   onComplete: (payload: BarModelCompletionPayload) => void;
   onExit: () => void;
   onGoToMarket: () => void;
@@ -54,13 +56,17 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
   equippedCollectibleId,
   isAvatarShiny = false,
   rewardPolicy,
+  returnLabel,
   onComplete,
   onExit,
   onGoToMarket,
 }) => {
   const { isZh, t, labels } = useChildLabels();
-  const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
-  const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
+  const { assisted, assistedRef, toggleAssisted, resetTelemetry, getDurationSec } =
+    useGuidedTelemetry();
+  const [lockedPolicy, setLockedPolicy] = useState<QuestRewardPolicy | undefined>(
+    () => rewardPolicy,
+  );
   const policyMult = lockedPolicy?.multiplier ?? 1;
 
   const [queue, setQueue] = useState<BarModelQuestion[]>(() =>
@@ -131,8 +137,29 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
       else audioService.playCorrect(3);
       setFinished(true);
     },
-    [assistedRef, clearTimer, getDurationSec, onComplete, policyMult, unit],
+    [assistedRef, clearTimer, getDurationSec, lockedPolicy?.maxTokensCap, onComplete, policyMult, unit],
   );
+
+  const handleRetryUnit = useCallback(() => {
+    clearTimer();
+    resetTelemetry();
+    answeringRef.current = false;
+    advancingRef.current = false;
+    completedRef.current = false;
+    missedIdsRef.current = new Set();
+    setLockedPolicy(rewardPolicy);
+    setQueue(buildBarModelSession(unit.id, BAR_MODEL_RUN_SIZE));
+    setShowStep1Hint(false);
+    setWrongFeedback(null);
+    setCorrectFeedback(null);
+    setMissedIds({});
+    setFirstTryRight(0);
+    setCompletedCount(0);
+    setFinalAwardedTokens(0);
+    setFinalAccuracy(100);
+    setFinished(false);
+    audioService.playToken();
+  }, [clearTimer, resetTelemetry, rewardPolicy, unit.id]);
 
   const handleSelectChoice = (choice: string) => {
     if (!currentQ || answeringRef.current || wrongFeedback || correctFeedback || finished) return;
@@ -219,22 +246,38 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="space-y-2.5">
             <button
               type="button"
-              onClick={onGoToMarket}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              data-testid="bar-model-retry-btn"
+              onClick={handleRetryUnit}
+              className="qv-arcade-btn w-full min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#2563EB] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              style={{ borderBottomColor: '#1E3A8A' }}
             >
-              <ShoppingBag className="h-4 w-4" />
-              <span>{t('Open Mystery Packs', '去抽神秘盲盒')}</span>
+              <RotateCcw className="h-4 w-4" />
+              <span>
+                {finalAccuracy < 100
+                  ? t('Practice Fresh Set to Master 100%', '再練一次本單元強化（全新數字）')
+                  : t('Play Another Fresh Set', '再來一組全新數字題！')}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={onExit}
-              className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
-            >
-              {t('Back to Math', '回到數學館')}
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={onGoToMarket}
+                className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#F59E0B] text-[#1C1917] font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                <span>{t('Open Mystery Packs', '去抽神秘盲盒')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onExit}
+                className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
+              >
+                {returnLabel ?? t('Back to Math', '回到數學館')}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -257,7 +300,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
           className="qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3 py-1.5 text-xs sm:text-sm font-extrabold text-[#57534E]"
         >
           <X className="h-4 w-4" />
-          <span>{labels.exit}</span>
+          <span>{returnLabel ?? labels.exit}</span>
         </button>
 
         <div className="flex items-center gap-2">

@@ -1569,6 +1569,88 @@ export function mergePlayerStates(
     }
   }
 
+  const rawMergedChineseListeningMistakes: NonNullable<PlayerState['chineseListeningMistakes']> = {};
+  const safeMissedCount = (n: unknown): number =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  for (const k of unionStrings(
+    Object.keys(local.chineseListeningMistakes ?? {}),
+    Object.keys(incoming.chineseListeningMistakes ?? {}),
+  )) {
+    const lm = local.chineseListeningMistakes?.[k];
+    const im = incoming.chineseListeningMistakes?.[k];
+    if (!lm && im) {
+      const imCount = safeMissedCount(im.missedCount);
+      if (imCount <= 0) continue;
+      const imClear = parseIsoMs(im.lastClearedAt);
+      rawMergedChineseListeningMistakes[k] = {
+        mode: im.mode,
+        missedCount: imCount,
+        lastMissedAt: im.lastMissedAt,
+        ...(imClear > 0 && im.lastClearedAt ? { lastClearedAt: im.lastClearedAt } : {}),
+        ...(im.itemId ? { itemId: im.itemId } : {}),
+        ...(im.tier ? { tier: im.tier } : {}),
+      };
+      continue;
+    }
+    if (lm && !im) {
+      const lmCount = safeMissedCount(lm.missedCount);
+      if (lmCount <= 0) continue;
+      const lmClear = parseIsoMs(lm.lastClearedAt);
+      rawMergedChineseListeningMistakes[k] = {
+        mode: lm.mode,
+        missedCount: lmCount,
+        lastMissedAt: lm.lastMissedAt,
+        ...(lmClear > 0 && lm.lastClearedAt ? { lastClearedAt: lm.lastClearedAt } : {}),
+        ...(lm.itemId ? { itemId: lm.itemId } : {}),
+        ...(lm.tier ? { tier: lm.tier } : {}),
+      };
+      continue;
+    }
+    if (lm && im) {
+      const mergedCount = Math.max(safeMissedCount(lm.missedCount), safeMissedCount(im.missedCount));
+      if (mergedCount <= 0) continue;
+      const lmMiss = parseIsoMs(lm.lastMissedAt);
+      const imMiss = parseIsoMs(im.lastMissedAt);
+      const lastMissedAt = imMiss > lmMiss ? im.lastMissedAt : lm.lastMissedAt;
+      const lmClear = parseIsoMs(lm.lastClearedAt);
+      const imClear = parseIsoMs(im.lastClearedAt);
+      const lastClearedAt =
+        imClear > lmClear && imClear > 0
+          ? im.lastClearedAt
+          : lmClear > 0
+            ? lm.lastClearedAt
+            : undefined;
+      const newest = imMiss > lmMiss ? im : lm;
+      rawMergedChineseListeningMistakes[k] = {
+        mode: newest.mode,
+        missedCount: mergedCount,
+        lastMissedAt,
+        ...(lastClearedAt ? { lastClearedAt } : {}),
+        ...(newest.itemId ?? lm.itemId ?? im.itemId
+          ? { itemId: newest.itemId ?? lm.itemId ?? im.itemId }
+          : {}),
+        ...(newest.tier ?? lm.tier ?? im.tier
+          ? { tier: newest.tier ?? lm.tier ?? im.tier }
+          : {}),
+      };
+    }
+  }
+  const mergedListeningEntries = Object.entries(rawMergedChineseListeningMistakes);
+  let mergedChineseListeningMistakes = rawMergedChineseListeningMistakes;
+  if (mergedListeningEntries.length > 200) {
+    mergedListeningEntries.sort(([, a], [, b]) => {
+      const aMiss = parseIsoMs(a.lastMissedAt);
+      const aClear = parseIsoMs(a.lastClearedAt);
+      const bMiss = parseIsoMs(b.lastMissedAt);
+      const bClear = parseIsoMs(b.lastClearedAt);
+      const activeA = a.missedCount > 0 && (aClear <= 0 || aMiss > aClear) ? 1 : 0;
+      const activeB = b.missedCount > 0 && (bClear <= 0 || bMiss > bClear) ? 1 : 0;
+      if (activeB !== activeA) return activeB - activeA;
+      return Math.max(bMiss, bClear) - Math.max(aMiss, aClear);
+    });
+    mergedChineseListeningMistakes = Object.fromEntries(mergedListeningEntries.slice(0, 200));
+  }
+
   const mergedSpellingDiag: PlayerState['spellingDiagnostics'] = {};
   for (const level of ['one-bee', 'two-bee', 'three-bee'] as const) {
     const ld = local.spellingDiagnostics?.[level];
@@ -1929,6 +2011,9 @@ export function mergePlayerStates(
     ...(Object.keys(mergedSpellingFlags).length > 0 ? { spellingWordFlags: mergedSpellingFlags } : {}),
     ...(Object.keys(mergedSpellingVerified).length > 0
       ? { spellingVerifiedWords: mergedSpellingVerified }
+      : {}),
+    ...(Object.keys(mergedChineseListeningMistakes).length > 0
+      ? { chineseListeningMistakes: mergedChineseListeningMistakes }
       : {}),
     ...(Object.keys(mergedSpellingDiag).length > 0 ? { spellingDiagnostics: mergedSpellingDiag } : {}),
     ...(mergeDailyTokens(

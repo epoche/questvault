@@ -23,11 +23,14 @@ import {
 } from './core/economy';
 import { recordWordOutcome, type WordOutcomeInput } from './core/mastery';
 import type { MixedWarmupMode } from './core/clinicCount';
+import type { MistakeClinicSubjectFilter } from './core/mixedWarmupEngine';
 import {
   applyArcadeClosedLoop,
   applyExploreUnitCompletion,
   applyLogicModuleCompletion,
   applyMixedWarmupCompletion,
+  applyPartialClinicHealing,
+  clearWeeklyMistakeEventsForQuest,
   type LogicCompletionMeta,
 } from './core/playerActions';
 import { completeQuestRun } from './core/questCompletion';
@@ -62,6 +65,7 @@ import type {
 } from './core/types';
 import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
+import { applyChineseListeningMistakeOutcomes } from './subjects/chinese/listeningMistakeHelpers';
 import { customRecordToWordSet } from './subjects/english/customParser';
 import type { EnglishChapterSeries } from './subjects/english/englishChapterStories';
 import {
@@ -878,6 +882,61 @@ export const App: React.FC = () => {
     };
   };
 
+  const handleSavePartialClinicOutcomes = (outcomes: MixedWarmupOutcomeInput[]) => {
+    if (outcomes.length === 0) return;
+    const todayKeyNow = getLocalDateKey();
+    commitPlayer((prev) => applyPartialClinicHealing(prev, outcomes, todayKeyNow).state);
+  };
+
+  const handleStartMistakeClinic = (opts: {
+    subjectFilter?: MistakeClinicSubjectFilter;
+    todayOnly?: boolean;
+    prioritizeKey?: string;
+    returnTo?: 'home' | 'parent';
+  }) => {
+    setSession({
+      kind: 'mixed-warmup',
+      mode: 'mistake-clinic',
+      initialSubjectFilter: opts.subjectFilter ?? 'all',
+      initialTodayOnly: opts.todayOnly ?? false,
+      initialPrioritizeKey: opts.prioritizeKey,
+      returnTo: opts.returnTo ?? 'home',
+    });
+  };
+
+  const handleStartMathFluencyWeak = (
+    returnTo: 'home' | 'parent' | 'mistake-clinic' = 'home',
+  ) => {
+    setSession({ kind: 'math-fluency', initialWeakOnly: true, returnTo });
+  };
+
+  const handleStartChineseListeningRetest = (opts: {
+    scope: 'today' | 'all';
+    returnTo?: 'home' | 'parent' | 'mistake-clinic';
+  }) => {
+    setSession({
+      kind: 'zh-listening',
+      initialMode: 'mistake-retest',
+      initialRetestScope: opts.scope,
+      returnTo: opts.returnTo ?? 'home',
+    });
+  };
+
+  const handleLaunchBarModelFromParent = (unitId: string) => {
+    void import('./subjects/math/barModelEngine')
+      .then(({ BAR_MODEL_UNITS }) => {
+        const unit = BAR_MODEL_UNITS.find((u) => u.id === unitId);
+        if (unit) {
+          setSession({ kind: 'bar-model', unit, returnTo: 'parent' });
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleLaunchLogicFromParent = (moduleId: LogicModuleId) => {
+    setSession({ kind: 'logic-lab', initialModuleId: moduleId, returnTo: 'parent' });
+  };
+
   const handleCompleteEnglishRun = (payload: RunCompletionPayload) => {
     const wordsInSet =
       session?.kind === 'english-run' ? session.set.words.map((w) => w.word) : undefined;
@@ -1026,27 +1085,45 @@ export const App: React.FC = () => {
       payload.totalCount > 0
         ? Math.round((payload.correctCount / payload.totalCount) * 100)
         : 0;
-    commitPlayer(
-      (prev) =>
-        completeQuestRun(prev, {
+    const nowIso = new Date().toISOString();
+    commitPlayer((prev) => {
+      const completed = completeQuestRun(prev, {
+        subjectId: 'chinese',
+        questSetId: `zh-listening-t${payload.tier}`,
+        questSetTitle: `聽音辨字特訓 (第 ${payload.tier} 階)`,
+        tier: payload.tier,
+        rawTokensEarned: payload.rawTokensEarned,
+        accuracyPct,
+        maxCombo: payload.correctCount,
+        todayKey: getLocalDateKey(),
+        runIdPrefix: 'zh-listen',
+        wordOutcomes: payload.wordOutcomes.map((out) => ({
+          word: out.word,
           subjectId: 'chinese',
-          questSetId: `zh-listening-t${payload.tier}`,
-          questSetTitle: `聽音辨字特訓 (第 ${payload.tier} 階)`,
-          rawTokensEarned: payload.rawTokensEarned,
-          accuracyPct,
-          maxCombo: payload.correctCount,
-          todayKey: getLocalDateKey(),
-          runIdPrefix: 'zh-listen',
-          wordOutcomes: payload.wordOutcomes.map((out) => ({
-            word: out.word,
-            subjectId: 'chinese',
-            tier: payload.tier,
-            outcome: out.correct ? 'clean' : 'missed',
-          })),
-          markDailySubject: payload.correctCount > 0,
-        }).state,
-    );
-    setSession(null);
+          tier: payload.tier,
+          outcome: out.correct ? 'clean' : 'missed',
+        })),
+        suppressFallbackMistakeEvent: true,
+        markDailySubject: payload.correctCount > 0,
+      }).state;
+      if (payload.listeningOutcomes && payload.listeningOutcomes.length > 0) {
+        return applyChineseListeningMistakeOutcomes(
+          completed,
+          payload.listeningOutcomes,
+          nowIso,
+        ).state;
+      }
+      return completed;
+    });
+    if (!payload.keepOpen) {
+      if (session?.kind === 'zh-listening' && session.returnTo === 'parent') {
+        setSession({ kind: 'parent' });
+      } else if (session?.kind === 'zh-listening' && session.returnTo === 'mistake-clinic') {
+        setSession({ kind: 'mixed-warmup', mode: 'mistake-clinic' });
+      } else {
+        setSession(null);
+      }
+    }
   };
 
   const handleCompleteRadical = (payload: RadicalCompletionPayload) => {
@@ -1872,25 +1949,32 @@ export const App: React.FC = () => {
   };
 
   const handleCompleteBarModel = (payload: BarModelCompletionPayload) => {
-    commitPlayer(
-      (prev) =>
-        completeQuestRun(prev, {
-          subjectId: 'math',
-          kind: 'math',
-          questSetId: payload.unitId,
-          questSetTitle: `Bar Model Lab: ${payload.unitTitle}`,
-          completionField: 'completedBarModelIds',
-          rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
-          accuracyPct: payload.accuracyPct,
-          maxCombo: 4,
-          todayKey: getLocalDateKey(),
-          runIdPrefix: 'math-bm',
-          assisted: payload.assisted,
-          tier: payload.tier,
-          durationSec: payload.durationSec,
-          missedItemKeys: payload.missedItemKeys,
-        }).state,
-    );
+    commitPlayer((prev) => {
+      const completed = completeQuestRun(prev, {
+        subjectId: 'math',
+        kind: 'math',
+        questSetId: payload.unitId,
+        questSetTitle: `Bar Model Lab: ${payload.unitTitle}`,
+        completionField: 'completedBarModelIds',
+        rawTokensEarned: payload.rawTokensEarned ?? payload.tokensEarned,
+        accuracyPct: payload.accuracyPct,
+        maxCombo: 4,
+        todayKey: getLocalDateKey(),
+        runIdPrefix: 'math-bm',
+        assisted: payload.assisted,
+        tier: payload.tier,
+        durationSec: payload.durationSec,
+        missedItemKeys: payload.missedItemKeys,
+      }).state;
+      if (
+        !payload.assisted &&
+        payload.accuracyPct >= 80 &&
+        (!payload.missedItemKeys || payload.missedItemKeys.length === 0)
+      ) {
+        return clearWeeklyMistakeEventsForQuest(completed, [payload.unitId]);
+      }
+      return completed;
+    });
   };
 
   const handleCompleteClockMeasure = (payload: ClockMeasureCompletionPayload) => {
@@ -2260,6 +2344,12 @@ export const App: React.FC = () => {
     onCompleteLogicModule: handleCompleteLogicModule,
     onCompleteExploreUnit: handleCompleteExploreUnit,
     onCompleteMixedWarmup: handleCompleteMixedWarmup,
+    onSavePartialClinicOutcomes: handleSavePartialClinicOutcomes,
+    onStartMistakeClinic: handleStartMistakeClinic,
+    onStartMathFluencyWeak: handleStartMathFluencyWeak,
+    onStartChineseListeningRetest: handleStartChineseListeningRetest,
+    onLaunchBarModelFromParent: handleLaunchBarModelFromParent,
+    onLaunchLogicFromParent: handleLaunchLogicFromParent,
     onCompleteTowerDefense: handleCompleteTowerDefense,
     onCompleteBossBattle: handleCompleteBossBattle,
     onCompleteFishing: handleCompleteFishing,

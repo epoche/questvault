@@ -1480,6 +1480,53 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
         }
       }
 
+      const sanitizedListeningMistakes: NonNullable<PlayerState['chineseListeningMistakes']> = {};
+      if (isRecord(obj.chineseListeningMistakes)) {
+        let count = 0;
+        for (const [rawKey, rawRec] of Object.entries(obj.chineseListeningMistakes)) {
+          if (count >= 200) break;
+          const cleanKey = rawKey.trim().slice(0, 48);
+          if (!cleanKey || !isRecord(rawRec)) continue;
+          const mode = rawRec.mode === 'phonetics' ? 'phonetics' : rawRec.mode === 'vocab' ? 'vocab' : null;
+          if (!mode) continue;
+          const missedCount =
+            typeof rawRec.missedCount === 'number' &&
+            Number.isFinite(rawRec.missedCount) &&
+            rawRec.missedCount >= 1
+              ? Math.min(999, Math.floor(rawRec.missedCount))
+              : 1;
+          const lastMissedAt =
+            typeof rawRec.lastMissedAt === 'string' && Number.isFinite(Date.parse(rawRec.lastMissedAt))
+              ? rawRec.lastMissedAt
+              : new Date(0).toISOString();
+          const lastClearedAt =
+            typeof rawRec.lastClearedAt === 'string' && Number.isFinite(Date.parse(rawRec.lastClearedAt))
+              ? rawRec.lastClearedAt
+              : undefined;
+          const itemId =
+            typeof rawRec.itemId === 'string' && rawRec.itemId.trim()
+              ? rawRec.itemId.trim().slice(0, 48)
+              : undefined;
+          const tier =
+            rawRec.tier === 1 ||
+            rawRec.tier === 2 ||
+            rawRec.tier === 3 ||
+            rawRec.tier === 4 ||
+            rawRec.tier === 5
+              ? rawRec.tier
+              : undefined;
+          sanitizedListeningMistakes[cleanKey] = {
+            mode,
+            missedCount,
+            lastMissedAt,
+            ...(lastClearedAt ? { lastClearedAt } : {}),
+            ...(itemId ? { itemId } : {}),
+            ...(tier ? { tier } : {}),
+          };
+          count += 1;
+        }
+      }
+
       return {
         ...(sanitizedCustomSpelling.length > 0
           ? { customSpellingSets: sanitizedCustomSpelling }
@@ -1493,6 +1540,9 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
           : {}),
         ...(Object.keys(sanitizedVerifiedWords).length > 0
           ? { spellingVerifiedWords: sanitizedVerifiedWords }
+          : {}),
+        ...(Object.keys(sanitizedListeningMistakes).length > 0
+          ? { chineseListeningMistakes: sanitizedListeningMistakes }
           : {}),
         ...(Object.keys(sanitizedDiagnostics).length > 0
           ? { spellingDiagnostics: sanitizedDiagnostics }

@@ -4,8 +4,10 @@ import {
   buildMathArcadeQuestion,
   type ArcadeQuestion,
 } from './arcadeQuestions';
+import { getLocalDateKey, isoToLocalDateKey } from './date';
 import { getDueReviewItems, getTrickyWords } from './mastery';
 import type { DifficultyTier, PlayerState, SubjectId } from './types';
+import { customChineseRecordToWordSet } from '../subjects/chinese/chineseCustomParser';
 import { BUILTIN_CHINESE_SETS } from '../subjects/chinese/wordSets';
 import { BUILTIN_CHINESE_RHETORIC_SETS } from '../subjects/chinese/chineseRhetoricSets';
 import { stripHanziSpoilerHint } from '../subjects/chinese/confusableDistractors';
@@ -15,6 +17,7 @@ import { BUILTIN_RADICAL_FAMILIES } from '../subjects/chinese/radicalFamilies';
 import { BUILTIN_SENTENCE_PATTERN_SETS } from '../subjects/chinese/sentencePatternSets';
 import { BUILTIN_TYPO_PUNCTUATION_SETS } from '../subjects/chinese/typoPunctuationSets';
 import type { ChineseTargetWord } from '../subjects/chinese/types';
+import { customRecordToWordSet } from '../subjects/english/customParser';
 import { BUILTIN_FIGURATIVE_SETS } from '../subjects/english/figurativeSets';
 import { ENGLISH_GRAMMAR_SETS } from '../subjects/english/grammarSets';
 import { ENGLISH_ROOT_FAMILIES } from '../subjects/english/rootFamilies';
@@ -52,7 +55,6 @@ import { generateDynamicMathItem } from '../subjects/math/mathGenerator';
 import { BUILTIN_MATH_SETS } from '../subjects/math/questSets';
 import type { MathVisualSpec } from '../subjects/math/types';
 import {
-  ALL_EXPLORE_UNIT_IDS,
   EXPLORE_GRADE_META,
   type ExploreUnit,
   type ExploreVisualSpec,
@@ -62,6 +64,24 @@ import { SOCIAL_EXPLORE_UNITS } from '../subjects/explore/socialUnits';
 
 export type { MixedWarmupMode } from './clinicCount';
 export type MixedWarmupSubjectTag = 'english' | 'math' | 'chinese' | 'logic' | 'explore';
+export type MistakeClinicSubjectFilter = 'all' | MixedWarmupSubjectTag;
+
+export interface MistakeClinicOptions {
+  subjectFilter?: MistakeClinicSubjectFilter;
+  todayOnly?: boolean;
+  todayKey?: string;
+  /** Optional raw clinicKey or `explore:<unitId>` prefix to pin as Question #1 */
+  prioritizeKey?: string;
+  /** Optional exact clinicKey subset (e.g. "只重考剛答錯的 N 題") */
+  onlyKeys?: readonly string[];
+}
+
+export interface ClinicPatientSummary {
+  total: number;
+  todayTotal: number;
+  bySubject: Record<MixedWarmupSubjectTag, number>;
+  todayBySubject: Record<MixedWarmupSubjectTag, number>;
+}
 
 export type MixedWarmupMasteryRef =
   | { kind: 'word'; word: string; subjectId: SubjectId; tier: DifficultyTier }
@@ -78,6 +98,8 @@ export interface MixedWarmupChoice {
 export interface MixedWarmupItem {
   id: string;
   subjectTag: MixedWarmupSubjectTag;
+  /** Canonical clinic lookup key for Mistake Clinic filtering, pinning, and missed-item retest */
+  clinicKey?: string;
   sourceLabelEn: string;
   sourceLabelZh: string;
   prompt: string;
@@ -473,7 +495,6 @@ function buildClockMeasureMixedItem(
   };
 }
 
-const VALID_EXPLORE_UNIT_ID_SET = new Set<string>(ALL_EXPLORE_UNIT_IDS);
 let _exploreLookup: Map<string, { unit: ExploreUnit; qIdx: number }> | null = null;
 function getExploreLookup() {
   if (!_exploreLookup) {
@@ -486,11 +507,6 @@ function getExploreLookup() {
     _exploreLookup = map;
   }
   return _exploreLookup;
-}
-
-function isValidExploreMistakeKey(word: string): boolean {
-  const m = /^explore:([a-z0-9-]+):(q[1-6])$/i.exec(word.trim());
-  return Boolean(m && VALID_EXPLORE_UNIT_ID_SET.has(m[1].toLowerCase()));
 }
 
 const BAR_MODEL_ID_SET = new Set<string>(BAR_MODEL_UNITS.map((u) => u.id));
@@ -749,70 +765,437 @@ function resolveLogicModuleIdFromKey(raw: string): LogicModuleId | null {
   return LOGIC_ID_SET.has(stripped) ? (stripped as LogicModuleId) : null;
 }
 
-function collectWeeklyExtraClinicEvents(
-  player: PlayerState,
-  alreadyIncludedKeys?: ReadonlySet<string>,
-): {
+interface WeeklyExtraClinicEvent {
   kind: 'bar-model' | 'logic' | 'sentence-pattern';
   questId: string;
   label: string;
   tier: DifficultyTier;
-}[] {
+  isToday: boolean;
+}
+
+function collectWeeklyExtraClinicEvents(
+  player: PlayerState,
+  alreadyIncludedKeys?: ReadonlySet<string>,
+  todayKey?: string,
+): WeeklyExtraClinicEvent[] {
   const events = player.weeklyMistakeEvents ?? [];
-  const seen = new Set<string>(alreadyIncludedKeys ? Array.from(alreadyIncludedKeys) : []);
-  const out: {
-    kind: 'bar-model' | 'logic' | 'sentence-pattern';
-    questId: string;
-    label: string;
-    tier: DifficultyTier;
-  }[] = [];
+  const skip = new Set<string>(alreadyIncludedKeys ? Array.from(alreadyIncludedKeys) : []);
+  const byQuestId = new Map<string, WeeklyExtraClinicEvent>();
   for (const ev of events) {
     const qid = (ev.sourceQuestId || ev.itemKey || '').trim();
-    if (!qid || seen.has(qid)) continue;
+    if (!qid || skip.has(qid)) continue;
+    const isToday = Boolean(todayKey && ev.dateKey === todayKey);
+    const existing = byQuestId.get(qid);
+    if (existing) {
+      if (isToday) existing.isToday = true;
+      continue;
+    }
     if (BAR_MODEL_ID_SET.has(qid)) {
-      seen.add(qid);
-      out.push({ kind: 'bar-model', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+      byQuestId.set(qid, {
+        kind: 'bar-model',
+        questId: qid,
+        label: ev.label || qid,
+        tier: ev.tier ?? 3,
+        isToday,
+      });
     } else if (resolveLogicModuleIdFromKey(qid)) {
-      seen.add(qid);
-      out.push({ kind: 'logic', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+      byQuestId.set(qid, {
+        kind: 'logic',
+        questId: qid,
+        label: ev.label || qid,
+        tier: ev.tier ?? 3,
+        isToday,
+      });
     } else if (BUILTIN_SENTENCE_PATTERN_SETS.some((s) => s.id === qid)) {
-      seen.add(qid);
-      out.push({ kind: 'sentence-pattern', questId: qid, label: ev.label || qid, tier: ev.tier ?? 3 });
+      byQuestId.set(qid, {
+        kind: 'sentence-pattern',
+        questId: qid,
+        label: ev.label || qid,
+        tier: ev.tier ?? 3,
+        isToday,
+      });
     }
   }
-  return out;
+  return Array.from(byQuestId.values());
+}
+
+interface MistakeClinicCandidate {
+  subjectTag: MixedWarmupSubjectTag;
+  clinicKey: string;
+  isToday: boolean;
+  priority: number;
+  build: (seq: number, rng: () => number, seed: number, cmUsedIds: Set<string>) => MixedWarmupItem;
+}
+
+function getCustomWordLookups(player: PlayerState): {
+  customEn: Map<string, { word: TargetWord; setWords: TargetWord[] }>;
+  customZh: Map<string, { word: ChineseTargetWord; setWords: ChineseTargetWord[] }>;
+} {
+  const customEn = new Map<string, { word: TargetWord; setWords: TargetWord[] }>();
+  const customZh = new Map<string, { word: ChineseTargetWord; setWords: ChineseTargetWord[] }>();
+  for (const rec of player.customWordSets ?? []) {
+    if (rec.subjectId === 'chinese') {
+      const ws = customChineseRecordToWordSet(rec);
+      for (const w of ws.words) {
+        if (!customZh.has(w.word)) customZh.set(w.word, { word: w, setWords: ws.words });
+      }
+    } else {
+      const ws = customRecordToWordSet(rec);
+      for (const w of ws.words) {
+        const k = w.word.toLowerCase();
+        if (!customEn.has(k)) customEn.set(k, { word: w, setWords: ws.words });
+      }
+    }
+  }
+  return { customEn, customZh };
+}
+
+function collectMistakeClinicCandidates(
+  player: PlayerState,
+  todayKey: string = getLocalDateKey(),
+): MistakeClinicCandidate[] {
+  const enLookup = getEnglishLookup();
+  const enExtra = getEnglishExtraClinicLookup();
+  const zhLookup = getChineseLookup();
+  const zhExtra = getChineseExtraClinicLookup();
+  const mathLookup = getMathLookup();
+  const exploreLookup = getExploreLookup();
+  const { customEn, customZh } = getCustomWordLookups(player);
+
+  const candidates: MistakeClinicCandidate[] = [];
+
+  for (const rec of getTrickyWords(player.wordMastery, 'english')) {
+    const keyLower = rec.word.toLowerCase();
+    const isToday = Boolean(rec.lastMissedAt && isoToLocalDateKey(rec.lastMissedAt) === todayKey);
+    const hit = enLookup.get(keyLower) ?? customEn.get(keyLower);
+    if (hit) {
+      candidates.push({
+        subjectTag: 'english',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) =>
+          buildTargetedEnglishItem(
+            hit.word,
+            hit.setWords,
+            seq,
+            `Clinic · Missed ${rec.missed}×`,
+            `英文急救 · 曾錯 ${rec.missed} 次`,
+            rng,
+          ),
+      });
+      continue;
+    }
+    const extraBuilder = enExtra.get(keyLower);
+    if (extraBuilder) {
+      candidates.push({
+        subjectTag: 'english',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) => extraBuilder(seq, rec.missed, rng),
+      });
+    }
+  }
+
+  for (const rec of getTrickyWords(player.wordMastery, 'chinese')) {
+    const isToday = Boolean(rec.lastMissedAt && isoToLocalDateKey(rec.lastMissedAt) === todayKey);
+    const expHit = exploreLookup.get(rec.word.toLowerCase());
+    if (expHit) {
+      const { unit, qIdx } = expHit;
+      const q = unit.questions[qIdx];
+      const domainLabel = unit.domain === 'science' ? '自然急救' : '社會急救';
+      candidates.push({
+        subjectTag: 'explore',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) => {
+          const indices = shuffleWithRng([0, 1, 2, 3], rng);
+          return {
+            id: `clinic-explore-${seq}-${unit.id}-${q.id}`,
+            subjectTag: 'explore',
+            sourceLabelEn: `Clinic · Explore (${rec.missed}×)`,
+            sourceLabelZh: `${domainLabel} · 曾錯 ${rec.missed} 次`,
+            prompt: q.prompt,
+            promptZhuyin: q.promptZhuyin,
+            subHint: `${unit.emoji} ${unit.domain === 'science' ? '自然科學實驗室' : '台灣社會探索館'} · ${EXPLORE_GRADE_META[unit.tier].shortLabel}`,
+            speakText: q.prompt,
+            speakLang: 'zh-TW',
+            exploreVisual: q.visual,
+            choices: indices.map((origIdx, i) => ({
+              id: `opt-${i}`,
+              label: q.choices[origIdx],
+            })),
+            correctIndex: indices.indexOf(q.correctIndex),
+            explanation: q.explanation,
+            masteryRef: {
+              kind: 'word',
+              word: rec.word,
+              subjectId: 'chinese',
+              tier: unit.tier,
+            },
+          };
+        },
+      });
+      continue;
+    }
+
+    const hit = zhLookup.get(rec.word) ?? customZh.get(rec.word);
+    if (hit) {
+      candidates.push({
+        subjectTag: 'chinese',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) =>
+          buildTargetedChineseItem(
+            hit.word,
+            hit.setWords,
+            seq,
+            `Clinic · Missed ${rec.missed}×`,
+            `中文急救 · 曾錯 ${rec.missed} 次`,
+            rng,
+          ),
+      });
+      continue;
+    }
+
+    const extraBuilder = zhExtra.get(rec.word);
+    if (extraBuilder) {
+      candidates.push({
+        subjectTag: 'chinese',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) => extraBuilder(seq, rec.missed, rng),
+      });
+    }
+  }
+
+  for (const rec of getTrickyWords(player.wordMastery, 'math')) {
+    const isToday = Boolean(rec.lastMissedAt && isoToLocalDateKey(rec.lastMissedAt) === todayKey);
+    const cmUnitId = matchClockMeasureUnitFromSkillKey(rec.word);
+    if (cmUnitId) {
+      candidates.push({
+        subjectTag: 'math',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng, _seed, cmUsedIds) =>
+          buildClockMeasureMixedItem(
+            cmUnitId,
+            rec.word,
+            rec.tier,
+            seq,
+            `Clinic · Clock & Measure (${rec.missed}×)`,
+            `時鐘度量衡急救 · 曾錯 ${rec.missed} 次`,
+            rng,
+            cmUsedIds,
+          ),
+      });
+      continue;
+    }
+    if (BAR_MODEL_ID_SET.has(rec.word)) {
+      const bmKind = rec.word as BarModelKind;
+      candidates.push({
+        subjectTag: 'math',
+        clinicKey: rec.word,
+        isToday,
+        priority: rec.missed * 10 - rec.correctFirstTry,
+        build: (seq, rng) => {
+          const bq = generateBarModelQuestion(bmKind, seq, rng);
+          const shuffled = shuffleWithRng(bq.choices, rng);
+          return {
+            id: `clinic-bm-${seq}-${bq.id}`,
+            subjectTag: 'math',
+            sourceLabelEn: `Clinic · Bar Model (${rec.missed}×)`,
+            sourceLabelZh: `線段圖急救 · 曾錯 ${rec.missed} 次`,
+            prompt: bq.storyPrompt,
+            subHint: bq.step1Question,
+            barModelVisual: bq.visual,
+            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
+            explanation: bq.explanation,
+            masteryRef: { kind: 'word', word: rec.word, subjectId: 'math', tier: rec.tier },
+          };
+        },
+      });
+      continue;
+    }
+    const hit = mathLookup.get(rec.word.toLowerCase());
+    if (!hit) continue;
+    candidates.push({
+      subjectTag: 'math',
+      clinicKey: rec.word,
+      isToday,
+      priority: rec.missed * 10 - rec.correctFirstTry,
+      build: (seq, rng) => {
+        const dynamic = generateDynamicMathItem(hit.skill, rng);
+        const allChoices = shuffleWithRng([dynamic.correctAnswer, ...dynamic.distractors], rng);
+        return {
+          id: `clinic-math-${seq}-${dynamic.id}`,
+          subjectTag: 'math',
+          sourceLabelEn: `Clinic · Missed ${rec.missed}×`,
+          sourceLabelZh: `數學急救 · 曾錯 ${rec.missed} 次`,
+          prompt: dynamic.sprintPrompt,
+          subHint: `${hit.setTitle} · Grade ${dynamic.tier + 1}`,
+          mathVisual: dynamic.sprintVisual,
+          revealMathVisualOnFeedback: dynamic.revealVisualOnFeedback,
+          choices: allChoices.map((label, idx) => ({ id: `opt-${idx}`, label })),
+          correctIndex: allChoices.indexOf(dynamic.correctAnswer),
+          explanation: dynamic.explanation,
+          masteryRef: {
+            kind: 'word',
+            word: hit.skill.skillLabel,
+            subjectId: 'math',
+            tier: hit.skill.tier,
+          },
+        };
+      },
+    });
+  }
+
+  for (const wf of getWeakMathFacts(player)) {
+    if (wf.severity < 100) continue; // Only red 'needs-focus' facts in Mistake Clinic
+    const factKey = getFactHeatmapKey(wf.a, wf.b, wf.op);
+    candidates.push({
+      subjectTag: 'math',
+      clinicKey: `math-fact:${factKey}`,
+      // FactMasteryEntry has no per-miss timestamp; keep honestly under "All" rather than fabricating today
+      isToday: false,
+      priority: wf.severity,
+      build: (seq, rng) =>
+        buildMathFactItem(
+          wf.a,
+          wf.b,
+          seq,
+          wf.op === 'division' ? 'Clinic · Division Fact Heal' : 'Clinic · Fact Heal',
+          wf.op === 'division' ? '除法心算急救 · 弱點補強' : '乘法心算急救 · 弱點補強',
+          rng,
+          wf.op,
+        ),
+    });
+  }
+
+  // Wave 4: Route Bar Model, Logic Lab, and Sentence Pattern mistakes logged in weeklyMistakeEvents
+  const alreadyIncludedKeys = new Set<string>([
+    ...getTrickyWords(player.wordMastery, 'math').map((r) => r.word),
+    ...getTrickyWords(player.wordMastery, 'chinese').map((r) => r.word),
+  ]);
+  for (const extra of collectWeeklyExtraClinicEvents(player, alreadyIncludedKeys, todayKey)) {
+    if (extra.kind === 'bar-model') {
+      const bmKind = extra.questId as BarModelKind;
+      candidates.push({
+        subjectTag: 'math',
+        clinicKey: extra.questId,
+        isToday: extra.isToday,
+        priority: 25,
+        build: (seq, rng) => {
+          const bq = generateBarModelQuestion(bmKind, seq, rng);
+          const shuffled = shuffleWithRng(bq.choices, rng);
+          return {
+            id: `clinic-bm-ev-${seq}-${bq.id}`,
+            subjectTag: 'math',
+            sourceLabelEn: 'Clinic · Bar Model',
+            sourceLabelZh: '線段圖常錯急救',
+            prompt: bq.storyPrompt,
+            subHint: bq.step1Question,
+            barModelVisual: bq.visual,
+            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
+            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
+            explanation: bq.explanation,
+            masteryRef: { kind: 'weekly-event', questId: extra.questId },
+          };
+        },
+      });
+    } else if (extra.kind === 'logic') {
+      const modId = resolveLogicModuleIdFromKey(extra.questId);
+      if (modId) {
+        candidates.push({
+          subjectTag: 'logic',
+          clinicKey: extra.questId,
+          isToday: extra.isToday,
+          priority: 25,
+          build: (seq, _rng, seed) => {
+            const qSeed = Math.abs(((seed || 54321) * 41 + seq * 89) | 0) + 1;
+            const lq = SPATIAL_ID_SET.has(modId)
+              ? generateSpatialQuestion(modId as SpatialModuleId, qSeed)
+              : generateLogicReasoningQuestion(modId as LogicReasoningModuleId, qSeed);
+            return {
+              ...logicQuestionToMixedItem(lq, true),
+              id: `clinic-logic-${seq}-${lq.id}`,
+              sourceLabelEn: 'Clinic · Logic & Spatial',
+              sourceLabelZh: '邏輯空間常錯急救',
+              masteryRef: { kind: 'weekly-event', questId: extra.questId },
+            };
+          },
+        });
+      }
+    } else if (extra.kind === 'sentence-pattern') {
+      const spBuilder = zhExtra.get(extra.questId);
+      if (spBuilder) {
+        candidates.push({
+          subjectTag: 'chinese',
+          clinicKey: extra.questId,
+          isToday: extra.isToday,
+          priority: 25,
+          build: (seq, rng) => ({
+            ...spBuilder(seq, 1, rng),
+            masteryRef: { kind: 'weekly-event', questId: extra.questId },
+          }),
+        });
+      }
+    }
+  }
+
+  return candidates;
 }
 
 /**
  * Counts how many active mistakes / weak spots are currently waiting in the Mistake Clinic.
  */
 export function countClinicPatients(player: PlayerState): number {
-  const enLookup = getEnglishLookup();
-  const enExtra = getEnglishExtraClinicLookup();
-  const zhLookup = getChineseLookup();
-  const zhExtra = getChineseExtraClinicLookup();
-  const mathLookup = getMathLookup();
+  return collectMistakeClinicCandidates(player).length;
+}
 
-  const trickyEn = getTrickyWords(player.wordMastery, 'english').filter(
-    (r) => enLookup.has(r.word.toLowerCase()) || enExtra.has(r.word.toLowerCase()),
-  );
-  const trickyZh = getTrickyWords(player.wordMastery, 'chinese').filter(
-    (r) => zhLookup.has(r.word) || isValidExploreMistakeKey(r.word) || zhExtra.has(r.word),
-  );
-  const trickyMath = getTrickyWords(player.wordMastery, 'math').filter(
-    (r) =>
-      mathLookup.has(r.word.toLowerCase()) ||
-      matchClockMeasureUnitFromSkillKey(r.word) !== null ||
-      BAR_MODEL_ID_SET.has(r.word),
-  );
-  const weakFacts = getWeakMathFacts(player).filter((f) => f.severity >= 100);
-  const alreadyIncluded = new Set<string>([
-    ...trickyMath.map((r) => r.word),
-    ...trickyZh.map((r) => r.word),
-  ]);
-  const extraEvents = collectWeeklyExtraClinicEvents(player, alreadyIncluded);
-
-  return trickyEn.length + trickyZh.length + trickyMath.length + weakFacts.length + extraEvents.length;
+/**
+ * Summarizes active Mistake Clinic patients per subject tag and today's misses,
+ * backed by the exact same candidate collector as `buildMistakeClinicSession`.
+ */
+export function summarizeClinicPatients(
+  player: PlayerState,
+  todayKey: string = getLocalDateKey(),
+): ClinicPatientSummary {
+  const bySubject: Record<MixedWarmupSubjectTag, number> = {
+    english: 0,
+    math: 0,
+    chinese: 0,
+    explore: 0,
+    logic: 0,
+  };
+  const todayBySubject: Record<MixedWarmupSubjectTag, number> = {
+    english: 0,
+    math: 0,
+    chinese: 0,
+    explore: 0,
+    logic: 0,
+  };
+  const candidates = collectMistakeClinicCandidates(player, todayKey);
+  let todayTotal = 0;
+  for (const c of candidates) {
+    bySubject[c.subjectTag] += 1;
+    if (c.isToday) {
+      todayBySubject[c.subjectTag] += 1;
+      todayTotal += 1;
+    }
+  }
+  return {
+    total: candidates.length,
+    todayTotal,
+    bySubject,
+    todayBySubject,
+  };
 }
 
 /**
@@ -1054,271 +1437,71 @@ export function buildDailyMixedWarmup(
  * from the student's active tricky EN/ZH/Math words and red/needs-focus 2–12 math facts.
  * Returns an empty array when the student has zero active mistakes!
  */
+function matchesClinicKey(candidateKey: string, targetKey: string): boolean {
+  const cLower = candidateKey.trim().toLowerCase();
+  const tLower = targetKey.trim().toLowerCase();
+  if (!cLower || !tLower) return false;
+  if (cLower === tLower) return true;
+  // Support Explore unit-level pinning (e.g. `explore:sci-g4-1` matches `explore:sci-g4-1:q2`)
+  if (tLower.startsWith('explore:') && cLower.startsWith(`${tLower}:`)) return true;
+  // Support Logic module prefix tolerance (`logic-pattern-matrix` vs `pattern-matrix`)
+  const cMod = resolveLogicModuleIdFromKey(cLower);
+  const tMod = resolveLogicModuleIdFromKey(tLower);
+  if (cMod && tMod && cMod === tMod) return true;
+  return false;
+}
+
+/**
+ * Builds up to `maxItems` (default 6) Mistake Clinic healing questions drawn exclusively
+ * from the student's active tricky EN/ZH/Math/Explore/Logic mistakes and red 2–12 math facts.
+ * Supports subject filtering, today-only filtering, pinning a target weak spot as Q1, and
+ * retesting an exact subset of missed keys from the prior clinic round.
+ */
 export function buildMistakeClinicSession(
   player: PlayerState,
   seed: number,
   maxItems = 6,
+  options?: MistakeClinicOptions,
 ): MixedWarmupItem[] {
   const rng = mulberry32(seed || 54321);
-  const enLookup = getEnglishLookup();
-  const enExtra = getEnglishExtraClinicLookup();
-  const zhLookup = getChineseLookup();
-  const zhExtra = getChineseExtraClinicLookup();
-  const mathLookup = getMathLookup();
+  const todayKey = options?.todayKey ?? getLocalDateKey();
+  const subjectFilter = options?.subjectFilter ?? 'all';
+  const todayOnly = Boolean(options?.todayOnly);
+  const prioritizeKey = options?.prioritizeKey?.trim() || undefined;
+  const onlyKeys =
+    options?.onlyKeys && options.onlyKeys.length > 0 ? options.onlyKeys : undefined;
 
-  interface Candidate {
-    priority: number;
-    build: (seq: number) => MixedWarmupItem;
-  }
+  let candidates = collectMistakeClinicCandidates(player, todayKey);
 
-  const candidates: Candidate[] = [];
-
-  for (const rec of getTrickyWords(player.wordMastery, 'english')) {
-    const keyLower = rec.word.toLowerCase();
-    const hit = enLookup.get(keyLower);
-    if (hit) {
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) =>
-          buildTargetedEnglishItem(
-            hit.word,
-            hit.setWords,
-            seq,
-            `Clinic · Missed ${rec.missed}×`,
-            `英文急救 · 曾錯 ${rec.missed} 次`,
-            rng,
-          ),
-      });
-      continue;
+  if (onlyKeys) {
+    candidates = candidates.filter((c) => onlyKeys.some((k) => matchesClinicKey(c.clinicKey, k)));
+  } else {
+    if (subjectFilter !== 'all') {
+      candidates = candidates.filter((c) => c.subjectTag === subjectFilter);
     }
-    const extraBuilder = enExtra.get(keyLower);
-    if (extraBuilder) {
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) => extraBuilder(seq, rec.missed, rng),
-      });
+    if (todayOnly) {
+      candidates = candidates.filter((c) => c.isToday);
     }
   }
 
-  const exploreLookup = getExploreLookup();
-  for (const rec of getTrickyWords(player.wordMastery, 'chinese')) {
-    const expHit = exploreLookup.get(rec.word.toLowerCase());
-    if (expHit) {
-      const { unit, qIdx } = expHit;
-      const q = unit.questions[qIdx];
-      const domainLabel = unit.domain === 'science' ? '自然急救' : '社會急救';
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) => {
-          const indices = shuffleWithRng([0, 1, 2, 3], rng);
-          return {
-            id: `clinic-explore-${seq}-${unit.id}-${q.id}`,
-            subjectTag: 'explore',
-            sourceLabelEn: `Clinic · Explore (${rec.missed}×)`,
-            sourceLabelZh: `${domainLabel} · 曾錯 ${rec.missed} 次`,
-            prompt: q.prompt,
-            promptZhuyin: q.promptZhuyin,
-            subHint: `${unit.emoji} ${unit.domain === 'science' ? '自然科學實驗室' : '台灣社會探索館'} · ${EXPLORE_GRADE_META[unit.tier].shortLabel}`,
-            speakText: q.prompt,
-            speakLang: 'zh-TW',
-            exploreVisual: q.visual,
-            choices: indices.map((origIdx, i) => ({
-              id: `opt-${i}`,
-              label: q.choices[origIdx],
-            })),
-            correctIndex: indices.indexOf(q.correctIndex),
-            explanation: q.explanation,
-            masteryRef: {
-              kind: 'word',
-              word: rec.word,
-              subjectId: 'chinese',
-              tier: unit.tier,
-            },
-          };
-        },
-      });
-      continue;
-    }
+  if (candidates.length === 0) return [];
 
-    const hit = zhLookup.get(rec.word);
-    if (hit) {
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) =>
-          buildTargetedChineseItem(
-            hit.word,
-            hit.setWords,
-            seq,
-            `Clinic · Missed ${rec.missed}×`,
-            `中文急救 · 曾錯 ${rec.missed} 次`,
-            rng,
-          ),
-      });
-      continue;
-    }
-
-    const extraBuilder = zhExtra.get(rec.word);
-    if (extraBuilder) {
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) => extraBuilder(seq, rec.missed, rng),
-      });
-    }
-  }
+  const ranked = candidates.map((c) => ({
+    ...c,
+    effectivePriority:
+      prioritizeKey && matchesClinicKey(c.clinicKey, prioritizeKey)
+        ? c.priority + 100_000
+        : c.priority,
+  }));
+  ranked.sort((a, b) => b.effectivePriority - a.effectivePriority);
 
   const cmUsedIds = new Set<string>();
-  for (const rec of getTrickyWords(player.wordMastery, 'math')) {
-    const cmUnitId = matchClockMeasureUnitFromSkillKey(rec.word);
-    if (cmUnitId) {
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) =>
-          buildClockMeasureMixedItem(
-            cmUnitId,
-            rec.word,
-            rec.tier,
-            seq,
-            `Clinic · Clock & Measure (${rec.missed}×)`,
-            `時鐘度量衡急救 · 曾錯 ${rec.missed} 次`,
-            rng,
-            cmUsedIds,
-          ),
-      });
-      continue;
-    }
-    if (BAR_MODEL_ID_SET.has(rec.word)) {
-      const bmKind = rec.word as BarModelKind;
-      candidates.push({
-        priority: rec.missed * 10 - rec.correctFirstTry,
-        build: (seq) => {
-          const bq = generateBarModelQuestion(bmKind, seq, rng);
-          const shuffled = shuffleWithRng(bq.choices, rng);
-          return {
-            id: `clinic-bm-${seq}-${bq.id}`,
-            subjectTag: 'math',
-            sourceLabelEn: `Clinic · Bar Model (${rec.missed}×)`,
-            sourceLabelZh: `線段圖急救 · 曾錯 ${rec.missed} 次`,
-            prompt: bq.storyPrompt,
-            subHint: bq.step1Question,
-            barModelVisual: bq.visual,
-            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
-            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
-            explanation: bq.explanation,
-            masteryRef: { kind: 'word', word: rec.word, subjectId: 'math', tier: rec.tier },
-          };
-        },
-      });
-      continue;
-    }
-    const hit = mathLookup.get(rec.word.toLowerCase());
-    if (!hit) continue;
-    candidates.push({
-      priority: rec.missed * 10 - rec.correctFirstTry,
-      build: (seq) => {
-        const dynamic = generateDynamicMathItem(hit.skill, rng);
-        const allChoices = shuffleWithRng([dynamic.correctAnswer, ...dynamic.distractors], rng);
-        return {
-          id: `clinic-math-${seq}-${dynamic.id}`,
-          subjectTag: 'math',
-          sourceLabelEn: `Clinic · Missed ${rec.missed}×`,
-          sourceLabelZh: `數學急救 · 曾錯 ${rec.missed} 次`,
-          prompt: dynamic.sprintPrompt,
-          subHint: `${hit.setTitle} · Grade ${dynamic.tier + 1}`,
-          mathVisual: dynamic.sprintVisual,
-          revealMathVisualOnFeedback: dynamic.revealVisualOnFeedback,
-          choices: allChoices.map((label, idx) => ({ id: `opt-${idx}`, label })),
-          correctIndex: allChoices.indexOf(dynamic.correctAnswer),
-          explanation: dynamic.explanation,
-          masteryRef: {
-            kind: 'word',
-            word: hit.skill.skillLabel,
-            subjectId: 'math',
-            tier: hit.skill.tier,
-          },
-        };
-      },
-    });
-  }
-
-  for (const wf of getWeakMathFacts(player)) {
-    if (wf.severity < 100) continue; // Only red 'needs-focus' facts in Mistake Clinic
-    candidates.push({
-      priority: wf.severity,
-      build: (seq) =>
-        buildMathFactItem(
-          wf.a,
-          wf.b,
-          seq,
-          wf.op === 'division' ? 'Clinic · Division Fact Heal' : 'Clinic · Fact Heal',
-          wf.op === 'division' ? '除法心算急救 · 弱點補強' : '乘法心算急救 · 弱點補強',
-          rng,
-          wf.op,
-        ),
-    });
-  }
-
-  // Wave 4: Route Bar Model, Logic Lab, and Sentence Pattern mistakes logged in weeklyMistakeEvents
-  const alreadyIncludedKeys = new Set<string>([
-    ...getTrickyWords(player.wordMastery, 'math').map((r) => r.word),
-    ...getTrickyWords(player.wordMastery, 'chinese').map((r) => r.word),
-  ]);
-  for (const extra of collectWeeklyExtraClinicEvents(player, alreadyIncludedKeys)) {
-    if (extra.kind === 'bar-model') {
-      const bmKind = extra.questId as BarModelKind;
-      candidates.push({
-        priority: 25,
-        build: (seq) => {
-          const bq = generateBarModelQuestion(bmKind, seq, rng);
-          const shuffled = shuffleWithRng(bq.choices, rng);
-          return {
-            id: `clinic-bm-ev-${seq}-${bq.id}`,
-            subjectTag: 'math',
-            sourceLabelEn: 'Clinic · Bar Model',
-            sourceLabelZh: '線段圖常錯急救',
-            prompt: bq.storyPrompt,
-            subHint: bq.step1Question,
-            barModelVisual: bq.visual,
-            choices: shuffled.map((label, idx) => ({ id: `opt-${idx}`, label })),
-            correctIndex: Math.max(0, shuffled.indexOf(bq.correctChoice)),
-            explanation: bq.explanation,
-            masteryRef: { kind: 'weekly-event', questId: extra.questId },
-          };
-        },
-      });
-    } else if (extra.kind === 'logic') {
-      const modId = resolveLogicModuleIdFromKey(extra.questId);
-      if (modId) {
-        candidates.push({
-          priority: 25,
-          build: (seq) => {
-            const qSeed = Math.abs(((seed || 54321) * 41 + seq * 89) | 0) + 1;
-            const lq = SPATIAL_ID_SET.has(modId)
-              ? generateSpatialQuestion(modId as SpatialModuleId, qSeed)
-              : generateLogicReasoningQuestion(modId as LogicReasoningModuleId, qSeed);
-            return {
-              ...logicQuestionToMixedItem(lq, true),
-              id: `clinic-logic-${seq}-${lq.id}`,
-              sourceLabelEn: 'Clinic · Logic & Spatial',
-              sourceLabelZh: '邏輯空間常錯急救',
-              masteryRef: { kind: 'weekly-event', questId: extra.questId },
-            };
-          },
-        });
-      }
-    } else if (extra.kind === 'sentence-pattern') {
-      const spBuilder = zhExtra.get(extra.questId);
-      if (spBuilder) {
-        candidates.push({
-          priority: 25,
-          build: (seq) => ({
-            ...spBuilder(seq, 1, rng),
-            masteryRef: { kind: 'weekly-event', questId: extra.questId },
-          }),
-        });
-      }
-    }
-  }
-
-  candidates.sort((a, b) => b.priority - a.priority);
-  return candidates.slice(0, maxItems).map((c, idx) => c.build(idx + 1));
+  const safeMax = Math.max(1, Math.floor(maxItems));
+  return ranked.slice(0, safeMax).map((c, idx) => {
+    const built = c.build(idx + 1, rng, seed, cmUsedIds);
+    return {
+      ...built,
+      clinicKey: c.clinicKey,
+    };
+  });
 }

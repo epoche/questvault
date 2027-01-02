@@ -364,6 +364,17 @@ export interface SpellingVerifiedRecord {
   tileOnly?: boolean;
 }
 
+export interface ChineseListeningMistakeRecord {
+  mode: 'vocab' | 'phonetics';
+  missedCount: number;
+  lastMissedAt: string;
+  /** Set when passed cleanly in listening mode; if >= lastMissedAt, graduated out of active mistakes */
+  lastClearedAt?: string;
+  /** For phonetics items: HeritagePhoneticItem.id */
+  itemId?: string;
+  tier?: DifficultyTier;
+}
+
 export interface SpellingDiagnosticRecord {
   bestQuickPct: number;
   quickAttempts: number;
@@ -727,6 +738,8 @@ export interface PlayerState {
   bestSpellOffScore?: number;
   spellingWordFlags?: Record<string, SpellingWordFlag>;
   spellingVerifiedWords?: Record<string, SpellingVerifiedRecord>;
+  /** Audio-first Chinese listening & heritage phonetics mistake ledger (CRDT-safe via lastMissedAt vs lastClearedAt) */
+  chineseListeningMistakes?: Record<string, ChineseListeningMistakeRecord>;
   spellingDiagnostics?: Partial<Record<'one-bee' | 'two-bee' | 'three-bee', SpellingDiagnosticRecord>>;
   spellingDiagnosticDailyTokens?: BlitzDailyTokens;
   spellingPreferredSessionSize?: SpellingDiagnosticSessionSize;

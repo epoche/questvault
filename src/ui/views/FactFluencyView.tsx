@@ -15,11 +15,14 @@ import { audioService } from '../../core/audio';
 import type { FactMasteryEntry } from '../../core/types';
 import {
   buildFactFluencyRound,
+  buildFactRoundFromKeys,
+  buildWeakOnlyFactRound,
   calculateFactFluencyRawTokens,
   classifyHeatmapCell,
   FACT_FLUENCY_DAILY_TOKEN_CAP,
   FACT_FLUENCY_ROUND_SIZE,
   getFactHeatmapKey,
+  getRedMathFactStats,
   recordFactAttempt,
   type FactFluencyQuestion,
   type FactOperationMode,
@@ -39,6 +42,8 @@ export interface FactFluencyCompletionPayload {
 interface FactFluencyViewProps {
   factMastery?: Record<string, FactMasteryEntry>;
   fluencyTokensToday: number;
+  initialWeakOnly?: boolean;
+  returnLabel?: string;
   onComplete: (
     payload: FactFluencyCompletionPayload,
   ) => { tokensAwarded: number; remainingDailyCap: number };
@@ -96,17 +101,31 @@ const MODE_OPTIONS: {
 export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
   factMastery,
   fluencyTokensToday,
+  initialWeakOnly = false,
+  returnLabel,
   onComplete,
   onExit,
   onGoToMarket,
 }) => {
   const { isZh, t } = useChildLabels();
-  const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
+  const initialWeakQuestions = useMemo(
+    () => (initialWeakOnly ? buildWeakOnlyFactRound(factMastery, 12) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>(() =>
+    initialWeakOnly && initialWeakQuestions.length > 0 ? 'playing' : 'setup',
+  );
   const [mode, setMode] = useState<FactOperationMode>('multiplication');
+  const [roundKind, setRoundKind] = useState<'standard' | 'weak-only' | 'missed-retest'>(() =>
+    initialWeakOnly && initialWeakQuestions.length > 0 ? 'weak-only' : 'standard',
+  );
   const [heatmapOp, setHeatmapOp] = useState<'multiplication' | 'division'>('multiplication');
   const [showHeatmap, setShowHeatmap] = useState(true);
 
-  const [questions, setQuestions] = useState<FactFluencyQuestion[]>([]);
+  const [questions, setQuestions] = useState<FactFluencyQuestion[]>(() =>
+    initialWeakOnly && initialWeakQuestions.length > 0 ? initialWeakQuestions : [],
+  );
   const [qIdx, setQIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -116,6 +135,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
   );
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: number } | null>(null);
   const [correctFlash, setCorrectFlash] = useState<string | null>(null);
+  const [lastMissedKeys, setLastMissedKeys] = useState<string[]>([]);
   const [awardResult, setAwardResult] = useState<{
     tokensAwarded: number;
     remainingDailyCap: number;
@@ -124,6 +144,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
   const answeringRef = useRef(false);
   const advancingRef = useRef(false);
   const settledRef = useRef(false);
+  const missedKeysRef = useRef<string[]>([]);
   const qStartRef = useRef<number>(Date.now());
   const timerRef = useRef<number | null>(null);
 
@@ -142,6 +163,8 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
     }
   }, [wrongFeedback]);
 
+  const redStats = useMemo(() => getRedMathFactStats(sessionMastery), [sessionMastery]);
+
   const heatmapStats = useMemo(() => {
     let mastered = 0;
     let building = 0;
@@ -157,10 +180,15 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
     return { mastered, building, focus, total: 121 };
   }, [heatmapOp, sessionMastery]);
 
-  const startRound = (targetMode: FactOperationMode = mode) => {
+  const launchQuestions = (
+    round: FactFluencyQuestion[],
+    nextKind: 'standard' | 'weak-only' | 'missed-retest',
+    targetMode?: FactOperationMode,
+  ) => {
+    if (round.length === 0) return;
     clearTimer();
-    const round = buildFactFluencyRound(targetMode, sessionMastery, FACT_FLUENCY_ROUND_SIZE);
-    setMode(targetMode);
+    if (targetMode) setMode(targetMode);
+    setRoundKind(nextKind);
     setQuestions(round);
     setQIdx(0);
     setCorrectCount(0);
@@ -168,13 +196,32 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
     setTotalMs(0);
     setWrongFeedback(null);
     setCorrectFlash(null);
+    setLastMissedKeys([]);
     setAwardResult(null);
     answeringRef.current = false;
     advancingRef.current = false;
     settledRef.current = false;
+    missedKeysRef.current = [];
     qStartRef.current = Date.now();
     audioService.playToken();
     setPhase('playing');
+  };
+
+  const startRound = (targetMode: FactOperationMode = mode) => {
+    const round = buildFactFluencyRound(targetMode, sessionMastery, FACT_FLUENCY_ROUND_SIZE);
+    launchQuestions(round, 'standard', targetMode);
+  };
+
+  const startWeakOnlyRound = () => {
+    const round = buildWeakOnlyFactRound(sessionMastery, 12);
+    if (round.length === 0) return;
+    launchQuestions(round, 'weak-only', round[0].mode);
+  };
+
+  const startMissedRetestRound = (keys: readonly string[]) => {
+    const round = buildFactRoundFromKeys(keys);
+    if (round.length === 0) return;
+    launchQuestions(round, 'missed-retest', round[0].mode);
   };
 
   const finishRound = useCallback(
@@ -192,6 +239,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
         rawTokensEarned: rawTokens,
         updatedMastery: finalMastery,
       });
+      setLastMissedKeys([...missedKeysRef.current]);
       setAwardResult(res);
       if (res.tokensAwarded > 0) audioService.playChest();
       else audioService.playCorrect(3);
@@ -247,6 +295,9 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
         advanceQuestion(nextCorrect, nextTotalMs, nextMastery);
       }, 450);
     } else {
+      if (currentQ.factKey && !missedKeysRef.current.includes(currentQ.factKey)) {
+        missedKeysRef.current = [...missedKeysRef.current, currentQ.factKey];
+      }
       setStreak(0);
       setWrongFeedback({ chosen: val });
       audioService.playNudge();
@@ -272,7 +323,7 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             className="qv-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl border-2 border-[#E5DFD3] bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-[#57534E]"
           >
             <X className="h-4 w-4" />
-            <span>{t('Back', '返回')}</span>
+            <span>{returnLabel ?? t('Back', '返回')}</span>
           </button>
           <span className="rounded-full bg-[#ECFDF5] border border-[#6EE7B7] px-3 py-1 text-xs font-extrabold text-[#047857] tabular-nums">
             {isZh
@@ -332,15 +383,33 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => startRound(mode)}
-            className="qv-arcade-btn w-full min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#059669] text-white font-display text-base sm:text-lg font-extrabold inline-flex items-center justify-center gap-2"
-            style={{ borderBottomColor: '#065F46' }}
-          >
-            <Play className="h-5 w-5 fill-current" />
-            <span>{t('Start 10-Fact Lightning Round!', '開始 10 題閃電心算！')}</span>
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() => startRound(mode)}
+              className="qv-arcade-btn flex-1 min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#059669] text-white font-display text-base sm:text-lg font-extrabold inline-flex items-center justify-center gap-2"
+              style={{ borderBottomColor: '#065F46' }}
+            >
+              <Play className="h-5 w-5 fill-current" />
+              <span>{t('Start 10-Fact Lightning Round!', '開始 10 題閃電心算！')}</span>
+            </button>
+            {redStats.totalRedCount > 0 && (
+              <button
+                type="button"
+                data-testid="fluency-start-weak-btn"
+                onClick={startWeakOnlyRound}
+                className="qv-arcade-btn sm:w-auto min-h-[52px] rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] px-5 text-white font-display text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-1.5"
+                style={{ borderBottomColor: '#9A3412' }}
+              >
+                <Flame className="h-4 w-4 fill-current" />
+                <span>
+                  {isZh
+                    ? `🎯 只衝紅字弱點 (${redStats.totalRedCount} 格)`
+                    : `🎯 Red Weak Spots (${redStats.totalRedCount})`}
+                </span>
+              </button>
+            )}
+          </div>
 
           {/* 12x12 Multiplication & Division Split Heatmap */}
           <div className="rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] p-4 space-y-3">
@@ -465,7 +534,11 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
         <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-6 shadow-[0_6px_0_#1C1917] text-center space-y-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#10B981] px-3.5 py-1 text-xs font-extrabold text-[#047857]">
             <Trophy className="h-4 w-4" />
-            {t('DOJO ROUND COMPLETE!', '閃電道場回合完成！')}
+            {roundKind === 'missed-retest'
+              ? t('MISSED FACTS RETEST COMPLETE!', '本輪錯題心算重考完成！')
+              : roundKind === 'weak-only'
+                ? t('RED WEAK SPOTS BLITZ COMPLETE!', '紅字弱點特訓完成！')
+                : t('DOJO ROUND COMPLETE!', '閃電道場回合完成！')}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
             {t('⚡ Lightning Math Finished!', '⚡ 閃電心算挑戰完成！')}
@@ -492,14 +565,41 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             </div>
           </div>
 
+          {lastMissedKeys.length > 0 && (
+            <button
+              type="button"
+              data-testid="fluency-retest-missed-btn"
+              onClick={() => startMissedRetestRound(lastMissedKeys)}
+              className="qv-arcade-btn w-full min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#EA580C] text-white font-display text-sm sm:text-base font-extrabold inline-flex items-center justify-center gap-1.5"
+              style={{ borderBottomColor: '#9A3412' }}
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>
+                {isZh
+                  ? `🔁 只重考剛答錯的 ${lastMissedKeys.length} 題`
+                  : `🔁 Retest ${lastMissedKeys.length} Missed Fact${lastMissedKeys.length > 1 ? 's' : ''}`}
+              </span>
+            </button>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={() => startRound(mode)}
+              onClick={() =>
+                roundKind === 'weak-only' && redStats.totalRedCount > 0
+                  ? startWeakOnlyRound()
+                  : startRound(mode)
+              }
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#1C1917] bg-[#059669] text-white font-display text-sm font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>{t('Play Again', '再玩一局')}</span>
+              <span>
+                {roundKind === 'weak-only' && redStats.totalRedCount > 0
+                  ? isZh
+                    ? `再衝紅字 (${redStats.totalRedCount})`
+                    : `Next Red Blitz (${redStats.totalRedCount})`
+                  : t('Play Again', '再玩一局')}
+              </span>
             </button>
             <button
               type="button"
@@ -511,10 +611,10 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setPhase('setup')}
+              onClick={() => (returnLabel ? onExit() : setPhase('setup'))}
               className="qv-btn min-h-[48px] rounded-2xl border-2 border-[#E5DFD3] bg-[#FAF8F4] text-[#1C1917] font-display text-sm font-extrabold"
             >
-              {t('View Heatmap', '查看熱力圖')}
+              {returnLabel ?? t('View Heatmap', '查看熱力圖')}
             </button>
           </div>
         </div>
@@ -543,6 +643,11 @@ export const FactFluencyView: React.FC<FactFluencyViewProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
+          {roundKind !== 'standard' && (
+            <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-1 text-[11px] font-extrabold text-[#DC2626]">
+              {roundKind === 'missed-retest' ? '🔁 本輪重考' : '🎯 紅字特訓'}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-1 text-xs font-extrabold text-[#C2410C] tabular-nums">
             <Flame className="h-3.5 w-3.5" />
             {t('Streak', '連擊')} {streak}

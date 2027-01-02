@@ -179,7 +179,10 @@ export default defineConfig({
                   return 'subject-english-phase4';
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
-                if (id.includes('/src/subjects/chinese/commonEasyChars')) {
+                if (
+                  id.includes('/src/subjects/chinese/commonEasyChars') ||
+                  id.includes('/src/subjects/chinese/listeningMistakeHelpers')
+                ) {
                   return 'shared-core';
                 }
                 if (id.includes('/src/subjects/chinese/shortEssayPromptsWave4')) {

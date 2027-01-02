@@ -207,10 +207,12 @@ export function applyLogicModuleCompletion(
   const logicMistakeKeys =
     meta?.missedItemKeys && meta.missedItemKeys.length > 0
       ? meta.missedItemKeys
-      : correctCount < totalQuestions
+      : correctCount < totalQuestions && (assisted || accuracyPct < 80)
         ? [moduleId]
         : [];
-  if (logicMistakeKeys.length > 0) {
+  if (!assisted && accuracyPct >= 80 && logicMistakeKeys.length === 0) {
+    nextState = clearWeeklyMistakeEventsForQuest(nextState, [`logic-${moduleId}`, moduleId]);
+  } else if (logicMistakeKeys.length > 0) {
     nextState = recordWeeklyMistakeEvents(
       nextState,
       logicMistakeKeys.map((k) => ({
@@ -227,6 +229,30 @@ export function applyLogicModuleCompletion(
     state: nextState,
     tokensAwarded: res.tokensAwarded,
     remainingDailyCap: res.remainingDailyCap,
+  };
+}
+
+/**
+ * Pure helper to clear resolved `weeklyMistakeEvents` for a given quest/unit/module ID
+ * once the child independently passes the native workshop at >= 80% accuracy.
+ */
+export function clearWeeklyMistakeEventsForQuest(
+  state: PlayerState,
+  questIds: readonly string[],
+): PlayerState {
+  const existing = state.weeklyMistakeEvents;
+  if (!existing || existing.length === 0 || questIds.length === 0) return state;
+  const targets = new Set(questIds.map((id) => id.trim()).filter(Boolean));
+  if (targets.size === 0) return state;
+  const filtered = existing.filter((ev) => {
+    const src = (ev.sourceQuestId || '').trim();
+    const key = (ev.itemKey || '').trim();
+    return !targets.has(src) && !targets.has(key);
+  });
+  if (filtered.length === existing.length) return state;
+  return {
+    ...state,
+    weeklyMistakeEvents: filtered,
   };
 }
 
@@ -445,5 +471,30 @@ export function applyMixedWarmupCompletion(
     healedCount: res.healedCount,
     alreadyClaimedToday: res.alreadyClaimedToday,
     passed: res.passed,
+  };
+}
+
+/**
+ * Pure reducer for saving partial Mistake Clinic progress when the child switches subject/today
+ * filters mid-round: heals mastery and awards daily-capped tokens without polluting `runHistory`.
+ */
+export function applyPartialClinicHealing(
+  state: PlayerState,
+  outcomes: readonly MixedWarmupOutcomeInput[],
+  todayKey: string,
+  nowIso: string = new Date().toISOString(),
+): {
+  state: PlayerState;
+  tokensAwarded: number;
+  healedCount: number;
+} {
+  if (outcomes.length === 0) {
+    return { state, tokensAwarded: 0, healedCount: 0 };
+  }
+  const res = awardMixedWarmupCompletion(state, 'mistake-clinic', outcomes, todayKey, nowIso);
+  return {
+    state: res.state,
+    tokensAwarded: res.tokensAwarded,
+    healedCount: res.healedCount,
   };
 }
