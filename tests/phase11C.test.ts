@@ -20,10 +20,10 @@ describe('Phase 11C — Traditional Chinese Grade 2 & Grade 5 Expansion (100 Set
     expect(PHASE11_CHINESE_SETS).toHaveLength(20);
     expect(PHASE11_CHINESE_SETS.filter((s) => s.tier === 1)).toHaveLength(10);
     expect(PHASE11_CHINESE_SETS.filter((s) => s.tier === 4)).toHaveLength(10);
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
+    expect(BUILTIN_CHINESE_SETS).toHaveLength(124);
 
     const totalWords = BUILTIN_CHINESE_SETS.reduce((acc, s) => acc + s.words.length, 0);
-    expect(totalWords).toBe(560);
+    expect(totalWords).toBe(620);
 
     const phase11Ids = new Set(PHASE11_CHINESE_SETS.map((s) => s.id));
     const priorWords = new Set<string>();

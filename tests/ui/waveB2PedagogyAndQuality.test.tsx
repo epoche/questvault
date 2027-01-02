@@ -54,10 +54,10 @@ describe('Wave B2 — Pedagogy, SRS Integrity & Content Quality', () => {
     expect(fresh.showZhuyin).toBe(true);
   });
 
-  it('preserves all 460 Spelling Bee competition words (92 sets) and renders zh-prompt disambiguation cue', () => {
-    expect(ENGLISH_SPELLING_SETS.length).toBe(92);
+  it('preserves all 475 Spelling Bee competition words (95 sets) and renders zh-prompt disambiguation cue', () => {
+    expect(ENGLISH_SPELLING_SETS.length).toBe(95);
     const totalWords = ENGLISH_SPELLING_SETS.reduce((sum, s) => sum + s.items.length, 0);
-    expect(totalWords).toBe(460);
+    expect(totalWords).toBe(475);
 
     const player = createInitialPlayerState();
     const { getByTestId } = render(

@@ -26,7 +26,7 @@ describe('Phase 13B Layer 1: One Bee (G2-G3) & Two Bee (G4) Expansion (+38 sets 
 
     expect(getSpellingSetsByTier(1)).toHaveLength(15); // 4 base + 11 G2
     expect(getSpellingSetsByTier(2)).toHaveLength(17); // 4 base + 13 G3
-    expect(getSpellingSetsByTier(3)).toHaveLength(18); // 4 base + 14 G4
+    expect(getSpellingSetsByTier(3)).toHaveLength(19); // 4 base + 14 G4 + 1 Wave 2B Homophones
     expect(getSpellingSetsByBeeLevel('one-bee')).toHaveLength(32); // 160 words
     expect(getSpellingSetsByBeeLevel('two-bee').length).toBeGreaterThanOrEqual(22);
 

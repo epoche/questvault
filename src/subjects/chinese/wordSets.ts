@@ -5,6 +5,7 @@ import { PHASE2_CHINESE_SETS } from './wordSetsPhase2';
 import { PHASE2D_CHINESE_SETS } from './wordSetsPhase2D';
 import { PHASE11_CHINESE_SETS } from './wordSetsPhase11';
 import { GRADE6_CHINESE_SETS } from './wordSetsGrade6';
+import { WAVE2B_CHINESE_GRADE6_SETS } from './wordSetsWave2B';
 
 export const CHINESE_TIER_META: Record<
   DifficultyTier,
@@ -978,6 +979,7 @@ export const BUILTIN_CHINESE_SETS: ChineseWordSet[] = [
   ...PHASE2D_CHINESE_SETS,
   ...PHASE11_CHINESE_SETS,
   ...GRADE6_CHINESE_SETS,
+  ...WAVE2B_CHINESE_GRADE6_SETS,
 ];
 
 export function getChineseSetsByTier(tier: DifficultyTier): ChineseWordSet[] {

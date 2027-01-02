@@ -109,30 +109,36 @@ describe('Parent 5-Tab Layout, Schedule Source Filter & WeeklyReportModal UI', (
   });
 
   it('filters Mon–Fri schedule items by source (All / QuestVault / OneStudy+)', () => {
-    const player = buildPlayerWithMixedSchedule();
-    render(<ParentWeeklyScheduleEditor player={player} />);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-28T10:00:00'));
+    try {
+      const player = buildPlayerWithMixedSchedule();
+      render(<ParentWeeklyScheduleEditor player={player} />);
 
-    // Ensure current week is selected (on Fri–Sun editor defaults to next week)
-    const curWeekBtn = screen.getAllByRole('button').find((b) => b.textContent?.startsWith('本週（'));
-    if (curWeekBtn) fireEvent.click(curWeekBtn);
+      // Ensure current week is selected (on Fri–Sun editor defaults to next week)
+      const curWeekBtn = screen.getAllByRole('button').find((b) => b.textContent?.startsWith('本週（'));
+      if (curWeekBtn) fireEvent.click(curWeekBtn);
 
-    expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
-    expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
+      expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
+      expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
 
-    // Filter to QuestVault only
-    fireEvent.click(screen.getByTestId('schedule-source-filter-questvault'));
-    expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
-    expect(screen.queryByText('OneStudy+ 國語第一課影片')).toBeNull();
+      // Filter to QuestVault only
+      fireEvent.click(screen.getByTestId('schedule-source-filter-questvault'));
+      expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
+      expect(screen.queryByText('OneStudy+ 國語第一課影片')).toBeNull();
 
-    // Filter to OneStudy+ only
-    fireEvent.click(screen.getByTestId('schedule-source-filter-onestudy'));
-    expect(screen.queryByText('QuestVault 英文閱讀單元')).toBeNull();
-    expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
+      // Filter to OneStudy+ only
+      fireEvent.click(screen.getByTestId('schedule-source-filter-onestudy'));
+      expect(screen.queryByText('QuestVault 英文閱讀單元')).toBeNull();
+      expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
 
-    // Back to All
-    fireEvent.click(screen.getByTestId('schedule-source-filter-all'));
-    expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
-    expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
+      // Back to All
+      fireEvent.click(screen.getByTestId('schedule-source-filter-all'));
+      expect(screen.getByText('QuestVault 英文閱讀單元')).toBeTruthy();
+      expect(screen.getByText('OneStudy+ 國語第一課影片')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('supports saving email/Apps Script settings (without slamming drawer shut), A4 print class lifecycle, typo validation, and 1-click HTML email send', async () => {

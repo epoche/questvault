@@ -781,6 +781,11 @@ const EXPLICIT_STRESS_INDEX: Readonly<Record<string, number>> = {
   metamorphosis: 2,
   eucalyptus: 2,
   onomatopoeia: 4,
+  // Wave 2B Homophone Twins primary stress overrides
+  serial: 0,
+  discrete: 1,
+  precede: 1,
+  proceed: 1,
 };
 
 /**

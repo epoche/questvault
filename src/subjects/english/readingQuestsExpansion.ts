@@ -32,7 +32,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g3-sp-1-q1',
-            skillTag: 'Context Clues',
+            skillTag: 'Text Features',
             prompt: 'Where and when does the Oakridge Community Science Fair take place?',
             choices: [
               'Sunday afternoon in the quiet upstairs public library auditorium',
@@ -45,7 +45,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g3-sp-1-q2',
-            skillTag: 'Inference',
+            skillTag: 'Key Details',
             prompt: 'How can a visitor earn a glow-in-the-dark star badge?',
             choices: [
               'By paying ten dollars at the entrance gate',
@@ -86,7 +86,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g3-sp-2-q1',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'Which item is NOT allowed on your contest glider?',
             choices: [
               'One sheet of standard printer paper',
@@ -112,7 +112,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g3-sp-2-q3',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'How do the judges measure a throw?',
             choices: [
               'By counting how many loops the plane makes while gliding across the gym',
@@ -154,7 +154,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g3-pp-1-q1',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'Who wrote this letter, and where does the writer live?',
             choices: [
               'Kevin wrote it from Taipei',
@@ -180,7 +180,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g3-pp-1-q3',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'What question does Chloe ask Kevin at the end of her letter?',
             choices: [
               'What his favorite after-school snack is',
@@ -208,7 +208,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g3-pp-2-q1',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'What is Kevin’s favorite after-school snack?',
             choices: [
               'Cold mango shaved ice with condensed milk',
@@ -276,7 +276,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g4-cr-1-q1',
-            skillTag: 'Main Idea',
+            skillTag: 'Key Details',
             prompt: 'What actually builds coral reefs?',
             choices: [
               'Millions of tiny animals called coral polyps',
@@ -302,7 +302,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g4-cr-1-q3',
-            skillTag: 'Main Idea',
+            skillTag: "Author's Purpose",
             prompt: 'Why does the author mention that reefs cover less than 1% of the ocean floor yet shelter about a quarter of marine species?',
             choices: [
               'To argue that deep oceans are too empty for marine biologists to explore',
@@ -330,7 +330,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g4-cr-2-q1',
-            skillTag: 'Inference',
+            skillTag: 'Cause & Effect',
             prompt: 'What causes coral bleaching when ocean temperatures rise too high?',
             choices: [
               'Stressed polyps expel their colorful algae and turn white',
@@ -343,7 +343,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g4-cr-2-q2',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'How are marine biologists in Kenting National Park actively helping reefs recover?',
             choices: [
               'By draining the shallow bays every summer',
@@ -398,7 +398,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-g4-mg-1-q1',
-            skillTag: 'Context Clues',
+            skillTag: 'Text Features',
             prompt: 'If a visitor wants to see both the Dinosaur Hall and the Hands-On Optics Lab, which floor should they explore?',
             choices: ['Floor 1', 'Floor 2', 'The Basement', 'Only the outdoor courtyard'],
             correctIndex: 0,
@@ -406,7 +406,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g4-mg-1-q2',
-            skillTag: 'Inference',
+            skillTag: 'Text Features',
             prompt: 'Hannah wants to watch the 1:00 PM Space Theater show. What is the LATEST time she can enter the theater doors?',
             choices: ['1:05 PM', '12:55 PM', '12:30 PM', '1:00 PM sharp after doors lock'],
             correctIndex: 1,
@@ -414,7 +414,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g4-mg-1-q3',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'Where should families store a large backpack before going into the Space Theater?',
             choices: [
               'Under the giant fossil skeleton inside the West Wing Dinosaur Hall',
@@ -455,7 +455,7 @@ export const EXPANSION_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g4-mg-2-q2',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'How many minutes does the family have in the Optics Lab between the end of the show and lunch?',
             choices: ['15 minutes', '35 minutes', '50 minutes', '90 minutes'],
             correctIndex: 2,

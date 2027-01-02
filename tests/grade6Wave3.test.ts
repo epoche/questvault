@@ -25,6 +25,11 @@ const VALID_EN_SKILL_TAGS = new Set<ReadingSkillTag>([
   'Inference',
   'Context Clues',
   'Figurative',
+  'Key Details',
+  'Text Features',
+  "Author's Purpose",
+  'Cause & Effect',
+  'Character & Plot',
 ]);
 
 const STRICT_SIMPLIFIED_RE =

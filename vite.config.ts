@@ -96,6 +96,12 @@ export default defineConfig({
                   }
                   return 'vendor-misc';
                 }
+                if (
+                  id.includes('/src/subjects/english/grammarSetsWave2B') ||
+                  id.includes('/src/subjects/english/grammarRuleTipZh')
+                ) {
+                  return 'subject-english-wave2b';
+                }
                 if (id.includes('/src/subjects/english/readingQuestsExpansion')) {
                   return 'subject-english-reading-exp';
                 }
@@ -165,6 +171,14 @@ export default defineConfig({
                   return 'subject-english-phase4';
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
+                if (
+                  id.includes('/src/subjects/chinese/wordSetsWave2B') ||
+                  id.includes('/src/subjects/chinese/chineseRhetoricWave2B') ||
+                  id.includes('/src/subjects/chinese/sentencePatternSetsWave2B') ||
+                  id.includes('/src/subjects/chinese/heritagePhoneticsLab')
+                ) {
+                  return 'subject-chinese-wave2b';
+                }
                 if (id.includes('/src/subjects/chinese/readingQuestsExpansion')) {
                   return 'subject-chinese-reading-exp';
                 }

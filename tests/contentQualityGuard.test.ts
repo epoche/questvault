@@ -451,7 +451,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
         }
       }
     }
-    expect(zhSeen.size).toBe(560);
+    expect(zhSeen.size).toBe(620);
 
     // English 560 words & unique 112 set titles
     const enSeen = new Set<string>();
@@ -479,7 +479,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
     expect(enSeen.size).toBe(560);
     expect(enTitles.size).toBe(112);
 
-    // Spelling Bee 450 words + Taiwan ZH meanings
+    // Spelling Bee 475 words + Taiwan ZH meanings
     const spSeen = new Set<string>();
     for (const set of ENGLISH_SPELLING_SETS) {
       for (const item of set.items) {
@@ -496,7 +496,7 @@ describe('Content Quality Guard (Permanent Audit Protection)', () => {
         }
       }
     }
-    expect(spSeen.size).toBe(460);
+    expect(spSeen.size).toBe(475);
 
     expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
   });

@@ -119,7 +119,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g6-anc-2-q3',
-            skillTag: 'Context Clues',
+            skillTag: 'Key Details',
             prompt: 'What held the overlapping papyrus reed strips together as they dried?',
             choices: [
               'Fine golden thread stitched along the edges',
@@ -249,7 +249,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g6-ocn-2-q3',
-            skillTag: 'Inference',
+            skillTag: 'Cause & Effect',
             prompt: 'What happens when coral bleaching makes a reef fall silent?',
             choices: [
               'Young fish struggle to find the reef and swim past it',
@@ -307,7 +307,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g6-civ-1-q2',
-            skillTag: 'Main Idea',
+            skillTag: 'Key Details',
             prompt: 'What unexpected bonus did the rooftop garden create besides helping butterflies?',
             choices: [
               'It cooled down the classrooms right below the roof',
@@ -509,7 +509,7 @@ export const GRADE6_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-g6-lit-2-q3',
-            skillTag: 'Inference',
+            skillTag: 'Character & Plot',
             prompt: 'Why is the toddler’s reaction important to the turning point of the scene?',
             choices: [
               'He accidentally dropped his bright red toy drum beside the street violinist’s shoes',

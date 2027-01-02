@@ -327,8 +327,8 @@ describe('Spelling Exam Engine — Countdown, Pacing, Batches & Milestones', () 
     player = saveCustomSpellingSet(player, customRec);
 
     expect(resolveExamTargetItems(makePlan({ scopeMode: 'one-bee' }), player).length).toBe(160);
-    expect(resolveExamTargetItems(makePlan({ scopeMode: 'one-two-bee' }), player).length).toBe(360);
-    expect(resolveExamTargetItems(makePlan({ scopeMode: 'all-builtin' }), player).length).toBe(460);
+    expect(resolveExamTargetItems(makePlan({ scopeMode: 'one-two-bee' }), player).length).toBe(370);
+    expect(resolveExamTargetItems(makePlan({ scopeMode: 'all-builtin' }), player).length).toBe(475);
     expect(
       resolveExamTargetItems(
         makePlan({ scopeMode: 'custom-list', customSetIds: ['comp-school-1'] }),

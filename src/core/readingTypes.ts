@@ -5,6 +5,11 @@ export type ReadingSkillTag =
   | 'Inference'
   | 'Main Idea'
   | 'Figurative'
+  | 'Key Details'
+  | 'Text Features'
+  | "Author's Purpose"
+  | 'Cause & Effect'
+  | 'Character & Plot'
   | '語境理解'
   | '成語運用'
   | '文意推論'

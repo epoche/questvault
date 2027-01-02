@@ -50,7 +50,7 @@ describe('Wave 3 — Grade 6 Zero-Gap Bridge & Bilingual Math Terms', () => {
   it('eliminates all Grade 6 (tier 5) zero-count gaps across Chinese, English, and Clock & Measure', () => {
     expect(BUILTIN_CHAPTER_SERIES.filter((s) => s.tier === 5)).toHaveLength(2);
     expect(BUILTIN_RADICAL_FAMILIES.filter((f) => f.tier === 5)).toHaveLength(4);
-    expect(BUILTIN_SENTENCE_PATTERN_SETS.filter((s) => s.tier === 5)).toHaveLength(4);
+    expect(BUILTIN_SENTENCE_PATTERN_SETS.filter((s) => s.tier === 5)).toHaveLength(5);
     expect(MEASURE_WORD_SETS.filter((s) => s.tier === 5)).toHaveLength(2);
     expect(BUILTIN_ENGLISH_CHAPTER_SERIES.filter((s) => s.tier === 5)).toHaveLength(1);
     expect(ENGLISH_GRAMMAR_SETS.filter((s) => s.tier === 5)).toHaveLength(7);

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotionConfig } from 'motion/react';
+import { motion, useReducedMotionConfig } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +20,12 @@ import type { DifficultyTier } from '../../core/types';
 import {
   buildChineseListeningSession,
   type ChineseListeningChoice,
+  type ChineseListeningQuestion,
 } from '../../subjects/chinese/listeningEngine';
+import {
+  buildHeritagePhoneticSession,
+  type HeritagePhoneticCategory,
+} from '../../subjects/chinese/heritagePhoneticsLab';
 import { CHINESE_TIER_META } from '../../subjects/chinese/wordSets';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubyWord } from '../components/RubyWord';
@@ -73,6 +78,12 @@ export function calculateListeningTokens(correctCount: number, totalCount: numbe
   };
 }
 
+interface ActiveListeningQuestion extends ChineseListeningQuestion {
+  phoneticBadge?: string;
+  phoneticCategoryLabel?: string;
+  phoneticTip?: string;
+}
+
 export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   tier,
   showZhuyin,
@@ -83,7 +94,33 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
 }) => {
   const prefersReduced = Boolean(useReducedMotionConfig());
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
-  const session = useMemo(() => buildChineseListeningSession(tier), [tier]);
+  const [labMode, setLabMode] = useState<'vocab' | 'phonetics'>('vocab');
+  const [phoneticCat, setPhoneticCat] = useState<HeritagePhoneticCategory>('all');
+  const vocabSession = useMemo(() => buildChineseListeningSession(tier), [tier]);
+  const questions = useMemo<ActiveListeningQuestion[]>(() => {
+    if (labMode === 'vocab') return vocabSession.questions;
+    return buildHeritagePhoneticSession(phoneticCat, 2027 + tier * 17).map((hq) => ({
+      id: hq.id,
+      spokenText: hq.item.targetWord,
+      choices: hq.choices,
+      phoneticBadge: hq.item.contrastBadge,
+      phoneticCategoryLabel: hq.item.categoryLabel,
+      phoneticTip: hq.item.coachingTip,
+      targetWord: {
+        word: hq.item.targetWord,
+        zhuyin: hq.item.targetZhuyin,
+        tier,
+        partOfSpeech: 'noun',
+        englishBridge: hq.item.englishMeaning,
+        plainBridge: hq.item.coachingTip,
+        contextSentence: hq.item.contextSentence,
+        sprintSentence: hq.item.contextSentence,
+        upgradeBefore: '',
+        upgradePlainSpan: '',
+        upgradeAfter: '',
+      },
+    }));
+  }, [labMode, phoneticCat, tier, vocabSession.questions]);
   const tierMeta = CHINESE_TIER_META[tier];
 
   const [phase, setPhase] = useState<'playing' | 'summary'>('playing');
@@ -103,8 +140,27 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
   const advancingRef = useRef(false);
   const completedRef = useRef(false);
 
-  const totalCount = session.questions.length;
-  const currentQuestion = session.questions[questionIdx];
+  const totalCount = questions.length;
+  const currentQuestion = questions[questionIdx];
+
+  const switchMode = (nextMode: 'vocab' | 'phonetics', nextCat: HeritagePhoneticCategory = phoneticCat) => {
+    if (completedRef.current || phase === 'summary') return;
+    if (nextMode === labMode && (nextMode === 'vocab' || nextCat === phoneticCat) && questionIdx === 0 && !feedback) {
+      return;
+    }
+    audioService.stopSpeech();
+    answeringRef.current = false;
+    advancingRef.current = false;
+    setLabMode(nextMode);
+    setPhoneticCat(nextCat);
+    setPhase('playing');
+    setQuestionIdx(0);
+    setShowHint(false);
+    setCombo(0);
+    setMaxCombo(0);
+    setWordOutcomes([]);
+    setFeedback(null);
+  };
   const correctCount = wordOutcomes.filter((item) => item.correct).length;
   const rawReward = calculateListeningTokens(correctCount, totalCount);
   const finalTokens = lockedPolicy
@@ -221,7 +277,9 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
       totalCount,
       tokensEarned: reward.total,
       rawTokensEarned: rawReward.total,
-      wordOutcomes,
+      // Heritage phonetics items are cross-tier minimal pairs (not tiered vocab catalog words);
+      // emit empty wordOutcomes so they never overwrite catalog word tiers or create phantom SRS entries.
+      wordOutcomes: labMode === 'phonetics' ? [] : wordOutcomes,
     });
   };
 
@@ -321,6 +379,62 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
           </div>
         </div>
 
+        {/* Mode Switcher: Standard Vocab vs. Heritage Learner Zhuyin Phonetics */}
+        {phase === 'playing' && !claimed && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              data-testid="listening-mode-vocab"
+              onClick={() => switchMode('vocab')}
+              className={`qv-btn rounded-full border-2 px-3 py-1 text-xs font-extrabold transition-colors ${
+                labMode === 'vocab'
+                  ? 'border-[#1C1917] bg-[#2563EB] text-white'
+                  : 'border-[#E7E2D8] bg-white text-[#57534E]'
+              }`}
+            >
+              👂 詞彙聽辨
+            </button>
+            <button
+              type="button"
+              data-testid="listening-mode-phonetics"
+              onClick={() => switchMode('phonetics')}
+              className={`qv-btn rounded-full border-2 px-3 py-1 text-xs font-extrabold transition-colors ${
+                labMode === 'phonetics'
+                  ? 'border-[#1C1917] bg-[#0D9488] text-white'
+                  : 'border-[#E7E2D8] bg-white text-[#57534E]'
+              }`}
+            >
+              🎯 華裔注音辨音專訓
+            </button>
+
+            {labMode === 'phonetics' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: '全部綜合' },
+                    { id: 'retroflex', label: '平捲舌 ㄓ/ㄗ' },
+                    { id: 'nasal', label: '前後鼻音 ㄣ/ㄥ' },
+                    { id: 'tone23', label: '二三聲 ˊ/ˇ' },
+                  ] as const
+                ).map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => switchMode('phonetics', cat.id)}
+                    className={`qv-btn rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold transition-colors ${
+                      phoneticCat === cat.id
+                        ? 'border-[#0F766E] bg-[#CCFBF1] text-[#0F766E]'
+                        : 'border-[#E7E2D8] bg-[#FAF7F2] text-[#57534E]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Progress Bar */}
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F3EFE7] border border-[#E7E2D8]">
           <div
@@ -330,14 +444,12 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
         {/* PLAYING PHASE */}
         {phase === 'playing' && currentQuestion && (
           <motion.section
             key={currentQuestion.id}
             initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -12 }}
             transition={{ duration: 0.14 }}
             className="qv-surface rounded-3xl p-5 sm:p-8 space-y-5"
           >
@@ -347,11 +459,23 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
                 <div className="inline-flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#1C1917] bg-[#2563EB] text-white shadow-sm">
                   <Headphones className="h-8 w-8" />
                 </div>
+                {currentQuestion.phoneticCategoryLabel && (
+                  <span
+                    data-testid="heritage-phonetic-badge"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#5EEAD4] bg-[#F0FDFA] px-3 py-0.5 text-xs font-extrabold text-[#0F766E]"
+                  >
+                    <span>🎯 {currentQuestion.phoneticCategoryLabel}</span>
+                    <span>·</span>
+                    <span>{currentQuestion.phoneticBadge}</span>
+                  </span>
+                )}
                 <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917]">
-                  👂 聽音辨字特訓
+                  {labMode === 'phonetics' ? '🎯 華裔注音辨音專訓' : '👂 聽音辨字特訓'}
                 </h1>
                 <p className="text-sm font-bold text-[#44403C]">
-                  先聽聲音，選出正確的繁體字詞！
+                  {labMode === 'phonetics'
+                    ? '仔細分辨平捲舌、前後鼻音或二三聲，選出正確字詞！'
+                    : '先聽聲音，選出正確的繁體字詞！'}
                 </p>
               </div>
 
@@ -548,7 +672,9 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
                   </div>
 
                   <p className="text-sm font-bold text-[#44403C]">
-                    意思：{currentQuestion.targetWord.plainBridge}
+                    {currentQuestion.phoneticTip
+                      ? `發音秘訣：${currentQuestion.phoneticTip}`
+                      : `意思：${currentQuestion.targetWord.plainBridge}`}
                   </p>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF7F2] px-3.5 py-2.5">
@@ -643,7 +769,7 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
                 </h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {session.questions.map((q, idx) => {
+                {questions.map((q, idx) => {
                   const outcome = wordOutcomes[idx];
                   const isCorrect = outcome?.correct ?? false;
                   return (
@@ -705,7 +831,6 @@ export const ChineseListeningView: React.FC<ChineseListeningViewProps> = ({
             </div>
           </motion.section>
         )}
-      </AnimatePresence>
     </div>
   );
 };

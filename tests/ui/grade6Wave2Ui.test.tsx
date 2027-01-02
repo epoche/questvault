@@ -64,11 +64,11 @@ describe('Grade 6 Wave 2 UI Regressions (Chinese 小六 Shelf, Tabs & Reading/Lo
       { timeout: 5000 },
     );
     expect(screen.getByText('趣味文言小詞庫')).toBeTruthy();
-    expect(screen.getByText('詞彙關卡 (12)')).toBeTruthy();
+    expect(screen.getByText('詞彙關卡 (24)')).toBeTruthy();
 
-    // Wave 3 populated G6 部首工廠 (4) and 句型魔方 (4) tabs cleanly at tier 5
+    // Wave 3 + Wave 2B populated G6 部首工廠 (4) and 句型魔方 (5) tabs cleanly at tier 5
     expect(screen.getByRole('button', { name: /部首工廠 \(4\)/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /句型魔方 \(4\)/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /句型魔方 \(5\)/ })).toBeTruthy();
 
     // Switch to 短篇閱讀 (4)
     fireEvent.click(screen.getByRole('button', { name: /短篇閱讀 \(4\)/ }));

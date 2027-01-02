@@ -56,7 +56,14 @@ export type ChineseRhetoricDevice =
   | '排比'
   | '設問'
   | '映襯'
-  | '頂真';
+  | '頂真'
+  | '摹寫'
+  | '類疊'
+  | '轉化'
+  | '借代'
+  | '對偶'
+  | '層遞'
+  | '引用';
 
 export interface ChineseRhetoricGuide {
   name: ChineseRhetoricDevice;

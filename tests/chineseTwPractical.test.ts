@@ -72,14 +72,14 @@ describe('Wave E3 — Taiwan Chinese Practical Modules (Data & Core Wiring)', ()
     }
   });
 
-  it('validates all 12 Chinese Rhetoric sets (48 items) with strict anti-spoiler highlights', () => {
-    expect(BUILTIN_CHINESE_RHETORIC_SETS).toHaveLength(12);
+  it('validates all 18 Chinese Rhetoric sets (72 items) with strict anti-spoiler highlights', () => {
+    expect(BUILTIN_CHINESE_RHETORIC_SETS).toHaveLength(18);
     const setIds = new Set<string>();
     const itemIds = new Set<string>();
 
-    // Tiers 3..5 (G4..G6) each have 4 sets
+    // Tiers 3..5 (G4..G6) each have 6 sets (4 original + 2 Wave 2B)
     for (const tier of [3, 4, 5] as const) {
-      expect(getChineseRhetoricSetsByTier(tier)).toHaveLength(4);
+      expect(getChineseRhetoricSetsByTier(tier)).toHaveLength(6);
     }
 
     for (const set of BUILTIN_CHINESE_RHETORIC_SETS) {

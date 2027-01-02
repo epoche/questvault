@@ -20,6 +20,7 @@ import {
   type QuestRewardPolicy,
 } from '../../core/economy';
 import type { GrammarRepairQuestion, GrammarRepairSet } from '../../subjects/english/rootsGrammarTypes';
+import { getGrammarRuleTipZh } from '../../subjects/english/grammarRuleTipZh';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
@@ -135,7 +136,7 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
         durationSec: getDurationSec(),
       });
     },
-    [assistedRef, getDurationSec, onComplete, policyMult, questSet.id, questSet.questions, questSet.tier, questSet.title, totalUnique],
+    [assistedRef, getDurationSec, lockedPolicy?.maxTokensCap, onComplete, policyMult, questSet.id, questSet.questions, questSet.tier, questSet.title, totalUnique],
   );
 
   const advanceAfterWrong = useCallback(() => {
@@ -359,20 +360,36 @@ export const GrammarRepairView: React.FC<GrammarRepairViewProps> = ({
           </div>
 
           {correctBanner && (
-            <div className="rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-4 py-3 text-sm font-extrabold text-[#065F46]">
-              {correctBanner}
+            <div className="rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] px-4 py-3 space-y-1.5">
+              <div className="text-sm font-extrabold text-[#065F46]">{correctBanner}</div>
+              {getGrammarRuleTipZh(currentQ) && (
+                <div
+                  data-testid="grammar-rule-tip-zh"
+                  className="text-xs sm:text-sm font-bold text-[#0F766E] border-t border-[#A7F3D0] pt-1.5"
+                >
+                  🇹🇼 台灣文法筆記：{getGrammarRuleTipZh(currentQ)}
+                </div>
+              )}
             </div>
           )}
 
           {wrongFeedback && (
             <div className="rounded-2xl border-2 border-[#1C1917] bg-[#FFFBEB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1 text-left">
+              <div className="space-y-1.5 text-left">
                 <div className="text-xs font-extrabold text-[#B45309]">
                   Grammar Tip! (We’ll retry this sentence once more)
                 </div>
                 <p className="font-display text-sm sm:text-base font-extrabold text-[#1C1917]">
                   Correct: “{currentQ.targetAnswer}” — {currentQ.ruleTip}
                 </p>
+                {getGrammarRuleTipZh(currentQ) && (
+                  <p
+                    data-testid="grammar-rule-tip-zh"
+                    className="rounded-xl border border-[#FDE68A] bg-white/80 px-3 py-1.5 text-xs sm:text-sm font-bold text-[#92400E]"
+                  >
+                    🇹🇼 台灣文法筆記：{getGrammarRuleTipZh(currentQ)}
+                  </p>
+                )}
               </div>
               <button
                 type="button"

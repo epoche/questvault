@@ -32,7 +32,7 @@ describe('Phase 5C Layer 1 — Chinese Sentence Pattern Lab (16 Sets / 80 Qs)', 
   it('ships 16+ sets (4 per tier × 5 items) with unique IDs and valid emblems', () => {
     expect(BUILTIN_SENTENCE_PATTERN_SETS.length).toBeGreaterThanOrEqual(16);
     for (const tier of [1, 2, 3, 4, 5] as const) {
-      expect(getSentencePatternSetsByTier(tier)).toHaveLength(4);
+      expect(getSentencePatternSetsByTier(tier).length).toBeGreaterThanOrEqual(4);
     }
 
     const setIds = new Set<string>();

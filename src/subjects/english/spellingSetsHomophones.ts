@@ -168,4 +168,247 @@ export const SPELLING_SETS_HOMOPHONES: SpellingSet[] = [
       },
     ],
   },
+  {
+    id: 'en-spell-w2b-homo-3',
+    tier: 3,
+    beeLevel: 'two-bee',
+    title: 'Homophone Twins 3',
+    subtitle: 'Beat tricky pairs: aisle/isle, coarse/course & patients',
+    badge: 'Homophone Trap',
+    emblemCollectibleId: 'twnm-mango-penguin',
+    items: [
+      {
+        id: 'sp-461',
+        word: 'aisle',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'aisle',
+        ruleTag: 'Homophone (silent s — walkway)',
+        trickyPart: 'ais',
+        definition: 'A narrow walking passage between rows of seats in an airplane, theater, or grocery store.',
+        contextSentence:
+          'Maya wheeled the shopping cart down the snack ___ to look for roasted seaweed.',
+        memoryTip:
+          'Contrast with "isle" (island): A-isle begins with A like "Airplane walkway" and hides a silent S!',
+      },
+      {
+        id: 'sp-462',
+        word: 'isle',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'isle',
+        ruleTag: 'Homophone (silent s — small island)',
+        trickyPart: 'isl',
+        definition: 'A small island or tiny rocky landmass surrounded on every side by open water.',
+        contextSentence:
+          'Our wooden boat glided around a misty emerald ___ dotted with wild sea lilies.',
+        memoryTip:
+          'Contrast with "aisle" (walkway): I-sle shares the exact first three letters of I-sland!',
+      },
+      {
+        id: 'sp-463',
+        word: 'coarse',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'french',
+        syllables: 'coarse',
+        ruleTag: 'Homophone (-oar- = rough texture)',
+        trickyPart: 'oar',
+        definition: 'Rough, grainy, or scratchy to the touch rather than smooth or finely ground.',
+        contextSentence:
+          'The baker sprinkled crunchy ___ sea salt across the warm pretzel twists before baking.',
+        memoryTip:
+          'Contrast with "course" (path/class): c-OA-rse has an A like "s-A-ndpaper"—rough and gritty!',
+      },
+      {
+        id: 'sp-464',
+        word: 'course',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'french',
+        syllables: 'course',
+        ruleTag: 'Homophone (-our- = path or class)',
+        trickyPart: 'our',
+        definition: 'A planned route, racing track, series of school lessons, or one dish served during a meal.',
+        contextSentence:
+          'Our robotics team mapped out a winding obstacle ___ across the gymnasium floor.',
+        memoryTip:
+          'Contrast with "coarse" (rough): c-OU-rse has "our" inside—think "OUR study class and racing route"!',
+      },
+      {
+        id: 'sp-465',
+        word: 'patients',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'pa-tients',
+        ruleTag: 'Homophone (-ts = people receiving care)',
+        trickyPart: 'tients',
+        definition: 'People receiving medical treatment, checkups, or care from a doctor, nurse, or dentist.',
+        contextSentence:
+          'Dr. Lin greeted two smiling ___ in the pediatric clinic waiting room this morning.',
+        memoryTip:
+          'Contrast with "patience" (calm waiting): patien-TS ends in -TS for "Treated Selves" (plural people)!',
+      },
+    ],
+  },
+  {
+    id: 'en-spell-w2b-homo-4',
+    tier: 4,
+    beeLevel: 'two-bee',
+    title: 'Homophone Twins 4',
+    subtitle: 'Master altar/alter, cereal/serial & waste/waist',
+    badge: 'Homophone Trap',
+    emblemCollectibleId: 'twwl-tung-owl',
+    items: [
+      {
+        id: 'sp-466',
+        word: 'altar',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'al-tar',
+        ruleTag: 'Homophone (-ar = ceremonial table)',
+        trickyPart: 'tar',
+        definition: 'A raised table or shrine platform used for offerings, flowers, or sacred ceremonies.',
+        contextSentence:
+          'At the historic temple, visitors arranged fresh white orchids beside the carved wooden ___.',
+        memoryTip:
+          'Contrast with "alter" (change): alt-A-r has an A like "Arrangement of flowers" on a shrine table!',
+      },
+      {
+        id: 'sp-467',
+        word: 'alter',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'al-ter',
+        ruleTag: 'Homophone (-er = change or adjust)',
+        trickyPart: 'ter',
+        definition: 'To change, modify, or adjust part of a plan, garment, or design without replacing all of it.',
+        contextSentence:
+          'Because rain was forecast, we had to ___ our picnic schedule and move indoors.',
+        memoryTip:
+          'Contrast with "altar" (table): alt-E-r has an E like "Edit" or "changE"!',
+      },
+      {
+        id: 'sp-468',
+        word: 'cereal',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'ce-re-al',
+        ruleTag: 'Homophone (c- = breakfast grain)',
+        trickyPart: 'ce',
+        definition: 'A breakfast food made from toasted grains such as oats, wheat, corn, or rice.',
+        contextSentence:
+          'Leo poured cold almond milk over his bowl of crunchy honey oat ___ before school.',
+        memoryTip:
+          'Contrast with "serial" (in sequence): C-ereal starts with C for "Crunchy Corn" breakfast!',
+      },
+      {
+        id: 'sp-469',
+        word: 'serial',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'se-ri-al',
+        ruleTag: 'Homophone (s- = in a series)',
+        trickyPart: 'se',
+        definition: 'Happening in a numbered sequence or published one connected episode after another.',
+        contextSentence:
+          'Every library tablet carries a unique ___ number sticker on the back cover for tracking.',
+        memoryTip:
+          'Contrast with "cereal" (grain): S-erial starts with S for "Series" and "Sequence"!',
+      },
+      {
+        id: 'sp-470',
+        word: 'waste',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'french',
+        syllables: 'waste',
+        ruleTag: 'Homophone (-ste = use carelessly)',
+        trickyPart: 'aste',
+        definition: 'To use up water, food, time, or energy carelessly without getting good value from it.',
+        contextSentence:
+          'Turn off the faucet while brushing your teeth so we do not ___ clean mountain water.',
+        memoryTip:
+          'Contrast with "waist" (belt line): wa-STE ends in -STE, never put an I inside "wasted trash"!',
+      },
+    ],
+  },
+  {
+    id: 'en-spell-w2b-homo-5',
+    tier: 5,
+    beeLevel: 'three-bee',
+    title: 'Homophone Twins 5',
+    subtitle: 'Championship precision: discrete, allusion/illusion & precede/proceed',
+    badge: 'Three Bee Homophones',
+    emblemCollectibleId: 'deepsea-abyss-whale',
+    items: [
+      {
+        id: 'sp-471',
+        word: 'discrete',
+        partOfSpeech: 'adjective',
+        languageOfOrigin: 'latin',
+        syllables: 'dis-crete',
+        ruleTag: 'Homophone (-e-t-e = separated)',
+        trickyPart: 'ete',
+        definition: 'Clearly separate, individual, and distinct rather than blended together continuously.',
+        contextSentence:
+          'The mosaic artist sorted tiny glass tiles into twelve ___ color trays before beginning.',
+        memoryTip:
+          'Contrast with "discreet" (tactful): discr-E-t-E literally separates its two E\'s with a T!',
+      },
+      {
+        id: 'sp-472',
+        word: 'allusion',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'al-lu-sion',
+        ruleTag: 'Homophone (al- = literary reference)',
+        trickyPart: 'allu',
+        definition: 'An indirect literary reference to a famous story, myth, historical event, or classic artwork.',
+        contextSentence:
+          'Calling the midfielder’s injured ankle his Achilles heel was a clever mythic ___.',
+        memoryTip:
+          'Contrast with "illusion" (visual trick): A-llusion starts with A like "Author’s literary reference"!',
+      },
+      {
+        id: 'sp-473',
+        word: 'illusion',
+        partOfSpeech: 'noun',
+        languageOfOrigin: 'latin',
+        syllables: 'il-lu-sion',
+        ruleTag: 'Homophone (il- = optical trick)',
+        trickyPart: 'illu',
+        definition: 'A deceptive appearance or optical trick that makes your eyes see something not really there.',
+        contextSentence:
+          'The museum’s tilted mirror hallway created the optical ___ of floating in midair.',
+        memoryTip:
+          'Contrast with "allusion" (reference): I-llusion starts with I like "Image that tricks your Eye"!',
+      },
+      {
+        id: 'sp-474',
+        word: 'precede',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'pre-cede',
+        ruleTag: 'Homophone (pre- = come before)',
+        trickyPart: 'pre',
+        definition: 'To come earlier in time, order, or sequence right before something else.',
+        contextSentence:
+          'A sudden flash of lightning always seems to ___ the booming roll of summer thunder.',
+        memoryTip:
+          'Contrast with "proceed" (move forward): PRE-cede starts with PRE- ("before", like preview)!',
+      },
+      {
+        id: 'sp-475',
+        word: 'proceed',
+        partOfSpeech: 'verb',
+        languageOfOrigin: 'latin',
+        syllables: 'pro-ceed',
+        ruleTag: 'Homophone (pro- + -ceed = go forward)',
+        trickyPart: 'ceed',
+        definition: 'To move forward, continue ahead, or carry on with the next planned step.',
+        contextSentence:
+          'Once every lab team puts on safety goggles, we may ___ to step two of the experiment.',
+        memoryTip:
+          'Contrast with "precede" (come before): PRO-ceed has PRO- ("forward") and double E like "spEEd ahead"!',
+      },
+    ],
+  },
 ];

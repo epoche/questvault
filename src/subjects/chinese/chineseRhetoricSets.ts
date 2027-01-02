@@ -1,5 +1,6 @@
 import type { DifficultyTier } from '../../core/types';
 import type { ChineseRhetoricDevice, ChineseRhetoricItem, ChineseRhetoricSet } from './twPracticalTypes';
+import { WAVE2B_CHINESE_RHETORIC_SETS } from './chineseRhetoricWave2B';
 
 function rq(
   id: string,
@@ -270,6 +271,7 @@ export const BUILTIN_CHINESE_RHETORIC_SETS: ChineseRhetoricSet[] = [
       rq('rh-g6-4-4', '誰說夢想遙不可及？只要今天踏出第一步，遠方就離你更近了一步。', '誰說夢想遙不可及？', '設問', ['譬喻', '擬人', '頂真'], '以反問「誰說夢想遙不可及？」破除畏懼、激勵行動，屬於設問。', 'Rhetorical Question motivating action'),
     ],
   },
+  ...WAVE2B_CHINESE_RHETORIC_SETS,
 ];
 
 export function getChineseRhetoricSetsByTier(tier: DifficultyTier): ChineseRhetoricSet[] {

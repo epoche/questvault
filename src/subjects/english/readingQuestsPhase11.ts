@@ -34,7 +34,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-p11-g2-th-1-q1',
-            skillTag: 'Main Idea',
+            skillTag: 'Character & Plot',
             prompt: 'What problem did Leo and Maya need to solve?',
             choices: [
               'Their wooden treehouse ladder was missing two cracked steps near the top',
@@ -89,7 +89,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-p11-g2-th-2-q1',
-            skillTag: 'Inference',
+            skillTag: 'Character & Plot',
             prompt: 'How did Nora’s mood change from the start to the end of the story?',
             choices: [
               'She went from sleepy to worried about the dark storm',
@@ -102,7 +102,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-p11-g2-th-2-q2',
-            skillTag: 'Inference',
+            skillTag: 'Key Details',
             prompt: 'What did Nora use to build the walls and roof of her fort?',
             choices: [
               'Heavy cardboard moving boxes taped together with silver duct tape',
@@ -211,7 +211,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-p11-g2-gp-2-q1',
-            skillTag: 'Inference',
+            skillTag: 'Cause & Effect',
             prompt: 'What happened right after Sam watered the pot every morning?',
             choices: [
               'Chickadees immediately ate the dry seed',
@@ -237,7 +237,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-p11-g2-gp-2-q3',
-            skillTag: 'Inference',
+            skillTag: 'Key Details',
             prompt: 'How big was the golden sunflower blossom when it opened?',
             choices: [
               'Smaller than a shirt button',
@@ -306,7 +306,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-p11-g5-oc-1-q3',
-            skillTag: 'Inference',
+            skillTag: 'Key Details',
             prompt: 'How do marine biologists apply deep-sea bioluminescence to human health?',
             choices: [
               'By training anglerfish to catch fish for hospital kitchens',
@@ -348,7 +348,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-p11-g5-oc-2-q2',
-            skillTag: 'Inference',
+            skillTag: 'Cause & Effect',
             prompt: 'What happens when sea otters disappear from a Pacific kelp forest?',
             choices: [
               'Giant kelp grows twice as fast because chilly coastal water becomes much warmer',
@@ -361,7 +361,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
           },
           {
             id: 'en-rq-p11-g5-oc-2-q3',
-            skillTag: 'Inference',
+            skillTag: "Author's Purpose",
             prompt: 'Why does the author mention carbon dioxide in the last sentence?',
             choices: [
               'To prove that furry sea otters can breathe completely underwater like reef fish',
@@ -402,7 +402,7 @@ export const PHASE11_ENGLISH_READING_QUESTS: ReadingQuestSet[] = [
         questions: [
           {
             id: 'en-rq-p11-g5-cb-1-q1',
-            skillTag: 'Inference',
+            skillTag: 'Character & Plot',
             prompt: 'Which character trait best describes Emily Warren Roebling in this passage?',
             choices: [
               'Tenacious and resourceful under pressure',

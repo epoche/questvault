@@ -57,11 +57,11 @@ function mulberry32(seed: number): () => number {
 describe('Grade 6 Wave 2 — Traditional Chinese (12 Word Sets, 4 Reading Quests, 4 Look-Alike, 3 Idiom Sets & OneStudy+ Pairing)', () => {
   it('validates all 12 Grade 6 Chinese vocabulary sets (60 unique words): 1:1 MOE Zhuyin, zero collisions, zero Simplified/non-MOE, anti-leakage', () => {
     expect(GRADE6_CHINESE_SETS).toHaveLength(12);
-    expect(getChineseSetsByTier(5)).toHaveLength(12);
-    expect(BUILTIN_CHINESE_SETS).toHaveLength(112);
+    expect(getChineseSetsByTier(5)).toHaveLength(24);
+    expect(BUILTIN_CHINESE_SETS).toHaveLength(124);
 
     const counts = getChineseTierWordCounts();
-    expect(counts[5]).toBe(60);
+    expect(counts[5]).toBe(120);
 
     const g6Ids = new Set(GRADE6_CHINESE_SETS.map((s) => s.id));
     const priorWords = new Set<string>();

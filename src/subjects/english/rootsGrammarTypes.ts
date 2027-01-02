@@ -49,6 +49,8 @@ export interface GrammarRepairQuestion {
   correctIndex: 0 | 1 | 2 | 3;
   /** Short, memorable G4 ELA grammar tip */
   ruleTip: string;
+  /** Optional Taiwan Traditional Chinese grammar bridge note (雙語文法術語橋接) */
+  ruleTipZh?: string;
 }
 
 export interface GrammarRepairSet {

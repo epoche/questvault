@@ -1548,7 +1548,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(listContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.body.classList.contains('qv-printing-study-list')).toBe(true);
-    expect(listContainer.textContent).toContain('Showing 460 words');
+    expect(listContainer.textContent).toContain('Showing 475 words');
 
     // Origin filter reveals Origin Spelling Cheat Sheet (inside collapsible Filters & Origins drawer)
     fireEvent.click(screen.getByTestId('study-toggle-filters'));
@@ -1655,11 +1655,11 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
 
     expect(hubContainer.querySelectorAll('form, [type="submit"]').length).toBe(0);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(hubContainer.textContent).toContain('2/92 Sets · 10/460 Words');
+    expect(hubContainer.textContent).toContain('2/95 Sets · 10/475 Words');
     expect(hubContainer.textContent).toContain('Best 15');
 
     // Core action buttons
-    fireEvent.click(screen.getByRole('button', { name: /Study List \(460\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Study List \(475\)/i }));
     expect(onOpenStudyList).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /90s Spell-Off/i }));
     expect(onStartSpellOff).toHaveBeenCalledTimes(1);
@@ -1667,7 +1667,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(onOpenCustomImporter).toHaveBeenCalledTimes(1);
 
     // Three Bee filter + Hide Completed hides completed en-spell-p13c-3b-01 (Greek Silent P & PN)
-    fireEvent.click(screen.getByRole('button', { name: /Three Bee \(20\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Three Bee \(21\)/i }));
     expect(screen.getByText('Greek Silent P & PN')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Hide Completed/i }));
     expect(screen.queryByText('Greek Silent P & PN')).toBeNull();
@@ -2145,8 +2145,8 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
         onExit={vi.fn()}
       />,
     );
-    // 460 built-in + 2 unique custom (knight deduplicated!) = 462 triage candidates (not 463)
-    expect(screen.getByTestId('study-quick-triage-btn').textContent).toContain('(462)');
+    // 475 built-in + 2 unique custom (knight deduplicated!) = 477 triage candidates (not 478)
+    expect(screen.getByTestId('study-quick-triage-btn').textContent).toContain('(477)');
     // Filtering to Weekly Lists shows Weekly badge inside Quick Triage card
     fireEvent.click(screen.getByRole('button', { name: /Weekly Lists \(3\)/ }));
     fireEvent.click(screen.getByTestId('study-quick-triage-btn'));
@@ -2318,7 +2318,7 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     );
 
     expect(screen.getByTestId('hub-mastery-card-three-bee').textContent).toContain('🏅 Trophy');
-    expect(screen.getByTestId('hub-diag-sweep-three-bee').textContent).toContain('🔥 重考錯字 (10)');
+    expect(screen.getByTestId('hub-diag-sweep-three-bee').textContent).toContain('🔥 重考錯字 (15)');
     fireEvent.click(screen.getByTestId('hub-diag-quick-two-bee'));
     expect(onOpenDiagnostic).toHaveBeenCalledWith('two-bee', 'quick');
     fireEvent.click(screen.getByTestId('hub-start-focus-review'));
@@ -2368,12 +2368,13 @@ describe('UI Component Regressions (happy-dom + React Testing Library)', () => {
     expect(radar.textContent).toContain('最常錯的前五大字源');
     unmountParent();
 
-    // 3. SpellingDiagnosticView Setup copy matches earnedTier accurately (96/100 Crown must not say "幫你拿金盃")
+    // 3. SpellingDiagnosticView Setup copy matches earnedTier accurately (95%+ Crown must not say "Earn Trophy")
     let crownPlayer = createInitialPlayerState('Chloe');
+    const threeCrownNeeded = Math.ceil(threeItems.length * 0.95);
     crownPlayer = recordSpellingDiagnosticSession(crownPlayer, {
       level: 'three-bee',
       mode: 'sweep',
-      outcomes: threeItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < 96 })),
+      outcomes: threeItems.map((it, idx) => ({ word: it.word, firstTryCorrect: idx < threeCrownNeeded })),
       todayKey: '2026-12-27',
     }).state;
     const { unmount: unmountCrownDiag } = render(

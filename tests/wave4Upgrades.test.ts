@@ -32,14 +32,14 @@ describe('Wave 4 — Spelling Bee Upgrades, Storybook Critter Pop Quiz, OneStudy
     MotionGlobalConfig.skipAnimations = false;
   });
 
-  it('expands Spelling Bee to 92 sets / 460 unique words with upgraded Three Bee words, Homophone Twins, ZH meanings, and accurate stress index', () => {
-    expect(ENGLISH_SPELLING_SETS).toHaveLength(92);
-    expect(SPELLING_SETS_HOMOPHONES).toHaveLength(2);
+  it('expands Spelling Bee to 95 sets / 475 unique words with upgraded Three Bee words, Homophone Twins, ZH meanings, and accurate stress index', () => {
+    expect(ENGLISH_SPELLING_SETS).toHaveLength(95);
+    expect(SPELLING_SETS_HOMOPHONES).toHaveLength(5);
     const items = getAllSpellingItems();
-    expect(items).toHaveLength(460);
+    expect(items).toHaveLength(475);
 
     const words = new Set(items.map((it) => it.word.toLowerCase()));
-    expect(words.size).toBe(460);
+    expect(words.size).toBe(475);
 
     // 5 upgraded Three Bee words present & easy words replaced
     for (const w of ['chihuahua', 'ikebana', 'juggernaut', 'veranda', 'maharaja']) {
@@ -231,10 +231,10 @@ describe('Wave 4 — Spelling Bee Upgrades, Storybook Critter Pop Quiz, OneStudy
     cleanup();
   });
 
-  it('displays live 460-word total in ParentSpellingRadar (no hardcoded 450)', () => {
+  it('displays live 475-word total in ParentSpellingRadar (no hardcoded 450)', () => {
     const player = createInitialPlayerState('Mia');
     render(React.createElement(ParentSpellingRadar, { player }));
-    expect(screen.getByTestId('parent-spelling-diagnostic-radar').textContent).toContain('（460 詞）');
+    expect(screen.getByTestId('parent-spelling-diagnostic-radar').textContent).toContain('（475 詞）');
     cleanup();
   });
 
