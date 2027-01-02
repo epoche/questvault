@@ -1192,6 +1192,10 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
             rawRec.oralVerifiedCount > 0
               ? Math.min(999, Math.floor(rawRec.oralVerifiedCount))
               : undefined;
+          const tileOnly =
+            verified && rawRec.tileOnly === true && oralVerifiedCount === undefined
+              ? true
+              : undefined;
           if (attempts > 0 || verified) {
             sanitizedVerifiedWords[cleanKey] = {
               attempts: Math.max(attempts, verified ? 1 : 0),
@@ -1203,6 +1207,7 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
               ...(srsLevel !== undefined ? { srsLevel: isNeedReview ? 0 : srsLevel } : {}),
               ...(nextReviewDate ? { nextReviewDate } : {}),
               ...(oralVerifiedCount !== undefined ? { oralVerifiedCount } : {}),
+              ...(tileOnly ? { tileOnly: true } : {}),
             };
           }
         }
@@ -1770,7 +1775,23 @@ function sanitizePlayerState(raw: unknown): PlayerState | null {
     ...(obj.childUiLanguage === 'en-bilingual' || obj.childUiLanguage === 'zh-TW'
       ? { childUiLanguage: obj.childUiLanguage }
       : {}),
-    showZhuyin: Boolean(obj.showZhuyin),
+    ...(() => {
+      const rawMode =
+        obj.zhuyinMode === 'full' || obj.zhuyinMode === 'hard-only' || obj.zhuyinMode === 'off'
+          ? obj.zhuyinMode
+          : undefined;
+      const rawShow = Boolean(obj.showZhuyin);
+      if (!rawShow || rawMode === 'off') {
+        return {
+          showZhuyin: false,
+          ...(rawMode !== undefined ? { zhuyinMode: 'off' as const } : {}),
+        };
+      }
+      return {
+        showZhuyin: true,
+        ...(rawMode !== undefined ? { zhuyinMode: rawMode } : {}),
+      };
+    })(),
     ...(obj.speechRateMode === 'slow' ? { speechRateMode: 'slow' as const } : {}),
     ...(() => {
       const validFocus = new Set<string>([

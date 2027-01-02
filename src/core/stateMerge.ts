@@ -1407,6 +1407,11 @@ export function mergePlayerStates(
       const srsLevel =
         rawSrs !== undefined ? (mergedVerified ? Math.max(1, rawSrs) : 0) : undefined;
       const nextReviewDate = newer.nextReviewDate ?? older.nextReviewDate;
+      const hasFullVerify =
+        oralVerifiedCount > 0 ||
+        (lv.verified && !lv.tileOnly) ||
+        (iv.verified && !iv.tileOnly);
+      const mergedTileOnly = mergedVerified && !hasFullVerify ? true : undefined;
       mergedSpellingVerified[w] = {
         attempts: Math.max(lv.attempts, iv.attempts),
         verified: mergedVerified,
@@ -1417,6 +1422,7 @@ export function mergePlayerStates(
         ...(srsLevel !== undefined ? { srsLevel } : {}),
         ...(nextReviewDate ? { nextReviewDate } : {}),
         ...(oralVerifiedCount > 0 ? { oralVerifiedCount } : {}),
+        ...(mergedTileOnly ? { tileOnly: true } : {}),
       };
     }
   }
@@ -2084,7 +2090,20 @@ export function mergePlayerStates(
     ...(local.childUiLanguage ?? incoming.childUiLanguage
       ? { childUiLanguage: local.childUiLanguage ?? incoming.childUiLanguage }
       : {}),
-    showZhuyin: local.showZhuyin ?? incoming.showZhuyin ?? true,
+    ...(() => {
+      const mergedShow = local.showZhuyin ?? incoming.showZhuyin ?? true;
+      const mergedMode = local.zhuyinMode ?? incoming.zhuyinMode;
+      if (!mergedShow || mergedMode === 'off') {
+        return {
+          showZhuyin: false,
+          ...(mergedMode !== undefined ? { zhuyinMode: 'off' as const } : {}),
+        };
+      }
+      return {
+        showZhuyin: true,
+        ...(mergedMode !== undefined ? { zhuyinMode: mergedMode } : {}),
+      };
+    })(),
     ...(local.speechRateMode ?? incoming.speechRateMode
       ? { speechRateMode: local.speechRateMode ?? incoming.speechRateMode }
       : {}),

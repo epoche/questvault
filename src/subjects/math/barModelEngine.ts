@@ -28,7 +28,9 @@ export interface BarModelQuestion {
   tier: DifficultyTier;
   title: string;
   storyPrompt: string;
+  storyPromptZh: string;
   step1Question: string;
+  step1QuestionZh: string;
   step1Equation: string;
   step1Answer: number;
   step2Equation: string;
@@ -37,6 +39,7 @@ export interface BarModelQuestion {
   choices: string[];
   correctChoice: string;
   explanation: string;
+  explanationZh: string;
   visual: BarModelSpec;
 }
 
@@ -191,24 +194,33 @@ export function generateBarModelQuestion(
       const theme = [
         {
           unit: 'stickers',
+          unitZh: '張貼紙',
           container: 'Pack',
           totalLabel: 'Total Stickers',
           prompt: `Chloe buys ${boxes} packs of star stickers with ${perBox} stickers in each pack. She also finds ${extra} loose stickers in her desk. How many stickers does she have in all?`,
+          promptZh: `小可買了 ${boxes} 包星星貼紙，每包有 ${perBox} 張，另外在書桌裡又找到 ${extra} 張零散的貼紙。請問她一共有幾張貼紙？`,
           step1Q: `Step 1: Find stickers in the ${boxes} packs (${boxes} × ${perBox})`,
+          step1QZh: `第一步：先算出 ${boxes} 包貼紙共有幾張（${boxes} × ${perBox}）`,
         },
         {
           unit: 'mochi',
+          unitZh: '顆麻糬',
           container: 'Box',
           totalLabel: 'Total Mochi',
           prompt: `A Taiwan night market stall packs ${boxes} gift boxes with ${perBox} strawberry mochi in each box, plus ${extra} extra mochi on a tray. How many mochi are there altogether?`,
+          promptZh: `台灣夜市攤位裝了 ${boxes} 盒草莓麻糬禮盒，每盒有 ${perBox} 顆，托盤上還有多出來的 ${extra} 顆。請問合起來一共有幾顆麻糬？`,
           step1Q: `Step 1: Find mochi in the ${boxes} boxes (${boxes} × ${perBox})`,
+          step1QZh: `第一步：先算出 ${boxes} 盒禮盒裡共有幾顆麻糬（${boxes} × ${perBox}）`,
         },
         {
           unit: 'shells',
+          unitZh: '顆貝殼',
           container: 'Jar',
           totalLabel: 'Total Shells',
           prompt: `Leo fills ${boxes} beach jars with ${perBox} shiny shells in each jar and keeps ${extra} more shells in his pocket. How many shells did Leo collect in all?`,
+          promptZh: `小宇把海邊撿到的貝殼裝進 ${boxes} 個玻璃罐，每罐裝 ${perBox} 顆，口袋裡還留著 ${extra} 顆。請問小宇總共蒐集了幾顆貝殼？`,
           step1Q: `Step 1: Find shells in the ${boxes} jars (${boxes} × ${perBox})`,
+          step1QZh: `第一步：先算出 ${boxes} 個罐子裡共有幾顆貝殼（${boxes} × ${perBox}）`,
         },
       ][Math.abs(seq) % 3];
       const { choices, correctChoice } = buildChoiceStrings(
@@ -223,7 +235,9 @@ export function generateBarModelQuestion(
         tier: 1,
         title: 'Groups + Extras',
         storyPrompt: theme.prompt,
+        storyPromptZh: theme.promptZh,
         step1Question: theme.step1Q,
+        step1QuestionZh: theme.step1QZh,
         step1Equation: `${boxes} × ${perBox} = ${step1}`,
         step1Answer: step1,
         step2Equation: `${step1} + ${extra} = ${ans}`,
@@ -232,6 +246,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First multiply the equal groups: ${boxes} × ${perBox} = ${step1}. Then add the extra ${theme.unit}: ${step1} + ${extra} = ${ans} ${theme.unit}.`,
+        explanationZh: `先算整組共有多少：${boxes} × ${perBox} = ${step1}，再加上零散的 ${extra}：${step1} + ${extra} = ${ans} ${theme.unitZh}。`,
         visual: {
           layout: 'part-whole',
           totalLabel: theme.totalLabel,
@@ -259,17 +274,23 @@ export function generateBarModelQuestion(
         {
           itemLabel: 'Book',
           prompt: `Maya brings $${budget} to the book fair. She buys ${qty} graphic novels that cost $${price} each. How much money does she have left?`,
+          promptZh: `小美帶了 ${budget} 元去書展，買了 ${qty} 本每本 ${price} 元的漫畫書。請問她還剩下多少元？`,
           step1Q: `Step 1: Find the cost of ${qty} books (${qty} × $${price})`,
+          step1QZh: `第一步：先算出買 ${qty} 本書共花多少元（${qty} × ${price}）`,
         },
         {
           itemLabel: 'Boba',
           prompt: `Chloe has $${budget} at the boba café. She buys ${qty} brown-sugar boba drinks for her friends at $${price} each. How much money is left?`,
+          promptZh: `小可帶了 ${budget} 元去飲料店，請朋友喝 ${qty} 杯每杯 ${price} 元的黑糖珍珠鮮奶。請問還剩下多少元？`,
           step1Q: `Step 1: Find the cost of ${qty} drinks (${qty} × $${price})`,
+          step1QZh: `第一步：先算出買 ${qty} 杯飲料共花多少元（${qty} × ${price}）`,
         },
         {
           itemLabel: 'Pack',
           prompt: `Owen brings $${budget} to the stationery shop and buys ${qty} watercolor pen packs at $${price} each. How much change does he get back?`,
+          promptZh: `小歐帶了 ${budget} 元到文具店，買了 ${qty} 組每組 ${price} 元的水彩筆。請問老闆要找回多少元？`,
           step1Q: `Step 1: Find the cost of ${qty} packs (${qty} × $${price})`,
+          step1QZh: `第一步：先算出買 ${qty} 組水彩筆共花多少元（${qty} × ${price}）`,
         },
       ][Math.abs(seq) % 3];
       const { choices, correctChoice } = buildChoiceStrings(
@@ -284,7 +305,9 @@ export function generateBarModelQuestion(
         tier: 1,
         title: 'Shopping & Change',
         storyPrompt: theme.prompt,
+        storyPromptZh: theme.promptZh,
         step1Question: theme.step1Q,
+        step1QuestionZh: theme.step1QZh,
         step1Equation: `${qty} × $${price} = $${spent}`,
         step1Answer: spent,
         step2Equation: `$${budget} − $${spent} = $${change}`,
@@ -293,6 +316,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First find the total cost: ${qty} × $${price} = $${spent}. Then subtract from $${budget}: $${budget} − $${spent} = $${change} left.`,
+        explanationZh: `先算花掉的總金額：${qty} × ${price} = ${spent} 元，再用原來的錢減去花費：${budget} − ${spent} = ${change} 元。`,
         visual: {
           layout: 'part-whole',
           totalLabel: 'Starting Budget',
@@ -327,7 +351,9 @@ export function generateBarModelQuestion(
         tier: 2,
         title: 'Combine & Share Equally',
         storyPrompt: `Lily picks ${day1} strawberries on Saturday and ${day2} strawberries on Sunday. She shares all of them equally into ${bags} gift bags. How many strawberries go in each bag?`,
+        storyPromptZh: `小莉星期六採了 ${day1} 顆大湖草莓，星期日又採了 ${day2} 顆，她把全部草莓平分裝進 ${bags} 個禮袋。請問每個禮袋有幾顆草莓？`,
         step1Question: `Step 1: Add both days (${day1} + ${day2})`,
+        step1QuestionZh: `第一步：先把兩天採到的草莓合起來（${day1} + ${day2}）`,
         step1Equation: `${day1} + ${day2} = ${total}`,
         step1Answer: total,
         step2Equation: `${total} ÷ ${bags} = ${each}`,
@@ -336,6 +362,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First find the combined total: ${day1} + ${day2} = ${total} strawberries. Then divide equally into ${bags} bags: ${total} ÷ ${bags} = ${each} strawberries per bag.`,
+        explanationZh: `先求兩天總數：${day1} + ${day2} = ${total} 顆，再平分裝進 ${bags} 袋：${total} ÷ ${bags} = ${each} 顆。`,
         visual: {
           layout: 'part-whole',
           totalLabel: 'Combined Total',
@@ -376,7 +403,9 @@ export function generateBarModelQuestion(
         tier: 2,
         title: 'Keep Some, Split the Rest',
         storyPrompt: `Zoe has ${total} pastel bracelet beads. She keeps ${kept} beads for herself and splits the remaining beads equally among ${friends} friends. How many beads does each friend get?`,
+        storyPromptZh: `小柔有 ${total} 顆粉彩串珠，她先留下 ${kept} 顆給自己，剩下的平分給 ${friends} 位好朋友。請問每位朋友分到幾顆串珠？`,
         step1Question: `Step 1: Subtract the beads Zoe keeps (${total} − ${kept})`,
+        step1QuestionZh: `第一步：先扣掉自己留下的串珠（${total} − ${kept}）`,
         step1Equation: `${total} − ${kept} = ${shared}`,
         step1Answer: shared,
         step2Equation: `${shared} ÷ ${friends} = ${each}`,
@@ -385,6 +414,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First subtract what Zoe keeps: ${total} − ${kept} = ${shared} beads left to share. Then divide among ${friends} friends: ${shared} ÷ ${friends} = ${each} beads each.`,
+        explanationZh: `先算出剩下的數量：${total} − ${kept} = ${shared} 顆，再平分給 ${friends} 人：${shared} ÷ ${friends} = ${each} 顆。`,
         visual: {
           layout: 'part-whole',
           totalLabel: 'All Beads',
@@ -419,7 +449,9 @@ export function generateBarModelQuestion(
         tier: 3,
         title: 'Times-As-Many Total',
         storyPrompt: `Nora collected ${base} critter cards. Her older sister collected ${mult} times as many cards as Nora. How many cards did the two sisters collect altogether?`,
+        storyPromptZh: `【基準量與比較量】諾拉蒐集了 ${base} 張動物圖鑑卡，姊姊蒐集的張數是諾拉的 ${mult} 倍。請問姊妹兩人合起來共有幾張動物圖鑑卡？`,
         step1Question: `Step 1: Find the sister's cards (${base} × ${mult})`,
+        step1QuestionZh: `第一步：把諾拉當作基準量 1 份，先算姊姊的張數（${base} × ${mult}）`,
         step1Equation: `${base} × ${mult} = ${bigger}`,
         step1Answer: bigger,
         step2Equation: `${base} + ${bigger} = ${ans}`,
@@ -428,6 +460,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First find the sister's total: ${base} × ${mult} = ${bigger} cards. Then add Nora's ${base} cards: ${base} + ${bigger} = ${ans} cards altogether.`,
+        explanationZh: `姊姊是基準量的 ${mult} 倍：${base} × ${mult} = ${bigger} 張；兩人母子和共 ${base} + ${bigger} = ${ans} 張（也可算 ${base} × (1 + ${mult})）。`,
         visual: {
           layout: 'comparison',
           totalLabel: 'Both Sisters Total',
@@ -464,7 +497,9 @@ export function generateBarModelQuestion(
         tier: 3,
         title: 'More-Than Comparison',
         storyPrompt: `In a trivia match, the Blue Team scored ${teamA} points. The Gold Team scored ${more} more points than the Blue Team. How many points did both teams score in total?`,
+        storyPromptZh: `機智問答比賽中，藍隊得到 ${teamA} 分，金隊比藍隊多得 ${more} 分。請問兩隊合起來總共得到幾分？`,
         step1Question: `Step 1: Find the Gold Team's score (${teamA} + ${more})`,
+        step1QuestionZh: `第一步：先算出金隊的分數（${teamA} + ${more}）`,
         step1Equation: `${teamA} + ${more} = ${teamB}`,
         step1Answer: teamB,
         step2Equation: `${teamA} + ${teamB} = ${ans}`,
@@ -473,6 +508,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `First find the Gold Team's score: ${teamA} + ${more} = ${teamB} points. Then add both teams together: ${teamA} + ${teamB} = ${ans} points.`,
+        explanationZh: `先算金隊分數：${teamA} + ${more} = ${teamB} 分，再把兩隊加總：${teamA} + ${teamB} = ${ans} 分。`,
         visual: {
           layout: 'comparison',
           totalLabel: 'Both Teams Total',
@@ -507,7 +543,9 @@ export function generateBarModelQuestion(
         tier: 4,
         title: 'Perimeter Reverse Width',
         storyPrompt: `A rectangular school garden has a total perimeter of ${perimeter} feet. Each of its two long sides measures ${length} feet. What is the width of one short side?`,
+        storyPromptZh: `一座長方形校園花圃的周長是 ${perimeter} 英尺（ft），已知它的長邊各是 ${length} 英尺。請問這座花圃的寬邊是多少英尺？`,
         step1Question: `Step 1: Subtract both long sides (${perimeter} − 2 × ${length})`,
+        step1QuestionZh: `第一步：從周長扣掉兩條長邊（${perimeter} − 2 × ${length}），再除以 2`,
         step1Equation: `${perimeter} − ${twoLengths} = ${width * 2}`,
         step1Answer: width * 2,
         step2Equation: `${width * 2} ÷ 2 = ${width}`,
@@ -516,6 +554,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `The two long sides use ${length} + ${length} = ${twoLengths} ft, leaving ${perimeter} − ${twoLengths} = ${width * 2} ft for the two widths. Divide by 2: ${width * 2} ÷ 2 = ${width} ft.`,
+        explanationZh: `兩條長邊共 ${length} × 2 = ${twoLengths} ft，剩下 ${perimeter} − ${twoLengths} = ${width * 2} ft 給兩條寬邊，除以 2 得寬邊為 ${width} ft。`,
         visual: {
           layout: 'perimeter',
           totalLabel: 'Perimeter',
@@ -549,7 +588,9 @@ export function generateBarModelQuestion(
         tier: 4,
         title: 'Fraction Used & Left Over',
         storyPrompt: `A boba shop makes ${total} brown-sugar pearls. They use ${numer}/${denom} of the pearls for morning orders. How many pearls are left for the afternoon?`,
+        storyPromptZh: `【分數與剩餘量】珍奶店煮了 ${total} 顆黑糖珍珠，早上訂單用掉了全部的 ${numer}/${denom}。請問下午還剩下幾顆珍珠？`,
         step1Question: `Step 1: Find 1/${denom} of ${total} (${total} ÷ ${denom}), then multiply by ${numer}`,
+        step1QuestionZh: `第一步：先算出 1 份（${total} ÷ ${denom}），再算出用掉的 ${numer} 份或剩下的份數`,
         step1Equation: `(${total} ÷ ${denom}) × ${numer} = ${used}`,
         step1Answer: used,
         step2Equation: `${total} − ${used} = ${left}`,
@@ -558,6 +599,7 @@ export function generateBarModelQuestion(
         choices,
         correctChoice,
         explanation: `Each 1/${denom} unit equals ${total} ÷ ${denom} = ${unitVal} pearls. Morning orders used ${numer} ${numer === 1 ? 'unit' : 'units'} = ${used} pearls, leaving ${total} − ${used} = ${left} pearls.`,
+        explanationZh: `每 1/${denom} 份是 ${total} ÷ ${denom} = ${unitVal} 顆，早上用掉 ${numer} 份共 ${used} 顆，還剩下 ${total} − ${used} = ${left} 顆珍珠。`,
         visual: {
           layout: 'fraction-bar',
           totalLabel: 'All Pearls',

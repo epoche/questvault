@@ -70,8 +70,8 @@ describe('Grade 6 Wave 2 UI Regressions (Chinese 小六 Shelf, Tabs & Reading/Lo
     expect(screen.getByRole('button', { name: /部首工廠 \(4\)/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /句型魔方 \(5\)/ })).toBeTruthy();
 
-    // Switch to 短篇閱讀 (4)
-    fireEvent.click(screen.getByRole('button', { name: /短篇閱讀 \(4\)/ }));
+    // Switch to 短篇閱讀 (5)
+    fireEvent.click(screen.getByRole('button', { name: /短篇閱讀 \(5\)/ }));
     expect(screen.getByText('趣味文言小智囊')).toBeTruthy();
     expect(screen.getByText('三國智謀故事選')).toBeTruthy();
 

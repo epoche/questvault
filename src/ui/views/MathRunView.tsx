@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Coins,
   Flame,
+  Languages,
   Lightbulb,
   RotateCcw,
   ShoppingBag,
@@ -22,6 +23,7 @@ import type { RunSummary } from '../../core/types';
 import { buildMathCoachPlan } from '../../subjects/math/mathCoach';
 import { buildMathRun } from '../../subjects/math/mathEngine';
 import { getMathZhTerm } from '../../subjects/math/mathZhTerms';
+import type { MathZhWordProblemBridge } from '../../subjects/math/mathZhWordProblems';
 import type {
   MathChallengeQuestion,
   MathQuestSet,
@@ -87,6 +89,11 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
   const [stage, setStage] = useState<MathStage>('concept');
   const [conceptIdx, setConceptIdx] = useState(0);
   const [showZhTermBridge, setShowZhTermBridge] = useState<boolean>(isZh);
+  const supportsZhWordBridge = questSet.tier >= 3;
+  const [showZhWordProblem, setShowZhWordProblem] = useState<boolean>(isZh && supportsZhWordBridge);
+  const [zhBridgeBuilder, setZhBridgeBuilder] = useState<
+    ((unitId: string, promptText: string) => MathZhWordProblemBridge) | null
+  >(null);
   const awardedConceptRef = useRef<Set<number>>(new Set());
   const partialSavedRef = useRef(false);
   const completedRef = useRef(false);
@@ -94,8 +101,25 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
 
   // Auto-open Taiwan textbook glossary bridge when child switches to zh-TW immersion mode
   useEffect(() => {
-    if (isZh) setShowZhTermBridge(true);
-  }, [isZh]);
+    if (isZh) {
+      setShowZhTermBridge(true);
+      if (supportsZhWordBridge) setShowZhWordProblem(true);
+    }
+  }, [isZh, supportsZhWordBridge]);
+
+  // Lazily load Wave 3 Taiwan Math-Zh word-problem translator only when needed (0 bytes in main index)
+  useEffect(() => {
+    if (!supportsZhWordBridge || !showZhWordProblem || zhBridgeBuilder) return;
+    let active = true;
+    void import('../../subjects/math/mathZhWordProblems')
+      .then((mod) => {
+        if (active) setZhBridgeBuilder(() => mod.buildMathZhWordProblemBridge);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [supportsZhWordBridge, showZhWordProblem, zhBridgeBuilder]);
 
   const [sprintQueue, setSprintQueue] = useState<
     { question: MathSprintQuestion; requeued: boolean }[]
@@ -812,7 +836,22 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {supportsZhWordBridge && (
+                  <button
+                    type="button"
+                    data-testid="math-zh-toggle"
+                    onClick={() => setShowZhWordProblem((v) => !v)}
+                    className={`qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      showZhWordProblem
+                        ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                        : 'border-[#E7E2D8] bg-[#FAF7F2] text-[#44403C]'
+                    }`}
+                  >
+                    <Languages className="h-3.5 w-3.5" />
+                    <span>{showZhWordProblem ? '🇺🇸 英文算理' : '🇹🇼 台灣月考中文題'}</span>
+                  </button>
+                )}
                 {coachStep < 2 && !feedback && (
                   <button
                     type="button"
@@ -830,7 +869,14 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => audioService.speak(currentSprint.question.promptText, 'en-US')}
+                  onClick={() => {
+                    const zh =
+                      showZhWordProblem && zhBridgeBuilder
+                        ? zhBridgeBuilder(questSet.id, currentSprint.question.promptText).zhPrompt
+                        : null;
+                    if (zh) audioService.speak(zh, 'zh-TW');
+                    else audioService.speak(currentSprint.question.promptText, 'en-US');
+                  }}
                   aria-label="Read math problem aloud"
                   className="qv-btn inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#E7E2D8] bg-[#FAF7F2] text-[#2563EB]"
                 >
@@ -840,9 +886,44 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             </div>
 
             <div className="rounded-2xl bg-[#FAF7F2] border-2 border-[#E7E2D8] p-5 space-y-4">
-              <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug tabular-nums">
-                <MathText text={currentSprint.question.promptText} />
-              </p>
+              {supportsZhWordBridge && showZhWordProblem && zhBridgeBuilder ? (
+                (() => {
+                  const zhBridge = zhBridgeBuilder(questSet.id, currentSprint.question.promptText);
+                  return (
+                    <div
+                      data-testid="math-zh-prompt-box"
+                      className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-3.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                          🇹🇼 台灣月考中文題
+                        </span>
+                        {zhBridge.examKeywordsZh.map((kw) => (
+                          <span
+                            key={kw}
+                            className="rounded-full bg-white border border-[#FDE68A] px-2 py-0.5 text-[11px] font-bold text-[#78350F]"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug tabular-nums">
+                        <MathText text={zhBridge.zhPrompt} />
+                      </p>
+                      <p className="text-xs font-bold text-[#92400E] leading-relaxed">
+                        🧭 {zhBridge.examTipZh}
+                      </p>
+                      <p className="text-xs font-semibold text-[#78716C] border-t border-[#FDE68A] pt-1.5">
+                        🇺🇸 <MathText text={currentSprint.question.promptText} />
+                      </p>
+                    </div>
+                  );
+                })()
+              ) : (
+                <p className="font-display text-xl sm:text-2xl font-extrabold text-[#1C1917] leading-snug tabular-nums">
+                  <MathText text={currentSprint.question.promptText} />
+                </p>
+              )}
 
               {(() => {
                 const sprintVisualToShow = feedback
@@ -972,6 +1053,21 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
+                {supportsZhWordBridge && (
+                  <button
+                    type="button"
+                    data-testid="math-zh-toggle"
+                    onClick={() => setShowZhWordProblem((v) => !v)}
+                    className={`qv-btn inline-flex min-h-[40px] items-center gap-1 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      showZhWordProblem
+                        ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                        : 'border-[#E7E2D8] bg-[#FAF7F2] text-[#44403C]'
+                    }`}
+                  >
+                    <Languages className="h-3.5 w-3.5" />
+                    <span>{showZhWordProblem ? '🇺🇸 英文算理' : '🇹🇼 台灣月考中文題'}</span>
+                  </button>
+                )}
                 {coachStep < 2 && !feedback && (
                   <button
                     type="button"
@@ -989,7 +1085,14 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => audioService.speak(currentChallenge.question.promptText, 'en-US')}
+                  onClick={() => {
+                    const zh =
+                      showZhWordProblem && zhBridgeBuilder
+                        ? zhBridgeBuilder(questSet.id, currentChallenge.question.promptText).zhPrompt
+                        : null;
+                    if (zh) audioService.speak(zh, 'zh-TW');
+                    else audioService.speak(currentChallenge.question.promptText, 'en-US');
+                  }}
                   aria-label="Read word problem aloud"
                   className="qv-btn inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#E7E2D8] bg-[#FAF7F2] text-[#2563EB]"
                 >
@@ -999,9 +1102,44 @@ export const MathRunView: React.FC<MathRunViewProps> = ({
             </div>
 
             <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-5 space-y-4">
-              <p className="font-display text-lg sm:text-xl font-extrabold text-[#1E3A8A] leading-snug">
-                <MathText text={currentChallenge.question.promptText} />
-              </p>
+              {supportsZhWordBridge && showZhWordProblem && zhBridgeBuilder ? (
+                (() => {
+                  const zhBridge = zhBridgeBuilder(questSet.id, currentChallenge.question.promptText);
+                  return (
+                    <div
+                      data-testid="math-zh-prompt-box"
+                      className="rounded-2xl border-2 border-[#FDE68A] bg-[#FFFBEB] p-3.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-[#FEF3C7] border border-[#F59E0B] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                          🇹🇼 台灣月考中文題
+                        </span>
+                        {zhBridge.examKeywordsZh.map((kw) => (
+                          <span
+                            key={kw}
+                            className="rounded-full bg-white border border-[#FDE68A] px-2 py-0.5 text-[11px] font-bold text-[#78350F]"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
+                        <MathText text={zhBridge.zhPrompt} />
+                      </p>
+                      <p className="text-xs font-bold text-[#92400E] leading-relaxed">
+                        🧭 {zhBridge.examTipZh}
+                      </p>
+                      <p className="text-xs font-semibold text-[#57534E] border-t border-[#FDE68A] pt-1.5">
+                        🇺🇸 <MathText text={currentChallenge.question.promptText} />
+                      </p>
+                    </div>
+                  );
+                })()
+              ) : (
+                <p className="font-display text-lg sm:text-xl font-extrabold text-[#1E3A8A] leading-snug">
+                  <MathText text={currentChallenge.question.promptText} />
+                </p>
+              )}
 
               {renderCoachCard('challenge')}
 

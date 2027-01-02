@@ -2450,5 +2450,110 @@ export const ExploreScienceSvg: React.FC<ExploreScienceSvgProps> = ({
         </svg>
       );
     }
+
+    case 'experiment-graph': {
+      const badgeText = revealed && spec.answerLabel ? spec.answerLabel : spec.caption ?? '科學探究實驗圖';
+      const xAxisLabel = spec.xLabel ?? '操縱條件';
+      const yAxisLabel = spec.yLabel ?? '測量結果';
+      return (
+        <svg viewBox="0 0 360 206" className="w-full h-auto" role="img" aria-label={badgeText}>
+          <rect x="6" y="6" width="348" height="194" rx="20" fill="#F8FAFC" stroke="#4A3426" strokeWidth="2.4" />
+
+          {spec.mode === 'fair-test' && (
+            <g>
+              <rect x="24" y="24" width="144" height="132" rx="14" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2" />
+              <text x="96" y="45" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1D4ED8">
+                {revealed ? '實驗組 A' : '組別 A'}
+              </text>
+              <rect x="42" y="58" width="108" height="24" rx="8" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.6" />
+              <text x="96" y="74" textAnchor="middle" fontSize="10" fontWeight="900" fill="#92400E">
+                {revealed ? '改變 1 項條件' : '操作條件 ？'}
+              </text>
+              <rect x="42" y="92" width="108" height="22" rx="8" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="1.4" />
+              <text x="96" y="107" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#4A3426">其餘條件完全相同</text>
+              <rect x="42" y="122" width="108" height="22" rx="8" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.4" />
+              <text x="96" y="137" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">記錄觀察數據</text>
+
+              <rect x="192" y="24" width="144" height="132" rx="14" fill="#FAF5FF" stroke="#7C3AED" strokeWidth="2" />
+              <text x="264" y="45" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#6D28D9">
+                {revealed ? '對照組 B' : '組別 B'}
+              </text>
+              <rect x="210" y="58" width="108" height="24" rx="8" fill="#EDE9FE" stroke="#8B5CF6" strokeWidth="1.6" />
+              <text x="264" y="74" textAnchor="middle" fontSize="10" fontWeight="900" fill="#5B21B6">
+                {revealed ? '維持原始基準' : '基準條件 ？'}
+              </text>
+              <rect x="210" y="92" width="108" height="22" rx="8" fill="#FFFFFF" stroke="#C4B5FD" strokeWidth="1.4" />
+              <text x="264" y="107" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#4A3426">其餘條件完全相同</text>
+              <rect x="210" y="122" width="108" height="22" rx="8" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.4" />
+              <text x="264" y="137" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#047857">記錄觀察數據</text>
+            </g>
+          )}
+
+          {spec.mode === 'line-trend' && (
+            <g>
+              <rect x="34" y="20" width="292" height="140" rx="12" fill="#FFFFFF" stroke="#E7E2D8" strokeWidth="1.6" />
+              <text x="44" y="33" textAnchor="start" fontSize="9.5" fontWeight="900" fill="#4A3426">{yAxisLabel}</text>
+              {[50, 74, 98, 122].map((gy) => (
+                <line key={gy} x1="64" y1={gy} x2="310" y2={gy} stroke="#E7E2D8" strokeWidth="1" strokeDasharray="3 3" />
+              ))}
+              <line x1="64" y1="40" x2="64" y2="126" stroke="#4A3426" strokeWidth="2.2" />
+              <line x1="64" y1="126" x2="310" y2="126" stroke="#4A3426" strokeWidth="2.2" />
+              <polyline
+                points="90,116 144,98 198,76 252,58 298,46"
+                fill="none"
+                stroke="#0D9488"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {[
+                { cx: 90, cy: 116, lx: '1' },
+                { cx: 144, cy: 98, lx: '2' },
+                { cx: 198, cy: 76, lx: '3' },
+                { cx: 252, cy: 58, lx: '4' },
+                { cx: 298, cy: 46, lx: '5' },
+              ].map((pt) => (
+                <g key={pt.lx}>
+                  <circle cx={pt.cx} cy={pt.cy} r="5" fill="#F59E0B" stroke="#4A3426" strokeWidth="1.8" />
+                  <text x={pt.cx} y="139" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#57534E">{pt.lx}</text>
+                </g>
+              ))}
+              <text x="187" y="154" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#4A3426">{xAxisLabel}</text>
+            </g>
+          )}
+
+          {spec.mode === 'compare-groups' && (
+            <g>
+              <rect x="34" y="20" width="292" height="140" rx="12" fill="#FFFFFF" stroke="#E7E2D8" strokeWidth="1.6" />
+              <text x="44" y="33" textAnchor="start" fontSize="9.5" fontWeight="900" fill="#4A3426">{yAxisLabel}</text>
+              <line x1="64" y1="40" x2="64" y2="126" stroke="#4A3426" strokeWidth="2.2" />
+              <line x1="64" y1="126" x2="310" y2="126" stroke="#4A3426" strokeWidth="2.2" />
+              {[
+                { x: 96, h: 36, fill: '#93C5FD', label: '甲組' },
+                { x: 168, h: 60, fill: '#34D399', label: '乙組' },
+                { x: 240, h: 80, fill: '#FBBF24', label: '丙組' },
+              ].map((bar) => (
+                <g key={bar.label}>
+                  <rect
+                    x={bar.x}
+                    y={126 - bar.h}
+                    width="40"
+                    height={bar.h}
+                    rx="6"
+                    fill={bar.fill}
+                    stroke="#4A3426"
+                    strokeWidth="1.8"
+                  />
+                  <text x={bar.x + 20} y="140" textAnchor="middle" fontSize="10" fontWeight="900" fill="#4A3426">{bar.label}</text>
+                </g>
+              ))}
+              <text x="187" y="154" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#57534E">{xAxisLabel}</text>
+            </g>
+          )}
+
+          <CaptionPill text={badgeText} y={190} bg="#FFFFFF" fg="#0F766E" />
+        </svg>
+      );
+    }
   }
 };

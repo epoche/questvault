@@ -93,10 +93,11 @@ describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
         expect(cardBlob).not.toContain('翹翹板');
       }
 
-      // 6 questions: 4 sprint + 2 detective
-      expect(unit.questions).toHaveLength(6);
+      // 6–7 questions: 4 sprint + 2–3 detective (Wave 3 adds 1 experimental inquiry question to 20 G4–G6 units)
+      expect(unit.questions.length).toBeGreaterThanOrEqual(6);
+      expect(unit.questions.length).toBeLessThanOrEqual(7);
       expect(unit.questions.filter((q) => q.stage === 'sprint')).toHaveLength(4);
-      expect(unit.questions.filter((q) => q.stage === 'detective')).toHaveLength(2);
+      expect(unit.questions.filter((q) => q.stage === 'detective').length).toBeGreaterThanOrEqual(2);
       const qIdSet = new Set<string>();
 
       for (const q of unit.questions) {
@@ -127,7 +128,7 @@ describe('Phase 12A — Taiwan 108 Curriculum Natural Science Lab', () => {
     }
 
     expect(totalCards).toBe(90);
-    expect(totalQuestions).toBe(180);
+    expect(totalQuestions).toBe(200);
   });
 
   it('enforces Explore Lab economy: +35 first clear, +15 replay capped at 60/day, and daily reset', () => {

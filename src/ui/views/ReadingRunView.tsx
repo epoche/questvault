@@ -21,7 +21,7 @@ import {
   type QuestRewardPolicy,
 } from '../../core/economy';
 import type { ReadingQuestSet } from '../../core/readingTypes';
-import type { RunSummary } from '../../core/types';
+import type { RunSummary, ZhuyinMode } from '../../core/types';
 import { CollectibleArt } from '../artwork/CollectibleArt';
 import { GuidedModeToggle } from '../components/GuidedModeToggle';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
@@ -40,8 +40,10 @@ interface ReadingRunViewProps {
   questSet: ReadingQuestSet;
   equippedCollectibleId: string;
   showZhuyin: boolean;
+  zhuyinMode?: ZhuyinMode;
   rewardPolicy?: QuestRewardPolicy;
   onToggleZhuyin: () => void;
+  onChangeZhuyinMode?: (mode: ZhuyinMode) => void;
   onExit: () => void;
   onCompleteReading: (payload: ReadingCompletionPayload) => void;
   onGoToMarket: () => void;
@@ -58,14 +60,37 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
   questSet,
   equippedCollectibleId,
   showZhuyin,
+  zhuyinMode,
   rewardPolicy,
   onToggleZhuyin,
+  onChangeZhuyinMode,
   onExit,
   onCompleteReading,
   onGoToMarket,
 }) => {
   const isZh = questSet.subjectId === 'chinese';
   const speechLang = isZh ? 'zh-TW' : 'en-US';
+  const supportsProgressiveWeaning = isZh && questSet.tier >= 4;
+  const [localZhuyinMode, setLocalZhuyinMode] = useState<ZhuyinMode>(
+    () => (!showZhuyin ? 'off' : (zhuyinMode ?? 'full')),
+  );
+  useEffect(() => {
+    setLocalZhuyinMode(!showZhuyin ? 'off' : (zhuyinMode ?? 'full'));
+  }, [zhuyinMode, showZhuyin]);
+  const effectiveZhuyinMode: ZhuyinMode = supportsProgressiveWeaning
+    ? localZhuyinMode
+    : showZhuyin
+      ? 'full'
+      : 'off';
+  const effectiveShowZhuyin = effectiveZhuyinMode !== 'off';
+  const handleSelectZhuyinMode = (mode: ZhuyinMode) => {
+    setLocalZhuyinMode(mode);
+    if (onChangeZhuyinMode) {
+      onChangeZhuyinMode(mode);
+    } else if ((mode !== 'off') !== showZhuyin) {
+      onToggleZhuyin();
+    }
+  };
   const { assisted, assistedRef, toggleAssisted, getDurationSec } = useGuidedTelemetry();
   const [lockedPolicy] = useState<QuestRewardPolicy | undefined>(() => rewardPolicy);
   const policyMult = lockedPolicy?.multiplier ?? 1;
@@ -144,7 +169,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
         completedAt: new Date().toISOString(),
         tier: questSet.tier,
         durationSec: getDurationSec(),
-        ...(isZh ? { zhuyinOn: showZhuyin } : {}),
+        ...(isZh ? { zhuyinOn: effectiveShowZhuyin } : {}),
         ...(assistedRef.current ? { assisted: true } : {}),
       },
       rawTokensEarned: rawTotalTokens,
@@ -294,18 +319,47 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
             <span>{isZh ? '離開' : 'Exit'}</span>
           </button>
 
-          {isZh && (
-            <button
-              type="button"
-              onClick={onToggleZhuyin}
-              className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
-                showZhuyin
-                  ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
-                  : 'border-[#E5DFD3] bg-white text-[#57534E]'
-              }`}
+          {isZh && supportsProgressiveWeaning ? (
+            <div
+              data-testid="zhuyin-weaning-group"
+              className="inline-flex items-center rounded-xl border-2 border-[#1C1917] bg-[#FAF7F2] p-0.5 text-[11px] font-extrabold"
             >
-              <span>注音 {showZhuyin ? '開' : '關'}</span>
-            </button>
+              {(
+                [
+                  { mode: 'full', label: '全注音' },
+                  { mode: 'hard-only', label: '僅難字' },
+                  { mode: 'off', label: '無注音' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.mode}
+                  type="button"
+                  data-testid={`zhuyin-mode-${opt.mode}`}
+                  onClick={() => handleSelectZhuyinMode(opt.mode)}
+                  className={`rounded-lg px-2 py-1 transition-colors ${
+                    effectiveZhuyinMode === opt.mode
+                      ? 'bg-[#FEF3C7] text-[#92400E] shadow-xs'
+                      : 'text-[#57534E] hover:text-[#1C1917]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            isZh && (
+              <button
+                type="button"
+                onClick={onToggleZhuyin}
+                className={`qv-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
+                  showZhuyin
+                    ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                    : 'border-[#E5DFD3] bg-white text-[#57534E]'
+                }`}
+              >
+                <span>注音 {showZhuyin ? '開' : '關'}</span>
+              </button>
+            )
           )}
 
           <GuidedModeToggle assisted={assisted} onToggle={toggleAssisted} lang={isZh ? 'zh' : 'en'} />
@@ -355,7 +409,8 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
                   <RubySentence
                     text={passage.title}
                     zhuyin={passage.titleZhuyin}
-                    showZhuyin={showZhuyin}
+                    showZhuyin={effectiveShowZhuyin}
+                    zhuyinMode={effectiveZhuyinMode}
                   />
                 ) : (
                   passage.title
@@ -466,13 +521,14 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
                 />
                 <span
                   className={`font-display font-bold text-[#1C1917] ${
-                    showZhuyin ? 'text-lg sm:text-xl leading-loose' : 'text-lg sm:text-xl leading-relaxed'
+                    effectiveShowZhuyin ? 'text-lg sm:text-xl leading-loose' : 'text-lg sm:text-xl leading-relaxed'
                   }`}
                 >
                   <RubySentence
                     text={sent}
                     zhuyin={passage.sentencesZhuyin?.[sIdx]}
-                    showZhuyin={showZhuyin}
+                    showZhuyin={effectiveShowZhuyin}
+                    zhuyinMode={effectiveZhuyinMode}
                   />
                 </span>
               </button>
@@ -508,7 +564,7 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
                       <RubyWord
                         word={sv.word}
                         zhuyin={sv.zhuyin}
-                        showZhuyin={showZhuyin}
+                        showZhuyin={effectiveShowZhuyin}
                       />
                     ) : (
                       sv.word
@@ -593,7 +649,8 @@ export const ReadingRunView: React.FC<ReadingRunViewProps> = ({
                     <RubySentence
                       text={choice}
                       zhuyin={question.choiceZhuyin[origIdx]}
-                      showZhuyin={showZhuyin}
+                      showZhuyin={effectiveShowZhuyin}
+                      zhuyinMode={effectiveZhuyinMode}
                       zhuyinClassName="text-[#FEF08A]"
                     />
                   ) : (

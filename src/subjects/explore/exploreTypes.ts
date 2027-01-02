@@ -204,6 +204,14 @@ export type ExploreScienceVisualSpec =
         | 'three-rock-types';
       caption?: string;
       answerLabel?: string;
+    }
+  | {
+      kind: 'experiment-graph';
+      mode: 'fair-test' | 'line-trend' | 'compare-groups';
+      xLabel?: string;
+      yLabel?: string;
+      caption?: string;
+      answerLabel?: string;
     };
 
 /** 4 original parameterizable Taiwan 108 Social Studies visual models (Phase 12B + Wave 1/2A Expansion). */
@@ -304,14 +312,7 @@ export interface ExploreUnit {
   bgHex: string;
   emblemCollectibleId: string;
   cards: [ExploreEncyclopediaCard, ExploreEncyclopediaCard, ExploreEncyclopediaCard];
-  questions: [
-    ExploreQuestion,
-    ExploreQuestion,
-    ExploreQuestion,
-    ExploreQuestion,
-    ExploreQuestion,
-    ExploreQuestion,
-  ];
+  questions: ExploreQuestion[];
 }
 
 export interface ExploreGradeMeta {

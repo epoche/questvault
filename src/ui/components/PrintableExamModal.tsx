@@ -55,6 +55,27 @@ export const PrintableExamModal: React.FC<PrintableExamModalProps> = ({
     };
   }, []);
 
+  const [examZhuyinResolver, setExamZhuyinResolver] = useState<
+    ((questionId: string) => string | undefined) | null
+  >(null);
+
+  useEffect(() => {
+    if (!showZhuyin || examZhuyinResolver) return;
+    let active = true;
+    void import('../../core/exam/heldOutBanks/examZhuyinMap')
+      .then((mod) => {
+        if (active) {
+          setExamZhuyinResolver(
+            () => (qid: string) => mod.resolveHeldOutExamPromptZhuyin(qid, mod.HELD_OUT_EXAM_PROMPT_ZHUYIN),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showZhuyin, examZhuyinResolver]);
+
   const handlePrint = () => {
     setPrintNote(null);
     try {
@@ -219,11 +240,14 @@ export const PrintableExamModal: React.FC<PrintableExamModalProps> = ({
                       )}
 
                       <div className="text-sm font-bold text-[#1C1917] leading-relaxed whitespace-pre-line">
-                        {showZhuyin && q.promptZhuyin ? (
-                          <RubySentence text={q.prompt} zhuyin={q.promptZhuyin} showZhuyin />
-                        ) : (
-                          <MathText text={q.prompt} />
-                        )}
+                        {(() => {
+                          const resolvedZhuyin = q.promptZhuyin ?? examZhuyinResolver?.(q.id);
+                          return showZhuyin && resolvedZhuyin ? (
+                            <RubySentence text={q.prompt} zhuyin={resolvedZhuyin} showZhuyin />
+                          ) : (
+                            <MathText text={q.prompt} />
+                          );
+                        })()}
                       </div>
 
                       {/* Anti-spoiler Visual Diagrams */}

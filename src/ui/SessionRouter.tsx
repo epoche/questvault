@@ -21,6 +21,7 @@ import type {
   SpellingWordFlag,
   SubjectId,
   WeeklyGoalConfig,
+  ZhuyinMode,
 } from '../core/types';
 import type { ChapterSeries } from '../subjects/chinese/chapterStories';
 import type { LookAlikeHanziSet } from '../subjects/chinese/lookAlikeTypes';
@@ -336,6 +337,7 @@ export interface SessionRouterHandlers {
   ) => SpellingPronouncerCompleteResult;
   setLabRunActive: (active: boolean) => void;
   onToggleZhuyin: () => void;
+  onChangeZhuyinMode?: (mode: ZhuyinMode) => void;
   onDeleteCustomSet: (id: string) => void;
   onDeleteCustomSpellingSet: (setId: string) => void;
   onSetParentPin: (pin: string | undefined, recoveryPhrase?: string) => void;
@@ -636,6 +638,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           questSet={active.set}
           equippedCollectibleId={player.equippedCollectibleId}
           showZhuyin={showZhuyin}
+          zhuyinMode={player.zhuyinMode}
           rewardPolicy={getQuestRewardPolicy(player, {
             questSetId: active.set.id,
             kind: 'static',
@@ -644,6 +647,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             questTier: active.set.tier,
           })}
           onToggleZhuyin={handlers.onToggleZhuyin}
+          onChangeZhuyinMode={handlers.onChangeZhuyinMode}
           onExit={handlers.clearActiveSession}
           onCompleteReading={handlers.onCompleteReadingRun}
           onGoToMarket={handlers.goToMarket}
@@ -657,6 +661,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
           completedEpisodeIds={player.completedChapterEpisodeIds ?? []}
           claimedSeriesIds={player.claimedChapterSeriesIds ?? []}
           showZhuyin={showZhuyin}
+          zhuyinMode={player.zhuyinMode}
           getEpisodeRewardPolicy={(episodeId) =>
             getQuestRewardPolicy(player, {
               questSetId: episodeId,
@@ -669,6 +674,7 @@ export const SessionRouter: React.FC<SessionRouterProps> = ({
             })
           }
           onToggleZhuyin={handlers.onToggleZhuyin}
+          onChangeZhuyinMode={handlers.onChangeZhuyinMode}
           onCompleteEpisode={handlers.onCompleteChapterEpisode}
           onClaimSeriesChest={handlers.onClaimChapterSeriesChest}
           onExit={handlers.clearActiveSession}

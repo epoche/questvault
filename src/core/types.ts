@@ -360,6 +360,8 @@ export interface SpellingVerifiedRecord {
   nextReviewDate?: string;
   /** Count of clean verifications completed via oral pronouncer or tile-free mock stage */
   oralVerifiedCount?: number;
+  /** True when the word has only been passed via letter-tile tap mode (capped <= 0.65 readiness until blind/oral verification) */
+  tileOnly?: boolean;
 }
 
 export interface SpellingDiagnosticRecord {
@@ -797,9 +799,13 @@ export interface PlayerState {
   /** Child-facing UI language preference: default English-first bilingual vs full Taiwan Traditional Chinese */
   childUiLanguage?: ChildUiLanguage;
   showZhuyin?: boolean;
+  /** Progressive Zhuyin weaning mode for G5-G6 Chinese reading: full, hard-only (hide common G1-G3 chars), or off */
+  zhuyinMode?: ZhuyinMode;
   speechRateMode?: SpeechRateMode;
   muted: boolean;
 }
+
+export type ZhuyinMode = 'full' | 'hard-only' | 'off';
 
 export type FocusTrackId =
   | 'clock-measure'

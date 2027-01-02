@@ -121,7 +121,7 @@ describe('Grade 6 Wave 2 — Traditional Chinese (12 Word Sets, 4 Reading Quests
 
   it('validates all 4 Grade 6 Reading Quests (8 passages / 24 questions) with strict 1:1 MOE sentencesZhuyin', () => {
     expect(GRADE6_CHINESE_READING_QUESTS).toHaveLength(4);
-    expect(getChineseReadingByTier(5)).toHaveLength(4);
+    expect(getChineseReadingByTier(5)).toHaveLength(5);
     expect(CHINESE_READING_QUESTS.length).toBeGreaterThanOrEqual(16);
 
     let totalPassages = 0;

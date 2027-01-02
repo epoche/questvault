@@ -161,6 +161,26 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
   const [printPaper, setPrintPaper] = useState<GeneratedExamPaper | null>(null);
   const [printAllowAnswerKey, setPrintAllowAnswerKey] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [examZhuyinResolver, setExamZhuyinResolver] = useState<
+    ((questionId: string) => string | undefined) | null
+  >(null);
+
+  useEffect(() => {
+    if (!showZhuyin || examZhuyinResolver) return;
+    let active = true;
+    void import('../../core/exam/heldOutBanks/examZhuyinMap')
+      .then((mod) => {
+        if (active) {
+          setExamZhuyinResolver(
+            () => (qid: string) => mod.resolveHeldOutExamPromptZhuyin(qid, mod.HELD_OUT_EXAM_PROMPT_ZHUYIN),
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [showZhuyin, examZhuyinResolver]);
 
   // ── Official Timed Exam State ──
   const [qIdx, setQIdx] = useState(0);
@@ -932,11 +952,15 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
                 )}
 
                 <div className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-relaxed whitespace-pre-line">
-                  {showZhuyin && current.promptZhuyin ? (
-                    <RubySentence text={current.prompt} zhuyin={current.promptZhuyin} showZhuyin />
-                  ) : (
-                    <MathText text={current.prompt} />
-                  )}
+                  {(() => {
+                    const resolvedZhuyin =
+                      current.promptZhuyin ?? examZhuyinResolver?.(current.id);
+                    return showZhuyin && resolvedZhuyin ? (
+                      <RubySentence text={current.prompt} zhuyin={resolvedZhuyin} showZhuyin />
+                    ) : (
+                      <MathText text={current.prompt} />
+                    );
+                  })()}
                 </div>
 
                 {renderVisualBlock(current, false)}
@@ -1247,15 +1271,19 @@ export const WeeklyExamView: React.FC<WeeklyExamViewProps> = ({
             )}
 
             <div className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-relaxed whitespace-pre-line">
-              {showZhuyin && currentReviewQ.promptZhuyin ? (
-                <RubySentence
-                  text={currentReviewQ.prompt}
-                  zhuyin={currentReviewQ.promptZhuyin}
-                  showZhuyin
-                />
-              ) : (
-                <MathText text={currentReviewQ.prompt} />
-              )}
+              {(() => {
+                const resolvedZhuyin =
+                  currentReviewQ.promptZhuyin ?? examZhuyinResolver?.(currentReviewQ.id);
+                return showZhuyin && resolvedZhuyin ? (
+                  <RubySentence
+                    text={currentReviewQ.prompt}
+                    zhuyin={resolvedZhuyin}
+                    showZhuyin
+                  />
+                ) : (
+                  <MathText text={currentReviewQ.prompt} />
+                );
+              })()}
             </div>
 
             {reviewShowHint && currentReviewQ.reviewHint && !reviewChecked && (

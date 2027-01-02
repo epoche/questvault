@@ -58,6 +58,7 @@ import type {
   SpellingPronouncerVoicePref,
   SpellingWordFlag,
   SubjectId,
+  ZhuyinMode,
 } from './core/types';
 import type { ChapterSeries } from './subjects/chinese/chapterStories';
 import { customChineseRecordToWordSet } from './subjects/chinese/chineseCustomParser';
@@ -680,7 +681,18 @@ export const App: React.FC = () => {
   };
 
   const handleToggleZhuyin = () => {
-    commitPlayer((prev) => ({ ...prev, showZhuyin: !prev.showZhuyin }));
+    commitPlayer((prev) => {
+      const nextShow = !prev.showZhuyin;
+      return { ...prev, showZhuyin: nextShow, zhuyinMode: nextShow ? 'full' : 'off' };
+    });
+  };
+
+  const handleChangeZhuyinMode = (mode: ZhuyinMode) => {
+    commitPlayer((prev) => ({
+      ...prev,
+      zhuyinMode: mode,
+      showZhuyin: mode !== 'off',
+    }));
   };
 
   const handleToggleChildUiLanguage = () => {
@@ -1082,7 +1094,7 @@ export const App: React.FC = () => {
           todayKey: getLocalDateKey(),
           runIdPrefix: 'zh-chap',
           tier: payload.tier,
-          zhuyinOn: showZhuyin,
+          zhuyinOn: payload.zhuyinOn ?? showZhuyin,
         }).state,
     );
   };
@@ -2218,6 +2230,7 @@ export const App: React.FC = () => {
     onCompleteSpellingPronouncer: handleCompleteSpellingPronouncer,
     setLabRunActive,
     onToggleZhuyin: handleToggleZhuyin,
+    onChangeZhuyinMode: handleChangeZhuyinMode,
     onDeleteCustomSet: handleDeleteCustomSet,
     onDeleteCustomSpellingSet: handleDeleteCustomSpellingSet,
     onSetParentPin: handleSetParentPin,

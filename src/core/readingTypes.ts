@@ -13,7 +13,10 @@ export type ReadingSkillTag =
   | '語境理解'
   | '成語運用'
   | '文意推論'
-  | '細節閱讀';
+  | '細節閱讀'
+  | '圖表判讀'
+  | '觀點評估'
+  | '修辭與詞義';
 
 export interface ReadingSpotlightWord {
   word: string;

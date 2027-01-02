@@ -81,9 +81,11 @@ export interface SpellingExamSnapshot {
   untestedCount: number;
   /** Count of words verified at least once via Oral Pronouncer or tile-free Mock Stage */
   oralVerifiedCount: number;
+  /** Count of fresh verified words passed ONLY via letter-tile mode (capped at 0.65 weight until blind/oral verified) */
+  tileOnlyVerifiedCount: number;
   /** Words becoming SRS-due in the next 3 days (tomorrow..+3d) */
   upcomingDue3DaysCount: number;
-  /** Honest weighted exam readiness score (0..100); self-known barely moves the needle */
+  /** Honest weighted exam readiness score (0..100); self-known and tile-only taps cannot reach 100% */
   readinessPct: number;
   /** Expected readiness % today along [planStartDate .. examDate] */
   expectedReadinessPct: number;
@@ -280,6 +282,7 @@ export function computeSpellingExamSnapshot(
   let unseenCount = 0;
   let testedCount = 0;
   let oralVerifiedCount = 0;
+  let tileOnlyVerifiedCount = 0;
   let upcomingDue3DaysCount = 0;
   let readinessPoints = 0;
 
@@ -299,13 +302,22 @@ export function computeSpellingExamSnapshot(
     const due = isSpellingWordDueForReview(item.word, player, todayKey, plan.examDate);
 
     if (status === 'verified') {
+      const isTileOnly = Boolean(vRec?.tileOnly && oralCount === 0);
+      if (isTileOnly) {
+        tileOnlyVerifiedCount += 1;
+      }
       if (due) {
         dueReviewCount += 1;
-        readinessPoints += 0.65;
+        readinessPoints += isTileOnly ? 0.5 : 0.65;
       } else {
         freshVerifiedCount += 1;
-        // Historically missed words with only 1 streak after miss get 0.85 until re-confirmed
-        readinessPoints += missedCount > 0 && consecutiveCorrect <= 1 ? 0.85 : 1.0;
+        if (isTileOnly) {
+          // Letter-tile tap only: cap readiness contribution at 0.65 until confirmed by blind typing or oral stage
+          readinessPoints += 0.65;
+        } else {
+          // Historically missed words with only 1 streak after miss get 0.85 until re-confirmed
+          readinessPoints += missedCount > 0 && consecutiveCorrect <= 1 ? 0.85 : 1.0;
+        }
         if (
           vRec?.nextReviewDate &&
           isValidSpellingDateKey(vRec.nextReviewDate) &&
@@ -501,6 +513,7 @@ export function computeSpellingExamSnapshot(
     testedCount,
     untestedCount,
     oralVerifiedCount,
+    tileOnlyVerifiedCount,
     upcomingDue3DaysCount,
     readinessPct,
     expectedReadinessPct,

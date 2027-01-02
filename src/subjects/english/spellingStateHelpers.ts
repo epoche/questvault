@@ -575,6 +575,8 @@ export function applySpellingWordOutcomes(
               examDate: resolvedExamDate,
             })
           : prevRec?.nextReviewDate;
+      const prevHadFullVerify = Boolean(prevRec?.verified && !prevRec.tileOnly) || nextOral > 0;
+      const nextTileOnly = source === 'standard' && !prevHadFullVerify ? true : undefined;
 
       nextVerified[key] = {
         attempts,
@@ -586,6 +588,7 @@ export function applySpellingWordOutcomes(
         srsLevel: nextSrs,
         ...(nextReviewDate ? { nextReviewDate } : {}),
         ...(nextOral > 0 ? { oralVerifiedCount: nextOral } : {}),
+        ...(nextTileOnly ? { tileOnly: true } : {}),
       };
       if (wasNeedReview) {
         graduatedWords.push(key);

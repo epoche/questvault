@@ -3,6 +3,7 @@ import type { DifficultyTier } from '../../core/types';
 import { PHASE11_CHINESE_READING_QUESTS } from './readingQuestsPhase11';
 import { GRADE6_CHINESE_READING_QUESTS } from './readingQuestsGrade6';
 import { EXPANSION_CHINESE_READING_QUESTS } from './readingQuestsExpansion';
+import { WAVE3_CHINESE_READING_QUESTS } from './readingQuestsWave3';
 
 export const CHINESE_READING_QUESTS: ReadingQuestSet[] = [
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1318,6 +1319,7 @@ export const CHINESE_READING_QUESTS: ReadingQuestSet[] = [
   ...PHASE11_CHINESE_READING_QUESTS,
   ...GRADE6_CHINESE_READING_QUESTS,
   ...EXPANSION_CHINESE_READING_QUESTS,
+  ...WAVE3_CHINESE_READING_QUESTS,
 ];
 
 export function getChineseReadingByTier(tier: DifficultyTier): ReadingQuestSet[] {

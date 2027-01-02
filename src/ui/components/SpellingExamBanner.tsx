@@ -119,6 +119,14 @@ export const SpellingExamBanner: React.FC<SpellingExamBannerProps> = ({
           <span className="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-0.5 text-[11px] font-extrabold text-[#6D28D9] tabular-nums">
             {isZh ? `備戰度 ${snap.readinessPct}%` : `Ready ${snap.readinessPct}%`}
           </span>
+          {snap.tileOnlyVerifiedCount > 0 && (
+            <span
+              data-testid="home-spelling-tile-only-badge"
+              className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-extrabold text-[#92400E] tabular-nums"
+            >
+              ⌨️ {isZh ? `待盲拼 ${snap.tileOnlyVerifiedCount}` : `${snap.tileOnlyVerifiedCount} blind-check`}
+            </span>
+          )}
           {snap.dueReviewCount > 0 && (
             <span className="rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C] tabular-nums">
               🔄 {isZh ? `到期 ${snap.dueReviewCount}` : `${snap.dueReviewCount} due`}

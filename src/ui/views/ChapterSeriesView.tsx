@@ -33,6 +33,7 @@ import {
   applyQuestRewardMultiplier,
   type QuestRewardPolicy,
 } from '../../core/economy';
+import type { ZhuyinMode } from '../../core/types';
 import { RewardPolicyBanner } from '../components/RewardPolicyBanner';
 import { RubySentence } from '../components/RubySentence';
 import { RubyWord } from '../components/RubyWord';
@@ -49,6 +50,7 @@ export interface ChapterEpisodeCompletionPayload {
   tokensEarned: number;
   rawTokensEarned?: number;
   accuracyPct: number;
+  zhuyinOn?: boolean;
 }
 
 interface ChapterSeriesViewProps {
@@ -56,8 +58,10 @@ interface ChapterSeriesViewProps {
   completedEpisodeIds: string[];
   claimedSeriesIds: string[];
   showZhuyin: boolean;
+  zhuyinMode?: ZhuyinMode;
   getEpisodeRewardPolicy?: (episodeId: string) => QuestRewardPolicy;
   onToggleZhuyin: () => void;
+  onChangeZhuyinMode?: (mode: ZhuyinMode) => void;
   onCompleteEpisode: (payload: ChapterEpisodeCompletionPayload) => void;
   onClaimSeriesChest: (series: ChapterSeries) => boolean;
   onExit: () => void;
@@ -69,13 +73,38 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
   completedEpisodeIds,
   claimedSeriesIds,
   showZhuyin,
+  zhuyinMode,
   getEpisodeRewardPolicy,
   onToggleZhuyin,
+  onChangeZhuyinMode,
   onCompleteEpisode,
   onClaimSeriesChest,
   onExit,
   onGoToMarket,
 }) => {
+  const supportsProgressiveWeaning = series.tier >= 4;
+  const [localZhuyinMode, setLocalZhuyinMode] = useState<ZhuyinMode>(
+    () => (!showZhuyin ? 'off' : (zhuyinMode ?? 'full')),
+  );
+  useEffect(() => {
+    setLocalZhuyinMode(!showZhuyin ? 'off' : (zhuyinMode ?? 'full'));
+  }, [zhuyinMode, showZhuyin]);
+  const effectiveZhuyinMode: ZhuyinMode = supportsProgressiveWeaning
+    ? localZhuyinMode
+    : showZhuyin
+      ? 'full'
+      : 'off';
+  const effectiveShowZhuyin = effectiveZhuyinMode !== 'off';
+  const effectiveShowZhuyinRef = useRef(effectiveShowZhuyin);
+  effectiveShowZhuyinRef.current = effectiveShowZhuyin;
+  const handleSelectZhuyinMode = (mode: ZhuyinMode) => {
+    setLocalZhuyinMode(mode);
+    if (onChangeZhuyinMode) {
+      onChangeZhuyinMode(mode);
+    } else if ((mode !== 'off') !== showZhuyin) {
+      onToggleZhuyin();
+    }
+  };
   const [activeEpisode, setActiveEpisode] = useState<ChapterEpisode | null>(null);
   const [activeEpisodePolicy, setActiveEpisodePolicy] = useState<QuestRewardPolicy | undefined>(
     undefined,
@@ -229,6 +258,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
                 tokensEarned: awardedTokens,
                 rawTokensEarned: rawTokens,
                 accuracyPct,
+                zhuyinOn: effectiveShowZhuyinRef.current,
               });
             }
             setQuizQueue([]);
@@ -425,7 +455,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
                       第 {ep.episodeNumber} 集 · 3 題劇情挑戰
                     </div>
                     <h2 className="font-display text-base sm:text-lg font-extrabold text-[#1C1917] truncate">
-                      <RubyWord word={ep.title} zhuyin={ep.titleZhuyin} showZhuyin={showZhuyin} />
+                      <RubyWord word={ep.title} zhuyin={ep.titleZhuyin} showZhuyin={effectiveShowZhuyin} />
                     </h2>
                   </div>
                 </div>
@@ -488,17 +518,46 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleZhuyin}
-          className={`qv-btn min-h-[36px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
-            showZhuyin
-              ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
-              : 'border-[#E5DFD3] bg-white text-[#57534E]'
-          }`}
-        >
-          注音 {showZhuyin ? '開' : '關'}
-        </button>
+        {supportsProgressiveWeaning ? (
+          <div
+            data-testid="zhuyin-weaning-group"
+            className="inline-flex items-center rounded-xl border-2 border-[#1C1917] bg-[#FAF7F2] p-0.5 text-[11px] font-extrabold"
+          >
+            {(
+              [
+                { mode: 'full', label: '全注音' },
+                { mode: 'hard-only', label: '僅難字' },
+                { mode: 'off', label: '無注音' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.mode}
+                type="button"
+                data-testid={`zhuyin-mode-${opt.mode}`}
+                onClick={() => handleSelectZhuyinMode(opt.mode)}
+                className={`rounded-lg px-2 py-1 transition-colors ${
+                  effectiveZhuyinMode === opt.mode
+                    ? 'bg-[#FEF3C7] text-[#92400E] shadow-xs'
+                    : 'text-[#57534E] hover:text-[#1C1917]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleZhuyin}
+            className={`qv-btn min-h-[36px] rounded-xl border px-2.5 py-1 text-xs font-extrabold ${
+              showZhuyin
+                ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-[#E5DFD3] bg-white text-[#57534E]'
+            }`}
+          >
+            注音 {showZhuyin ? '開' : '關'}
+          </button>
+        )}
       </div>
 
       <RewardPolicyBanner policy={activeEpisodePolicy} lang="zh" />
@@ -517,7 +576,8 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
               <RubySentence
                 text={activeEpisode.title}
                 zhuyin={activeEpisode.titleZhuyin}
-                showZhuyin={showZhuyin}
+                showZhuyin={effectiveShowZhuyin}
+                zhuyinMode={effectiveZhuyinMode}
                 zhuyinClassName="text-[#BE185D]"
               />
             </h1>
@@ -586,7 +646,8 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
                     <RubySentence
                       text={sent}
                       zhuyin={activeEpisode.sentencesZhuyin[sIdx]}
-                      showZhuyin={showZhuyin}
+                      showZhuyin={effectiveShowZhuyin}
+                      zhuyinMode={effectiveZhuyinMode}
                       zhuyinClassName="text-[#92400E]"
                     />
                   </span>
@@ -607,7 +668,7 @@ export const ChapterSeriesView: React.FC<ChapterSeriesViewProps> = ({
                   <RubyWord
                     word={v.word}
                     zhuyin={v.zhuyin}
-                    showZhuyin={showZhuyin}
+                    showZhuyin={effectiveShowZhuyin}
                     className="font-display text-sm font-extrabold text-[#1C1917]"
                     zhuyinClassName="text-[#BE185D]"
                   />

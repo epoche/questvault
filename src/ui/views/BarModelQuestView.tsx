@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Coins,
+  Languages,
   Lightbulb,
   ShoppingBag,
   Trophy,
@@ -65,6 +66,10 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
   const [queue, setQueue] = useState<BarModelQuestion[]>(() =>
     buildBarModelSession(unit.id, BAR_MODEL_RUN_SIZE),
   );
+  const [showZhWordProblem, setShowZhWordProblem] = useState(isZh);
+  useEffect(() => {
+    setShowZhWordProblem(isZh);
+  }, [isZh]);
   const [showStep1Hint, setShowStep1Hint] = useState(false);
   const [wrongFeedback, setWrongFeedback] = useState<{ chosen: string } | null>(null);
   const [correctFeedback, setCorrectFeedback] = useState<string | null>(null);
@@ -272,8 +277,31 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
       {lockedPolicy && <RewardPolicyBanner policy={lockedPolicy} />}
 
       <div className="rounded-3xl border-3 border-[#1C1917] bg-white p-5 sm:p-6 shadow-[0_6px_0_#1C1917] space-y-4">
-        <p className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug">
-          <MathText text={currentQ.storyPrompt} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-extrabold text-[#78716C]">
+            {showZhWordProblem ? '🇹🇼 台灣月考中文審題模式' : '🇺🇸 English Math Word Problem'}
+          </span>
+          <button
+            type="button"
+            data-testid="bar-model-zh-toggle"
+            aria-pressed={showZhWordProblem}
+            onClick={() => setShowZhWordProblem((v) => !v)}
+            className={`qv-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold transition-colors ${
+              showZhWordProblem
+                ? 'border-[#1C1917] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-[#E7E2D8] bg-[#FAF7F2] text-[#44403C]'
+            }`}
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span>{showZhWordProblem ? '切回英文算理' : '🇹🇼 台灣月考中文題'}</span>
+          </button>
+        </div>
+
+        <p
+          data-testid="bar-model-prompt"
+          className="font-display text-lg sm:text-xl font-extrabold text-[#1C1917] leading-snug"
+        >
+          <MathText text={showZhWordProblem ? currentQ.storyPromptZh : currentQ.storyPrompt} />
         </p>
 
         {/* Original Singapore Math Tape Diagram (Anti-spoiler until answered) */}
@@ -295,13 +323,13 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
             </button>
             {showStep1Hint && (
               <p className="mt-1.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2 text-xs font-bold text-[#1D4ED8]">
-                🧭 <MathText text={currentQ.step1Question} />
+                🧭 <MathText text={showZhWordProblem ? currentQ.step1QuestionZh : currentQ.step1Question} />
               </p>
             )}
           </div>
         )}
 
-        <MathScratchpadOverlay resetKey={`bm-${currentQ.id}`} language={isZh ? 'zh' : 'en'} />
+        <MathScratchpadOverlay resetKey={`bm-${currentQ.id}`} language={showZhWordProblem ? 'zh' : 'en'} />
 
         <div className="grid grid-cols-2 gap-3">
           {currentQ.choices.map((choice, idx) => {
@@ -355,7 +383,7 @@ export const BarModelQuestView: React.FC<BarModelQuestViewProps> = ({
                 </span>
               </p>
               <p className="text-xs font-semibold text-[#57534E]">
-                <MathText text={currentQ.explanation} />
+                <MathText text={showZhWordProblem ? currentQ.explanationZh : currentQ.explanation} />
               </p>
             </div>
             <button

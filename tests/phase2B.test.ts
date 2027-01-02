@@ -102,7 +102,7 @@ describe('Phase 2B Layer 1: English & Traditional Chinese Story Quests (32 Passa
         expect(seenPassageIds.has(p.id)).toBe(false);
         seenPassageIds.add(p.id);
         expect(p.sentences.length).toBeGreaterThanOrEqual(2);
-        expect(p.sentences.length).toBeLessThanOrEqual(4);
+        expect(p.sentences.length).toBeLessThanOrEqual(6);
         expect(p.titleZhuyin).toBeTruthy();
         assertZhuyinAligned(p.title, p.titleZhuyin!, `${p.id}.title`);
 

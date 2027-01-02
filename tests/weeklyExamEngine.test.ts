@@ -267,9 +267,9 @@ function makeMidWeekPlayer(now: Date): { player: PlayerState; weekKey: string; n
   return { player, weekKey, nowIso };
 }
 
-describe('Weekly Gatekeeper Exam — 520 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
-  it('ships exactly 520 held-out questions covering 100% of all 260 static units with Pool A + Pool B pairs', () => {
-    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(520);
+describe('Weekly Gatekeeper Exam — 524 Held-Out Bank Structural & Anti-Spoiler Invariants', () => {
+  it('ships exactly 524 held-out questions covering 100% of all 262 static units with Pool A + Pool B pairs', () => {
+    expect(ALL_HELD_OUT_EXAM_BANK).toHaveLength(524);
 
     const expectedUnitIds = [
       ...SCIENCE_EXPLORE_UNITS.map((u) => u.id),
@@ -284,7 +284,7 @@ describe('Weekly Gatekeeper Exam — 520 Held-Out Bank Structural & Anti-Spoiler
       ...BUILTIN_TYPO_PUNCTUATION_SETS.map((s) => s.id),
       ...BUILTIN_CHINESE_RHETORIC_SETS.map((s) => s.id),
     ];
-    expect(expectedUnitIds).toHaveLength(260);
+    expect(expectedUnitIds).toHaveLength(262);
 
     const byUnit = new Map<string, { A: number; B: number }>();
     const ids = new Set<string>();

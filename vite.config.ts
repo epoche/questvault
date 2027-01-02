@@ -171,6 +171,12 @@ export default defineConfig({
                   return 'subject-english-phase4';
                 }
                 if (id.includes('/src/subjects/english/')) return 'subject-english';
+                if (id.includes('/src/subjects/chinese/commonEasyChars')) {
+                  return 'shared-core';
+                }
+                if (id.includes('/src/subjects/chinese/readingQuestsWave3')) {
+                  return 'subject-chinese-wave3';
+                }
                 if (
                   id.includes('/src/subjects/chinese/wordSetsWave2B') ||
                   id.includes('/src/subjects/chinese/chineseRhetoricWave2B') ||
@@ -238,6 +244,9 @@ export default defineConfig({
                 ) {
                   return 'shared-core';
                 }
+                if (id.includes('/src/subjects/math/mathZhWordProblems')) {
+                  return 'subject-math-wave3';
+                }
                 if (
                   id.includes('/src/subjects/math/questSetsExpansion2') ||
                   id.includes('/src/subjects/math/mathGeneratorExpansion2')
@@ -267,6 +276,9 @@ export default defineConfig({
                   return 'shared-core';
                 }
                 if (id.includes('/src/subjects/logic/')) return 'subject-logic';
+                if (id.includes('/src/subjects/explore/scienceInquiryWave3')) {
+                  return 'subject-explore-science-w3';
+                }
                 if (id.includes('/src/subjects/explore/scienceUnitsWave2')) {
                   return 'subject-explore-science-w2';
                 }
@@ -290,6 +302,9 @@ export default defineConfig({
                 }
                 if (id.includes('/src/subjects/explore/socialUnits')) {
                   return 'subject-explore-social';
+                }
+                if (id.includes('/src/core/exam/heldOutBanks/examZhuyinMap')) {
+                  return 'exam-bank-zhuyin';
                 }
                 if (
                   id.includes('/src/core/exam/heldOutBanks/exploreScienceExamBank') ||
